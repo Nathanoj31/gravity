@@ -1,0 +1,133 @@
+import Domain
+import Foundation
+@testable import HealthService
+import Persistence
+import SwiftData
+import Testing
+
+@MainActor
+struct HealthSyncManagerTests {
+    private let container: ModelContainer
+    private let store = PreviewHealthStore()
+    private let defaults: UserDefaults
+    private let start = Date(timeIntervalSince1970: 1_000_000)
+
+    init() throws {
+        container = try GravityModelContainer.make(.inMemory)
+        let suite = "HealthSyncManagerTests.\(UUID().uuidString)"
+        defaults = try #require(UserDefaults(suiteName: suite))
+    }
+
+    private func makeManager(now: Date? = nil) -> HealthSyncManager {
+        let date = now ?? start
+        return HealthSyncManager(context: container.mainContext, store: store, defaults: defaults) { date }
+    }
+
+    private func finishedWorkout(at date: Date, kind: ExerciseKind = .weightReps) throws -> Workout {
+        let context = container.mainContext
+        let workout = Workout(startedAt: date)
+        workout.endedAt = date.addingTimeInterval(3_600)
+        context.insert(workout)
+        let exercise = Exercise(name: "Übung", kind: kind, equipment: .barbell)
+        context.insert(exercise)
+        let entry = WorkoutExercise(order: 0)
+        context.insert(entry)
+        entry.exercise = exercise
+        workout.exercises = [entry]
+        try context.save()
+        return workout
+    }
+
+    @Test func doesNothingUntilEnabled() async throws {
+        let manager = makeManager()
+        _ = try finishedWorkout(at: start.addingTimeInterval(60))
+        await manager.sync()
+        #expect(store.savedWorkouts.isEmpty)
+        #expect(!manager.isEnabled)
+    }
+
+    @Test func writesWorkoutsAndMeasurementsAfterEnabling() async throws {
+        let manager = makeManager()
+        await manager.enable()
+        let workout = try finishedWorkout(at: start.addingTimeInterval(60))
+        let body = SwiftDataBodyMeasurementRepository(context: container.mainContext)
+        let weight = try body.add(.bodyWeight, value: 82, at: start.addingTimeInterval(120))
+        let arm = try body.add(.armLeft, value: 38, at: start.addingTimeInterval(120))
+
+        await manager.sync()
+
+        let savedIDs = store.savedWorkouts.map { $0.gravityID }
+        #expect(savedIDs == [workout.id])
+        #expect(store.savedWorkouts.first?.activity == .strength)
+        #expect(workout.healthKitID != nil)
+        #expect(weight.healthKitID != nil)
+        // Armumfang gibt es in Apple Health nicht.
+        #expect(arm.healthKitID == nil)
+        #expect(manager.pendingCount() == 0)
+
+        await manager.sync()
+        #expect(store.savedWorkouts.count == 1)
+    }
+
+    @Test func skipsWorkoutsFromBeforeEnabling() async throws {
+        _ = try finishedWorkout(at: start.addingTimeInterval(-86_400))
+        let manager = makeManager()
+        await manager.enable()
+        #expect(store.savedWorkouts.isEmpty)
+    }
+
+    @Test func failedWritesStayPendingAndAreRetried() async throws {
+        let manager = makeManager()
+        await manager.enable()
+        store.failsWrites = true
+        let workout = try finishedWorkout(at: start.addingTimeInterval(60))
+
+        await manager.sync()
+        #expect(workout.healthKitID == nil)
+        #expect(manager.lastError != nil)
+        #expect(manager.pendingCount() == 1)
+
+        store.failsWrites = false
+        await manager.sync()
+        #expect(workout.healthKitID != nil)
+        #expect(manager.lastError == nil)
+    }
+
+    @Test func cardioOnlyWorkoutIsWrittenAsCardio() async throws {
+        let manager = makeManager()
+        await manager.enable()
+        _ = try finishedWorkout(at: start.addingTimeInterval(60), kind: .cardio)
+        await manager.sync()
+        #expect(store.savedWorkouts.first?.activity == .cardio)
+    }
+
+    @Test func importsBodyWeightFromOtherAppsOnce() async throws {
+        store.addExternalSample(HealthQuantitySample(healthID: "scale-1", kind: .bodyMass, value: 81.2, date: start.addingTimeInterval(-3_600)))
+        store.addExternalSample(HealthQuantitySample(
+            healthID: "own-1",
+            kind: .bodyMass,
+            value: 90,
+            date: start.addingTimeInterval(-1_800),
+            isFromGravity: true
+        ))
+        let manager = makeManager()
+        await manager.enable()
+        await manager.sync()
+
+        let body = SwiftDataBodyMeasurementRepository(context: container.mainContext)
+        let weights = try body.measurements(of: .bodyWeight)
+        let values = weights.map { $0.value }
+        #expect(values == [81.2])
+        #expect(weights.first?.healthKitID == "scale-1")
+        // Übernommene Werte werden nicht zurückgeschrieben.
+        #expect(store.allSamples.count == 2)
+    }
+
+    @Test func metricsNeedEnabledSync() async throws {
+        let workout = try finishedWorkout(at: start)
+        let manager = makeManager()
+        #expect(await manager.metrics(for: workout) == nil)
+        await manager.enable()
+        #expect(await manager.metrics(for: workout)?.averageHeartRate == 118)
+    }
+}

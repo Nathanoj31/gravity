@@ -5,13 +5,16 @@ import ProgressionEngine
 import SwiftUI
 import WorkoutSession
 
-/// Hinweise im Training (WO-16, WO-18): Overload-Vorschlag und Kalibrierung neuer Geräte.
+/// Hinweise im Training (WO-16, WO-18): Schmerznotizen, Overload-Vorschlag und Kalibrierung neuer Geräte.
 struct CoachingHints: View {
     let editor: WorkoutEditor
     let entry: WorkoutExercise
 
     var body: some View {
         VStack(alignment: .leading, spacing: GravitySpacing.xSmall) {
+            ForEach(editor.activePainNotes(for: entry)) { note in
+                PainHint(note: note)
+            }
             if entry.skippedBecauseBusy {
                 Label("Nach hinten geschoben, Gerät war belegt", systemImage: "clock.arrow.2.circlepath")
                     .font(.footnote)
@@ -64,6 +67,28 @@ struct CoachingHints: View {
 
     private var hasOpenWorkingSets: Bool {
         entry.setGroups.contains { !$0.isCompleted && $0.type != .warmup }
+    }
+}
+
+/// Aktive Schmerznotiz bei einer betroffenen Übung (BO-06).
+private struct PainHint: View {
+    let note: PainNote
+
+    var body: some View {
+        Label {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Schmerz: \(note.locationName) (Stärke \(note.severity)/5)")
+                    .font(.footnote.weight(.semibold))
+                if !note.text.isEmpty {
+                    Text(note.text)
+                        .font(.caption)
+                        .foregroundStyle(GravityColor.textSecondary)
+                }
+            }
+        } icon: {
+            Image(systemName: "bandage.fill")
+        }
+        .foregroundStyle(GravityColor.warning)
     }
 }
 

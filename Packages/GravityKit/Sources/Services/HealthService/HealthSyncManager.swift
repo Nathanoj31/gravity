@@ -1,0 +1,215 @@
+import Domain
+import Foundation
+import Observation
+import Persistence
+import SwiftData
+
+/// Gleicht Gravity mit Apple Health ab (DA-02, DA-03, BO-01).
+///
+/// **Schreiben:** Die Datenbank ist die Warteschlange (Outbox). Jedes abgeschlossene Training und jeder
+/// Körperwert ohne `healthKitID`, der nach dem Einschalten entstanden ist, gilt als offen. Ein
+/// Abgleich schreibt alle offenen Einträge und merkt sich die Health-ID. Scheitert ein Eintrag,
+/// bleibt er offen und wird beim nächsten Abgleich erneut versucht. So geht nichts verloren, auch
+/// wenn die App zwischendurch beendet wird.
+///
+/// **Lesen:** Körpergewicht aus anderen Apps (z. B. einer Waage) wird als Messwert übernommen.
+/// Werte, die Gravity selbst geschrieben hat, und bereits übernommene Werte werden übersprungen.
+@MainActor
+@Observable
+public final class HealthSyncManager {
+    public private(set) var isEnabled: Bool
+    public private(set) var isSyncing = false
+    public private(set) var lastSync: Date?
+    /// Letzter Fehler als Text für die Einstellungen; `nil` nach einem erfolgreichen Abgleich.
+    public private(set) var lastError: String?
+
+    @ObservationIgnored private let context: ModelContext
+    @ObservationIgnored private let store: any HealthStoring
+    @ObservationIgnored private let measurements: any BodyMeasurementRepository
+    @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored private let now: () -> Date
+
+    /// Wie weit ein erster Import von Körpergewicht zurückreicht.
+    @ObservationIgnored public var initialImportDays = 90
+
+    public init(
+        context: ModelContext,
+        store: any HealthStoring,
+        defaults: UserDefaults = .standard,
+        now: @escaping () -> Date = Date.init
+    ) {
+        self.context = context
+        self.store = store
+        self.measurements = SwiftDataBodyMeasurementRepository(context: context)
+        self.defaults = defaults
+        self.now = now
+        isEnabled = defaults.bool(forKey: Keys.enabled)
+        lastSync = defaults.object(forKey: Keys.lastSync) as? Date
+    }
+
+    public var isAvailable: Bool {
+        store.isAvailable
+    }
+
+    /// Fragt die Berechtigung an, schaltet den Abgleich ein und gleicht sofort ab.
+    public func enable() async {
+        do {
+            try await store.requestAuthorization()
+        } catch {
+            lastError = error.localizedDescription
+            return
+        }
+        isEnabled = true
+        defaults.set(true, forKey: Keys.enabled)
+        if defaults.object(forKey: Keys.enabledSince) == nil {
+            defaults.set(now(), forKey: Keys.enabledSince)
+        }
+        await sync()
+    }
+
+    public func disable() {
+        isEnabled = false
+        defaults.set(false, forKey: Keys.enabled)
+    }
+
+    /// Schreibt offene Einträge und liest neue Körpergewichte. Ohne Einschalten passiert nichts.
+    public func sync() async {
+        guard isEnabled, !isSyncing, store.isAvailable else { return }
+        isSyncing = true
+        defer { isSyncing = false }
+
+        var errors: [String] = []
+        await writePendingWorkouts(errors: &errors)
+        await writePendingMeasurements(errors: &errors)
+        await importBodyWeights(errors: &errors)
+
+        lastError = errors.first
+        if errors.isEmpty {
+            let date = now()
+            lastSync = date
+            defaults.set(date, forKey: Keys.lastSync)
+        }
+    }
+
+    /// Herzfrequenz und Energie während eines Trainings (DA-03); `nil` ohne Abgleich oder ohne Daten.
+    public func metrics(for workout: Workout) async -> WorkoutHealthMetrics? {
+        guard isEnabled, store.isAvailable, let end = workout.endedAt else { return nil }
+        guard let metrics = try? await store.metrics(from: workout.startedAt, to: end), !metrics.isEmpty else { return nil }
+        return metrics
+    }
+
+    /// Anzahl der Einträge, die noch nach Health geschrieben werden müssen.
+    public func pendingCount() -> Int {
+        ((try? pendingWorkouts().count) ?? 0) + ((try? pendingMeasurements().count) ?? 0)
+    }
+
+    // MARK: - Schreiben
+
+    private var enabledSince: Date {
+        defaults.object(forKey: Keys.enabledSince) as? Date ?? now()
+    }
+
+    func pendingWorkouts() throws -> [Workout] {
+        let since = enabledSince
+        let imported = WorkoutSource.imported.rawValue
+        let descriptor = FetchDescriptor<Workout>(
+            predicate: #Predicate<Workout> { workout in
+                workout.endedAt != nil && workout.healthKitID == nil
+                    && workout.startedAt >= since && workout.sourceRaw != imported
+            },
+            sortBy: [SortDescriptor(\.startedAt)]
+        )
+        return try context.fetch(descriptor)
+    }
+
+    func pendingMeasurements() throws -> [BodyMeasurement] {
+        let since = enabledSince
+        let descriptor = FetchDescriptor<BodyMeasurement>(
+            predicate: #Predicate<BodyMeasurement> { $0.healthKitID == nil && $0.date >= since },
+            sortBy: [SortDescriptor(\.date)]
+        )
+        return try context.fetch(descriptor).filter { HealthQuantityKind($0.kind) != nil }
+    }
+
+    private func writePendingWorkouts(errors: inout [String]) async {
+        let workouts: [Workout]
+        do {
+            workouts = try pendingWorkouts()
+        } catch {
+            errors.append(error.localizedDescription)
+            return
+        }
+        for workout in workouts {
+            guard let end = workout.endedAt else { continue }
+            let record = HealthWorkoutRecord(
+                gravityID: workout.id,
+                activity: Self.activity(of: workout),
+                start: workout.startedAt,
+                end: end,
+                title: workout.title
+            )
+            do {
+                workout.healthKitID = try await store.save(record)
+                try context.save()
+            } catch {
+                errors.append(error.localizedDescription)
+            }
+        }
+    }
+
+    private func writePendingMeasurements(errors: inout [String]) async {
+        let pending: [BodyMeasurement]
+        do {
+            pending = try pendingMeasurements()
+        } catch {
+            errors.append(error.localizedDescription)
+            return
+        }
+        for measurement in pending {
+            guard let kind = HealthQuantityKind(measurement.kind) else { continue }
+            do {
+                measurement.healthKitID = try await store.save(
+                    kind,
+                    value: measurement.value,
+                    date: measurement.date,
+                    gravityID: measurement.id
+                )
+                try context.save()
+            } catch {
+                errors.append(error.localizedDescription)
+            }
+        }
+    }
+
+    /// Reines Cardio-Training, wenn alle Übungen Cardio sind; sonst Krafttraining.
+    static func activity(of workout: Workout) -> HealthWorkoutRecord.Activity {
+        let kinds = workout.orderedExercises.compactMap { $0.exercise?.kind }
+        return !kinds.isEmpty && kinds.allSatisfy { $0 == .cardio } ? .cardio : .strength
+    }
+
+    // MARK: - Lesen
+
+    private func importBodyWeights(errors: inout [String]) async {
+        let fallback = now().addingTimeInterval(-TimeInterval(initialImportDays) * 86_400)
+        let since = defaults.object(forKey: Keys.lastImport) as? Date ?? fallback
+        do {
+            let samples = try await store.samples(of: .bodyMass, since: since)
+            for sample in samples where !sample.isFromGravity {
+                guard try measurements.measurement(healthKitID: sample.healthID) == nil else { continue }
+                try measurements.add(.bodyWeight, value: sample.value, at: sample.date, customName: nil, healthKitID: sample.healthID)
+            }
+            // Etwas Überlappung, falls Health eine Probe mit älterem Datum nachträgt.
+            let next = (samples.last?.date ?? since).addingTimeInterval(-86_400)
+            defaults.set(max(next, since), forKey: Keys.lastImport)
+        } catch {
+            errors.append(error.localizedDescription)
+        }
+    }
+
+    private enum Keys {
+        static let enabled = "health.enabled"
+        static let enabledSince = "health.enabledSince"
+        static let lastSync = "health.lastSync"
+        static let lastImport = "health.lastImport"
+    }
+}

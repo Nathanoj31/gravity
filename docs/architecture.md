@@ -241,6 +241,14 @@ aus einem `WorkoutBlueprint` (Plantag, Vorlage oder Wiederholung), den der `Work
 smarte Pause, Ersatzübung). Features importieren sich nicht gegenseitig; Auswahllisten über Feature-Grenzen hinweg
 laufen über den generischen `PickerProvider` im DesignSystem.
 
+**Stand M4 (Körper und Health):** `HealthService` kapselt HealthKit hinter `HealthStoring` (echte Implementierung
+`HealthKitStore`, Attrappe `PreviewHealthStore`). Der `HealthSyncManager` nutzt die Datenbank als Outbox: Trainings und
+Körperwerte ohne `healthKitID` seit dem Einschalten gelten als offen und werden beim nächsten Abgleich geschrieben
+(nach Trainingsende, beim Öffnen der App, nach neuen Messwerten). Körpergewicht anderer Apps wird übernommen.
+Das BodyFeature zeigt Gewicht mit 7-Tage-Trend (`BodyWeightTrend`), Maße inkl. eigener Maße, Regeneration und
+Belastung als Muskelkarte (`RecoveryModel`, `MuscleVolumeCalculator`) und Schmerznotizen (`PainNoteRepository`);
+aktive Notizen erscheinen im Training bei Übungen mit dem betroffenen Muskel.
+
 **Gym-Auslastung** ist bewusst isoliert: Ändert das Gym seine Website, muss nur dieses eine Target angepasst werden.
 
 **Kurzbefehl „Training starten“:** ein App Intent `StartWorkoutIntent` (optional mit Plan-Tag). Jonathan richtet in der Kurzbefehle-App eine Automation „NFC-Tag → Training starten“ ein. Später lassen sich darauf Siri-Befehle aufbauen.

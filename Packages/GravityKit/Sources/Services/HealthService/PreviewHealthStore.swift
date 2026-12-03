@@ -1,0 +1,68 @@
+import Domain
+import Foundation
+
+/// Attrappe für Tests und Previews: speichert alles im Speicher.
+public final class PreviewHealthStore: HealthStoring, @unchecked Sendable {
+    private let lock = NSLock()
+    private var storedSamples: [HealthQuantitySample] = []
+    private var storedWorkouts: [HealthWorkoutRecord] = []
+    private var storedMetrics: WorkoutHealthMetrics
+
+    public let isAvailable: Bool
+    /// Lässt Schreibvorgänge scheitern, um die Warteschlange zu testen.
+    public var failsWrites = false
+
+    public init(
+        isAvailable: Bool = true,
+        samples: [HealthQuantitySample] = [],
+        metrics: WorkoutHealthMetrics = WorkoutHealthMetrics(averageHeartRate: 118, maximumHeartRate: 164, activeEnergy: 312)
+    ) {
+        self.isAvailable = isAvailable
+        self.storedSamples = samples
+        self.storedMetrics = metrics
+    }
+
+    public var savedWorkouts: [HealthWorkoutRecord] {
+        lock.withLock { storedWorkouts }
+    }
+
+    public var allSamples: [HealthQuantitySample] {
+        lock.withLock { storedSamples }
+    }
+
+    public func requestAuthorization() async throws {
+        guard isAvailable else { throw HealthServiceError.notAvailable }
+    }
+
+    public func save(_ kind: HealthQuantityKind, value: Double, date: Date, gravityID: UUID) async throws -> String {
+        try checkWrite()
+        let sample = HealthQuantitySample(healthID: UUID().uuidString, kind: kind, value: value, date: date, isFromGravity: true)
+        lock.withLock { storedSamples.append(sample) }
+        return sample.healthID
+    }
+
+    public func save(_ workout: HealthWorkoutRecord) async throws -> String {
+        try checkWrite()
+        lock.withLock { storedWorkouts.append(workout) }
+        return UUID().uuidString
+    }
+
+    public func samples(of kind: HealthQuantityKind, since start: Date) async throws -> [HealthQuantitySample] {
+        lock.withLock {
+            storedSamples.filter { $0.kind == kind && $0.date >= start }.sorted { $0.date < $1.date }
+        }
+    }
+
+    public func metrics(from start: Date, to end: Date) async throws -> WorkoutHealthMetrics {
+        lock.withLock { storedMetrics }
+    }
+
+    /// Fügt eine Probe hinzu, als käme sie aus einer anderen App (z. B. einer Waage).
+    public func addExternalSample(_ sample: HealthQuantitySample) {
+        lock.withLock { storedSamples.append(sample) }
+    }
+
+    private func checkWrite() throws {
+        if failsWrites { throw HealthServiceError.workoutNotSaved }
+    }
+}
