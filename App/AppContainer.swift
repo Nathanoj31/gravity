@@ -31,6 +31,7 @@ final class AppContainer {
     let plans: any PlanRepository
     let painNotes: any PainNoteRepository
     let session: WorkoutSessionController
+    let notifications: any NotificationScheduling
     let backups: FileBackupManager
     let health: HealthSyncManager
     let occupancy: any GymOccupancyProviding = FitnessFirstOccupancyService()
@@ -54,12 +55,15 @@ final class AppContainer {
         plans = SwiftDataPlanRepository(context: context)
         painNotes = SwiftDataPainNoteRepository(context: context)
         health = HealthSyncManager(context: context, store: HealthKitStore())
+        let notifications = UserNotificationScheduler()
+        self.notifications = notifications
         let session = WorkoutSessionController(
             workouts: workouts,
             bodyMeasurements: bodyMeasurements,
-            notifications: UserNotificationScheduler(),
+            notifications: notifications,
             restStore: UserDefaultsRestTimerStore()
         )
+        session.apply(TrainingSettings.load())
         self.session = session
 
         backups = FileBackupManager(

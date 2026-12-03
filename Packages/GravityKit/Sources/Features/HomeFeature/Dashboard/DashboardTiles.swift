@@ -122,9 +122,9 @@ struct SessionScoreTile: DashboardTile {
             value: scores.last.map { "\(Int($0))" } ?? "–",
             subtitle: scores.last.map(DashboardFormat.scoreRating) ?? "Noch kein Training",
             subtitleColor: scores.last.map(DashboardFormat.scoreColor),
-            accent: GravityColor.accentDefault
+            accent: GravityColor.accent
         ) {
-            MiniBarChart(values: scores, color: GravityColor.accentDefault)
+            MiniBarChart(values: scores, color: GravityColor.accent)
         })
     }
 }
@@ -172,11 +172,11 @@ struct WeeklyGoalTile: DashboardTile {
             value: "\(count) / \(data.weeklyTarget)",
             subtitle: count >= data.weeklyTarget ? "Wochenziel erreicht" : "Wochenziel",
             subtitleColor: count >= data.weeklyTarget ? GravityColor.recovery : nil,
-            accent: GravityColor.accentDefault
+            accent: GravityColor.accent
         ) {
             VStack {
                 Spacer()
-                MiniProgressBar(fraction: Double(count) / Double(max(data.weeklyTarget, 1)), color: GravityColor.accentDefault)
+                MiniProgressBar(fraction: Double(count) / Double(max(data.weeklyTarget, 1)), color: GravityColor.accent)
             }
         })
     }
@@ -272,10 +272,11 @@ struct BodyWeightTile: DashboardTile {
         let trend = BodyWeightTrend()
         let smoothed = trend.smoothed(data.bodyWeights)
         let change = trend.change(data.bodyWeights, overDays: 30)
+        let unit = GravityUnits.weight
         return AnyView(GravityTile(
             title: title,
             value: smoothed.last.map { GravityFormat.weight(($0.value * 10).rounded() / 10) } ?? "–",
-            subtitle: change.map { "\(DashboardFormat.signed($0)) kg in 30 Tagen" } ?? "Ø 7 Tage",
+            subtitle: change.map { "\(DashboardFormat.signed($0 * unit.perKilogram)) \(unit.symbol) in 30 Tagen" } ?? "Ø 7 Tage",
             accent: GravityColor.body
         ) {
             MiniLineChart(values: smoothed.suffix(20).map(\.value), color: GravityColor.body)

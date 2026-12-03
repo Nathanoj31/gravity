@@ -38,6 +38,49 @@ struct HealthSyncManagerTests {
         return workout
     }
 
+    @Test func importsHistoryOnceWithoutDuplicates() async throws {
+        let manager = makeManager()
+        store.addExternalWorkout(HealthWorkoutSample(
+            healthID: "run-1",
+            activityName: "Laufen",
+            isCardio: true,
+            start: start.addingTimeInterval(3_600),
+            end: start.addingTimeInterval(5_400),
+            distanceMeters: 5_000
+        ))
+        store.addExternalWorkout(HealthWorkoutSample(
+            healthID: "lift-1",
+            activityName: "Krafttraining",
+            isCardio: false,
+            start: start.addingTimeInterval(90_000),
+            end: start.addingTimeInterval(93_600)
+        ))
+        store.addExternalWorkout(HealthWorkoutSample(
+            healthID: "own",
+            activityName: "Krafttraining",
+            isCardio: false,
+            start: start.addingTimeInterval(200_000),
+            end: start.addingTimeInterval(203_600),
+            isFromGravity: true
+        ))
+        store.addExternalSample(HealthQuantitySample(healthID: "w-1", kind: .bodyMass, value: 81.2, date: start.addingTimeInterval(100)))
+
+        let first = try await manager.importHistory(since: start)
+        #expect(first == HealthImportResult(workouts: 2, bodyWeights: 1, skipped: 0))
+        let second = try await manager.importHistory(since: start)
+        #expect(second == HealthImportResult(workouts: 0, bodyWeights: 0, skipped: 3))
+
+        let workouts = try container.mainContext.fetch(FetchDescriptor<Workout>(sortBy: [SortDescriptor(\.startedAt)]))
+        #expect(workouts.count == 2)
+        let run = try #require(workouts.first)
+        #expect(run.source == .imported)
+        #expect(run.title == "Laufen")
+        let set = try #require(run.orderedExercises.first?.sets?.first)
+        #expect(set.distanceMeters == 5_000)
+        #expect(set.durationSeconds == 1_800)
+        #expect(run.orderedExercises.first?.exercise?.kind == .cardio)
+    }
+
     @Test func doesNothingUntilEnabled() async throws {
         let manager = makeManager()
         _ = try finishedWorkout(at: start.addingTimeInterval(60))

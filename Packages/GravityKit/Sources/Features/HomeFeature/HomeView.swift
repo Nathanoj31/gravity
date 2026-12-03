@@ -80,7 +80,7 @@ public struct HomeView: View {
 
     private var quickAccess: some View {
         TileGrid {
-            quickAccessButton("Freies Training", systemImage: "bolt.fill", color: GravityColor.accentDefault, action: .startFreeWorkout)
+            quickAccessButton("Freies Training", systemImage: "bolt.fill", color: GravityColor.accent, action: .startFreeWorkout)
             quickAccessButton("Pläne", systemImage: "list.bullet.rectangle.fill", color: GravityColor.strength, action: .openPlans)
             quickAccessButton("Gewicht eintragen", systemImage: "scalemass.fill", color: GravityColor.body, action: .logBodyWeight)
             quickAccessButton("Cardio starten", systemImage: "figure.run", color: GravityColor.cardio, action: .startCardio)

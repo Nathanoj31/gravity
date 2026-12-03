@@ -106,6 +106,8 @@ struct LiveWorkoutHeader: View {
     let editor: WorkoutEditor
     @State private var isEditingLocker = false
     @State private var lockerText = ""
+    @State private var isEditingPartner = false
+    @State private var partnerText = ""
 
     var body: some View {
         let totals = editor.workout.totals
@@ -120,6 +122,17 @@ struct LiveWorkoutHeader: View {
                 Text(GravityFormat.volume(totals.volume))
             }
             Spacer(minLength: 0)
+            Button {
+                partnerText = editor.partnerName ?? ""
+                isEditingPartner = true
+            } label: {
+                Image(systemName: editor.partnerName == nil ? "person.badge.plus" : "person.2.fill")
+                    .font(.subheadline.weight(.semibold))
+                    .padding(GravitySpacing.xSmall)
+                    .background(GravityColor.surfaceElevated, in: .circle)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text(editor.partnerName.map { "Trainingspartner \($0)" } ?? "Trainingspartner hinzufügen"))
             Button {
                 lockerText = editor.workout.lockerNumber ?? ""
                 isEditingLocker = true
@@ -140,6 +153,16 @@ struct LiveWorkoutHeader: View {
                 .keyboardType(.numberPad)
             Button("Abbrechen", role: .cancel) {}
             Button("Sichern") { editor.updateLockerNumber(lockerText) }
+        }
+        .alert("Trainingspartner", isPresented: $isEditingPartner) {
+            TextField("Name", text: $partnerText)
+            Button("Abbrechen", role: .cancel) {}
+            if editor.partnerName != nil {
+                Button("Partner entfernen", role: .destructive) { editor.setPartner(nil) }
+            }
+            Button("Sichern") { editor.setPartner(partnerText) }
+        } message: {
+            Text("Jeder Satz bekommt eine zweite Zeile für deinen Partner. Seine Werte zählen nicht in deine Statistik.")
         }
     }
 

@@ -31,7 +31,13 @@ public final class HealthKitStore: HealthStoring, @unchecked Sendable {
         guard isAvailable else { throw HealthServiceError.notAvailable }
         let quantities = HealthQuantityKind.allCases.map(Self.type(for:))
         let shared: [HKSampleType] = quantities.map { $0 as HKSampleType } + [HKObjectType.workoutType()]
-        let extraRead: [HKSampleType] = [HKQuantityType(.heartRate), HKQuantityType(.activeEnergyBurned)]
+        let extraRead: [HKSampleType] = [
+            HKQuantityType(.heartRate),
+            HKQuantityType(.activeEnergyBurned),
+            HKQuantityType(.distanceWalkingRunning),
+            HKQuantityType(.distanceCycling),
+            HKQuantityType(.distanceSwimming),
+        ]
         let share = Set(shared)
         let read = Set((shared + extraRead).map { $0 as HKObjectType })
         try await store.requestAuthorization(toShare: share, read: read)
@@ -86,6 +92,34 @@ public final class HealthKitStore: HealthStoring, @unchecked Sendable {
         }
     }
 
+    public func workouts(since start: Date) async throws -> [HealthWorkoutSample] {
+        let predicate = HKSamplePredicate.workout(HKQuery.predicateForSamples(withStart: start, end: nil))
+        let descriptor = HKSampleQueryDescriptor(predicates: [predicate], sortDescriptors: [SortDescriptor(\.startDate)])
+        let ownBundle = Bundle.main.bundleIdentifier
+        let distanceTypes: [HKQuantityType] = [
+            HKQuantityType(.distanceWalkingRunning),
+            HKQuantityType(.distanceCycling),
+            HKQuantityType(.distanceSwimming),
+        ]
+        return try await descriptor.result(for: store).map { workout in
+            let activity = HealthActivityNames.describe(workout.workoutActivityType)
+            let distance = distanceTypes.lazy
+                .compactMap { workout.statistics(for: $0)?.sumQuantity()?.doubleValue(for: .meter()) }
+                .first
+            let energy = workout.statistics(for: HKQuantityType(.activeEnergyBurned))?.sumQuantity()?.doubleValue(for: .kilocalorie())
+            return HealthWorkoutSample(
+                healthID: workout.uuid.uuidString,
+                activityName: activity.name,
+                isCardio: activity.isCardio,
+                start: workout.startDate,
+                end: workout.endDate,
+                distanceMeters: distance,
+                activeEnergy: energy,
+                isFromGravity: workout.sourceRevision.source.bundleIdentifier == ownBundle
+            )
+        }
+    }
+
     public func metrics(from start: Date, to end: Date) async throws -> WorkoutHealthMetrics {
         let interval = HKQuery.predicateForSamples(withStart: start, end: end)
         let heartRate = HKStatisticsQueryDescriptor(
@@ -131,5 +165,34 @@ public final class HealthKitStore: HealthStoring, @unchecked Sendable {
 
     private static func gravityValue(_ value: Double, kind: HealthQuantityKind) -> Double {
         kind == .bodyFatPercentage ? value * 100 : value
+    }
+}
+
+/// Deutsche Namen der häufigsten Health-Aktivitäten.
+enum HealthActivityNames {
+    static func describe(_ type: HKWorkoutActivityType) -> (name: String, isCardio: Bool) {
+        let cardio: [HKWorkoutActivityType: String] = [
+            .running: "Laufen",
+            .walking: "Gehen",
+            .hiking: "Wandern",
+            .cycling: "Radfahren",
+            .swimming: "Schwimmen",
+            .rowing: "Rudern",
+            .elliptical: "Crosstrainer",
+            .stairClimbing: "Treppensteigen",
+            .stairs: "Treppensteigen",
+            .jumpRope: "Seilspringen",
+            .highIntensityIntervalTraining: "HIIT",
+        ]
+        let other: [HKWorkoutActivityType: String] = [
+            .traditionalStrengthTraining: "Krafttraining",
+            .functionalStrengthTraining: "Krafttraining",
+            .coreTraining: "Core-Training",
+            .yoga: "Yoga",
+            .flexibility: "Dehnen",
+            .cooldown: "Dehnen",
+        ]
+        if let name = cardio[type] { return (name, true) }
+        return (other[type] ?? "Training", false)
     }
 }

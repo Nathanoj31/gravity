@@ -25,6 +25,8 @@ public final class WorkoutEditor {
     public private(set) var completedSetCount = 0
     /// Ändert sich bei jeder Änderung, damit Ansichten zuverlässig neu zeichnen.
     public private(set) var revision = 0
+    /// Stange und Scheiben für den Plattenrechner (SE-03).
+    @ObservationIgnored public var trainingSettings = TrainingSettings()
 
     let workouts: any WorkoutRepository
     private let bodyMeasurements: any BodyMeasurementRepository
@@ -140,6 +142,8 @@ public final class WorkoutEditor {
     func perform(_ action: () throws -> Void) {
         do {
             try action()
+            // Neue Satzgruppen bekommen im Partner-Modus sofort ihren Partnersatz (WO-17).
+            try addMissingPartnerSets()
         } catch {
             errorMessage = String(localized: "Änderung konnte nicht gespeichert werden: \(error.localizedDescription)")
         }

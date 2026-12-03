@@ -26,7 +26,7 @@ struct WeeklyReviewView: View {
                     title: "Trainings",
                     value: "\(stats.workouts)",
                     subtitle: difference(comparison.workoutDifference),
-                    accent: GravityColor.accentDefault,
+                    accent: GravityColor.accent,
                     showsDisclosure: false
                 )
                 GravityTile(

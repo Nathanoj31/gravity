@@ -266,6 +266,14 @@ berechnet der `WorkoutActivityMapper` im App-Target; der `RootView` meldet nur �
 (mit optionalem `PlanDayEntity`) und Mitteilungen landen über `LaunchRequests` beim Router. `MusicService` kapselt die
 Musiksteuerung; bis eine Spotify-Client-ID da ist, öffnet `SpotifyLinkController` nur die Spotify-App.
 
+**Stand M7 (Daten und Einstieg):** `HealthSyncManager.importHistory(since:)` übernimmt Trainings anderer Apps und
+Körpergewicht aus Health; die Health-ID verhindert Duplikate, Cardio wird zu einer Cardio-Übung mit einem Satz.
+Einheiten (`GravityUnits`: kg/lbs, km/mi) wirken nur in `GravityFormat` und `MetricKind`, gespeichert wird weiter metrisch.
+Die Akzentfarbe (`AccentChoice`) kommt über `GravityColor.accent` und `.gravityTheme`. `TrainingSettings` (Pausen, Stange,
+Scheiben) liegt im WorkoutSession-Target und wird über `WorkoutSessionController.apply(_:)` übernommen. Das Onboarding
+(`OnboardingView`) erscheint einmal beim ersten Start. Im Partner-Modus hat jede Satzgruppe zusätzlich einen Satz mit
+`participant == .partner`; er wird mit abgehakt, zählt aber nie in die Statistik.
+
 **Gym-Auslastung** ist bewusst isoliert: Ändert das Gym seine Website, muss nur dieses eine Target angepasst werden.
 
 **Kurzbefehl „Training starten“:** ein App Intent `StartWorkoutIntent` (optional mit Plan-Tag). Jonathan richtet in der Kurzbefehle-App eine Automation „NFC-Tag → Training starten“ ein. Später lassen sich darauf Siri-Befehle aufbauen.

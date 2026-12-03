@@ -31,12 +31,12 @@ public enum MetricKind: Hashable, Sendable {
 
     public var unit: String {
         switch self {
-        case .weight: "kg"
+        case .weight: GravityUnits.weight.symbol
         case .reps: "Wdh."
         case .seconds: "min"
-        case .meters: "km"
+        case .meters: GravityUnits.distance.symbol
         case .incline: "%"
-        case .speed: "km/h"
+        case .speed: GravityUnits.distance.speedSymbol
         case .watts: "W"
         case .level: ""
         }
@@ -45,7 +45,7 @@ public enum MetricKind: Hashable, Sendable {
     /// Schritt in Anzeigeeinheiten.
     public var step: Double {
         switch self {
-        case .weight(let step): step > 0 ? step : 2.5
+        case .weight(let step): GravityUnits.displayStep(forKilograms: step > 0 ? step : 2.5)
         case .reps, .level: 1
         case .seconds: 15
         case .meters: 0.1
@@ -58,7 +58,7 @@ public enum MetricKind: Hashable, Sendable {
     /// Wertebereich des Scroll-Rads in Anzeigeeinheiten.
     public var range: ClosedRange<Double> {
         switch self {
-        case .weight: 0...400
+        case .weight: GravityUnits.weight == .pounds ? 0...900 : 0...400
         case .reps: 0...100
         case .seconds: 0...10_800
         case .meters: 0...50
@@ -71,17 +71,19 @@ public enum MetricKind: Hashable, Sendable {
 
     public func toDisplay(_ stored: Double) -> Double {
         switch self {
-        case .meters: stored / 1_000
-        case .speed: stored * 3.6
-        case .weight, .reps, .seconds, .incline, .watts, .level: stored
+        case .weight: stored * GravityUnits.weight.perKilogram
+        case .meters: stored / GravityUnits.distance.meters
+        case .speed: stored * 3_600 / GravityUnits.distance.meters
+        case .reps, .seconds, .incline, .watts, .level: stored
         }
     }
 
     public func toStored(_ display: Double) -> Double {
         switch self {
-        case .meters: display * 1_000
-        case .speed: display / 3.6
-        case .weight, .reps, .seconds, .incline, .watts, .level: display
+        case .weight: display / GravityUnits.weight.perKilogram
+        case .meters: display * GravityUnits.distance.meters
+        case .speed: display * GravityUnits.distance.meters / 3_600
+        case .reps, .seconds, .incline, .watts, .level: display
         }
     }
 

@@ -67,7 +67,7 @@ struct GymOccupancyView: View {
     private var legend: some View {
         HStack(spacing: GravitySpacing.medium) {
             legendItem("Vergangen", color: GravityColor.cardio.opacity(0.6))
-            legendItem("Jetzt", color: GravityColor.accentDefault)
+            legendItem("Jetzt", color: GravityColor.accent)
             legendItem("Erwartet", color: GravityColor.cardio.opacity(0.25))
         }
         .font(.caption2)

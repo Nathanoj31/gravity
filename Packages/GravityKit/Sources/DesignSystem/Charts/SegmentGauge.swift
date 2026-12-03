@@ -63,7 +63,7 @@ public struct MiniProgressBar: View {
         SegmentGauge(fraction: 0.3, color: GravityColor.recovery(percent: 30))
         SegmentGauge(fraction: 0.7, color: GravityColor.recovery(percent: 70))
         SegmentGauge(fraction: 1, color: GravityColor.recovery(percent: 100))
-        MiniProgressBar(fraction: 0.66, color: GravityColor.accentDefault)
+        MiniProgressBar(fraction: 0.66, color: GravityColor.accent)
     }
     .padding()
     .background(GravityColor.surface)

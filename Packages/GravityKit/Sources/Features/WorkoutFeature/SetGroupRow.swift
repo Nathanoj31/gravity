@@ -41,7 +41,13 @@ struct SetGroupRow: View {
 
     private func sideInputs(for set: SetEntry) -> some View {
         HStack(spacing: GravitySpacing.xxSmall) {
-            if set.side != .both {
+            if set.participant == .partner {
+                Text(String((editor.partnerName ?? "P").prefix(1)).uppercased())
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(GravityColor.body)
+                    .frame(width: 14)
+                    .accessibilityLabel(Text("Partner \(editor.partnerName ?? "")"))
+            } else if set.side != .both {
                 Text(set.side == .left ? "L" : "R")
                     .font(.caption.weight(.bold))
                     .foregroundStyle(GravityColor.textSecondary)

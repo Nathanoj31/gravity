@@ -111,7 +111,7 @@ private struct MonthHeatmap: View {
                 .frame(maxWidth: .infinity, minHeight: 30)
                 .foregroundStyle(count > 0 ? GravityColor.textPrimary : GravityColor.textSecondary)
                 .background(
-                    count > 0 ? GravityColor.accentDefault.opacity(count > 1 ? 1 : 0.75) : GravityColor.surfaceElevated,
+                    count > 0 ? GravityColor.accent.opacity(count > 1 ? 1 : 0.75) : GravityColor.surfaceElevated,
                     in: .rect(cornerRadius: 8, style: .continuous)
                 )
                 .overlay {

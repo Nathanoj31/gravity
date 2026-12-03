@@ -6,6 +6,7 @@ public final class PreviewHealthStore: HealthStoring, @unchecked Sendable {
     private let lock = NSLock()
     private var storedSamples: [HealthQuantitySample] = []
     private var storedWorkouts: [HealthWorkoutRecord] = []
+    private var externalWorkouts: [HealthWorkoutSample] = []
     private var storedMetrics: WorkoutHealthMetrics
 
     public let isAvailable: Bool
@@ -51,6 +52,17 @@ public final class PreviewHealthStore: HealthStoring, @unchecked Sendable {
         lock.withLock {
             storedSamples.filter { $0.kind == kind && $0.date >= start }.sorted { $0.date < $1.date }
         }
+    }
+
+    public func workouts(since start: Date) async throws -> [HealthWorkoutSample] {
+        lock.withLock {
+            externalWorkouts.filter { $0.start >= start }.sorted { $0.start < $1.start }
+        }
+    }
+
+    /// Fügt ein Training hinzu, als käme es von der Apple Watch.
+    public func addExternalWorkout(_ workout: HealthWorkoutSample) {
+        lock.withLock { externalWorkouts.append(workout) }
     }
 
     public func metrics(from start: Date, to end: Date) async throws -> WorkoutHealthMetrics {

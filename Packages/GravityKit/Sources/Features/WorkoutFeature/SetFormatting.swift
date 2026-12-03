@@ -47,7 +47,7 @@ extension SetType {
         case .working: GravityColor.textSecondary
         case .warmup: GravityColor.warning
         case .drop: GravityColor.cardio
-        case .failure: GravityColor.accentDefault
+        case .failure: GravityColor.accent
         }
     }
 }

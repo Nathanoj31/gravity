@@ -1,7 +1,7 @@
 import Foundation
 
 /// Einheitliche deutsche Formatierung von Zahlen, Gewichten, Zeiten und Distanzen.
-/// Gespeichert wird immer in kg, m und s; die Umrechnung für lbs/mi folgt mit den Einstellungen (SE-01, M7).
+/// Gespeichert wird immer in kg, m und s; angezeigt in den Einheiten aus den Einstellungen (SE-01, `GravityUnits`).
 public enum GravityFormat {
     public static let locale = Locale(identifier: "de_DE")
 
@@ -10,14 +10,15 @@ public enum GravityFormat {
         value.formatted(.number.precision(.fractionLength(0...maxFractionDigits)).locale(locale))
     }
 
-    /// Gewicht mit Einheit, z. B. `82,5 kg`.
-    public static func weight(_ kilograms: Double) -> String {
-        "\(number(kilograms)) kg"
+    /// Gewicht mit Einheit, z. B. `82,5 kg` oder `181,9 lbs`.
+    public static func weight(_ kilograms: Double, unit: WeightUnit = GravityUnits.weight) -> String {
+        let value = kilograms * unit.perKilogram
+        return "\(number(unit == .kilograms ? value : (value * 10).rounded() / 10)) \(unit.symbol)"
     }
 
     /// Volumen ohne Nachkommastellen mit Tausenderpunkt, z. B. `12.450 kg`.
-    public static func volume(_ kilograms: Double) -> String {
-        "\(number(kilograms.rounded(), maxFractionDigits: 0)) kg"
+    public static func volume(_ kilograms: Double, unit: WeightUnit = GravityUnits.weight) -> String {
+        "\(number((kilograms * unit.perKilogram).rounded(), maxFractionDigits: 0)) \(unit.symbol)"
     }
 
     /// Dauer als `m:ss` bzw. `h:mm:ss`.
@@ -40,9 +41,9 @@ public enum GravityFormat {
         return hours > 0 ? String(format: "%d h %02d min", hours, minutes) : "\(minutes) min"
     }
 
-    /// Distanz in km, z. B. `2,4 km`.
-    public static func distance(_ meters: Double) -> String {
-        "\(number(meters / 1_000)) km"
+    /// Distanz, z. B. `2,4 km` oder `1,5 mi`.
+    public static func distance(_ meters: Double, unit: DistanceUnit = GravityUnits.distance) -> String {
+        "\(number(meters / unit.meters)) \(unit.symbol)"
     }
 
     /// Datum wie `Mi., 3. Dez. 2026`.

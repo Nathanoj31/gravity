@@ -48,9 +48,10 @@ public extension WorkoutEditor {
     }
 
     /// Übernimmt einen Vorschlag für alle Seiten einer Satzgruppe (WO-04). RIR bleibt erhalten.
+    /// Partnersätze bleiben unberührt.
     func apply(_ values: SetValues, to group: SetGroup) {
         perform {
-            for set in group.sets {
+            for set in group.userSets {
                 var newValues = values
                 newValues.rir = set.rir
                 set.values = newValues
@@ -80,7 +81,9 @@ public extension WorkoutEditor {
                 if let placeholder = placeholder(for: set, in: entry) {
                     set.values = set.values.filled(from: placeholder)
                 }
-                set.bodyweightSnapshot = set.bodyweightSnapshot ?? bodyweight
+                if set.participant == .user {
+                    set.bodyweightSnapshot = set.bodyweightSnapshot ?? bodyweight
+                }
                 set.completedAt = completionDate
             }
             try workouts.save()
@@ -111,9 +114,12 @@ public extension WorkoutEditor {
         let groups = entry.setGroups
         guard let index = groups.firstIndex(where: { $0.order == set.order }) else { return nil }
         let kind = entry.exercise?.kind ?? .weightReps
-        if index > 0, let previous = groups[index - 1].set(for: set.side), !previous.values.isEmpty(for: kind) {
+        if index > 0, let previous = groups[index - 1].set(for: set.side, participant: set.participant),
+           !previous.values.isEmpty(for: kind) {
             return previous.values
         }
+        // „Letztes Mal“ gibt es nur für Jonathan; der Partner übernimmt nur Werte aus diesem Training.
+        guard set.participant == .user else { return nil }
         return lastPerformance(for: entry).values(at: index, side: set.side)
     }
 

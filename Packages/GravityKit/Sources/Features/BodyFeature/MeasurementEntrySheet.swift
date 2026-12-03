@@ -69,7 +69,7 @@ struct MeasurementEntrySheet: View {
                 }
                 Section {
                     HStack {
-                        TextField("Wert", value: $entry.value, format: .number.locale(GravityFormat.locale))
+                        TextField("Wert", value: displayValue, format: .number.locale(GravityFormat.locale))
                             .keyboardType(.decimalPad)
                             .focused($isValueFocused)
                             .font(.title2.weight(.semibold))
@@ -103,9 +103,23 @@ struct MeasurementEntrySheet: View {
         .gravityTheme()
     }
 
+    /// Gewicht wird in der gewählten Einheit eingegeben und in kg gespeichert (SE-01).
+    private var displayFactor: Double {
+        entry.unit == .kilograms ? GravityUnits.weight.perKilogram : 1
+    }
+
+    private var displayValue: Binding<Double?> {
+        let factor = displayFactor
+        return Binding {
+            entry.value.map { ($0 * factor * 100).rounded() / 100 }
+        } set: { newValue in
+            entry.value = newValue.map { $0 / factor }
+        }
+    }
+
     private var unitLabel: String {
         switch entry.unit {
-        case .kilograms: "kg"
+        case .kilograms: GravityUnits.weight.symbol
         case .percent: "%"
         case .centimeters: "cm"
         }

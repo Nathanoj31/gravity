@@ -22,6 +22,7 @@ struct RootView: View {
     @Bindable var router: AppRouter
     let container: AppContainer
     @Environment(\.scenePhase) private var scenePhase
+    @AppStorage(OnboardingView.completedKey) private var hasCompletedOnboarding = false
 
     var body: some View {
         TabView(selection: $router.selectedTab) {
@@ -67,6 +68,16 @@ struct RootView: View {
             RunningWorkoutAccessory(session: container.session) { router.openWorkout() }
         }
         .sheet(item: $router.presentedSheet) { sheetContent($0) }
+        // Einstieg beim ersten Start (SE-06).
+        .fullScreenCover(isPresented: onboardingBinding) {
+            OnboardingView(
+                health: container.health,
+                bodyMeasurements: container.bodyMeasurements,
+                notifications: container.notifications
+            ) {
+                hasCompletedOnboarding = true
+            }
+        }
         .fullScreenCover(isPresented: $router.isWorkoutPresented) {
             LiveWorkoutView(
                 session: container.session,
@@ -109,6 +120,10 @@ struct RootView: View {
             }
             await container.backups.runAutomaticBackupIfDue()
         }
+    }
+
+    private var onboardingBinding: Binding<Bool> {
+        Binding { !hasCompletedOnboarding && !router.isWorkoutPresented } set: { _ in }
     }
 
     /// Gleicht mit Apple Health ab, falls eingeschaltet (DA-02, DA-03). Ohne Freigabe passiert nichts.
@@ -177,7 +192,8 @@ extension RootView {
                     info: container.settingsInfo,
                     backups: container.backups,
                     health: container.health,
-                    checkIn: container.checkIn
+                    checkIn: container.checkIn,
+                    session: container.session
                 ) {
                     // Nach dem Einspielen zeigen offene Seiten evtl. gelöschte Objekte: Stacks leeren.
                     router.resetNavigation()

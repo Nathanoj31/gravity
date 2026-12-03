@@ -136,7 +136,7 @@ struct RecoveryView: View {
         case .load:
             let sets = snapshot.load[muscle]?.sets ?? 0
             guard sets > 0 else { return GravityColor.muted }
-            return GravityColor.accentDefault.opacity(0.25 + 0.75 * sets / snapshot.maximumSets)
+            return GravityColor.accent.opacity(0.25 + 0.75 * sets / snapshot.maximumSets)
         }
     }
 
@@ -197,7 +197,7 @@ struct RecoveryView: View {
                         .monospacedDigit()
                         .foregroundStyle(GravityColor.textSecondary)
                 }
-                MiniProgressBar(fraction: value.sets / snapshot.maximumSets, color: GravityColor.accentDefault)
+                MiniProgressBar(fraction: value.sets / snapshot.maximumSets, color: GravityColor.accent)
             }
         }
         .padding(.vertical, GravitySpacing.small)

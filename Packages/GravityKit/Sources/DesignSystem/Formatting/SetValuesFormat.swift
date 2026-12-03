@@ -14,7 +14,7 @@ public enum SetValuesFormat {
         let reps = values.reps.map { "\($0)" } ?? "–"
         switch kind {
         case .weightReps:
-            return "\(values.weight.map(GravityFormat.weight) ?? "–") × \(reps)"
+            return "\(values.weight.map { GravityFormat.weight($0) } ?? "–") × \(reps)"
         case .bodyweight:
             return "\(reps) Wdh."
         case .weightedBodyweight:
@@ -24,7 +24,7 @@ public enum SetValuesFormat {
         case .duration:
             return values.durationSeconds.map(GravityFormat.clock) ?? "–"
         case .cardio:
-            let parts = [values.durationSeconds.map(GravityFormat.clock), values.distanceMeters.map(GravityFormat.distance)]
+            let parts = [values.durationSeconds.map(GravityFormat.clock), values.distanceMeters.map { GravityFormat.distance($0) }]
             let text = parts.compactMap { $0 }.joined(separator: " · ")
             return text.isEmpty ? "–" : text
         }

@@ -102,12 +102,12 @@ struct WorkoutSummaryView: View {
                     .foregroundStyle(GravityColor.textSecondary)
                 TileGrid {
                     if let score {
-                        tile("Session-Score", "\(score)", accent: GravityColor.accentDefault)
+                        tile("Session-Score", "\(score)", accent: GravityColor.accent)
                     }
                     if let records = digest?.personalRecords, records > 0 {
                         tile("Bestleistungen", "\(records)", accent: GravityColor.warning)
                     }
-                    tile("Dauer", GravityFormat.duration(summary.duration), accent: GravityColor.accentDefault)
+                    tile("Dauer", GravityFormat.duration(summary.duration), accent: GravityColor.accent)
                     tile("Übungen", "\(summary.exerciseCount)", accent: GravityColor.strength)
                     tile("Arbeitssätze", "\(summary.totals.workingSets)", accent: GravityColor.strength)
                     tile("Volumen", GravityFormat.volume(summary.totals.volume), accent: GravityColor.strength)

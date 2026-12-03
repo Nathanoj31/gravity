@@ -63,6 +63,40 @@ public struct HealthWorkoutRecord: Hashable, Sendable {
     }
 }
 
+/// Ein Training aus Apple Health, z. B. von der Apple Watch (DA-06).
+public struct HealthWorkoutSample: Hashable, Sendable {
+    public var healthID: String
+    /// Deutscher Name der Aktivität, z. B. „Laufen“.
+    public var activityName: String
+    public var isCardio: Bool
+    public var start: Date
+    public var end: Date
+    public var distanceMeters: Double?
+    public var activeEnergy: Double?
+    /// Von Gravity selbst geschrieben; wird beim Import übersprungen.
+    public var isFromGravity: Bool
+
+    public init(
+        healthID: String,
+        activityName: String,
+        isCardio: Bool,
+        start: Date,
+        end: Date,
+        distanceMeters: Double? = nil,
+        activeEnergy: Double? = nil,
+        isFromGravity: Bool = false
+    ) {
+        self.healthID = healthID
+        self.activityName = activityName
+        self.isCardio = isCardio
+        self.start = start
+        self.end = end
+        self.distanceMeters = distanceMeters
+        self.activeEnergy = activeEnergy
+        self.isFromGravity = isFromGravity
+    }
+}
+
 /// Zugriff auf Apple Health (architecture.md, Abschnitt 5). Die echte Implementierung ist `HealthKitStore`,
 /// für Tests und Previews gibt es `PreviewHealthStore`.
 ///
@@ -78,6 +112,8 @@ public protocol HealthStoring: Sendable {
     func save(_ workout: HealthWorkoutRecord) async throws -> String
     /// Körperwerte ab `start`, älteste zuerst.
     func samples(of kind: HealthQuantityKind, since start: Date) async throws -> [HealthQuantitySample]
+    /// Trainings ab `start`, älteste zuerst (DA-06).
+    func workouts(since start: Date) async throws -> [HealthWorkoutSample]
     /// Herzfrequenz und aktive Energie im Zeitraum.
     func metrics(from start: Date, to end: Date) async throws -> WorkoutHealthMetrics
 }

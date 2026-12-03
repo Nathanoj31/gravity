@@ -178,7 +178,7 @@ struct BodyweightPrompt: View {
                 .font(.footnote.weight(.medium))
         }
         .alert("Körpergewicht", isPresented: $isEntering) {
-            TextField("kg", text: $text)
+            TextField(GravityUnits.weight.symbol, text: $text)
                 .keyboardType(.decimalPad)
             Button("Abbrechen", role: .cancel) {}
             Button("Sichern") {
