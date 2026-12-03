@@ -1,18 +1,21 @@
 import BodyFeature
 import DesignSystem
+import ExercisesFeature
 import HistoryFeature
 import HomeFeature
 import PlansFeature
 import SearchFeature
 import SettingsFeature
 import SwiftUI
+import WorkoutFeature
+import WorkoutSession
 
 /// Wurzel der App: schwebende Pill-Navigation mit vier Tabs und rundem
 /// Such-Button unten rechts (NAV-01, NAV-02), Profil-Button oben rechts (NAV-04).
 ///
 /// Ab iOS 26 zeichnet `TabView` die Leiste als schwebende Liquid-Glass-Pill, und ein
 /// Tab mit `role: .search` erscheint als eigener runder Button rechts daneben.
-/// Die „Läuft gerade“-Leiste (NAV-03) kommt in M1 über `tabViewBottomAccessory`.
+/// Läuft ein Training, schwebt darüber die „Läuft gerade“-Leiste (NAV-03).
 struct RootView: View {
     @Bindable var router: AppRouter
     let container: AppContainer
@@ -20,40 +23,60 @@ struct RootView: View {
     var body: some View {
         TabView(selection: $router.selectedTab) {
             Tab("Home", systemImage: "house.fill", value: AppTab.home) {
-                tabRoot { HomeView { router.handle($0) } }
+                tabRoot(.home) { HomeView { router.handle($0) } }
             }
             Tab("Training", systemImage: "dumbbell.fill", value: AppTab.training) {
-                tabRoot { TrainingView() }
+                tabRoot(.training) {
+                    TrainingView(hasActiveWorkout: container.session.isActive) { router.handle($0) }
+                }
             }
             Tab("Verlauf", systemImage: "chart.bar.xaxis", value: AppTab.history) {
-                tabRoot { HistoryView() }
+                tabRoot(.history) {
+                    HistoryView(repository: container.workouts) { router.handle($0) }
+                }
             }
             Tab("Körper", systemImage: "figure.stand", value: AppTab.body) {
-                tabRoot { BodyView() }
+                tabRoot(.body) { BodyView() }
             }
             Tab(value: AppTab.search, role: .search) {
-                NavigationStack { SearchView() }
+                NavigationStack(path: router.path(for: .search)) {
+                    SearchView { router.handle($0) }
+                        .navigationDestination(for: AppDestination.self) { destination($0) }
+                }
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
-        .sheet(item: $router.presentedSheet) { sheet in
-            switch sheet {
-            case .settings:
-                NavigationStack {
-                    SettingsView(info: container.settingsInfo)
-                }
-                .gravityTheme()
+        .runningWorkoutAccessory(isActive: container.session.isActive) {
+            RunningWorkoutAccessory(session: container.session) { router.openWorkout() }
+        }
+        .sheet(item: $router.presentedSheet) { sheetContent($0) }
+        .fullScreenCover(isPresented: $router.isWorkoutPresented) {
+            LiveWorkoutView(
+                session: container.session,
+                picker: container.exercisePicker,
+                exerciseRepository: container.exercises
+            ) {
+                router.isWorkoutPresented = false
             }
         }
-        .onOpenURL { url in
-            router.handle(url: url)
+        .gravityHaptic(.restFinished, trigger: container.session.restFinishedCount)
+        .onChange(of: container.session.isActive, initial: true) { _, isActive in
+            router.hasActiveWorkout = isActive
+        }
+        .onOpenURL { router.handle(url: $0) }
+        .task {
+            // App-Start direkt in die laufende Session (NF-03, WO-22).
+            if container.session.isActive {
+                router.isWorkoutPresented = true
+            }
         }
     }
 
     /// Navigations-Stack eines Tabs mit dem Profil-Button oben rechts.
-    private func tabRoot<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
-        NavigationStack {
+    private func tabRoot<Content: View>(_ tab: AppTab, @ViewBuilder _ content: () -> Content) -> some View {
+        NavigationStack(path: router.path(for: tab)) {
             content()
+                .navigationDestination(for: AppDestination.self) { destination($0) }
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button {
@@ -64,6 +87,81 @@ struct RootView: View {
                         .accessibilityLabel("Einstellungen")
                     }
                 }
+        }
+    }
+}
+
+// MARK: - Ziele und Sheets
+
+extension RootView {
+    @ViewBuilder
+    func destination(_ destination: AppDestination) -> some View {
+        switch destination {
+        case .exercises:
+            ExerciseListView(repository: container.exercises)
+        case .exercise(let id):
+            if let exercise = try? container.exercises.exercise(withID: id) {
+                ExerciseDetailView(exercise: exercise, repository: container.exercises)
+            }
+        case .workout(let id):
+            if let workout = try? container.workouts.workout(withID: id) {
+                WorkoutDetailView(workout: workout, repository: container.workouts) {
+                    router.present(.editWorkout($0.id))
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    func sheetContent(_ sheet: AppSheet) -> some View {
+        switch sheet {
+        case .settings:
+            NavigationStack {
+                SettingsView(info: container.settingsInfo)
+            }
+            .gravityTheme()
+        case .startWorkout:
+            StartWorkoutView(session: container.session) {
+                router.isWorkoutPresented = true
+            }
+        case .addPastWorkout:
+            AddPastWorkoutView(repository: container.workouts) {
+                router.present(.editWorkout($0.id))
+            }
+        case .editWorkout(let id):
+            if let workout = try? container.workouts.workout(withID: id) {
+                PastWorkoutEditorHost(editor: container.pastWorkoutEditor(for: workout), container: container)
+            }
+        }
+    }
+}
+
+/// Hält den Editor eines nachgetragenen Trainings, solange das Sheet offen ist.
+private struct PastWorkoutEditorHost: View {
+    @State private var editor: WorkoutEditor
+    let container: AppContainer
+
+    init(editor: WorkoutEditor, container: AppContainer) {
+        _editor = State(initialValue: editor)
+        self.container = container
+    }
+
+    var body: some View {
+        PastWorkoutEditorView(editor: editor, picker: container.exercisePicker, exerciseRepository: container.exercises)
+    }
+}
+
+private extension View {
+    /// „Läuft gerade“-Leiste über der Tab-Leiste (NAV-03), nur während eines Trainings.
+    @ViewBuilder
+    func runningWorkoutAccessory<Accessory: View>(isActive: Bool, @ViewBuilder content: () -> Accessory) -> some View {
+        let accessory = content()
+        if #available(iOS 26.2, *) {
+            tabViewBottomAccessory(isEnabled: isActive) { accessory }
+        } else if isActive {
+            tabViewBottomAccessory { accessory }
+        } else {
+            self
         }
     }
 }

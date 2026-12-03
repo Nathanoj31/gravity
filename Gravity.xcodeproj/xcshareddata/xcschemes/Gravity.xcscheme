@@ -60,6 +60,16 @@
                ReferencedContainer = "container:Packages/GravityKit">
             </BuildableReference>
          </TestableReference>
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "WorkoutSessionTests"
+               BuildableName = "WorkoutSessionTests"
+               BlueprintName = "WorkoutSessionTests"
+               ReferencedContainer = "container:Packages/GravityKit">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
    </TestAction>
    <LaunchAction
