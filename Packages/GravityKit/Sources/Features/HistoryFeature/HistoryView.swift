@@ -18,6 +18,7 @@ public struct HistoryView: View {
     private let onAction: @MainActor (HistoryAction) -> Void
 
     @Query(GravityQueries.finishedWorkouts) private var workouts: [Workout]
+    @State private var isShowingWrapped = false
 
     public init(repository: any WorkoutRepository, onAction: @escaping @MainActor (HistoryAction) -> Void) {
         self.repository = repository
@@ -45,6 +46,14 @@ public struct HistoryView: View {
             ToolbarItem(placement: .primaryAction) {
                 Button("Training nachtragen", systemImage: "plus") { onAction(.addPastWorkout) }
             }
+            if !workouts.isEmpty {
+                ToolbarItem(placement: .secondaryAction) {
+                    Button("Gravity Wrapped", systemImage: "sparkles") { isShowingWrapped = true }
+                }
+            }
+        }
+        .fullScreenCover(isPresented: $isShowingWrapped) {
+            WrappedView().gravityTheme()
         }
         .navigationDestination(for: HistoryRoute.self) { route in
             if case .workout(let id) = route, let workout = workouts.first(where: { $0.id == id }) {

@@ -274,6 +274,10 @@ Scheiben) liegt im WorkoutSession-Target und wird über `WorkoutSessionControlle
 (`OnboardingView`) erscheint einmal beim ersten Start. Im Partner-Modus hat jede Satzgruppe zusätzlich einen Satz mit
 `participant == .partner`; er wird mit abgehakt, zählt aber nie in die Statistik.
 
+**Stand M8 (Wrapped):** `WorkoutAnalytics.yearInReview(_:weeklyTarget:)` fasst ein Kalenderjahr zu `YearInReview` zusammen
+(Trainings, Stunden, Volumen, Top-Übungen mit bestem 1RM, Bestleistungen, längster Streak, Lieblingszeit). Der Verlauf
+zeigt das als Karten-Story (`WrappedView`, Button „Gravity Wrapped“ oben rechts).
+
 **Gym-Auslastung** ist bewusst isoliert: Ändert das Gym seine Website, muss nur dieses eine Target angepasst werden.
 
 **Kurzbefehl „Training starten“:** ein App Intent `StartWorkoutIntent` (optional mit Plan-Tag). Jonathan richtet in der Kurzbefehle-App eine Automation „NFC-Tag → Training starten“ ein. Später lassen sich darauf Siri-Befehle aufbauen.
