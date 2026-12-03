@@ -172,7 +172,7 @@ struct BuiltInExerciseCatalogTests {
     @Test func namesAreUniqueAndValid() {
         let names = BuiltInExerciseCatalog.all.map { TextSearch.normalized($0.trimmedName) }
         #expect(Set(names).count == names.count)
-        #expect(BuiltInExerciseCatalog.all.allSatisfy(\.isValid))
+        #expect(BuiltInExerciseCatalog.all.allSatisfy { $0.isValid })
     }
 
     @Test func strengthExercisesHavePrimaryMuscles() {
