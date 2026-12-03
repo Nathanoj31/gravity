@@ -228,6 +228,13 @@ ersetzt alle Daten in einem einzigen `save()` und legt vorher eine Sicherheitsko
 (wöchentlich, die letzten acht) liegen in `Documents/Backups`, sichtbar in der Dateien-App. Kommt ein neues
 Modell ins Schema, braucht es einen Datensatz in `DataTransfer/Backup` und je eine Zeile in Snapshot und Restore.
 
+**Stand M2 (Rechenkern):** Vier Targets unter `Sources/Engines`, jeweils reine Werte-Typen mit Parametern als `struct`:
+`StrengthEngine` (`ExerciseSession`, `OneRepMax`, `PersonalRecordFinder`, `MuscleVolumeCalculator`),
+`ProgressionEngine` (`OverloadAdvisor`, `PlateCalculator`, `WarmupCalculator`, `Calibration`, `SmartRestPolicy`, `DeloadAdvisor`;
+nutzt die StrengthEngine mit), `RecoveryEngine` (`RecoveryModel`) und `InsightsEngine` (`SessionScore`, `StreakCalculator`,
+`WeeklyReview`, `Comparison`, `TrainingTimeDistribution`). Die Geräte-Umrechnung (`VariantConversion`) liegt in Domain, weil
+Engines und Persistenz sie teilen. Angebunden an Oberfläche und Training werden die Engines in M3 bis M5.
+
 **Gym-Auslastung** ist bewusst isoliert: Ändert das Gym seine Website, muss nur dieses eine Target angepasst werden.
 
 **Kurzbefehl „Training starten“:** ein App Intent `StartWorkoutIntent` (optional mit Plan-Tag). Jonathan richtet in der Kurzbefehle-App eine Automation „NFC-Tag → Training starten“ ein. Später lassen sich darauf Siri-Befehle aufbauen.

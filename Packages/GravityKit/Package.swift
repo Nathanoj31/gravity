@@ -8,6 +8,7 @@
 //   Persistence         → Domain
 //   DesignSystem        → Domain
 //   NotificationService → (nur Systemframeworks)
+//   Engines             → Domain (ProgressionEngine zusätzlich → StrengthEngine)
 //   DataTransfer        → Domain, Persistence
 //   WorkoutSession      → Domain, Persistence, NotificationService (nur das Protokoll)
 //   Features            → Domain, Persistence, DesignSystem, ggf. WorkoutSession (nie andere Features)
@@ -41,6 +42,28 @@ let coreTargets: [Target] = [
         swiftSettings: swiftSettings
     ),
 ]
+
+// MARK: - Engines
+
+/// Reine Rechenlogik ohne SwiftUI und SwiftData (architecture.md, Abschnitt 2.1).
+/// Engines hängen von Domain ab; die StrengthEngine (1RM, Bestleistungen) dürfen andere Engines mitnutzen.
+let engines: KeyValuePairs<String, [Target.Dependency]> = [
+    "StrengthEngine": [],
+    "ProgressionEngine": ["StrengthEngine"],
+    "RecoveryEngine": [],
+    "InsightsEngine": [],
+]
+
+let engineNames = engines.map(\.key)
+
+let engineTargets: [Target] = engines.map { name, extraDependencies in
+    .target(
+        name: name,
+        dependencies: ["Domain"] + extraDependencies,
+        path: "Sources/Engines/\(name)",
+        swiftSettings: swiftSettings
+    )
+}
 
 // MARK: - Services
 
@@ -104,6 +127,11 @@ let testTargets: [Target] = [
         swiftSettings: swiftSettings
     ),
     .testTarget(
+        name: "EngineTests",
+        dependencies: ["Domain"] + engineNames.map { .byName(name: $0) },
+        swiftSettings: swiftSettings
+    ),
+    .testTarget(
         name: "DataTransferTests",
         dependencies: ["Domain", "Persistence", "DataTransfer"],
         swiftSettings: swiftSettings
@@ -112,12 +140,12 @@ let testTargets: [Target] = [
 
 // MARK: - Package
 
-let libraryNames = ["Domain", "Persistence", "DesignSystem", "WorkoutSession"] + serviceNames + featureNames
+let libraryNames = ["Domain", "Persistence", "DesignSystem", "WorkoutSession"] + engineNames + serviceNames + featureNames
 
 let package = Package(
     name: "GravityKit",
     defaultLocalization: "de",
     platforms: [.iOS(.v26)],
     products: libraryNames.map { .library(name: $0, targets: [$0]) },
-    targets: coreTargets + serviceTargets + featureTargets + testTargets
+    targets: coreTargets + engineTargets + serviceTargets + featureTargets + testTargets
 )
