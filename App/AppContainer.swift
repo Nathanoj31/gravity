@@ -2,7 +2,11 @@ import DataTransfer
 import Domain
 import ExercisesFeature
 import Foundation
+import GymOccupancyService
 import HealthService
+import LiveActivityService
+import LocationService
+import MusicService
 import NotificationService
 import Persistence
 import SettingsFeature
@@ -29,6 +33,10 @@ final class AppContainer {
     let session: WorkoutSessionController
     let backups: FileBackupManager
     let health: HealthSyncManager
+    let occupancy: any GymOccupancyProviding = FitnessFirstOccupancyService()
+    let checkIn: any CheckInReminding = LocationCheckInReminder()
+    let liveActivity: any LiveActivityControlling = ActivityKitLiveActivityController()
+    let music: any MusicControlling = SpotifyLinkController()
 
     init() {
         do {
@@ -62,6 +70,15 @@ final class AppContainer {
 
         seedBuiltInExercisesIfNeeded()
         session.resume()
+
+        // Kurzbefehle und Live-Activity-Buttons (SY-02, SY-03).
+        IntentDataSource.plans = plans
+        WorkoutActivityCommands.handler = { command in
+            switch command {
+            case .completeSet: session.completeNextSet()
+            case .skipRest: session.skipRest()
+            }
+        }
     }
 
     /// iCloud-Sync ist eingeschaltet, wenn `GRAVITY_ICLOUD = YES` in Config/Local.xcconfig steht.

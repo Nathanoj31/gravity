@@ -255,6 +255,17 @@ Körper und Training genutzt. Das Home-Dashboard besteht aus Typen, die `Dashboa
 `DashboardTiles.all` registriert sind; Reihenfolge und Sichtbarkeit speichert `DashboardLayout`. Detailseiten:
 Wochenrückblick, Kalender-Heatmap mit Streak, Trainingszeit, Volumen pro Muskel mit Balance und Zeitraum-Vergleich.
 
+**Stand M6 (System-Integration):** Vier neue Service-Targets, jeweils mit Protokoll, echter Implementierung und Attrappe.
+`GymOccupancyService` lädt die Auslastung (`FitnessFirstOccupancyService`, Actor mit 5-Minuten-Cache) und übersetzt sie mit
+einem nachsichtigen `OccupancyParser`; Home zeigt Kachel und Wochenansicht, Fehler nur als „nicht verfügbar“.
+`LocationService` plant die Check-in-Erinnerung als `UNLocationNotificationTrigger` (Standortfreigabe „Beim Verwenden“ reicht);
+der `AppDelegate` öffnet beim Antippen nur den Start-Dialog. `LiveActivityService` enthält `WorkoutActivityAttributes`,
+den `ActivityKitLiveActivityController` und die Intents „Satz erledigt“/„Pause überspringen“ und wird von App und
+Widget-Extension (`Extensions/GravityLiveActivity`, Bundle-ID der App plus `.LiveActivity`) gemeinsam genutzt. Den Stand
+berechnet der `WorkoutActivityMapper` im App-Target; der `RootView` meldet nur Änderungen. Kurzbefehl `StartWorkoutIntent`
+(mit optionalem `PlanDayEntity`) und Mitteilungen landen über `LaunchRequests` beim Router. `MusicService` kapselt die
+Musiksteuerung; bis eine Spotify-Client-ID da ist, öffnet `SpotifyLinkController` nur die Spotify-App.
+
 **Gym-Auslastung** ist bewusst isoliert: Ändert das Gym seine Website, muss nur dieses eine Target angepasst werden.
 
 **Kurzbefehl „Training starten“:** ein App Intent `StartWorkoutIntent` (optional mit Plan-Tag). Jonathan richtet in der Kurzbefehle-App eine Automation „NFC-Tag → Training starten“ ein. Später lassen sich darauf Siri-Befehle aufbauen.

@@ -1,0 +1,78 @@
+import Foundation
+
+/// Standort des Gyms für die Check-in-Erinnerung (SY-04).
+public struct GymLocation: Codable, Hashable, Sendable {
+    public var latitude: Double
+    public var longitude: Double
+    /// Radius in Metern. Klein halten: Im selben Gebäude liegt ein Supermarkt.
+    public var radius: Double
+
+    public init(latitude: Double, longitude: Double, radius: Double = GymLocation.defaultRadius) {
+        self.latitude = latitude
+        self.longitude = longitude
+        self.radius = radius
+    }
+
+    /// iOS meldet Regionen zuverlässig erst ab etwa 100 m.
+    public static let defaultRadius: Double = 100
+}
+
+public enum CheckInError: LocalizedError, Equatable {
+    case locationDenied
+    case locationUnavailable
+    case notificationsDenied
+
+    public var errorDescription: String? {
+        switch self {
+        case .locationDenied: "Gravity darf deinen Standort nicht verwenden. Das kannst du in den iOS-Einstellungen ändern."
+        case .locationUnavailable: "Der Standort konnte gerade nicht bestimmt werden."
+        case .notificationsDenied: "Gravity darf keine Mitteilungen senden. Das kannst du in den iOS-Einstellungen ändern."
+        }
+    }
+}
+
+/// Erinnerung „Training starten?“, sobald man beim Gym ankommt (SY-04).
+///
+/// Startet nie automatisch ein Training: Die Mitteilung öffnet nur den Start-Dialog.
+@MainActor
+public protocol CheckInReminding: AnyObject {
+    var location: GymLocation? { get }
+    var isEnabled: Bool { get }
+    /// Bestimmt den aktuellen Standort, z. B. „Standort übernehmen“ im Gym.
+    func currentLocation() async throws -> GymLocation
+    /// Speichert den Standort und plant die Erinnerung bei jedem Betreten.
+    func enable(at location: GymLocation) async throws
+    func disable()
+}
+
+/// Kennungen der Check-in-Mitteilung; der AppDelegate erkennt Antippen daran.
+public enum CheckInNotification {
+    public static let identifier = "gravity.check-in"
+    public static let categoryIdentifier = "gravity.check-in"
+    public static let startActionIdentifier = "gravity.check-in.start"
+}
+
+/// Attrappe für Previews und Tests.
+@MainActor
+public final class PreviewCheckInReminder: CheckInReminding {
+    public private(set) var location: GymLocation?
+    public private(set) var isEnabled = false
+
+    public init(location: GymLocation? = nil, isEnabled: Bool = false) {
+        self.location = location
+        self.isEnabled = isEnabled
+    }
+
+    public func currentLocation() async throws -> GymLocation {
+        GymLocation(latitude: 48.9426, longitude: 8.4073)
+    }
+
+    public func enable(at location: GymLocation) async throws {
+        self.location = location
+        isEnabled = true
+    }
+
+    public func disable() {
+        isEnabled = false
+    }
+}

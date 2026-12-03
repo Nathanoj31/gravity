@@ -4,6 +4,7 @@ import SwiftUI
 
 @main
 struct GravityApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @State private var container = AppContainer()
     @State private var router = AppRouter()
 

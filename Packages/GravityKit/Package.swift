@@ -11,6 +11,10 @@
 //   Engines             → Domain (ProgressionEngine zusätzlich → StrengthEngine)
 //   DataTransfer        → Domain, Persistence
 //   HealthService       → Domain, Persistence (HealthKit nur hier)
+//   GymOccupancyService → (nur Foundation; inoffizielle Website-Schnittstelle bleibt hier isoliert)
+//   LocationService     → (nur Systemframeworks; Check-in-Erinnerung)
+//   LiveActivityService → (nur Systemframeworks; wird auch von der Widget-Extension genutzt)
+//   MusicService        → (nur Systemframeworks; Spotify-Anbindung)
 //   WorkoutSession      → Domain, Persistence, NotificationService (nur das Protokoll), ProgressionEngine
 //   Analytics           → Domain, Persistence, Engines (übersetzt Modelle in Engine-Eingaben)
 //   Features            → Domain, Persistence, DesignSystem, ggf. WorkoutSession (nie andere Features)
@@ -82,6 +86,10 @@ let services: KeyValuePairs<String, [Target.Dependency]> = [
     "NotificationService": [],
     "DataTransfer": ["Domain", "Persistence"],
     "HealthService": ["Domain", "Persistence"],
+    "GymOccupancyService": [],
+    "LocationService": [],
+    "LiveActivityService": [],
+    "MusicService": [],
 ]
 
 let serviceNames = services.map(\.key)
@@ -102,14 +110,14 @@ let serviceTargets: [Target] = services.map { name, dependencies in
 ///
 /// Zusätzliche Abhängigkeiten stehen als Wert hinter dem Namen.
 let features: KeyValuePairs<String, [Target.Dependency]> = [
-    "HomeFeature": ["Analytics", "InsightsEngine", "StrengthEngine", "ProgressionEngine", "RecoveryEngine"],
+    "HomeFeature": ["Analytics", "InsightsEngine", "StrengthEngine", "ProgressionEngine", "RecoveryEngine", "GymOccupancyService"],
     "PlansFeature": [],
     "ExercisesFeature": ["Analytics", "StrengthEngine", "InsightsEngine"],
-    "WorkoutFeature": ["WorkoutSession", "ProgressionEngine", "Analytics"],
+    "WorkoutFeature": ["WorkoutSession", "ProgressionEngine", "Analytics", "MusicService"],
     "HistoryFeature": ["Analytics"],
     "BodyFeature": ["Analytics", "RecoveryEngine", "StrengthEngine", "InsightsEngine"],
     "SearchFeature": [],
-    "SettingsFeature": ["DataTransfer", "HealthService"],
+    "SettingsFeature": ["DataTransfer", "HealthService", "GymOccupancyService", "LocationService"],
 ]
 
 let featureNames = features.map(\.key)
@@ -149,6 +157,7 @@ let testTargets: [Target] = [
         dependencies: ["Domain", "Persistence", "StrengthEngine", "ProgressionEngine", "InsightsEngine", "Analytics"],
         swiftSettings: swiftSettings
     ),
+    .testTarget(name: "GymOccupancyServiceTests", dependencies: ["GymOccupancyService"], swiftSettings: swiftSettings),
     .testTarget(
         name: "HealthServiceTests",
         dependencies: ["Domain", "Persistence", "HealthService"],
