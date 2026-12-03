@@ -144,6 +144,15 @@ Der Screenshot stammt aus einer anderen App. Übernommen werden **nur die Layout
 | Volumen pro Muskelgruppe | Sätze bzw. Volumen pro Muskelgruppe und Woche |
 | Trainingszeit-Statistik | Dauer der Trainings, Trainingszeiten und Verteilung über Woche und Tageszeit |
 | Backup und Export | Eigene Sicherung und Export der Daten (z. B. CSV/JSON) |
+| Gym-Check-in | Check-in beim Gym. **Kein automatischer Start per Standort**, weil das Gym im selben Gebäude wie ein Supermarkt liegt (zu viele Fehlauslöser). Stattdessen Erinnerung bzw. Hinweis in Gym-Nähe. Option: eigener NFC-Sticker im Gym, Kurzbefehle-Automation „NFC-Tag“ startet das Training. Die Mitgliedskarte (vermutlich RFID) ist voraussichtlich nicht nutzbar ❓ noch prüfen |
+| Spindnummer | Vor dem Training Spindnummer eintragen, während des Trainings sichtbar (z. B. in Live Activity und Workout-Ansicht) |
+| Vorlagen aus Verlauf | Ein vergangenes Training als Vorlage speichern bzw. wiederholen |
+| Smarte Satzpausen | Pausentimer passt sich an (z. B. länger bei schweren Grundübungen, kürzer bei Isolationsübungen bzw. Supersätzen) |
+| Übungs-Detailseite | Pro Übung: Verlauf, Bestleistungen, 1RM, Notizen, Geräte-Varianten |
+| Wochenrückblick | Überblick über die Trainingswoche (Einheiten, Volumen, Muskelgruppen, Zeit) |
+| Unilateral-Tracking | **Sehr wichtig:** einseitige Übungen getrennt für links und rechts erfassen und auswerten |
+| Haptisches Feedback | Vibration z. B. bei Pausenende, abgehaktem Satz und neuer Bestleistung |
+| Mesozyklen | Trainingsblöcke über mehrere Wochen planen, inkl. Deload |
 
 ### 5.2 Später (⏳)
 
@@ -157,6 +166,8 @@ Der Screenshot stammt aus einer anderen App. Übernommen werden **nur die Layout
 | Ziele | Niedrig | Ziele (z. B. Gewicht oder Zielleistung) mit Fortschritt und Prognose |
 | Ernährung | Später (nicht V1) | Erstmal nicht, später erweiterbar |
 | Schlaf und HRV | Später (nicht V1) | Erstmal nicht, später erweiterbar |
+| Technik-Videos | Später | Erstmal nicht |
+| Tempo und Bewegungsumfang | Später | Erstmal nicht so wichtig |
 
 ### 5.3 Weitere Vorschläge (💡 noch offen)
 
@@ -166,7 +177,6 @@ Der Screenshot stammt aus einer anderen App. Übernommen werden **nur die Layout
 | Deload-Hinweis | Hinweis, wenn eine Entlastungswoche sinnvoll wäre |
 | Siri und Kurzbefehle | Training starten oder Gewicht eintragen per Sprache bzw. Kurzbefehl |
 | Fortschrittsfotos | Fotos zum Körper-Tracking, im Verlauf vergleichbar |
-| Mesozyklen | Trainingsblöcke über mehrere Wochen planen, inkl. Deload |
 
 ---
 
