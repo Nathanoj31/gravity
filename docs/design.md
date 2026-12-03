@@ -141,7 +141,7 @@ Der Screenshot stammt aus einer anderen App. Übernommen werden **nur die Layout
 | Maschinen-Varianten | Dieselbe Übung an verschiedenen Geräten tracken (z. B. zwei Butterfly-Maschinen verschiedener Marken mit unterschiedlichen Gewichtsskalen). Beim Loggen wählt man das Gerät, das gerade frei ist; Verlauf und letzte Werte gelten pro Gerät. Idealerweise Umrechnung zwischen Geräten, damit Werte vergleichbar bleiben. |
 | Trainingsnotizen | Notizen pro Übung (z. B. Sitzeinstellung, Technik-Hinweise), beim nächsten Mal sichtbar |
 | Ersatzübung | Übung im laufenden Training per Tipp durch eine passende Alternative ersetzen |
-| Volumen pro Muskelgruppe | Sätze bzw. Volumen pro Muskelgruppe und Woche |
+| Volumen pro Muskelgruppe | Sätze bzw. Volumen pro Muskelgruppe und Woche; zeigt damit auch die Muskel-Balance (z. B. Push/Pull, Ober-/Unterkörper) |
 | Trainingszeit-Statistik | Dauer der Trainings, Trainingszeiten und Verteilung über Woche und Tageszeit |
 | Backup und Export | Eigene Sicherung und Export der Daten (z. B. CSV/JSON) |
 | Gym-Check-in | Check-in beim Gym. **Kein automatischer Start per Standort**, weil das Gym im selben Gebäude wie ein Supermarkt liegt (zu viele Fehlauslöser). Stattdessen Erinnerung bzw. Hinweis in Gym-Nähe. Option: eigener NFC-Sticker im Gym, Kurzbefehle-Automation „NFC-Tag“ startet das Training. Die Mitgliedskarte (vermutlich RFID) ist voraussichtlich nicht nutzbar ❓ noch prüfen |
@@ -166,6 +166,12 @@ Der Screenshot stammt aus einer anderen App. Übernommen werden **nur die Layout
 | Bodyweight-Übungen mit Zusatzgewicht | **Wichtig:** z. B. Klimmzüge oder Dips mit Zusatzgewicht; Körpergewicht wird eingerechnet |
 | Cardio-Geräte | Laufband, Crosstrainer, Rudergerät u. a. mit Dauer, Distanz, Steigung, Watt; Herzfrequenz aus Apple Health |
 | Akzentfarbe | Wählbare Akzentfarbe in den Einstellungen (Dark Mode bleibt Standard) |
+| Nachtragen | Trainings bzw. Sätze nachträglich mit Datum und Uhrzeit erfassen |
+| Pausentimer im Hintergrund | **Sehr wichtig:** Timer läuft weiter, wenn die App im Hintergrund ist, mit Mitteilung bei Pausenende |
+| Bestleistungs-Arten | Bestleistungen getrennt nach Gewicht, Wiederholungen, Volumen und 1RM |
+| Suchfeld und Favoriten | **Wichtig:** Übungen schnell suchen und Favoriten markieren |
+| Einheiten | kg/lbs und km/mi in den Einstellungen wählbar |
+| Onboarding | Kurze Einrichtung beim ersten Start (z. B. Health-Zugriff, Einheiten, Körpergewicht) |
 
 ### 5.2 Später (⏳)
 
@@ -183,6 +189,7 @@ Der Screenshot stammt aus einer anderen App. Übernommen werden **nur die Layout
 | Tempo und Bewegungsumfang | Später | Erstmal nicht so wichtig |
 | Trainings-Sharing | Später | Training als Bild teilen |
 | Tagesform | Später | Erstmal nicht |
+| Face ID | Später | Erstmal nicht nötig |
 
 ### 5.3 Weitere Vorschläge (💡 noch offen)
 
