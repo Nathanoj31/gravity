@@ -20,6 +20,8 @@ public final class WorkoutSessionController {
     public private(set) var restFinishedCount = 0
     /// Smarte Pausen nach Übungsart und Satztyp (WO-12).
     public var restPolicy = SmartRestPolicy()
+    /// Voreinstellungen aus den Einstellungen (SE-03).
+    public private(set) var trainingSettings = TrainingSettings()
 
     private let workouts: any WorkoutRepository
     private let bodyMeasurements: any BodyMeasurementRepository
@@ -114,6 +116,13 @@ public final class WorkoutSessionController {
         clearRest()
     }
 
+    /// Übernimmt geänderte Einstellungen, auch für ein laufendes Training (SE-03).
+    public func apply(_ settings: TrainingSettings) {
+        trainingSettings = settings
+        restPolicy = settings.restPolicy
+        editor?.trainingSettings = settings
+    }
+
     /// Hakt den nächsten offenen Satz der aktuellen Übung ab, z. B. aus der Live Activity (SY-02).
     /// Die Pause startet danach wie beim Abhaken in der App.
     public func completeNextSet() {
@@ -128,6 +137,7 @@ public final class WorkoutSessionController {
     @discardableResult
     private func attach(_ workout: Workout) -> WorkoutEditor {
         let editor = WorkoutEditor(workout: workout, mode: .live, workouts: workouts, bodyMeasurements: bodyMeasurements)
+        editor.trainingSettings = trainingSettings
         editor.onGroupCompleted = { [weak self, weak editor] entry, group in
             guard let self, let editor else { return }
             if let seconds = editor.restSeconds(after: group, in: entry, policy: restPolicy) {

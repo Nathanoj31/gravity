@@ -11,6 +11,9 @@ public enum GravityColor {
     /// Standard-Akzent Rot `#FF3030`.
     public static var accentDefault: Color { Color(hex: 0xFF3030) }
 
+    /// Gewählte Akzentfarbe aus den Einstellungen (SE-02), sonst Rot.
+    public static var accent: Color { AccentChoice.current.color }
+
     // MARK: Flächen
 
     /// Seitenhintergrund, dunkelgrau statt reinem Schwarz.

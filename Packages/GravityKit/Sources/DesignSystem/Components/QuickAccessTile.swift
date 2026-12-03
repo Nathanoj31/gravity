@@ -43,7 +43,7 @@ public struct QuickAccessTile: View {
 
 #Preview {
     TileGrid {
-        QuickAccessTile("Freies Training", systemImage: "bolt.fill", color: GravityColor.accentDefault)
+        QuickAccessTile("Freies Training", systemImage: "bolt.fill", color: GravityColor.accent)
         QuickAccessTile("Gewicht eintragen", systemImage: "scalemass.fill", color: GravityColor.body)
         QuickAccessTile("Cardio starten", systemImage: "figure.run", color: GravityColor.cardio)
         QuickAccessTile("Push", systemImage: "dumbbell.fill", color: GravityColor.strength)

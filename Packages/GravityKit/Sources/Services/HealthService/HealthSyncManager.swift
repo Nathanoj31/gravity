@@ -23,9 +23,9 @@ public final class HealthSyncManager {
     /// Letzter Fehler als Text für die Einstellungen; `nil` nach einem erfolgreichen Abgleich.
     public private(set) var lastError: String?
 
-    @ObservationIgnored private let context: ModelContext
-    @ObservationIgnored private let store: any HealthStoring
-    @ObservationIgnored private let measurements: any BodyMeasurementRepository
+    @ObservationIgnored let context: ModelContext
+    @ObservationIgnored let store: any HealthStoring
+    @ObservationIgnored let measurements: any BodyMeasurementRepository
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let now: () -> Date
 

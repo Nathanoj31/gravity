@@ -63,7 +63,7 @@ struct OccupancyBars: View {
     private func bar(for slot: OccupancySlot) -> some View {
         let shape = RoundedRectangle(cornerRadius: 3, style: .continuous)
         if slot.isCurrent {
-            shape.fill(GravityColor.accentDefault)
+            shape.fill(GravityColor.accent)
         } else if slot.isFuture {
             shape.fill(GravityColor.cardio.opacity(0.25))
                 .overlay(shape.strokeBorder(GravityColor.cardio.opacity(0.7), style: StrokeStyle(lineWidth: 1, dash: [3, 2])))

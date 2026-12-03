@@ -152,8 +152,8 @@ public extension WorkoutEditor {
         let equipment = equipment(of: entry)
         let isPlateLoaded = entry.variant?.isPlateLoaded == true || equipment == .barbell || equipment == .plateLoaded
         guard isPlateLoaded else { return nil }
-        let defaultBar = equipment == .barbell ? 20.0 : 0
-        return PlateCalculator(barWeight: entry.variant?.barWeight ?? defaultBar)
+        let defaultBar = equipment == .barbell ? trainingSettings.barWeight : 0
+        return PlateCalculator(barWeight: entry.variant?.barWeight ?? defaultBar, inventory: trainingSettings.plateInventory)
     }
 
     // MARK: Pausen (WO-12)

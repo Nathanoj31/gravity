@@ -51,9 +51,9 @@ public struct TrainingView: View {
         GravityScreen("Training") {
             TileGrid {
                 if hasActiveWorkout {
-                    tile("Training fortsetzen", systemImage: "play.fill", color: GravityColor.accentDefault, action: .resumeWorkout)
+                    tile("Training fortsetzen", systemImage: "play.fill", color: GravityColor.accent, action: .resumeWorkout)
                 } else {
-                    tile("Freies Training", systemImage: "bolt.fill", color: GravityColor.accentDefault, action: .startFreeWorkout)
+                    tile("Freies Training", systemImage: "bolt.fill", color: GravityColor.accent, action: .startFreeWorkout)
                 }
                 tile("Nachtragen", systemImage: "clock.arrow.circlepath", color: GravityColor.cardio, action: .addPastWorkout)
                 tile("Übungen", systemImage: "list.bullet", color: GravityColor.strength, action: .openExercises)

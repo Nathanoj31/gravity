@@ -27,7 +27,7 @@ public struct GravityScreen<Content: View>: View {
 
 public extension View {
     /// Setzt das Gravity-Theme: Dark Mode und Akzentfarbe (RA-06, SE-02).
-    func gravityTheme(accent: Color = GravityColor.accentDefault) -> some View {
+    func gravityTheme(accent: Color = GravityColor.accent) -> some View {
         self
             .preferredColorScheme(.dark)
             .tint(accent)

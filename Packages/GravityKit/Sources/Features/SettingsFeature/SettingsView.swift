@@ -2,8 +2,10 @@ import DataTransfer
 import DesignSystem
 import HealthService
 import LocationService
+import NotificationService
 import Persistence
 import SwiftUI
+import WorkoutSession
 
 /// Angaben, die das App-Target für die Einstellungen bereitstellt.
 public struct SettingsInfo: Sendable {
@@ -25,6 +27,7 @@ public struct SettingsView: View {
     private let backups: any BackupManaging
     private let health: HealthSyncManager
     private let checkIn: any CheckInReminding
+    private let session: WorkoutSessionController
     private let onRestored: () -> Void
     @Environment(\.dismiss) private var dismiss
 
@@ -35,8 +38,10 @@ public struct SettingsView: View {
         backups: any BackupManaging,
         health: HealthSyncManager,
         checkIn: any CheckInReminding,
+        session: WorkoutSessionController,
         onRestored: @escaping () -> Void
     ) {
+        self.session = session
         self.info = info
         self.backups = backups
         self.health = health
@@ -55,6 +60,10 @@ public struct SettingsView: View {
                     .foregroundStyle(info.isCloudSyncEnabled ? GravityColor.recovery : GravityColor.textSecondary)
                 }
             }
+
+            PreferencesSection()
+
+            TrainingSettingsSection(session: session)
 
             HealthSection(health: health)
 
@@ -85,6 +94,12 @@ public struct SettingsView: View {
             backups: PreviewBackupManager(lastAutomaticBackup: .now),
             health: HealthSyncManager(context: container.mainContext, store: PreviewHealthStore()),
             checkIn: PreviewCheckInReminder(),
+            session: WorkoutSessionController(
+                workouts: SwiftDataWorkoutRepository(context: container.mainContext),
+                bodyMeasurements: SwiftDataBodyMeasurementRepository(context: container.mainContext),
+                notifications: PreviewNotificationScheduler(),
+                restStore: InMemoryRestTimerStore()
+            ),
             onRestored: {}
         )
     }

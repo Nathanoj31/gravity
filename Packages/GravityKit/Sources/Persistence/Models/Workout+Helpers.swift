@@ -34,8 +34,11 @@ public extension Workout {
 public extension WorkoutExercise {
     /// Satzgruppen in Reihenfolge. Bei Unilateral-Übungen bilden links und rechts eine Gruppe (WO-08).
     var setGroups: [SetGroup] {
+        // Innerhalb einer Gruppe: erst Jonathans Sätze (links, rechts), dann die des Partners (WO-17).
         let sorted = (sets ?? []).sorted { lhs, rhs in
-            lhs.order == rhs.order ? lhs.side.sortIndex < rhs.side.sortIndex : lhs.order < rhs.order
+            if lhs.order != rhs.order { return lhs.order < rhs.order }
+            if lhs.participant != rhs.participant { return lhs.participant == .user }
+            return lhs.side.sortIndex < rhs.side.sortIndex
         }
         var groups: [SetGroup] = []
         for set in sorted {
@@ -73,8 +76,18 @@ public struct SetGroup: Identifiable {
         sets.first?.type ?? .working
     }
 
+    /// Jonathans Satz für eine Seite.
     public func set(for side: SetSide) -> SetEntry? {
-        sets.first { $0.side == side }
+        set(for: side, participant: .user)
+    }
+
+    public func set(for side: SetSide, participant: SetParticipant) -> SetEntry? {
+        sets.first { $0.side == side && $0.participant == participant }
+    }
+
+    /// Sätze, die Jonathan gehören (ohne Partner).
+    public var userSets: [SetEntry] {
+        sets.filter { $0.participant == .user }
     }
 }
 

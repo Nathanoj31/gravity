@@ -38,6 +38,39 @@ struct WorkoutEditorTests {
         }
     }
 
+    @Test func partnerModeAddsSecondRowThatDoesNotCount() throws {
+        let workout = try workouts.startWorkout(at: start, source: .live, lockerNumber: nil)
+        let live = editor(for: workout, mode: .live)
+        live.add(try exercises.save(ExerciseDraft(name: "Kniebeugen"), to: nil))
+        let entry = try #require(live.exercises.first)
+
+        live.setPartner("  Max ")
+        #expect(live.partnerName == "Max")
+        let group = try #require(entry.setGroups.first)
+        #expect(group.sets.count == 2)
+        #expect(group.sets.last?.participant == .partner)
+        #expect(group.userSets.count == 1)
+
+        live.apply(SetValues(weight: 100, reps: 5), to: group)
+        let partnerSet = try #require(group.set(for: .both, participant: .partner))
+        live.update(partnerSet) { values in
+            values.weight = 60
+            values.reps = 8
+        }
+        live.toggleCompletion(of: try #require(entry.setGroups.first), in: entry)
+        #expect(entry.loggedSets.count == 2)
+        let counted = entry.loggedSets.filter { $0.countsTowardStatistics }
+        #expect(counted.count == 1)
+
+        live.addSet(to: entry)
+        #expect(entry.setGroups.last?.sets.count == 2)
+
+        live.setPartner(nil)
+        #expect(live.partnerName == nil)
+        #expect(entry.setGroups.last?.sets.count == 1)
+        #expect(entry.setGroups.first?.sets.count == 2)
+    }
+
     @Test func addingExerciseCopiesSetCountAndShowsLastTime() throws {
         let bench = try exercises.save(ExerciseDraft(name: "Bankdrücken"), to: nil)
         try logPrevious(bench)

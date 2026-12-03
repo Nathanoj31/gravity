@@ -10,6 +10,7 @@ struct HealthSection: View {
         Section {
             if health.isAvailable {
                 Toggle("Mit Apple Health abgleichen", isOn: enabledBinding)
+                HealthImportButton(health: health)
                 if health.isEnabled {
                     Button {
                         Task { await health.sync() }

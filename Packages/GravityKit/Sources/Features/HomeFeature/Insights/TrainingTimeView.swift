@@ -46,7 +46,7 @@ struct TrainingTimeView: View {
             chartCard("Wochentage") {
                 Chart(weekdays(distribution)) { item in
                     BarMark(x: .value("Tag", item.label), y: .value("Trainings", item.count))
-                        .foregroundStyle(GravityColor.accentDefault)
+                        .foregroundStyle(GravityColor.accent)
                 }
             }
 

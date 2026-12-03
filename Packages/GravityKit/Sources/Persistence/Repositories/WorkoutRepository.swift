@@ -32,6 +32,9 @@ public protocol WorkoutRepository: AnyObject {
     @discardableResult
     func insertSet(to entry: WorkoutExercise, type: SetType, sides: [SetSide], at order: Int) throws -> [SetEntry]
     func delete(_ sets: [SetEntry]) throws
+    /// Legt den Partnersatz zu einer Satzgruppe an (WO-17).
+    @discardableResult
+    func addPartnerSet(to entry: WorkoutExercise, order: Int, type: SetType) throws -> SetEntry
     /// Speichert direkte Änderungen an Trainings, Übungen und Sätzen.
     func save() throws
 
@@ -188,6 +191,16 @@ extension SwiftDataWorkoutRepository {
         }
         try context.save()
         return sets
+    }
+
+    @discardableResult
+    public func addPartnerSet(to entry: WorkoutExercise, order: Int, type: SetType) throws -> SetEntry {
+        let set = SetEntry(order: order, type: type)
+        set.participant = .partner
+        context.insert(set)
+        set.workoutExercise = entry
+        try context.save()
+        return set
     }
 
     public func delete(_ sets: [SetEntry]) throws {
