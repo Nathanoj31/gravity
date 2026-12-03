@@ -110,8 +110,12 @@ final class AppRouter {
             openWorkout()
         case .openPlans:
             navigate(to: .tab(.training))
-        case .logBodyWeight:
+        case .logBodyWeight, .openBody:
             navigate(to: .tab(.body))
+        case .openExercise(let id):
+            push(.exercise(id), on: .home)
+        case .openWorkout(let id):
+            push(.workout(id), on: .home)
         }
     }
 

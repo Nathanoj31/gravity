@@ -1,5 +1,8 @@
+import Analytics
 import DesignSystem
 import Domain
+import Persistence
+import SwiftData
 import SwiftUI
 import WorkoutSession
 
@@ -82,8 +85,13 @@ struct WorkoutSummaryView: View {
     let summary: WorkoutSummary
     let onDone: @MainActor () -> Void
     @State private var didAppear = false
+    @Query(GravityQueries.finishedWorkouts) private var workouts: [Workout]
+    @AppStorage(AnalyticsSettings.weeklyTargetKey) private var weeklyTarget = AnalyticsSettings.defaultWeeklyTarget
 
     var body: some View {
+        let analytics = WorkoutAnalytics(workouts: workouts)
+        let digest = analytics.digest(for: summary.workoutID)
+        let score = analytics.sessionScore(for: summary.workoutID, weeklyTarget: weeklyTarget)
         ScrollView {
             VStack(alignment: .leading, spacing: GravitySpacing.large) {
                 Label("Training gesichert", systemImage: "checkmark.seal.fill")
@@ -93,6 +101,12 @@ struct WorkoutSummaryView: View {
                     .font(.headline)
                     .foregroundStyle(GravityColor.textSecondary)
                 TileGrid {
+                    if let score {
+                        tile("Session-Score", "\(score)", accent: GravityColor.accentDefault)
+                    }
+                    if let records = digest?.personalRecords, records > 0 {
+                        tile("Bestleistungen", "\(records)", accent: GravityColor.warning)
+                    }
                     tile("Dauer", GravityFormat.duration(summary.duration), accent: GravityColor.accentDefault)
                     tile("Übungen", "\(summary.exerciseCount)", accent: GravityColor.strength)
                     tile("Arbeitssätze", "\(summary.totals.workingSets)", accent: GravityColor.strength)

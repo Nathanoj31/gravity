@@ -12,6 +12,7 @@
 //   DataTransfer        → Domain, Persistence
 //   HealthService       → Domain, Persistence (HealthKit nur hier)
 //   WorkoutSession      → Domain, Persistence, NotificationService (nur das Protokoll), ProgressionEngine
+//   Analytics           → Domain, Persistence, Engines (übersetzt Modelle in Engine-Eingaben)
 //   Features            → Domain, Persistence, DesignSystem, ggf. WorkoutSession (nie andere Features)
 
 import PackageDescription
@@ -40,6 +41,11 @@ let coreTargets: [Target] = [
     .target(
         name: "WorkoutSession",
         dependencies: ["Domain", "Persistence", "NotificationService", "ProgressionEngine"],
+        swiftSettings: swiftSettings
+    ),
+    .target(
+        name: "Analytics",
+        dependencies: ["Domain", "Persistence", "StrengthEngine", "ProgressionEngine", "RecoveryEngine", "InsightsEngine"],
         swiftSettings: swiftSettings
     ),
 ]
@@ -96,12 +102,12 @@ let serviceTargets: [Target] = services.map { name, dependencies in
 ///
 /// Zusätzliche Abhängigkeiten stehen als Wert hinter dem Namen.
 let features: KeyValuePairs<String, [Target.Dependency]> = [
-    "HomeFeature": [],
+    "HomeFeature": ["Analytics", "InsightsEngine", "StrengthEngine", "ProgressionEngine", "RecoveryEngine"],
     "PlansFeature": [],
-    "ExercisesFeature": [],
-    "WorkoutFeature": ["WorkoutSession", "ProgressionEngine"],
-    "HistoryFeature": [],
-    "BodyFeature": ["RecoveryEngine", "StrengthEngine", "InsightsEngine"],
+    "ExercisesFeature": ["Analytics", "StrengthEngine", "InsightsEngine"],
+    "WorkoutFeature": ["WorkoutSession", "ProgressionEngine", "Analytics"],
+    "HistoryFeature": ["Analytics"],
+    "BodyFeature": ["Analytics", "RecoveryEngine", "StrengthEngine", "InsightsEngine"],
     "SearchFeature": [],
     "SettingsFeature": ["DataTransfer", "HealthService"],
 ]
@@ -139,6 +145,11 @@ let testTargets: [Target] = [
         swiftSettings: swiftSettings
     ),
     .testTarget(
+        name: "AnalyticsTests",
+        dependencies: ["Domain", "Persistence", "StrengthEngine", "ProgressionEngine", "InsightsEngine", "Analytics"],
+        swiftSettings: swiftSettings
+    ),
+    .testTarget(
         name: "HealthServiceTests",
         dependencies: ["Domain", "Persistence", "HealthService"],
         swiftSettings: swiftSettings
@@ -147,7 +158,7 @@ let testTargets: [Target] = [
 
 // MARK: - Package
 
-let libraryNames = ["Domain", "Persistence", "DesignSystem", "WorkoutSession"] + engineNames + serviceNames + featureNames
+let libraryNames = ["Domain", "Persistence", "DesignSystem", "WorkoutSession", "Analytics"] + engineNames + serviceNames + featureNames
 
 let package = Package(
     name: "GravityKit",

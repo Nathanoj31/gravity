@@ -1,0 +1,117 @@
+import Analytics
+import Domain
+import Foundation
+import InsightsEngine
+import Persistence
+import ProgressionEngine
+import SwiftData
+import Testing
+
+@MainActor
+struct WorkoutAnalyticsTests {
+    private let container: ModelContainer
+    private let context: ModelContext
+    private let bench: Exercise
+    /// Montag, 6. Januar 2025, 18 Uhr UTC.
+    private let monday = Date(timeIntervalSince1970: 1_736_186_400)
+
+    init() throws {
+        container = try GravityModelContainer.make(.inMemory)
+        context = container.mainContext
+        bench = Exercise(name: "Bankdrücken", kind: .weightReps, equipment: .barbell)
+        context.insert(bench)
+        bench.muscleTargets = [
+            MuscleTarget(muscle: .chest, role: .primary),
+            MuscleTarget(muscle: .triceps, role: .secondary),
+        ]
+    }
+
+    @discardableResult
+    private func workout(dayOffset: Double, sets: [(Double, Int)], variant: ExerciseVariant? = nil) throws -> Workout {
+        let start = monday.addingTimeInterval(dayOffset * 86_400)
+        let workout = Workout(startedAt: start)
+        workout.endedAt = start.addingTimeInterval(3_600)
+        context.insert(workout)
+        let entry = WorkoutExercise(order: 0)
+        context.insert(entry)
+        entry.exercise = bench
+        entry.variant = variant
+        workout.exercises = [entry]
+        entry.sets = sets.enumerated().map { index, values in
+            let set = SetEntry(order: index)
+            set.weight = values.0
+            set.reps = values.1
+            set.rir = 2
+            set.completedAt = start.addingTimeInterval(Double(index) * 120)
+            return set
+        }
+        try context.save()
+        return workout
+    }
+
+    @Test func digestsCountVolumeMusclesAndRecords() throws {
+        try workout(dayOffset: 0, sets: [(80, 8), (80, 8)])
+        let second = try workout(dayOffset: 2, sets: [(85, 8)])
+
+        let analytics = WorkoutAnalytics(workouts: try context.fetch(GravityQueries.finishedWorkouts))
+        #expect(analytics.digests.count == 2)
+        let first = try #require(analytics.digests.first)
+        #expect(first.volume == 1_280)
+        #expect(first.setsPerMuscle[.chest] == 2)
+        #expect(first.setsPerMuscle[.triceps] == 1)
+        #expect(first.personalRecords == 0)
+        let latest = try #require(analytics.digest(for: second.id))
+        #expect(latest.personalRecords > 0)
+    }
+
+    @Test func weeklyValuesAndStreaks() throws {
+        try workout(dayOffset: -7, sets: [(80, 8)])
+        try workout(dayOffset: -5, sets: [(80, 8)])
+        try workout(dayOffset: 0, sets: [(80, 8)])
+        try workout(dayOffset: 1, sets: [(80, 8)])
+        let analytics = WorkoutAnalytics(workouts: try context.fetch(GravityQueries.finishedWorkouts))
+        let now = monday.addingTimeInterval(2 * 86_400)
+
+        let volumes = analytics.weeklyVolumes(weeks: 3, now: now)
+        #expect(volumes == [0, 1_280, 1_280])
+        let streak = analytics.streaks(weeklyTarget: 2, now: now)
+        #expect(streak.current == 2)
+        #expect(analytics.digests(in: analytics.week(containing: now)).count == 2)
+    }
+
+    @Test func sessionScoreIsInRange() throws {
+        try workout(dayOffset: 0, sets: [(80, 8)])
+        let second = try workout(dayOffset: 2, sets: [(80, 10), (80, 10)])
+        let analytics = WorkoutAnalytics(workouts: try context.fetch(GravityQueries.finishedWorkouts))
+        let score = try #require(analytics.sessionScore(for: second.id, weeklyTarget: 3))
+        #expect((0...100).contains(score))
+        #expect(analytics.sessionScore(for: UUID(), weeklyTarget: 3) == nil)
+    }
+
+    @Test func plannedDeloadWeekTriggersHint() throws {
+        let plans = SwiftDataPlanRepository(context: context)
+        let plan = try plans.createPlan(name: "PPL", dayNames: ["Push"])
+        try plans.startMesocycle(for: plan, weeks: 2, weeklyIncreasePercent: nil, deloadLastWeek: true, start: monday)
+        let analytics = WorkoutAnalytics(workouts: [])
+        #expect(analytics.deloadReasons(plans: [plan], now: monday.addingTimeInterval(86_400)).isEmpty)
+        let reasons = analytics.deloadReasons(plans: [plan], now: monday.addingTimeInterval(8 * 86_400))
+        #expect(reasons.contains(.plannedDeloadWeek))
+    }
+
+    @Test func exerciseHistoryNormalizesVariants() throws {
+        let machine = ExerciseVariant(name: "Maschine")
+        context.insert(machine)
+        machine.exercise = bench
+        machine.conversionFactor = 0.5
+        try workout(dayOffset: 0, sets: [(100, 5)])
+        try workout(dayOffset: 2, sets: [(200, 5)], variant: machine)
+
+        let history = ExerciseHistory(exercise: bench)
+        #expect(history.sessions.count == 2)
+        let volumes = history.volumeSeries.map { $0.value }
+        #expect(volumes == [500, 500])
+        #expect(history.records.heaviestWeight == 100)
+        #expect(history.oneRepMaxSeries.count == 2)
+        #expect(history.recentEntries(limit: 1).count == 1)
+    }
+}

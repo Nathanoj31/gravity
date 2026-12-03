@@ -1,0 +1,372 @@
+import Analytics
+import DesignSystem
+import Domain
+import Foundation
+import InsightsEngine
+import Persistence
+import RecoveryEngine
+import StrengthEngine
+import SwiftUI
+
+/// Alle verfügbaren Kacheln. Neue Kacheln hier eintragen (AN-01).
+@MainActor
+enum DashboardTiles {
+    static let all: [any DashboardTile] = [
+        VolumeTile(),
+        OneRepMaxTile(),
+        SessionScoreTile(),
+        MuscleVolumeTile(),
+        WeeklyGoalTile(),
+        StreakTile(),
+        TrainingTimeTile(),
+        ComparisonTile(),
+        BodyWeightTile(),
+        RecoveryTile(),
+        CardioTile(),
+    ]
+}
+
+// MARK: - Kraft
+
+/// Wochenvolumen mit Vergleich zur Vorwoche (AN-06).
+struct VolumeTile: DashboardTile {
+    let id = "volume"
+    let title = "Volumen"
+    let section = DashboardSection.strength
+
+    func destination(_ data: DashboardData) -> DashboardDestination? {
+        .route(.weeklyReview)
+    }
+
+    func makeView(_ data: DashboardData) -> AnyView {
+        let weeks = data.analytics.weeklyVolumes(weeks: 8, now: data.now)
+        let current = weeks.last ?? 0
+        let previous = weeks.dropLast().last ?? 0
+        let change = Comparison.change(current, from: previous)
+        return AnyView(GravityTile(
+            title: title,
+            value: GravityFormat.volume(current),
+            subtitle: change.map { "\(DashboardFormat.percentChange($0)) zur Vorwoche" } ?? "Diese Woche",
+            subtitleColor: change.map(DashboardFormat.changeColor),
+            accent: GravityColor.strength
+        ) {
+            MiniBarChart(values: weeks, color: GravityColor.strength)
+        })
+    }
+}
+
+/// Geschätztes 1RM der meisttrainierten Übung (AN-02).
+struct OneRepMaxTile: DashboardTile {
+    let id = "oneRepMax"
+    let title = "1RM"
+    let section = DashboardSection.strength
+
+    /// Die Übung mit den meisten Einheiten der letzten acht Wochen.
+    private func topExercise(_ data: DashboardData) -> Exercise? {
+        let start = data.now.addingTimeInterval(-56 * 86_400)
+        let counts = data.analytics.workouts
+            .filter { $0.startedAt >= start }
+            .flatMap(\.orderedExercises)
+            .filter { $0.exercise?.kind == .weightReps && !$0.loggedSets.isEmpty }
+            .compactMap(\.exercise)
+            .reduce(into: [UUID: (Exercise, Int)]()) { result, exercise in
+                result[exercise.id] = (exercise, (result[exercise.id]?.1 ?? 0) + 1)
+            }
+        return counts.values.max { $0.1 < $1.1 }?.0
+    }
+
+    func destination(_ data: DashboardData) -> DashboardDestination? {
+        topExercise(data).map { .action(.openExercise($0.id)) }
+    }
+
+    func makeView(_ data: DashboardData) -> AnyView {
+        guard let exercise = topExercise(data) else {
+            return AnyView(GravityTile(title: title, value: "–", subtitle: "Noch keine Kraftübung", accent: GravityColor.strength))
+        }
+        let series = ExerciseHistory(exercise: exercise).oneRepMaxSeries.map(\.value)
+        let best = series.dropLast().max()
+        let isRecord = (series.last ?? 0) > (best ?? .infinity)
+        let subtitle: String? = isRecord ? "Bestwert" : best.map { "Bestwert \(GravityFormat.weight($0.rounded()))" }
+        return AnyView(GravityTile(
+            title: "\(exercise.name) 1RM",
+            value: series.last.map { GravityFormat.weight($0.rounded()) } ?? "–",
+            subtitle: subtitle,
+            subtitleColor: isRecord ? GravityColor.warning : nil,
+            accent: GravityColor.strength
+        ) {
+            MiniLineChart(
+                values: Array(series.suffix(12)),
+                comparison: best.map { Array(repeating: $0, count: min(series.count, 12)) } ?? [],
+                color: GravityColor.strength
+            )
+        })
+    }
+}
+
+/// Session-Score des letzten Trainings (AN-08).
+struct SessionScoreTile: DashboardTile {
+    let id = "sessionScore"
+    let title = "Session-Score"
+    let section = DashboardSection.strength
+
+    func destination(_ data: DashboardData) -> DashboardDestination? {
+        data.analytics.digests.last.map { .action(.openWorkout($0.id)) }
+    }
+
+    func makeView(_ data: DashboardData) -> AnyView {
+        let scores = data.analytics.digests.suffix(8).compactMap {
+            data.analytics.sessionScore(for: $0.id, weeklyTarget: data.weeklyTarget).map { Double($0) }
+        }
+        return AnyView(GravityTile(
+            title: title,
+            value: scores.last.map { "\(Int($0))" } ?? "–",
+            subtitle: scores.last.map(DashboardFormat.scoreRating) ?? "Noch kein Training",
+            subtitleColor: scores.last.map(DashboardFormat.scoreColor),
+            accent: GravityColor.accentDefault
+        ) {
+            MiniBarChart(values: scores, color: GravityColor.accentDefault)
+        })
+    }
+}
+
+/// Arbeitssätze je Muskel in dieser Woche (AN-04).
+struct MuscleVolumeTile: DashboardTile {
+    let id = "muscleVolume"
+    let title = "Sätze pro Muskel"
+    let section = DashboardSection.strength
+
+    func destination(_ data: DashboardData) -> DashboardDestination? {
+        .route(.muscleVolume)
+    }
+
+    func makeView(_ data: DashboardData) -> AnyView {
+        let sets = PeriodStats(data.analytics.digests(in: data.thisWeek)).setsPerMuscle
+        let top = sets.max { $0.value < $1.value }
+        return AnyView(GravityTile(
+            title: title,
+            value: top.map { "\(GravityFormat.number($0.value, maxFractionDigits: 1))" } ?? "–",
+            subtitle: top.map { "\($0.key.displayName) diese Woche" } ?? "Diese Woche noch nichts",
+            accent: GravityColor.strength
+        ) {
+            MiniBarChart(values: sets.values.sorted(by: >).prefix(8).map { $0 }, color: GravityColor.strength)
+        })
+    }
+}
+
+// MARK: - Regelmäßigkeit
+
+/// Trainings diese Woche gegen das Wochenziel (AN-05).
+struct WeeklyGoalTile: DashboardTile {
+    let id = "weeklyGoal"
+    let title = "Trainings"
+    let section = DashboardSection.consistency
+
+    func destination(_ data: DashboardData) -> DashboardDestination? {
+        .route(.calendar)
+    }
+
+    func makeView(_ data: DashboardData) -> AnyView {
+        let count = data.analytics.digests(in: data.thisWeek).count
+        return AnyView(GravityTile(
+            title: title,
+            value: "\(count) / \(data.weeklyTarget)",
+            subtitle: count >= data.weeklyTarget ? "Wochenziel erreicht" : "Wochenziel",
+            subtitleColor: count >= data.weeklyTarget ? GravityColor.recovery : nil,
+            accent: GravityColor.accentDefault
+        ) {
+            VStack {
+                Spacer()
+                MiniProgressBar(fraction: Double(count) / Double(max(data.weeklyTarget, 1)), color: GravityColor.accentDefault)
+            }
+        })
+    }
+}
+
+/// Streak in Wochen mit erreichtem Ziel (AN-05).
+struct StreakTile: DashboardTile {
+    let id = "streak"
+    let title = "Streak"
+    let section = DashboardSection.consistency
+
+    func destination(_ data: DashboardData) -> DashboardDestination? {
+        .route(.calendar)
+    }
+
+    func makeView(_ data: DashboardData) -> AnyView {
+        let streak = data.analytics.streaks(weeklyTarget: data.weeklyTarget, now: data.now)
+        let weeks = data.analytics.weeklyValues(weeks: 8, now: data.now) { Double($0.count) }
+        return AnyView(GravityTile(
+            title: title,
+            value: streak.current == 1 ? "1 Woche" : "\(streak.current) Wochen",
+            subtitle: "Längster: \(streak.longest)",
+            accent: GravityColor.warning
+        ) {
+            MiniBarChart(values: weeks, color: GravityColor.warning)
+        })
+    }
+}
+
+/// Durchschnittliche Trainingsdauer im Monat (AN-07).
+struct TrainingTimeTile: DashboardTile {
+    let id = "trainingTime"
+    let title = "Trainingszeit"
+    let section = DashboardSection.consistency
+
+    func destination(_ data: DashboardData) -> DashboardDestination? {
+        .route(.trainingTime)
+    }
+
+    func makeView(_ data: DashboardData) -> AnyView {
+        let month = PeriodStats(data.analytics.digests(in: data.analytics.month(containing: data.now)))
+        let durations = data.analytics.digests.suffix(10).map { $0.duration / 60 }
+        return AnyView(GravityTile(
+            title: title,
+            value: month.workouts > 0 ? GravityFormat.duration(month.averageDuration) : "–",
+            subtitle: "Ø diesen Monat, \(GravityFormat.duration(month.duration)) gesamt",
+            accent: GravityColor.cardio
+        ) {
+            MiniBarChart(values: durations, color: GravityColor.cardio)
+        })
+    }
+}
+
+/// Dieser Monat gegen den Vormonat (AN-09).
+struct ComparisonTile: DashboardTile {
+    let id = "comparison"
+    let title = "Vergleich"
+    let section = DashboardSection.consistency
+
+    func destination(_ data: DashboardData) -> DashboardDestination? {
+        .route(.comparison)
+    }
+
+    func makeView(_ data: DashboardData) -> AnyView {
+        let period = ComparisonPeriod.month
+        let comparison = period.comparison(in: data.analytics, now: data.now)
+        let change = comparison.volumeChange
+        return AnyView(GravityTile(
+            title: title,
+            value: change.map(DashboardFormat.percentChange) ?? "–",
+            subtitle: "Volumen zum Vormonat",
+            subtitleColor: change.map(DashboardFormat.changeColor),
+            accent: GravityColor.strength
+        ) {
+            MiniBarChart(values: [comparison.previous.volume, comparison.current.volume], color: GravityColor.strength)
+        })
+    }
+}
+
+// MARK: - Körper
+
+/// Körpergewicht mit 7-Tage-Trend (AN-11).
+struct BodyWeightTile: DashboardTile {
+    let id = "bodyWeight"
+    let title = "Gewicht"
+    let section = DashboardSection.body
+
+    func destination(_ data: DashboardData) -> DashboardDestination? {
+        .action(.openBody)
+    }
+
+    func makeView(_ data: DashboardData) -> AnyView {
+        let trend = BodyWeightTrend()
+        let smoothed = trend.smoothed(data.bodyWeights)
+        let change = trend.change(data.bodyWeights, overDays: 30)
+        return AnyView(GravityTile(
+            title: title,
+            value: smoothed.last.map { GravityFormat.weight(($0.value * 10).rounded() / 10) } ?? "–",
+            subtitle: change.map { "\(DashboardFormat.signed($0)) kg in 30 Tagen" } ?? "Ø 7 Tage",
+            accent: GravityColor.body
+        ) {
+            MiniLineChart(values: smoothed.suffix(20).map(\.value), color: GravityColor.body)
+        })
+    }
+}
+
+/// Am wenigsten erholter Muskel (BO-03).
+struct RecoveryTile: DashboardTile {
+    let id = "recovery"
+    let title = "Regeneration"
+    let section = DashboardSection.body
+
+    func destination(_ data: DashboardData) -> DashboardDestination? {
+        .action(.openBody)
+    }
+
+    func makeView(_ data: DashboardData) -> AnyView {
+        let start = data.now.addingTimeInterval(-14 * 86_400)
+        let recent = data.analytics.workouts.filter { $0.startedAt >= start }
+        let status = RecoveryModel().status(stimuli: MuscleStatus.stimuli(from: recent), now: data.now)
+        let lowest = status.min { $0.value.percent < $1.value.percent }
+        let percent = lowest?.value.percent ?? 100
+        let subtitle: String? = percent >= 100 ? "Alles erholt" : lowest.map { $0.key.displayName }
+        return AnyView(GravityTile(
+            title: title,
+            value: "\(Int(percent.rounded())) %",
+            subtitle: subtitle,
+            accent: GravityColor.recovery
+        ) {
+            VStack {
+                Spacer()
+                SegmentGauge(fraction: percent / 100, color: GravityColor.recovery(percent: percent))
+            }
+        })
+    }
+}
+
+// MARK: - Cardio
+
+/// Cardio-Minuten und Distanz der Woche (AN-10).
+struct CardioTile: DashboardTile {
+    let id = "cardio"
+    let title = "Cardio"
+    let section = DashboardSection.cardio
+
+    func makeView(_ data: DashboardData) -> AnyView {
+        let week = data.analytics.cardioTotals(in: data.thisWeek)
+        let minutes = (0..<8).reversed().map { offset -> Double in
+            let date = data.analytics.calendar.date(byAdding: .weekOfYear, value: -offset, to: data.now) ?? data.now
+            return data.analytics.cardioTotals(in: data.analytics.week(containing: date)).seconds / 60
+        }
+        return AnyView(GravityTile(
+            title: title,
+            value: GravityFormat.duration(week.seconds),
+            subtitle: week.meters > 0 ? "\(GravityFormat.distance(week.meters)) diese Woche" : "Diese Woche",
+            accent: GravityColor.cardio,
+            showsDisclosure: false
+        ) {
+            MiniBarChart(values: minutes, color: GravityColor.cardio)
+        })
+    }
+}
+
+// MARK: - Formatierung
+
+enum DashboardFormat {
+    /// Relative Veränderung, z. B. `+8 %`.
+    static func percentChange(_ fraction: Double) -> String {
+        "\(signed(fraction * 100, digits: 0)) %"
+    }
+
+    static func signed(_ value: Double, digits: Int = 1) -> String {
+        let sign = value > 0 ? "+" : value < 0 ? "−" : "±"
+        return sign + GravityFormat.number(abs(value), maxFractionDigits: digits)
+    }
+
+    static func changeColor(_ fraction: Double) -> Color {
+        fraction >= 0 ? GravityColor.recovery : GravityColor.textSecondary
+    }
+
+    static func scoreRating(_ score: Double) -> String {
+        switch score {
+        case 85...: "Sehr gut"
+        case 70..<85: "Gut"
+        case 50..<70: "Solide"
+        default: "Ausbaufähig"
+        }
+    }
+
+    static func scoreColor(_ score: Double) -> Color {
+        score >= 70 ? GravityColor.recovery : score >= 50 ? GravityColor.warning : GravityColor.textSecondary
+    }
+}

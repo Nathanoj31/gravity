@@ -249,6 +249,12 @@ Das BodyFeature zeigt Gewicht mit 7-Tage-Trend (`BodyWeightTrend`), Maße inkl. 
 Belastung als Muskelkarte (`RecoveryModel`, `MuscleVolumeCalculator`) und Schmerznotizen (`PainNoteRepository`);
 aktive Notizen erscheinen im Training bei Übungen mit dem betroffenen Muskel.
 
+**Stand M5 (Auswertungen):** Das Target `Analytics` übersetzt gespeicherte Trainings einmal in Engine-Eingaben
+(`WorkoutAnalytics` mit `WorkoutDigest`s, `ExerciseHistory`, `MuscleStatus`) und wird von Home, Verlauf, Übungen,
+Körper und Training genutzt. Das Home-Dashboard besteht aus Typen, die `DashboardTile` implementieren und in
+`DashboardTiles.all` registriert sind; Reihenfolge und Sichtbarkeit speichert `DashboardLayout`. Detailseiten:
+Wochenrückblick, Kalender-Heatmap mit Streak, Trainingszeit, Volumen pro Muskel mit Balance und Zeitraum-Vergleich.
+
 **Gym-Auslastung** ist bewusst isoliert: Ändert das Gym seine Website, muss nur dieses eine Target angepasst werden.
 
 **Kurzbefehl „Training starten“:** ein App Intent `StartWorkoutIntent` (optional mit Plan-Tag). Jonathan richtet in der Kurzbefehle-App eine Automation „NFC-Tag → Training starten“ ein. Später lassen sich darauf Siri-Befehle aufbauen.

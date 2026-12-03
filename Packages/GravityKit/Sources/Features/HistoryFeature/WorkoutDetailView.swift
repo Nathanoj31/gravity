@@ -1,6 +1,8 @@
+import Analytics
 import DesignSystem
 import Domain
 import Persistence
+import SwiftData
 import SwiftUI
 
 /// Aktionen aus der Detailansicht, die andere Bereiche betreffen.
@@ -21,6 +23,8 @@ public struct WorkoutDetailView: View {
     private let loadHealthMetrics: @MainActor (Workout) async -> WorkoutHealthMetrics?
 
     @Environment(\.dismiss) private var dismiss
+    @Query(GravityQueries.finishedWorkouts) private var allWorkouts: [Workout]
+    @AppStorage(AnalyticsSettings.weeklyTargetKey) private var weeklyTarget = AnalyticsSettings.defaultWeeklyTarget
     @State private var healthMetrics: WorkoutHealthMetrics?
     @State private var isConfirmingDelete = false
     @State private var isNamingTemplate = false
@@ -41,12 +45,21 @@ public struct WorkoutDetailView: View {
 
     public var body: some View {
         let totals = workout.totals
+        let analytics = WorkoutAnalytics(workouts: allWorkouts)
+        let score = analytics.sessionScore(for: workout.id, weeklyTarget: weeklyTarget)
+        let records = analytics.digest(for: workout.id)?.personalRecords ?? 0
         List {
             Section {
                 LabeledContent("Datum", value: "\(GravityFormat.day(workout.startedAt)), \(GravityFormat.time(workout.startedAt))")
                 LabeledContent("Dauer", value: GravityFormat.duration(workout.duration()))
                 LabeledContent("Arbeitssätze", value: "\(totals.workingSets)")
                 LabeledContent("Volumen", value: GravityFormat.volume(totals.volume))
+                if let score {
+                    LabeledContent("Session-Score", value: "\(score) / 100")
+                }
+                if records > 0 {
+                    LabeledContent("Bestleistungen", value: "\(records)")
+                }
                 if let locker = workout.lockerNumber {
                     LabeledContent("Spind", value: locker)
                 }

@@ -1,26 +1,69 @@
+import Analytics
 import DesignSystem
+import Domain
+import InsightsEngine
+import Persistence
+import ProgressionEngine
+import SwiftData
 import SwiftUI
 
-/// Home-Tab: Schnellzugriff oben, darunter das Kachel-Dashboard (requirements.md, Abschnitt 2.2).
-///
-/// Stand M0: Die Kacheln zeigen Beispieldaten, um das Design-System auf dem iPhone zu prüfen.
-/// Echte Auswertungen und die `DashboardTile`-Registrierung folgen in M5.
+/// Home-Tab: Schnellzugriff oben, Deload-Hinweis und darunter das Kachel-Dashboard
+/// (requirements.md, Abschnitt 2.2; AN-01, AN-13).
 public struct HomeView: View {
     private let onAction: @MainActor (HomeAction) -> Void
+
+    @Query(GravityQueries.finishedWorkouts) private var workouts: [Workout]
+    @Query(GravityQueries.bodyMeasurements) private var measurements: [BodyMeasurement]
+    @Query(GravityQueries.activePlans) private var plans: [Plan]
+    @AppStorage(AnalyticsSettings.weeklyTargetKey) private var weeklyTarget = AnalyticsSettings.defaultWeeklyTarget
+    @AppStorage("dashboard.deloadDismissedUntil") private var deloadDismissedUntil: Double = 0
+    @State private var layout = DashboardLayout.load()
+    @State private var isEditing = false
 
     public init(onAction: @escaping @MainActor (HomeAction) -> Void) {
         self.onAction = onAction
     }
 
     public var body: some View {
+        let data = DashboardData(
+            analytics: WorkoutAnalytics(workouts: workouts),
+            bodyWeights: measurements.filter { $0.kind == .bodyWeight }.map { DatedValue(date: $0.date, value: $0.value) },
+            weeklyTarget: weeklyTarget,
+            now: .now
+        )
         GravityScreen("Home") {
             quickAccess
-            previewNotice
-            strengthSection
-            bodySection
-            recoverySection
+            deloadHint(data)
+            if workouts.isEmpty {
+                Label("Die Kacheln füllen sich, sobald du Trainings loggst.", systemImage: "info.circle")
+                    .font(.footnote)
+                    .foregroundStyle(GravityColor.textSecondary)
+            }
+            ForEach(layout.orderedSections.filter { !layout.hiddenSections.contains($0) }) { section in
+                let tiles = layout.tiles(in: section, from: DashboardTiles.all)
+                if !tiles.isEmpty {
+                    VStack(alignment: .leading, spacing: GravitySpacing.small) {
+                        SectionHeader(section.title) { isEditing = true }
+                        TileGrid {
+                            ForEach(tiles, id: \.id) { tile in
+                                tileView(tile, data: data)
+                            }
+                        }
+                    }
+                }
+            }
+            Button("Dashboard bearbeiten", systemImage: "slider.horizontal.3") { isEditing = true }
+                .font(.subheadline.weight(.medium))
+                .frame(maxWidth: .infinity)
         }
+        .navigationDestination(for: HomeRoute.self) { destination(for: $0) }
+        .sheet(isPresented: $isEditing) {
+            DashboardEditor(layout: $layout)
+        }
+        .onChange(of: layout) { _, newValue in newValue.save() }
     }
+
+    // MARK: - Abschnitte
 
     private var quickAccess: some View {
         TileGrid {
@@ -40,102 +83,60 @@ public struct HomeView: View {
         .buttonStyle(.plain)
     }
 
-    private var previewNotice: some View {
-        Label("Beispieldaten: Echte Auswertungen folgen, sobald Trainings geloggt werden.", systemImage: "info.circle")
-            .font(.footnote)
-            .foregroundStyle(GravityColor.textSecondary)
-    }
-
-    private var strengthSection: some View {
-        VStack(alignment: .leading, spacing: GravitySpacing.small) {
-            SectionHeader("Kraft")
-            TileGrid {
-                GravityTile(
-                    title: "Volumen",
-                    value: "12.450 kg",
-                    subtitle: "+8 % zur Vorwoche",
-                    subtitleColor: GravityColor.recovery,
-                    accent: GravityColor.strength
-                ) {
-                    MiniBarChart(values: HomeSampleData.weeklyVolume, color: GravityColor.strength)
-                }
-                GravityTile(
-                    title: "Bankdrücken 1RM",
-                    value: "101 kg",
-                    subtitle: "Bestwert",
-                    subtitleColor: GravityColor.warning,
-                    accent: GravityColor.strength
-                ) {
-                    MiniLineChart(
-                        values: HomeSampleData.benchOneRepMax,
-                        comparison: HomeSampleData.benchOneRepMaxComparison,
-                        color: GravityColor.strength
-                    )
-                }
-            }
+    @ViewBuilder
+    private func tileView(_ tile: any DashboardTile, data: DashboardData) -> some View {
+        switch tile.destination(data) {
+        case .route(let route):
+            NavigationLink(value: route) { tile.makeView(data) }
+                .buttonStyle(.plain)
+        case .action(let action):
+            Button { onAction(action) } label: { tile.makeView(data) }
+                .buttonStyle(.plain)
+        case nil:
+            tile.makeView(data)
         }
     }
 
-    private var bodySection: some View {
-        VStack(alignment: .leading, spacing: GravitySpacing.small) {
-            SectionHeader("Körper")
-            TileGrid {
-                GravityTile(title: "Gewicht", value: "81,6 kg", subtitle: "Ø 7 Tage", accent: GravityColor.body) {
-                    MiniLineChart(values: HomeSampleData.bodyWeight, color: GravityColor.body)
+    /// Deload-Hinweis (AN-13). Ausblenden gilt eine Woche.
+    @ViewBuilder
+    private func deloadHint(_ data: DashboardData) -> some View {
+        if data.now.timeIntervalSince1970 > deloadDismissedUntil,
+           let reason = data.analytics.deloadReasons(plans: plans, now: data.now).first {
+            HStack(alignment: .top, spacing: GravitySpacing.small) {
+                Image(systemName: "battery.50percent")
+                    .font(.title3)
+                    .foregroundStyle(GravityColor.warning)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Zeit für einen Deload?")
+                        .font(.subheadline.weight(.semibold))
+                    Text(reason.message)
+                        .font(.footnote)
+                        .foregroundStyle(GravityColor.textSecondary)
+                    Text("Eine Woche mit etwa halbem Volumen hilft bei der Erholung. Nur ein Vorschlag.")
+                        .font(.caption)
+                        .foregroundStyle(GravityColor.textTertiary)
                 }
-                GravityTile(title: "Trainings", value: "3 / 4", subtitle: "Wochenziel", accent: GravityColor.accentDefault) {
-                    VStack {
-                        Spacer()
-                        MiniProgressBar(fraction: 0.75, color: GravityColor.accentDefault)
-                    }
+                Spacer(minLength: 0)
+                Button("Ausblenden", systemImage: "xmark") {
+                    deloadDismissedUntil = data.now.addingTimeInterval(7 * 86_400).timeIntervalSince1970
                 }
+                .labelStyle(.iconOnly)
+                .foregroundStyle(GravityColor.textSecondary)
             }
+            .padding(GravitySpacing.medium)
+            .background(GravityColor.surface, in: .rect(cornerRadius: GravityRadius.tile, style: .continuous))
         }
     }
 
-    private var recoverySection: some View {
-        VStack(alignment: .leading, spacing: GravitySpacing.small) {
-            SectionHeader("Regeneration")
-            TileGrid {
-                ForEach(HomeSampleData.recovery) { muscle in
-                    GravityTile(
-                        title: muscle.name,
-                        value: "\(muscle.percent) %",
-                        subtitle: "erholt",
-                        accent: GravityColor.recovery
-                    ) {
-                        VStack {
-                            Spacer()
-                            SegmentGauge(
-                                fraction: Double(muscle.percent) / 100,
-                                color: GravityColor.recovery(percent: Double(muscle.percent))
-                            )
-                        }
-                    }
-                }
-            }
+    @ViewBuilder
+    private func destination(for route: HomeRoute) -> some View {
+        switch route {
+        case .weeklyReview: WeeklyReviewView()
+        case .calendar: CalendarHeatmapView()
+        case .trainingTime: TrainingTimeView()
+        case .muscleVolume: MuscleVolumeView()
+        case .comparison: ComparisonView()
         }
-    }
-}
-
-/// Feste Beispielwerte für M0, bis echte Auswertungen existieren.
-enum HomeSampleData {
-    static let weeklyVolume: [Double] = [9_800, 11_200, 10_400, 12_100, 11_500, 12_450]
-    static let benchOneRepMax: [Double] = [92, 94, 95, 94, 98, 101]
-    static let benchOneRepMaxComparison: [Double] = [95, 95, 95, 95, 95, 95]
-    static let bodyWeight: [Double] = [82.4, 82.1, 81.9, 82.0, 81.7, 81.6]
-    static let recovery: [RecoverySample] = [
-        RecoverySample(name: "Brust", percent: 40),
-        RecoverySample(name: "Rücken", percent: 90),
-        RecoverySample(name: "Beine", percent: 70),
-        RecoverySample(name: "Schultern", percent: 100),
-    ]
-
-    struct RecoverySample: Identifiable {
-        let name: String
-        let percent: Int
-
-        var id: String { name }
     }
 }
 
@@ -143,5 +144,6 @@ enum HomeSampleData {
     NavigationStack {
         HomeView { _ in }
     }
+    .modelContainer(PreviewData.makeContainer())
     .gravityTheme()
 }
