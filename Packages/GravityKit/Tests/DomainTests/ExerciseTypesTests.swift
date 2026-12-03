@@ -31,7 +31,7 @@ struct SetTypeTests {
     }
 
     @Test func onlyOwnSetsCountTowardStatistics() {
-        #expect(SetParticipant.me.countsTowardStatistics)
+        #expect(SetParticipant.user.countsTowardStatistics)
         #expect(!SetParticipant.partner.countsTowardStatistics)
     }
 }

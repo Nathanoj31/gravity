@@ -68,7 +68,7 @@ struct WorkoutRepositoryTests {
         let stored = try #require(try container.mainContext.fetch(FetchDescriptor<SetEntry>()).first)
         #expect(stored.type == .warmup)
         #expect(stored.side == .left)
-        #expect(stored.participant == .me)
+        #expect(stored.participant == .user)
 
         try repository.delete(workout)
         #expect(try container.mainContext.fetchCount(FetchDescriptor<SetEntry>()) == 0)

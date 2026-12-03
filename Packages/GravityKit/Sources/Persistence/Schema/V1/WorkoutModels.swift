@@ -73,7 +73,7 @@ extension SchemaV1 {
         /// Reps in Reserve, 0–4 (4 bedeutet „4+“).
         public var rir: Int?
         public var sideRaw: String = SetSide.both.rawValue
-        public var participantRaw: String = SetParticipant.me.rawValue
+        public var participantRaw: String = SetParticipant.user.rawValue
         /// Körpergewicht in kg zum Zeitpunkt des Satzes (WO-09).
         public var bodyweightSnapshot: Double?
         /// Zusatzgewicht in kg bei Körpergewicht + Zusatz.
@@ -109,7 +109,7 @@ extension SchemaV1 {
         }
 
         public var participant: SetParticipant {
-            get { SetParticipant(rawValue: participantRaw) ?? .me }
+            get { SetParticipant(rawValue: participantRaw) ?? .user }
             set { participantRaw = newValue.rawValue }
         }
 

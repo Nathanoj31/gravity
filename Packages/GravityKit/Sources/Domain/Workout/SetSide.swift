@@ -13,12 +13,12 @@ public enum SetSide: String, CaseIterable, Codable, Sendable {
     }
 }
 
-/// Wem ein Satz gehört (WO-17). Partnerwerte fließen nicht in Jonathans Statistik.
+/// Wem ein Satz gehört: Jonathan (`user`) oder Trainingspartner (WO-17). Partnerwerte fließen nicht in Jonathans Statistik.
 public enum SetParticipant: String, CaseIterable, Codable, Sendable {
-    case me
+    case user
     case partner
 
     public var countsTowardStatistics: Bool {
-        self == .me
+        self == .user
     }
 }

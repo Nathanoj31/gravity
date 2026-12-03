@@ -1,4 +1,5 @@
 import DesignSystem
+import SwiftData
 import SwiftUI
 
 @main
