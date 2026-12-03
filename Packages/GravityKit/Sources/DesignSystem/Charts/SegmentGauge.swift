@@ -27,7 +27,7 @@ public struct SegmentGauge: View {
     }
 
     /// Anzahl gefüllter Segmente, auf ganze Segmente gerundet und auf 0…`segments` begrenzt.
-    public nonisolated static func filledSegments(fraction: Double, segments: Int) -> Int {
+    nonisolated public static func filledSegments(fraction: Double, segments: Int) -> Int {
         let clamped = min(max(fraction, 0), 1)
         return Int((clamped * Double(segments)).rounded())
     }
