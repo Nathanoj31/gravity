@@ -1,0 +1,52 @@
+import Domain
+import Foundation
+
+/// Kennzahlen eines abgeschlossenen Trainings: die Eingabe aller Auswertungen.
+public struct WorkoutDigest: Hashable, Sendable, Identifiable {
+    public var id: UUID
+    public var startedAt: Date
+    public var duration: TimeInterval
+    /// Arbeitsvolumen in kg.
+    public var volume: Double
+    public var workingSets: Int
+    /// Gewichtete Sätze je Muskel (primär 1, sekundär 0,5).
+    public var setsPerMuscle: [MuscleGroup: Double]
+    public var personalRecords: Int
+    /// Plan-Tag, falls das Training aus einem Plan kam (für „gleiche Trainingstage“).
+    public var planDayID: UUID?
+
+    public init(
+        id: UUID = UUID(),
+        startedAt: Date,
+        duration: TimeInterval,
+        volume: Double,
+        workingSets: Int,
+        setsPerMuscle: [MuscleGroup: Double] = [:],
+        personalRecords: Int = 0,
+        planDayID: UUID? = nil
+    ) {
+        self.id = id
+        self.startedAt = startedAt
+        self.duration = duration
+        self.volume = volume
+        self.workingSets = workingSets
+        self.setsPerMuscle = setsPerMuscle
+        self.personalRecords = personalRecords
+        self.planDayID = planDayID
+    }
+}
+
+extension Calendar {
+    /// Kalender für Auswertungen: Woche beginnt am Montag (ISO 8601, deutsch üblich).
+    public static var gravity: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.locale = Locale(identifier: "de_DE")
+        calendar.firstWeekday = 2
+        calendar.minimumDaysInFirstWeek = 4
+        return calendar
+    }
+
+    func startOfWeek(for date: Date) -> Date {
+        dateInterval(of: .weekOfYear, for: date)?.start ?? startOfDay(for: date)
+    }
+}

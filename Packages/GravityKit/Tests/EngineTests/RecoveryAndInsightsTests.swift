@@ -1,0 +1,119 @@
+import Domain
+import Foundation
+import InsightsEngine
+import RecoveryEngine
+import Testing
+
+struct RecoveryEngineTests {
+    private let workout = Date(timeIntervalSince1970: 1_764_756_000)
+    private let model = RecoveryModel()
+
+    private func sets(_ count: Int, _ muscle: MuscleGroup, role: MuscleRole = .primary, rir: Int? = 2) -> [MuscleStimulus] {
+        (0..<count).map { index in
+            MuscleStimulus(date: workout.addingTimeInterval(Double(index) * 120), muscle: muscle, role: role, rir: rir)
+        }
+    }
+
+    @Test func intensityFollowsRIR() {
+        #expect(model.intensity(rir: 0) == 1.2)
+        #expect(model.intensity(rir: 2) == 1.0)
+        #expect(model.intensity(rir: 4) == 0.7)
+        #expect(model.intensity(rir: nil) == 1.0)
+    }
+
+    @Test func recoversLinearlyOverMuscleSpecificTime() throws {
+        let stimuli = sets(6, .biceps)
+        let end = try #require(stimuli.last?.date)
+        let right = try #require(model.status(stimuli: stimuli, now: end)[.biceps])
+        #expect(right.percent == 0)
+        let half = try #require(model.status(stimuli: stimuli, now: end.addingTimeInterval(24 * 3_600))[.biceps])
+        #expect(abs(half.percent - 50) < 0.001)
+        #expect(half.segments == 5)
+        #expect(model.status(stimuli: stimuli, now: end.addingTimeInterval(49 * 3_600))[.biceps] == .recovered)
+        #expect(model.status(stimuli: stimuli, now: end)[.quads] == .recovered)
+    }
+
+    @Test func largeMusclesAndMoreSetsTakeLonger() {
+        #expect(model.recoveryHours(for: .quads, load: 6) == 72)
+        #expect(model.recoveryHours(for: .biceps, load: 6) == 48)
+        #expect(abs(model.recoveryHours(for: .biceps, load: 11) - 48 * 1.4) < 1e-9)
+        #expect(abs(model.recoveryHours(for: .biceps, load: 100) - 48 * 1.75) < 1e-9)
+    }
+
+    @Test func secondaryMusclesAreLessFatigued() throws {
+        let stimuli = sets(6, .chest) + sets(6, .triceps, role: .secondary)
+        let status = model.status(stimuli: stimuli, now: workout.addingTimeInterval(3_600))
+        let triceps = try #require(status[.triceps])
+        let chest = try #require(status[.chest])
+        #expect(triceps.percent > chest.percent)
+    }
+}
+
+struct InsightsEngineTests {
+    private let calendar = Calendar.gravity
+    /// Montag, 1. Dezember 2025, 18 Uhr (UTC).
+    private let monday = Date(timeIntervalSince1970: 1_764_612_000)
+
+    private func day(_ offset: Int, hour: Double = 0) -> Date {
+        monday.addingTimeInterval(Double(offset) * 86_400 + hour * 3_600)
+    }
+
+    @Test func streakCountsWeeksReachingTheTarget() {
+        let calculator = StreakCalculator(weeklyTarget: 2, calendar: calendar)
+        // Drei Wochen mit Ziel, eine Lücke, dann zwei Wochen mit Ziel; laufende Woche erst ein Training.
+        let weeks = [-42, -35, -28, -14, -7]
+        let dates = weeks.flatMap { [day($0), day($0 + 2)] } + [day(1)]
+        let result = calculator.streaks(for: dates, now: day(2))
+        #expect(result.current == 2)
+        #expect(result.longest == 3)
+        #expect(result.thisWeek == 1)
+
+        let reached = calculator.streaks(for: dates + [day(2)], now: day(3))
+        #expect(reached.current == 3)
+    }
+
+    @Test func weeklyReviewComparesWithPreviousWeek() throws {
+        let digests = [
+            WorkoutDigest(startedAt: day(0), duration: 3_600, volume: 10_000, workingSets: 20, setsPerMuscle: [.chest: 8]),
+            WorkoutDigest(startedAt: day(2), duration: 1_800, volume: 5_000, workingSets: 10, setsPerMuscle: [.chest: 2, .lats: 6]),
+            WorkoutDigest(startedAt: day(-5), duration: 3_600, volume: 12_000, workingSets: 24),
+        ]
+        let review = WeeklyReview(digests: digests, weekContaining: day(4), calendar: calendar)
+        #expect(review.stats.workouts == 2)
+        #expect(review.stats.volume == 15_000)
+        #expect(review.stats.setsPerMuscle[.chest] == 10)
+        #expect(review.comparison.workoutDifference == 1)
+        #expect(try #require(review.comparison.volumeChange) == 0.25)
+        #expect(Comparison.change(5, from: 0) == nil)
+    }
+
+    @Test func trainingTimeDistribution() {
+        let digests = [day(0), day(7), day(3)].map { WorkoutDigest(startedAt: $0, duration: 0, volume: 0, workingSets: 0) }
+        var utc = calendar
+        utc.timeZone = TimeZone(identifier: "UTC") ?? .current
+        let distribution = TrainingTimeDistribution(digests: digests, calendar: utc)
+        #expect(distribution.byWeekday == [1: 2, 4: 1])
+        #expect(distribution.favoriteHour == 18)
+    }
+
+    @Test func sessionScoreWeightsAndRedistributes() {
+        let score = SessionScore()
+        let full = SessionScore.Input(
+            volume: 12_500,
+            previousVolumes: [10_000, 10_000],
+            plannedSets: 20,
+            completedPlannedSets: 20,
+            personalRecords: 1,
+            overloadTargets: 2,
+            overloadTargetsHit: 1,
+            workoutsThisWeek: 3,
+            weeklyTarget: 3
+        )
+        #expect(score.score(full) == 100)
+
+        // Freies Training ohne Vergleich und Plan: nur Leistungen (0,5) und Regelmäßigkeit (1/3).
+        let free = SessionScore.Input(volume: 5_000, personalRecords: 1, workoutsThisWeek: 1, weeklyTarget: 3)
+        let expected = (0.25 * 0.5 + 0.1 / 3) / 0.35
+        #expect(score.score(free) == Int((expected * 100).rounded()))
+    }
+}
