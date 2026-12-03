@@ -10,7 +10,7 @@
 //   NotificationService → (nur Systemframeworks)
 //   Engines             → Domain (ProgressionEngine zusätzlich → StrengthEngine)
 //   DataTransfer        → Domain, Persistence
-//   WorkoutSession      → Domain, Persistence, NotificationService (nur das Protokoll)
+//   WorkoutSession      → Domain, Persistence, NotificationService (nur das Protokoll), ProgressionEngine
 //   Features            → Domain, Persistence, DesignSystem, ggf. WorkoutSession (nie andere Features)
 
 import PackageDescription
@@ -38,7 +38,7 @@ let coreTargets: [Target] = [
     ),
     .target(
         name: "WorkoutSession",
-        dependencies: ["Domain", "Persistence", "NotificationService"],
+        dependencies: ["Domain", "Persistence", "NotificationService", "ProgressionEngine"],
         swiftSettings: swiftSettings
     ),
 ]
@@ -97,7 +97,7 @@ let features: KeyValuePairs<String, [Target.Dependency]> = [
     "HomeFeature": [],
     "PlansFeature": [],
     "ExercisesFeature": [],
-    "WorkoutFeature": ["WorkoutSession"],
+    "WorkoutFeature": ["WorkoutSession", "ProgressionEngine"],
     "HistoryFeature": [],
     "BodyFeature": [],
     "SearchFeature": [],
@@ -123,7 +123,7 @@ let testTargets: [Target] = [
     .testTarget(name: "DesignSystemTests", dependencies: ["Domain", "DesignSystem"], swiftSettings: swiftSettings),
     .testTarget(
         name: "WorkoutSessionTests",
-        dependencies: ["Domain", "Persistence", "NotificationService", "WorkoutSession"],
+        dependencies: ["Domain", "Persistence", "NotificationService", "ProgressionEngine", "WorkoutSession"],
         swiftSettings: swiftSettings
     ),
     .testTarget(

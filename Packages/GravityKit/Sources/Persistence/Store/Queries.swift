@@ -27,4 +27,17 @@ public enum GravityQueries {
             sortBy: [SortDescriptor(\.name)]
         )
     }
+
+    /// Nicht archivierte Pläne, zuletzt angelegte zuerst (Sortierung nach Nutzung macht die Ansicht).
+    public static var activePlans: FetchDescriptor<Plan> {
+        FetchDescriptor<Plan>(
+            predicate: #Predicate<Plan> { $0.isArchived == false },
+            sortBy: [SortDescriptor(\.createdAt, order: .reverse)]
+        )
+    }
+
+    /// Alle Vorlagen (PL-04), zuletzt angelegte zuerst.
+    public static var templates: FetchDescriptor<WorkoutTemplate> {
+        FetchDescriptor<WorkoutTemplate>(sortBy: [SortDescriptor(\.createdAt, order: .reverse)])
+    }
 }

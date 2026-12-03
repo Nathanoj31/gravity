@@ -76,7 +76,7 @@ public struct WarmupCalculator: Sendable {
         round: (Double) -> Double
     ) -> [WarmupSet] {
         var result: [WarmupSet] = []
-        if scheme.startsWithEmptyBar, let emptyBar, emptyBar < workingWeight {
+        if scheme.startsWithEmptyBar, let emptyBar, emptyBar > 0, emptyBar < workingWeight {
             result.append(WarmupSet(weight: emptyBar, reps: scheme.emptyBarReps))
         }
         for step in scheme.steps {

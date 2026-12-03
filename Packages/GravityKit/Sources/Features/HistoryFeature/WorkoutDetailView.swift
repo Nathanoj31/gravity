@@ -3,19 +3,31 @@ import Domain
 import Persistence
 import SwiftUI
 
-/// Ein vergangenes Training mit allen Übungen und Sätzen; bearbeiten oder löschen (WO-21).
+/// Aktionen aus der Detailansicht, die andere Bereiche betreffen.
+public enum WorkoutDetailAction {
+    case edit(Workout)
+    /// Gleiche Übungen und Sätze noch einmal trainieren (PL-04).
+    case repeatWorkout(Workout)
+    /// Als Vorlage speichern (PL-04).
+    case saveTemplate(Workout, name: String)
+}
+
+/// Ein vergangenes Training mit allen Übungen und Sätzen; bearbeiten, wiederholen, als Vorlage sichern
+/// oder löschen (WO-21, PL-04).
 public struct WorkoutDetailView: View {
     private let workout: Workout
     private let repository: any WorkoutRepository
-    private let onEdit: @MainActor (Workout) -> Void
+    private let onAction: @MainActor (WorkoutDetailAction) -> Void
 
     @Environment(\.dismiss) private var dismiss
     @State private var isConfirmingDelete = false
+    @State private var isNamingTemplate = false
+    @State private var templateName = ""
 
-    public init(workout: Workout, repository: any WorkoutRepository, onEdit: @escaping @MainActor (Workout) -> Void) {
+    public init(workout: Workout, repository: any WorkoutRepository, onAction: @escaping @MainActor (WorkoutDetailAction) -> Void) {
         self.workout = workout
         self.repository = repository
-        self.onEdit = onEdit
+        self.onAction = onAction
     }
 
     public var body: some View {
@@ -46,11 +58,27 @@ public struct WorkoutDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Button("Bearbeiten") { onEdit(workout) }
+                Button("Bearbeiten") { onAction(.edit(workout)) }
+            }
+            ToolbarItem(placement: .secondaryAction) {
+                Button("Wiederholen", systemImage: "arrow.clockwise") { onAction(.repeatWorkout(workout)) }
+            }
+            ToolbarItem(placement: .secondaryAction) {
+                Button("Als Vorlage sichern", systemImage: "square.and.arrow.down") {
+                    templateName = workout.displayTitle
+                    isNamingTemplate = true
+                }
             }
             ToolbarItem(placement: .secondaryAction) {
                 Button("Löschen", systemImage: "trash", role: .destructive) { isConfirmingDelete = true }
             }
+        }
+        .alert("Als Vorlage sichern", isPresented: $isNamingTemplate) {
+            TextField("Name", text: $templateName)
+            Button("Abbrechen", role: .cancel) {}
+            Button("Sichern") { onAction(.saveTemplate(workout, name: templateName)) }
+        } message: {
+            Text("Übungen, Geräte, Satztypen und Supersätze werden übernommen.")
         }
         .confirmationDialog("Training löschen?", isPresented: $isConfirmingDelete, titleVisibility: .visible) {
             Button("Löschen", role: .destructive) {

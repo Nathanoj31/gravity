@@ -3,6 +3,7 @@ import Foundation
 import NotificationService
 import Observation
 import Persistence
+import ProgressionEngine
 
 /// Zustand des laufenden Trainings (architecture.md, Abschnitt 4).
 ///
@@ -17,7 +18,8 @@ public final class WorkoutSessionController {
     public private(set) var restTimer: RestTimer?
     /// Zählt beendete Pausen, damit die Oberfläche Haptik auslösen kann (WO-19).
     public private(set) var restFinishedCount = 0
-    public var restPolicy = RestPolicy()
+    /// Smarte Pausen nach Übungsart und Satztyp (WO-12).
+    public var restPolicy = SmartRestPolicy()
 
     private let workouts: any WorkoutRepository
     private let bodyMeasurements: any BodyMeasurementRepository
@@ -59,13 +61,17 @@ public final class WorkoutSessionController {
         }
     }
 
-    /// Startet ein freies Training (WO-01) mit optionaler Spindnummer (WO-02).
+    /// Startet ein Training (WO-01) mit optionaler Spindnummer (WO-02), frei oder aus Plan bzw. Vorlage (PL-01, PL-04).
     @discardableResult
-    public func start(lockerNumber: String?) throws -> WorkoutEditor {
+    public func start(lockerNumber: String?, blueprint: WorkoutBlueprint? = nil) throws -> WorkoutEditor {
         if let editor { return editor }
         let workout = try workouts.startWorkout(at: now(), source: .live, lockerNumber: lockerNumber)
         Task { await notifications.requestAuthorization() }
-        return attach(workout)
+        let editor = attach(workout)
+        if let blueprint {
+            editor.apply(blueprint)
+        }
+        return editor
     }
 
     /// Beendet das Training und liefert die Zusammenfassung (WO-20).
@@ -115,12 +121,7 @@ public final class WorkoutSessionController {
         let editor = WorkoutEditor(workout: workout, mode: .live, workouts: workouts, bodyMeasurements: bodyMeasurements)
         editor.onGroupCompleted = { [weak self, weak editor] entry, group in
             guard let self, let editor else { return }
-            let seconds = restPolicy.restSeconds(
-                after: group.type,
-                exerciseDefault: entry.exercise?.defaultRestSeconds,
-                continuesSuperset: editor.continuesSuperset(entry)
-            )
-            if let seconds {
+            if let seconds = editor.restSeconds(after: group, in: entry, policy: restPolicy) {
                 startRest(seconds: seconds)
             }
         }

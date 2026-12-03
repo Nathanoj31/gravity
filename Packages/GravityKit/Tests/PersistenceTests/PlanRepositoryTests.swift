@@ -1,0 +1,115 @@
+import Domain
+import Foundation
+import Persistence
+import SwiftData
+import Testing
+
+@MainActor
+struct PlanRepositoryTests {
+    private let container: ModelContainer
+    private let plans: SwiftDataPlanRepository
+    private let workouts: SwiftDataWorkoutRepository
+    private let exercises: SwiftDataExerciseRepository
+    private let start = Date(timeIntervalSince1970: 1_764_756_000)
+
+    init() throws {
+        container = try GravityModelContainer.make(.inMemory)
+        let context = container.mainContext
+        plans = SwiftDataPlanRepository(context: context)
+        workouts = SwiftDataWorkoutRepository(context: context)
+        exercises = SwiftDataExerciseRepository(context: context)
+    }
+
+    @Test func createsPlanWithDaysAndExercises() throws {
+        let plan = try plans.createPlan(name: " PPL ", dayNames: ["Push", "Pull", "Beine"])
+        #expect(plan.name == "PPL")
+        #expect(plan.orderedDays.map(\.name) == ["Push", "Pull", "Beine"])
+
+        let bench = try exercises.save(ExerciseDraft(name: "Bankdrücken"), to: nil)
+        let push = try #require(plan.orderedDays.first)
+        let entry = try plans.addExercise(bench, variant: nil, to: push)
+        #expect(entry.workingSetCount == 3)
+        try plans.setWorkingSetCount(5, of: entry)
+        #expect(entry.workingSetCount == 5)
+        try plans.setWorkingSetCount(2, of: entry)
+        #expect(entry.workingSetCount == 2)
+
+        #expect(throws: PlanRepositoryError.emptyName) { try plans.createPlan(name: "  ", dayNames: []) }
+    }
+
+    @Test func nextDayRotatesThroughTheSplit() throws {
+        let plan = try plans.createPlan(name: "PPL", dayNames: ["Push", "Pull", "Beine"])
+        let days = plan.orderedDays
+        #expect(plans.nextDay(of: plan)?.name == "Push")
+
+        try finishWorkout(on: days[0], at: start)
+        #expect(plans.nextDay(of: plan)?.name == "Pull")
+        try finishWorkout(on: days[2], at: start.addingTimeInterval(86_400))
+        #expect(plans.nextDay(of: plan)?.name == "Push")
+
+        try plans.move(days[2], to: 0)
+        #expect(plan.orderedDays.map(\.name) == ["Beine", "Push", "Pull"])
+    }
+
+    @Test func supersetsAreNormalizedWhenRemoving() throws {
+        let plan = try plans.createPlan(name: "Oberkörper", dayNames: ["A"])
+        let day = try #require(plan.orderedDays.first)
+        let first = try plans.addExercise(try exercises.save(ExerciseDraft(name: "Rudern"), to: nil), variant: nil, to: day)
+        let second = try plans.addExercise(try exercises.save(ExerciseDraft(name: "Bank"), to: nil), variant: nil, to: day)
+        try plans.toggleSuperset(first)
+        #expect(first.supersetGroup != nil && first.supersetGroup == second.supersetGroup)
+        try plans.remove(second)
+        #expect(first.supersetGroup == nil)
+        #expect(first.order == 0)
+    }
+
+    @Test func templateCopiesExercisesAndSetTypes() throws {
+        let squat = try exercises.save(ExerciseDraft(name: "Kniebeuge"), to: nil)
+        let workout = try workouts.createPastWorkout(start: start, end: start.addingTimeInterval(3_600))
+        let entry = try workouts.addExercise(squat, variant: nil, to: workout)
+        try workouts.addSet(to: entry, type: .warmup, sides: [.both])
+        try workouts.addSet(to: entry, type: .working, sides: [.both])
+        try workouts.addSet(to: entry, type: .working, sides: [.both])
+
+        let template = try plans.createTemplate(named: "Beine schnell", from: workout)
+        let planned = try #require(template.orderedExercises.first)
+        #expect(planned.exercise?.name == "Kniebeuge")
+        #expect(planned.orderedSets.map(\.type) == [.warmup, .working, .working])
+        #expect(try plans.templates().count == 1)
+    }
+
+    @Test func mesocycleHasWeeksAndDeload() throws {
+        let plan = try plans.createPlan(name: "Block", dayNames: ["A"])
+        let mesocycle = try plans.startMesocycle(for: plan, weeks: 5, weeklyIncreasePercent: 2.5, deloadLastWeek: true, start: start)
+        #expect(mesocycle.orderedWeeks.count == 5)
+        #expect(mesocycle.orderedWeeks.map(\.isDeload) == [false, false, false, false, true])
+        #expect(plan.activeMesocycle?.id == mesocycle.id)
+        #expect(mesocycle.weekIndex(at: start.addingTimeInterval(8 * 86_400)) == 1)
+        #expect(mesocycle.weekIndex(at: start.addingTimeInterval(40 * 86_400)) == nil)
+        #expect(mesocycle.plannedIncreasePercent(inWeek: 2) == 5)
+        #expect(mesocycle.plannedIncreasePercent(inWeek: 4) == nil)
+
+        let next = try plans.startMesocycle(for: plan, weeks: 4, weeklyIncreasePercent: nil, deloadLastWeek: false, start: start)
+        #expect(mesocycle.isArchived)
+        #expect(plan.activeMesocycle?.id == next.id)
+    }
+
+    @Test func replacementCandidatesPreferStoredAlternatives() throws {
+        let bench = try exercises.save(ExerciseDraft(name: "Bankdrücken", primaryMuscles: [.chest, .triceps]), to: nil)
+        let flies = try exercises.save(ExerciseDraft(name: "Butterfly", primaryMuscles: [.chest]), to: nil)
+        let dips = try exercises.save(ExerciseDraft(name: "Dips", primaryMuscles: [.chest, .triceps]), to: nil)
+        let curls = try exercises.save(ExerciseDraft(name: "Curls", primaryMuscles: [.biceps]), to: nil)
+        try exercises.addAlternative(flies, to: bench)
+
+        let candidates = bench.replacementCandidates(among: [bench, flies, dips, curls])
+        #expect(candidates.map(\.name) == ["Butterfly", "Dips"])
+        try exercises.removeAlternative(flies, from: bench)
+        #expect(bench.orderedAlternatives.isEmpty)
+    }
+
+    private func finishWorkout(on day: PlanDay, at date: Date) throws {
+        let workout = try workouts.createPastWorkout(start: date, end: date.addingTimeInterval(3_600))
+        workout.planDay = day
+        try workouts.save()
+    }
+}

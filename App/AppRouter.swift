@@ -16,16 +16,24 @@ enum AppTab: Hashable {
 }
 
 /// Bildschirme, die als Sheet über den Tabs erscheinen.
+/// Womit ein Training startet (WO-01, PL-01, PL-04).
+enum WorkoutStart: Hashable {
+    case free
+    case planDay(UUID)
+    case template(UUID)
+    case repeatWorkout(UUID)
+}
+
 enum AppSheet: Identifiable, Equatable {
     case settings
-    case startWorkout
+    case startWorkout(WorkoutStart)
     case addPastWorkout
     case editWorkout(UUID)
 
     var id: String {
         switch self {
         case .settings: "settings"
-        case .startWorkout: "startWorkout"
+        case .startWorkout(let start): "startWorkout-\(String(describing: start))"
         case .addPastWorkout: "addPastWorkout"
         case .editWorkout(let id): "editWorkout-\(id.uuidString)"
         }
@@ -111,6 +119,10 @@ final class AppRouter {
         switch action {
         case .startFreeWorkout, .resumeWorkout:
             openWorkout()
+        case .startPlanDay(let id):
+            openWorkout(.planDay(id))
+        case .startTemplate(let id):
+            openWorkout(.template(id))
         case .addPastWorkout:
             presentedSheet = .addPastWorkout
         case .openExercises:
@@ -128,17 +140,28 @@ final class AppRouter {
     func handle(_ action: HistoryAction) {
         switch action {
         case .addPastWorkout: presentedSheet = .addPastWorkout
-        case .edit(let workout): presentedSheet = .editWorkout(workout.id)
+        case .workout(let action): handle(action)
+        }
+    }
+
+    /// Aktionen aus der Trainings-Detailansicht. Vorlagen speichert der AppContainer (siehe RootView).
+    func handle(_ action: WorkoutDetailAction) {
+        switch action {
+        case .edit(let workout): present(.editWorkout(workout.id))
+        case .repeatWorkout(let workout): openWorkout(.repeatWorkout(workout.id))
+        case .saveTemplate: break
         }
     }
 
     /// Öffnet das laufende Training oder den Start-Dialog.
-    func openWorkout() {
+    func openWorkout(_ start: WorkoutStart = .free) {
         if hasActiveWorkout {
             presentedSheet = nil
             isWorkoutPresented = true
+        } else if presentedSheet != nil {
+            present(.startWorkout(start))
         } else {
-            presentedSheet = .startWorkout
+            presentedSheet = .startWorkout(start)
         }
     }
 

@@ -33,6 +33,10 @@ public protocol ExerciseRepository: AnyObject {
     func saveNote(_ text: String, to note: ExerciseNote?, of exercise: Exercise, variant: ExerciseVariant?) throws -> ExerciseNote
     func delete(_ note: ExerciseNote) throws
 
+    /// Hinterlegt `alternative` als Ersatz für `exercise` (EX-10).
+    func addAlternative(_ alternative: Exercise, to exercise: Exercise) throws
+    func removeAlternative(_ alternative: Exercise, from exercise: Exercise) throws
+
     /// Legt fehlende Übungen der Grundliste an (EX-02). Bestehende Namen werden übersprungen.
     /// - Returns: Anzahl neu angelegter Übungen.
     @discardableResult
@@ -182,6 +186,27 @@ extension SwiftDataExerciseRepository {
 
     public func delete(_ note: ExerciseNote) throws {
         context.delete(note)
+        try context.save()
+    }
+}
+
+// MARK: - Ersatzübungen
+
+extension SwiftDataExerciseRepository {
+    public func addAlternative(_ alternative: Exercise, to exercise: Exercise) throws {
+        guard alternative.id != exercise.id,
+              !(exercise.alternatives ?? []).contains(where: { $0.alternative?.id == alternative.id }) else { return }
+        let link = ExerciseAlternative(order: (exercise.alternatives ?? []).map(\.order).max().map { $0 + 1 } ?? 0)
+        context.insert(link)
+        link.exercise = exercise
+        link.alternative = alternative
+        try context.save()
+    }
+
+    public func removeAlternative(_ alternative: Exercise, from exercise: Exercise) throws {
+        for link in exercise.alternatives ?? [] where link.alternative?.id == alternative.id {
+            context.delete(link)
+        }
         try context.save()
     }
 }
