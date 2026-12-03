@@ -23,7 +23,7 @@
 		F680C20BE496F87BCD4A49C9 /* Local.example.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Local.example.xcconfig; sourceTree = "<group>"; };
 		B4C84B766AF1C87DF467CAD5 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		CB096112A07893214E1B3372 /* Gravity.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Gravity.entitlements; sourceTree = "<group>"; };
-		08E568EBEDFE053E9F8C0462 /* Gravity-NoCloud.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "Gravity-NoCloud.entitlements"; sourceTree = "<group>"; };
+		08E568EBEDFE053E9F8C0462 /* Gravity-iCloud.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "Gravity-iCloud.entitlements"; sourceTree = "<group>"; };
 		640575FA7231DE078683AD5D /* GravityKit */ = {isa = PBXFileReference; lastKnownFileType = wrapper; path = GravityKit; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -71,7 +71,7 @@
 				F680C20BE496F87BCD4A49C9 /* Local.example.xcconfig */,
 				B4C84B766AF1C87DF467CAD5 /* Info.plist */,
 				CB096112A07893214E1B3372 /* Gravity.entitlements */,
-				08E568EBEDFE053E9F8C0462 /* Gravity-NoCloud.entitlements */,
+				08E568EBEDFE053E9F8C0462 /* Gravity-iCloud.entitlements */,
 			);
 			path = Config;
 			sourceTree = "<group>";

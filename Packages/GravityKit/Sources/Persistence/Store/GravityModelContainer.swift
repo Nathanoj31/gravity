@@ -34,19 +34,24 @@ public enum GravityModelContainer {
         )
     }
 
-    /// Öffnet die App-Datenbank. Gelingt der Start mit iCloud nicht (z. B. ohne
-    /// iCloud-Capability beim Signieren), läuft die App lokal weiter (NF-08).
-    public static func makeForApp() throws -> (container: ModelContainer, isCloudSyncEnabled: Bool) {
-        do {
-            let container = try make(.persistent(cloudSync: true))
-            return (container, true)
-        } catch {
-            Logger.persistence.error(
-                "iCloud-Sync nicht verfügbar, nutze lokale Datenbank: \(String(describing: error), privacy: .public)"
-            )
-            let container = try make(.persistent(cloudSync: false))
-            return (container, false)
+    /// Öffnet die App-Datenbank.
+    ///
+    /// - Parameter cloudSync: iCloud-Sync versuchen. Braucht die iCloud-Capability und damit einen
+    ///   bezahlten Apple-Developer-Account. Gelingt der Start mit iCloud nicht, läuft die App
+    ///   mit derselben lokalen Datenbank weiter (NF-08).
+    public static func makeForApp(cloudSync: Bool) throws -> (container: ModelContainer, isCloudSyncEnabled: Bool) {
+        if cloudSync {
+            do {
+                let container = try make(.persistent(cloudSync: true))
+                return (container, true)
+            } catch {
+                Logger.persistence.error(
+                    "iCloud-Sync nicht verfügbar, nutze lokale Datenbank: \(String(describing: error), privacy: .public)"
+                )
+            }
         }
+        let container = try make(.persistent(cloudSync: false))
+        return (container, false)
     }
 }
 

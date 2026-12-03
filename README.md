@@ -10,23 +10,28 @@ Persönliche Gym-App für das iPhone (SwiftUI, iOS 26). Planung und Umfang:
 
 Voraussetzung: **Xcode 26** und ein iPhone mit **iOS 26**.
 
+Ein **kostenloser Apple-Account (Personal Team)** reicht. iCloud-Sync ist standardmäßig aus.
+
 1. `Gravity.xcodeproj` in Xcode öffnen. Xcode lädt das lokale Paket `Packages/GravityKit` automatisch.
-2. **Team eintragen:** `Config/Local.example.xcconfig` nach `Config/Local.xcconfig` kopieren und
-   `DEVELOPMENT_TEAM` setzen (die Team-ID steht in Xcode unter *Settings › Accounts* bzw. auf
-   developer.apple.com unter *Membership*). Alternativ im Target *Gravity › Signing & Capabilities*
-   das Team auswählen.
-3. **Bundle-ID:** Standard ist `com.nathanoj31.gravity`. Ist sie schon vergeben, in
+2. **Team wählen:** Target *Gravity › Signing & Capabilities › Team* auf dein Personal Team stellen
+   (Apple-ID ggf. vorher unter *Xcode › Settings › Accounts* hinzufügen).
+   Wer die Projektdatei sauber halten will, trägt die Team-ID stattdessen in `Config/Local.xcconfig`
+   ein (Vorlage: `Config/Local.example.xcconfig`).
+3. **Bundle-ID:** Standard ist `com.nathanoj31.gravity`. Meldet Xcode, dass sie vergeben ist, in
    `Config/Local.xcconfig` eine eigene setzen.
-4. **iCloud (CloudKit):** Das Target bringt die iCloud-Capability mit dem Container
-   `iCloud.<Bundle-ID>` mit. Beim ersten Build legt Xcode App-ID und Container an. Ist der Container
-   unter *Signing & Capabilities › iCloud* rot markiert, dort auf den Aktualisieren-Pfeil klicken
-   bzw. den Container mit „+“ anlegen.
-   - **Ohne bezahlten Developer-Account** gibt es kein iCloud. Dann in `Config/Local.xcconfig`
-     `CODE_SIGN_ENTITLEMENTS = Config/Gravity-NoCloud.entitlements` setzen. Die App läuft mit
-     lokaler Datenbank; die Einstellungen zeigen „iCloud-Sync: Nur lokal“.
-5. iPhone per Kabel verbinden, oben als Ziel auswählen und **Run** (⌘R) drücken. Beim ersten Mal
-   auf dem iPhone *Einstellungen › Datenschutz & Sicherheit › Entwicklermodus* aktivieren und ggf.
-   unter *Allgemein › VPN & Geräteverwaltung* dem Entwicklerzertifikat vertrauen.
+4. iPhone per Kabel verbinden, oben als Ziel auswählen und **Run** (⌘R) drücken. Beim ersten Mal
+   auf dem iPhone *Einstellungen › Datenschutz & Sicherheit › Entwicklermodus* aktivieren und unter
+   *Allgemein › VPN & Geräteverwaltung* dem Entwicklerzertifikat vertrauen.
+
+**Grenzen des Personal Teams:** Die installierte App läuft **7 Tage**, danach einfach erneut aus
+Xcode starten. Die Daten bleiben dabei erhalten, solange die App nicht gelöscht wird.
+Details und Auswirkungen auf spätere Features: `docs/architecture.md`, Abschnitt 1.1.
+
+**iCloud-Sync später einschalten** (bezahlter Apple-Developer-Account nötig): in
+`Config/Local.xcconfig` die Zeile `GRAVITY_ICLOUD = YES` setzen. Damit nutzt das Target
+`Config/Gravity-iCloud.entitlements` (CloudKit-Container `iCloud.<Bundle-ID>`), und der Code
+startet die Datenbank mit Sync. Bestehende lokale Daten werden dabei hochgeladen. Ist der Container
+unter *Signing & Capabilities › iCloud* rot markiert, dort aktualisieren bzw. mit „+“ anlegen.
 
 Apple Health folgt mit Meilenstein M4; die HealthKit-Capability wird dann ergänzt.
 
@@ -34,7 +39,7 @@ Apple Health folgt mit Meilenstein M4; die HealthKit-Capability wird dann ergän
 
 ```
 App/                     App-Target: Einstieg, AppContainer (Dependency Injection), AppRouter, Tabs
-Config/                  xcconfig, Info.plist-Ergänzungen, Entitlements
+Config/                  xcconfig (Signing, iCloud-Schalter), Info.plist-Ergänzungen, Entitlements
 Packages/GravityKit/     Gesamter übriger Code als Swift-Package mit kleinen Targets
   Sources/Domain/        Reine Werte-Typen (Einheiten, Muskelgruppen, Satztypen …)
   Sources/Persistence/   SwiftData-Schema v1 (CloudKit-tauglich), Migrationsplan, Repositories
