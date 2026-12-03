@@ -1,6 +1,10 @@
 import Foundation
+import HistoryFeature
 import HomeFeature
 import Observation
+import PlansFeature
+import SearchFeature
+import SwiftUI
 
 /// Die Tabs der Pill-Navigation (NAV-01) plus die Schnellsuche (NAV-02).
 enum AppTab: Hashable {
@@ -12,10 +16,27 @@ enum AppTab: Hashable {
 }
 
 /// Bildschirme, die als Sheet über den Tabs erscheinen.
-enum AppSheet: String, Identifiable {
+enum AppSheet: Identifiable, Equatable {
     case settings
+    case startWorkout
+    case addPastWorkout
+    case editWorkout(UUID)
 
-    var id: String { rawValue }
+    var id: String {
+        switch self {
+        case .settings: "settings"
+        case .startWorkout: "startWorkout"
+        case .addPastWorkout: "addPastWorkout"
+        case .editWorkout(let id): "editWorkout-\(id.uuidString)"
+        }
+    }
+}
+
+/// Ziele innerhalb der Navigations-Stacks der Tabs, die Features nicht selbst kennen.
+enum AppDestination: Hashable {
+    case exercises
+    case exercise(UUID)
+    case workout(UUID)
 }
 
 /// Ziele, die von überall angesteuert werden können: aus Features, Deep Links
@@ -23,10 +44,12 @@ enum AppSheet: String, Identifiable {
 enum AppRoute: Equatable {
     case tab(AppTab)
     case settings
+    /// Startet ein freies Training bzw. öffnet das laufende (WO-01).
+    case workout
 
     static let urlScheme = "gravity"
 
-    /// Liest Deep Links wie `gravity://home`, `gravity://search` oder `gravity://settings`.
+    /// Liest Deep Links wie `gravity://home`, `gravity://workout` oder `gravity://settings`.
     init?(url: URL) {
         guard url.scheme?.lowercased() == Self.urlScheme, let host = url.host()?.lowercased() else { return nil }
         switch host {
@@ -36,6 +59,7 @@ enum AppRoute: Equatable {
         case "body", "koerper": self = .tab(.body)
         case "search", "suche": self = .tab(.search)
         case "settings", "einstellungen": self = .settings
+        case "workout", "start": self = .workout
         default: return nil
         }
     }
@@ -48,6 +72,12 @@ enum AppRoute: Equatable {
 final class AppRouter {
     var selectedTab: AppTab = .home
     var presentedSheet: AppSheet?
+    /// Live-Workout im Vollbild.
+    var isWorkoutPresented = false
+    /// Navigations-Stacks der Tabs.
+    var paths: [AppTab: NavigationPath] = [:]
+    /// Ob gerade ein Training läuft; setzt der `RootView` aus dem `WorkoutSessionController`.
+    var hasActiveWorkout = false
 
     func navigate(to route: AppRoute) {
         switch route {
@@ -56,6 +86,8 @@ final class AppRouter {
             selectedTab = tab
         case .settings:
             presentedSheet = .settings
+        case .workout:
+            openWorkout()
         }
     }
 
@@ -66,10 +98,71 @@ final class AppRouter {
 
     func handle(_ action: HomeAction) {
         switch action {
-        case .startFreeWorkout, .startCardio, .openPlans:
+        case .startFreeWorkout, .startCardio:
+            openWorkout()
+        case .openPlans:
             navigate(to: .tab(.training))
         case .logBodyWeight:
             navigate(to: .tab(.body))
         }
+    }
+
+    func handle(_ action: TrainingAction) {
+        switch action {
+        case .startFreeWorkout, .resumeWorkout:
+            openWorkout()
+        case .addPastWorkout:
+            presentedSheet = .addPastWorkout
+        case .openExercises:
+            push(.exercises, on: .training)
+        }
+    }
+
+    func handle(_ result: SearchResult) {
+        switch result {
+        case .exercise(let id): push(.exercise(id), on: .search)
+        case .workout(let id): push(.workout(id), on: .search)
+        }
+    }
+
+    func handle(_ action: HistoryAction) {
+        switch action {
+        case .addPastWorkout: presentedSheet = .addPastWorkout
+        case .edit(let workout): presentedSheet = .editWorkout(workout.id)
+        }
+    }
+
+    /// Öffnet das laufende Training oder den Start-Dialog.
+    func openWorkout() {
+        if hasActiveWorkout {
+            presentedSheet = nil
+            isWorkoutPresented = true
+        } else {
+            presentedSheet = .startWorkout
+        }
+    }
+
+    /// Wechselt nach dem Schließen eines Sheets zum nächsten, ohne dass sich beide Animationen stören.
+    func present(_ sheet: AppSheet) {
+        presentedSheet = nil
+        Task {
+            try? await Task.sleep(for: .milliseconds(450))
+            presentedSheet = sheet
+        }
+    }
+
+    func path(for tab: AppTab) -> Binding<NavigationPath> {
+        Binding { [weak self] in
+            self?.paths[tab] ?? NavigationPath()
+        } set: { [weak self] newValue in
+            self?.paths[tab] = newValue
+        }
+    }
+
+    private func push(_ destination: AppDestination, on tab: AppTab) {
+        selectedTab = tab
+        var path = paths[tab] ?? NavigationPath()
+        path.append(destination)
+        paths[tab] = path
     }
 }

@@ -4,10 +4,12 @@
 // Die Abhängigkeitsregeln aus docs/architecture.md (Abschnitt 2.1) werden hier
 // über die Target-Abhängigkeiten erzwungen: Ein Verstoß kompiliert nicht.
 //
-//   Domain       hängt von nichts ab
-//   Persistence  → Domain
-//   DesignSystem → Domain
-//   Features     → Domain, Persistence, DesignSystem (nie andere Features)
+//   Domain              hängt von nichts ab
+//   Persistence         → Domain
+//   DesignSystem        → Domain
+//   NotificationService → (nur Systemframeworks)
+//   WorkoutSession      → Domain, Persistence, NotificationService (nur das Protokoll)
+//   Features            → Domain, Persistence, DesignSystem, ggf. WorkoutSession (nie andere Features)
 
 import PackageDescription
 
@@ -32,25 +34,52 @@ let coreTargets: [Target] = [
         dependencies: ["Domain"],
         swiftSettings: swiftSettings
     ),
+    .target(
+        name: "WorkoutSession",
+        dependencies: ["Domain", "Persistence", "NotificationService"],
+        swiftSettings: swiftSettings
+    ),
 ]
+
+// MARK: - Services
+
+/// Systemdienste: je ein Target mit Protokoll, echter Implementierung und Attrappe
+/// (architecture.md, Abschnitt 5). Nur der AppContainer erzeugt die echten Implementierungen.
+let serviceNames = [
+    "NotificationService",
+]
+
+let serviceTargets: [Target] = serviceNames.map { name in
+    .target(
+        name: name,
+        path: "Sources/Services/\(name)",
+        swiftSettings: swiftSettings
+    )
+}
 
 // MARK: - Features
 
 /// Ein Feature darf Domain, Persistence und DesignSystem nutzen, aber kein anderes Feature.
 /// Navigation zwischen Features läuft über den AppRouter im App-Target.
-let featureNames = [
-    "HomeFeature",
-    "PlansFeature",
-    "HistoryFeature",
-    "BodyFeature",
-    "SearchFeature",
-    "SettingsFeature",
+///
+/// Zusätzliche Abhängigkeiten stehen als Wert hinter dem Namen.
+let features: KeyValuePairs<String, [Target.Dependency]> = [
+    "HomeFeature": [],
+    "PlansFeature": [],
+    "ExercisesFeature": [],
+    "WorkoutFeature": ["WorkoutSession"],
+    "HistoryFeature": [],
+    "BodyFeature": [],
+    "SearchFeature": [],
+    "SettingsFeature": [],
 ]
 
-let featureTargets: [Target] = featureNames.map { name in
+let featureNames = features.map(\.key)
+
+let featureTargets: [Target] = features.map { name, extraDependencies in
     .target(
         name: name,
-        dependencies: ["Domain", "Persistence", "DesignSystem"],
+        dependencies: ["Domain", "Persistence", "DesignSystem"] + extraDependencies,
         path: "Sources/Features/\(name)",
         swiftSettings: swiftSettings
     )
@@ -61,17 +90,22 @@ let featureTargets: [Target] = featureNames.map { name in
 let testTargets: [Target] = [
     .testTarget(name: "DomainTests", dependencies: ["Domain"], swiftSettings: swiftSettings),
     .testTarget(name: "PersistenceTests", dependencies: ["Domain", "Persistence"], swiftSettings: swiftSettings),
-    .testTarget(name: "DesignSystemTests", dependencies: ["DesignSystem"], swiftSettings: swiftSettings),
+    .testTarget(name: "DesignSystemTests", dependencies: ["Domain", "DesignSystem"], swiftSettings: swiftSettings),
+    .testTarget(
+        name: "WorkoutSessionTests",
+        dependencies: ["Domain", "Persistence", "NotificationService", "WorkoutSession"],
+        swiftSettings: swiftSettings
+    ),
 ]
 
 // MARK: - Package
 
-let libraryNames = ["Domain", "Persistence", "DesignSystem"] + featureNames
+let libraryNames = ["Domain", "Persistence", "DesignSystem", "WorkoutSession"] + serviceNames + featureNames
 
 let package = Package(
     name: "GravityKit",
     defaultLocalization: "de",
     platforms: [.iOS(.v26)],
     products: libraryNames.map { .library(name: $0, targets: [$0]) },
-    targets: coreTargets + featureTargets + testTargets
+    targets: coreTargets + serviceTargets + featureTargets + testTargets
 )

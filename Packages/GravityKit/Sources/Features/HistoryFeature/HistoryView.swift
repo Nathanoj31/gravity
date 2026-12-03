@@ -1,27 +1,120 @@
 import DesignSystem
+import Domain
+import Persistence
+import SwiftData
 import SwiftUI
 
-/// Verlauf-Tab: vergangene Trainings und Auswertungen (requirements.md, Abschnitt 2.2).
-///
-/// Stand M0: Platzhalter. Die Verlauf-Liste folgt in M1, Auswertungen in M5.
+/// Aktionen aus dem Verlauf, die der AppRouter als Sheet öffnet.
+public enum HistoryAction {
+    case addPastWorkout
+    case edit(Workout)
+}
+
+/// Verlauf-Tab (Stand M1): Liste vergangener Trainings, nach Monaten gruppiert, und Nachtragen (WO-21).
+/// Kalender-Heatmap, Wochenrückblick und Auswertungen folgen in M5.
 public struct HistoryView: View {
-    public init() {}
+    private let repository: any WorkoutRepository
+    private let onAction: @MainActor (HistoryAction) -> Void
+
+    @Query(GravityQueries.finishedWorkouts) private var workouts: [Workout]
+
+    public init(repository: any WorkoutRepository, onAction: @escaping @MainActor (HistoryAction) -> Void) {
+        self.repository = repository
+        self.onAction = onAction
+    }
 
     public var body: some View {
-        GravityScreen("Verlauf") {
-            ContentUnavailableView(
-                "Noch keine Trainings",
-                systemImage: "calendar",
-                description: Text("Abgeschlossene Trainings und Auswertungen erscheinen hier.")
-            )
-            .padding(.top, GravitySpacing.xLarge)
+        Group {
+            if workouts.isEmpty {
+                ContentUnavailableView {
+                    Label("Noch keine Trainings", systemImage: "calendar")
+                } description: {
+                    Text("Abgeschlossene Trainings erscheinen hier. Vergangene Trainings kannst du nachtragen.")
+                } actions: {
+                    Button("Training nachtragen") { onAction(.addPastWorkout) }
+                        .buttonStyle(.borderedProminent)
+                }
+            } else {
+                list
+            }
         }
+        .background(GravityColor.background)
+        .navigationTitle("Verlauf")
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button("Training nachtragen", systemImage: "plus") { onAction(.addPastWorkout) }
+            }
+        }
+        .navigationDestination(for: HistoryRoute.self) { route in
+            if case .workout(let id) = route, let workout = workouts.first(where: { $0.id == id }) {
+                WorkoutDetailView(workout: workout, repository: repository) { onAction(.edit($0)) }
+            }
+        }
+    }
+
+    private var list: some View {
+        List {
+            ForEach(monthSections, id: \.month) { section in
+                Section(GravityFormat.month(section.month)) {
+                    ForEach(section.workouts) { workout in
+                        NavigationLink(value: HistoryRoute.workout(workout.id)) {
+                            WorkoutRow(workout: workout)
+                        }
+                    }
+                }
+            }
+        }
+        .scrollContentBackground(.hidden)
+    }
+
+    private var monthSections: [(month: Date, workouts: [Workout])] {
+        let calendar = Calendar.current
+        let grouped = Dictionary(grouping: workouts) { workout in
+            calendar.dateInterval(of: .month, for: workout.startedAt)?.start ?? workout.startedAt
+        }
+        return grouped.keys.sorted(by: >).map { (month: $0, workouts: grouped[$0] ?? []) }
+    }
+}
+
+/// Navigationsziele im Verlauf.
+public enum HistoryRoute: Hashable {
+    case workout(UUID)
+}
+
+/// Zeile mit Datum, Titel und Kennzahlen.
+struct WorkoutRow: View {
+    let workout: Workout
+
+    var body: some View {
+        let totals = workout.totals
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text(GravityFormat.day(workout.startedAt))
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.tint)
+                if workout.source == .manual {
+                    Text("nachgetragen")
+                        .font(.caption)
+                        .foregroundStyle(GravityColor.textTertiary)
+                }
+            }
+            Text(workout.displayTitle)
+                .font(.body.weight(.medium))
+                .foregroundStyle(GravityColor.textPrimary)
+                .lineLimit(2)
+            Text("\(GravityFormat.duration(workout.duration())) · \(totals.workingSets) Sätze · \(GravityFormat.volume(totals.volume))")
+                .font(.footnote)
+                .foregroundStyle(GravityColor.textSecondary)
+        }
+        .padding(.vertical, 2)
     }
 }
 
 #Preview {
+    let container = PreviewData.makeContainer()
     NavigationStack {
-        HistoryView()
+        HistoryView(repository: SwiftDataWorkoutRepository(context: container.mainContext)) { _ in }
     }
+    .modelContainer(container)
     .gravityTheme()
 }

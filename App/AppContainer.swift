@@ -1,9 +1,15 @@
+import Domain
+import ExercisesFeature
 import Foundation
+import NotificationService
 import Persistence
 import SettingsFeature
 import SwiftData
+import SwiftUI
+import WorkoutFeature
+import WorkoutSession
 
-/// Erzeugt Datenbank, Repositories und (ab M1) Services und steckt sie zusammen
+/// Erzeugt Datenbank, Repositories und Services und steckt sie zusammen
 /// (Dependency Injection, architecture.md Abschnitt 2.1).
 ///
 /// Features kennen nur die Protokolle. Der Container reicht die konkreten
@@ -16,6 +22,7 @@ final class AppContainer {
     let exercises: any ExerciseRepository
     let workouts: any WorkoutRepository
     let bodyMeasurements: any BodyMeasurementRepository
+    let session: WorkoutSessionController
 
     init() {
         do {
@@ -30,6 +37,15 @@ final class AppContainer {
         exercises = SwiftDataExerciseRepository(context: context)
         workouts = SwiftDataWorkoutRepository(context: context)
         bodyMeasurements = SwiftDataBodyMeasurementRepository(context: context)
+        session = WorkoutSessionController(
+            workouts: workouts,
+            bodyMeasurements: bodyMeasurements,
+            notifications: UserNotificationScheduler(),
+            restStore: UserDefaultsRestTimerStore()
+        )
+
+        seedBuiltInExercisesIfNeeded()
+        session.resume()
     }
 
     /// iCloud-Sync ist eingeschaltet, wenn `GRAVITY_ICLOUD = YES` in Config/Local.xcconfig steht.
@@ -45,5 +61,31 @@ final class AppContainer {
         let version = bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
         let build = bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?"
         return SettingsInfo(appVersion: "\(version) (\(build))", isCloudSyncEnabled: isCloudSyncEnabled)
+    }
+
+    /// Übungsauswahl aus dem ExercisesFeature für das WorkoutFeature.
+    var exercisePicker: ExercisePickerProvider {
+        ExercisePickerProvider { [exercises] onPick in
+            AnyView(ExercisePickerView(repository: exercises, onPick: onPick))
+        }
+    }
+
+    /// Editor für ein abgeschlossenes oder nachgetragenes Training (WO-21).
+    func pastWorkoutEditor(for workout: Workout) -> WorkoutEditor {
+        WorkoutEditor(workout: workout, mode: .past, workouts: workouts, bodyMeasurements: bodyMeasurements)
+    }
+
+    /// Legt die mitgelieferte Grundliste an (EX-02), einmal pro Katalog-Version.
+    /// Archivierte Grundübungen bleiben archiviert, gelöschte kommen erst mit einer neuen Version wieder.
+    private func seedBuiltInExercisesIfNeeded() {
+        let key = "builtInExerciseCatalogVersion"
+        let defaults = UserDefaults.standard
+        guard defaults.integer(forKey: key) < BuiltInExerciseCatalog.version else { return }
+        do {
+            try exercises.seedBuiltInExercises(BuiltInExerciseCatalog.all)
+            defaults.set(BuiltInExerciseCatalog.version, forKey: key)
+        } catch {
+            // Beim nächsten Start erneut versuchen; die App bleibt ohne Grundliste nutzbar.
+        }
     }
 }

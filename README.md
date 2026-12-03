@@ -43,8 +43,10 @@ Config/                  xcconfig (Signing, iCloud-Schalter), Info.plist-Ergänz
 Packages/GravityKit/     Gesamter übriger Code als Swift-Package mit kleinen Targets
   Sources/Domain/        Reine Werte-Typen (Einheiten, Muskelgruppen, Satztypen …)
   Sources/Persistence/   SwiftData-Schema v1 (CloudKit-tauglich), Migrationsplan, Repositories
-  Sources/DesignSystem/  Farben, Typografie, Kacheln, Mini-Charts, Haptik
-  Sources/Features/      Ein Target je Bereich (Home, Training, Verlauf, Körper, Suche, Einstellungen)
+  Sources/DesignSystem/  Farben, Typografie, Kacheln, Mini-Charts, Haptik, Eingabe-Bausteine
+  Sources/WorkoutSession/ Laufendes Training: Editor, Session-Controller, Pausentimer (WO-11, WO-22)
+  Sources/Services/      Systemdienste mit Protokoll, echter Implementierung und Attrappe (z. B. Mitteilungen)
+  Sources/Features/      Ein Target je Bereich (Home, Training, Übungen, Workout, Verlauf, Körper, Suche, Einstellungen)
   Tests/                 Swift-Testing-Tests je Modul
 ```
 
@@ -62,7 +64,11 @@ festgelegt: Features kennen sich nicht gegenseitig, Domain hängt von nichts ab.
 ## Neues erweitern
 
 - **Neues Feature:** Ordner unter `Sources/Features/<Name>` anlegen und den Namen in
-  `featureNames` in `Package.swift` ergänzen. Im App-Target das Produkt unter
+  `features` in `Package.swift` ergänzen (mit zusätzlichen Abhängigkeiten, z. B. `WorkoutSession`). Im App-Target das Produkt unter
   *Frameworks, Libraries* hinzufügen und im `RootView` bzw. `AppRouter` einhängen.
+- **Neuer Systemdienst:** Ordner unter `Sources/Services/<Name>` mit Protokoll, echter Implementierung
+  und Attrappe, Name in `serviceNames` in `Package.swift`. Nur der `AppContainer` erzeugt die echte Implementierung.
+- **Übung zur Grundliste hinzufügen:** in `BuiltInExerciseCatalog` eintragen und `version` erhöhen;
+  beim nächsten Start werden nur fehlende Übungen angelegt.
 - **Datenmodell ändern:** neue `SchemaV2` anlegen (nur hinzufügend), in
   `GravityMigrationPlan` eintragen und `CurrentSchema` umstellen. Details im Kommentar dort.

@@ -15,6 +15,10 @@
 		41081E668A488FA15E2E7458 /* BodyFeature in Frameworks */ = {isa = PBXBuildFile; productRef = 19E9DBC49852862BF68FC6E9 /* BodyFeature */; };
 		56F81FF14EE5C613FEB82F33 /* SearchFeature in Frameworks */ = {isa = PBXBuildFile; productRef = 997CCD62FA31A91E6CDA582F /* SearchFeature */; };
 		6EE58AA878B7977F3A88BA3F /* SettingsFeature in Frameworks */ = {isa = PBXBuildFile; productRef = 66365745D4CA8579C5BC43F7 /* SettingsFeature */; };
+		9F842962E1F64241AFCDF717 /* WorkoutSession in Frameworks */ = {isa = PBXBuildFile; productRef = 45CE44F433D9CF1F2E651113 /* WorkoutSession */; };
+		301C5B1A442FC8E836A70E44 /* NotificationService in Frameworks */ = {isa = PBXBuildFile; productRef = 8BBE74A870468ACB9E91044A /* NotificationService */; };
+		FFD8FE658917DEA4F9656F8E /* ExercisesFeature in Frameworks */ = {isa = PBXBuildFile; productRef = 8AB0838738C5BCFDC2BC6BB7 /* ExercisesFeature */; };
+		BD965F64092977C3D17D4843 /* WorkoutFeature in Frameworks */ = {isa = PBXBuildFile; productRef = 1E5DFE3BC6664E796FCF4AA4 /* WorkoutFeature */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -48,6 +52,10 @@
 				41081E668A488FA15E2E7458 /* BodyFeature in Frameworks */,
 				56F81FF14EE5C613FEB82F33 /* SearchFeature in Frameworks */,
 				6EE58AA878B7977F3A88BA3F /* SettingsFeature in Frameworks */,
+				BD965F64092977C3D17D4843 /* WorkoutFeature in Frameworks */,
+				FFD8FE658917DEA4F9656F8E /* ExercisesFeature in Frameworks */,
+				301C5B1A442FC8E836A70E44 /* NotificationService in Frameworks */,
+				9F842962E1F64241AFCDF717 /* WorkoutSession in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -120,6 +128,10 @@
 				19E9DBC49852862BF68FC6E9 /* BodyFeature */,
 				997CCD62FA31A91E6CDA582F /* SearchFeature */,
 				66365745D4CA8579C5BC43F7 /* SettingsFeature */,
+				1E5DFE3BC6664E796FCF4AA4 /* WorkoutFeature */,
+				8AB0838738C5BCFDC2BC6BB7 /* ExercisesFeature */,
+				8BBE74A870468ACB9E91044A /* NotificationService */,
+				45CE44F433D9CF1F2E651113 /* WorkoutSession */,
 			);
 			productName = Gravity;
 			productReference = C977A45005EC62E4A059467C /* Gravity.app */;
@@ -424,6 +436,22 @@
 		66365745D4CA8579C5BC43F7 /* SettingsFeature */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = SettingsFeature;
+		};
+		45CE44F433D9CF1F2E651113 /* WorkoutSession */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = WorkoutSession;
+		};
+		8BBE74A870468ACB9E91044A /* NotificationService */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = NotificationService;
+		};
+		8AB0838738C5BCFDC2BC6BB7 /* ExercisesFeature */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = ExercisesFeature;
+		};
+		1E5DFE3BC6664E796FCF4AA4 /* WorkoutFeature */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = WorkoutFeature;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

@@ -1,0 +1,111 @@
+import DesignSystem
+import Domain
+import SwiftUI
+import WorkoutSession
+
+/// Freies Training starten (WO-01), optional mit Spindnummer (WO-02).
+public struct StartWorkoutView: View {
+    private let session: WorkoutSessionController
+    private let onStarted: @MainActor () -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var lockerNumber = ""
+    @State private var errorMessage: String?
+    @FocusState private var isLockerFocused: Bool
+
+    public init(session: WorkoutSessionController, onStarted: @escaping @MainActor () -> Void) {
+        self.session = session
+        self.onStarted = onStarted
+    }
+
+    public var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField("Spindnummer (optional)", text: $lockerNumber)
+                        .keyboardType(.numberPad)
+                        .focused($isLockerFocused)
+                } footer: {
+                    Text("Die Spindnummer bleibt während des Trainings sichtbar.")
+                }
+                Section {
+                    Button(action: start) {
+                        Label("Freies Training starten", systemImage: "play.fill")
+                            .font(.headline)
+                            .frame(maxWidth: .infinity)
+                    }
+                }
+            }
+            .scrollContentBackground(.hidden)
+            .background(GravityColor.background)
+            .navigationTitle("Training starten")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Abbrechen") { dismiss() }
+                }
+            }
+            .onAppear { isLockerFocused = true }
+            .errorAlert($errorMessage)
+        }
+        .presentationDetents([.medium])
+        .gravityTheme()
+    }
+
+    private func start() {
+        do {
+            try session.start(lockerNumber: lockerNumber)
+            dismiss()
+            onStarted()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+}
+
+/// Zusammenfassung nach dem Training (WO-20). Bestleistungen und Session-Score folgen mit M2/M5,
+/// das Speichern in Apple Health mit M4.
+struct WorkoutSummaryView: View {
+    let summary: WorkoutSummary
+    let onDone: @MainActor () -> Void
+    @State private var didAppear = false
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: GravitySpacing.large) {
+                Label("Training gesichert", systemImage: "checkmark.seal.fill")
+                    .font(.title2.bold())
+                    .foregroundStyle(.tint)
+                Text(summary.title)
+                    .font(.headline)
+                    .foregroundStyle(GravityColor.textSecondary)
+                TileGrid {
+                    tile("Dauer", GravityFormat.duration(summary.duration), accent: GravityColor.accentDefault)
+                    tile("Übungen", "\(summary.exerciseCount)", accent: GravityColor.strength)
+                    tile("Arbeitssätze", "\(summary.totals.workingSets)", accent: GravityColor.strength)
+                    tile("Volumen", GravityFormat.volume(summary.totals.volume), accent: GravityColor.strength)
+                    if summary.totals.cardioSeconds > 0 {
+                        tile("Cardio", GravityFormat.duration(summary.totals.cardioSeconds), accent: GravityColor.cardio)
+                    }
+                    if summary.totals.cardioMeters > 0 {
+                        tile("Distanz", GravityFormat.distance(summary.totals.cardioMeters), accent: GravityColor.cardio)
+                    }
+                }
+            }
+            .padding(GravitySpacing.screenHorizontal)
+        }
+        .navigationTitle("Zusammenfassung")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button("Fertig", action: onDone)
+            }
+        }
+        .gravityHaptic(.workoutFinished, trigger: didAppear)
+        .onAppear { didAppear = true }
+    }
+
+    private func tile(_ title: String, _ value: String, accent: Color) -> some View {
+        GravityTile(title: title, value: value, accent: accent, showsDisclosure: false)
+    }
+}
