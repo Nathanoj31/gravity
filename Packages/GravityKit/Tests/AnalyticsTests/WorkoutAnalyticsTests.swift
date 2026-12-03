@@ -98,6 +98,27 @@ struct WorkoutAnalyticsTests {
         #expect(reasons.contains(.plannedDeloadWeek))
     }
 
+    @Test func yearInReviewSummarizesTheYear() throws {
+        try workout(dayOffset: 0, sets: [(80, 8), (80, 8)])
+        try workout(dayOffset: 2, sets: [(85, 8)])
+        try workout(dayOffset: 7, sets: [(90, 5)])
+        let analytics = WorkoutAnalytics(workouts: try context.fetch(GravityQueries.finishedWorkouts))
+
+        #expect(analytics.reviewYears == [2025])
+        let review = try #require(analytics.yearInReview(2025, weeklyTarget: 1))
+        #expect(review.workouts == 3)
+        #expect(review.workingSets == 4)
+        #expect(review.volume == 1_280 + 680 + 450)
+        #expect(abs(review.hours - 3) < 0.001)
+        #expect(review.longestStreakWeeks == 2)
+        #expect(review.topExercises.first?.name == "Bankdrücken")
+        #expect(review.topExercises.first?.sessions == 3)
+        #expect(review.topExercises.first?.bestOneRepMax != nil)
+        #expect(review.favoriteWeekday == 1)
+        #expect(review.busiestMonth == 1)
+        #expect(analytics.yearInReview(2024, weeklyTarget: 1) == nil)
+    }
+
     @Test func exerciseHistoryNormalizesVariants() throws {
         let machine = ExerciseVariant(name: "Maschine")
         context.insert(machine)
