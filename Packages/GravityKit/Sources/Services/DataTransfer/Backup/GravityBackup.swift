@@ -58,6 +58,39 @@ struct GravityBackup: Codable, Sendable, Equatable {
 // MARK: - Kodierung
 
 extension GravityBackup {
+    /// Fehlende Listen gelten als leer. So bleiben Backups lesbar, wenn später Modelle dazukommen.
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        format = try container.decode(String.self, forKey: .format)
+        formatVersion = try container.decode(Int.self, forKey: .formatVersion)
+        createdAt = try container.decode(Date.self, forKey: .createdAt)
+        appVersion = try container.decodeIfPresent(String.self, forKey: .appVersion) ?? ""
+
+        func list<Record: Decodable>(_ key: CodingKeys) throws -> [Record] {
+            try container.decodeIfPresent([Record].self, forKey: key) ?? []
+        }
+        exercises = try list(.exercises)
+        exerciseVariants = try list(.exerciseVariants)
+        muscleTargets = try list(.muscleTargets)
+        exerciseNotes = try list(.exerciseNotes)
+        exerciseAlternatives = try list(.exerciseAlternatives)
+        plans = try list(.plans)
+        planDays = try list(.planDays)
+        planExercises = try list(.planExercises)
+        plannedSets = try list(.plannedSets)
+        mesocycles = try list(.mesocycles)
+        mesocycleWeeks = try list(.mesocycleWeeks)
+        workoutTemplates = try list(.workoutTemplates)
+        workouts = try list(.workouts)
+        workoutExercises = try list(.workoutExercises)
+        setEntries = try list(.setEntries)
+        bodyMeasurements = try list(.bodyMeasurements)
+        painNotes = try list(.painNotes)
+        plateInventory = try list(.plateInventory)
+        barProfiles = try list(.barProfiles)
+        importRecords = try list(.importRecords)
+    }
+
     func encoded() throws -> Data {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = BackupDateCoding.encoding

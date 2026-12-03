@@ -11,8 +11,11 @@ struct CSVExportTests {
         var table = CSVTable(header: ["Übung", "Gewicht (kg)"])
         table.append(["Bank; schräg", CSVField.number(82.5)])
         table.append(["Sitz \"4\"", CSVField.number(nil as Double?)])
-        let text = try #require(String(data: table.data, encoding: .utf8))
-        #expect(text == "\u{FEFF}Übung;Gewicht (kg)\r\n\"Bank; schräg\";82,5\r\n\"Sitz \"\"4\"\"\";\r\n")
+        let data = table.data
+        // UTF-8-BOM, damit Excel die Umlaute erkennt.
+        #expect(Array(data.prefix(3)) == [0xEF, 0xBB, 0xBF])
+        let text = try #require(String(data: data.dropFirst(3), encoding: .utf8))
+        #expect(text == "Übung;Gewicht (kg)\r\n\"Bank; schräg\";82,5\r\n\"Sitz \"\"4\"\"\";\r\n")
     }
 
     @Test func setsContainOnlyCompletedSetsOfFinishedWorkouts() throws {
