@@ -1,0 +1,10 @@
+// Gemeinsame Einstellungen für das App-Target.
+//
+// Persönliche Werte (Team-ID, ggf. eigene Bundle-ID) gehören in Config/Local.xcconfig.
+// Die Datei ist nicht im Repository; Vorlage: Config/Local.example.xcconfig.
+
+PRODUCT_BUNDLE_IDENTIFIER = com.nathanoj31.gravity
+CODE_SIGN_ENTITLEMENTS = Config/Gravity.entitlements
+DEVELOPMENT_TEAM =
+
+#include? "Local.xcconfig"
