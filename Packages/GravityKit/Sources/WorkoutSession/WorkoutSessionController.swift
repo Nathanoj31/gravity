@@ -1,0 +1,167 @@
+import Domain
+import Foundation
+import NotificationService
+import Observation
+import Persistence
+
+/// Zustand des laufenden Trainings (architecture.md, Abschnitt 4).
+///
+/// - Das `Workout` existiert ab dem Start in der Datenbank; jede Änderung wird sofort gespeichert.
+/// - Nach Absturz oder Neustart nimmt `resume()` das offene Training wieder auf (WO-22).
+/// - Der Pausentimer speichert nur sein Endzeitpunkt-Datum und meldet das Ende per Mitteilung,
+///   auch im Hintergrund (WO-11).
+@MainActor
+@Observable
+public final class WorkoutSessionController {
+    public private(set) var editor: WorkoutEditor?
+    public private(set) var restTimer: RestTimer?
+    /// Zählt beendete Pausen, damit die Oberfläche Haptik auslösen kann (WO-19).
+    public private(set) var restFinishedCount = 0
+    public var restPolicy = RestPolicy()
+
+    private let workouts: any WorkoutRepository
+    private let bodyMeasurements: any BodyMeasurementRepository
+    private let notifications: any NotificationScheduling
+    private let restStore: any RestTimerStore
+    private let now: @MainActor () -> Date
+    @ObservationIgnored private var restTask: Task<Void, Never>?
+
+    public init(
+        workouts: any WorkoutRepository,
+        bodyMeasurements: any BodyMeasurementRepository,
+        notifications: any NotificationScheduling,
+        restStore: any RestTimerStore,
+        now: @escaping @MainActor () -> Date = { .now }
+    ) {
+        self.workouts = workouts
+        self.bodyMeasurements = bodyMeasurements
+        self.notifications = notifications
+        self.restStore = restStore
+        self.now = now
+    }
+
+    public var isActive: Bool {
+        editor != nil
+    }
+
+    // MARK: Ablauf
+
+    /// Nimmt ein offenes Training samt Pausentimer wieder auf (WO-22).
+    public func resume() {
+        guard editor == nil, let workout = try? workouts.activeWorkout() else { return }
+        attach(workout)
+
+        if let stored = restStore.load(), stored.workoutID == workout.id, !stored.timer.isFinished(at: now()) {
+            restTimer = stored.timer
+            scheduleRestEndTask()
+        } else {
+            restStore.save(nil)
+        }
+    }
+
+    /// Startet ein freies Training (WO-01) mit optionaler Spindnummer (WO-02).
+    @discardableResult
+    public func start(lockerNumber: String?) throws -> WorkoutEditor {
+        if let editor { return editor }
+        let workout = try workouts.startWorkout(at: now(), source: .live, lockerNumber: lockerNumber)
+        Task { await notifications.requestAuthorization() }
+        return attach(workout)
+    }
+
+    /// Beendet das Training und liefert die Zusammenfassung (WO-20).
+    public func finish() throws -> WorkoutSummary? {
+        guard let workout = editor?.workout else { return nil }
+        try workouts.finish(workout, at: now())
+        detach()
+        return WorkoutSummary(workout: workout)
+    }
+
+    /// Verwirft das laufende Training samt aller Sätze.
+    public func discard() throws {
+        guard let workout = editor?.workout else { return }
+        detach()
+        try workouts.delete(workout)
+    }
+
+    // MARK: Pausentimer (WO-11, WO-12)
+
+    public func startRest(seconds: Int) {
+        guard let workout = editor?.workout else { return }
+        let timer = RestTimer(startedAt: now(), duration: TimeInterval(seconds))
+        restTimer = timer
+        restStore.save(StoredRestTimer(workoutID: workout.id, timer: timer))
+        notifications.scheduleRestEnd(at: timer.endsAt, nextExercise: editor?.currentExercise?.exercise?.name)
+        scheduleRestEndTask()
+    }
+
+    /// Verlängert oder verkürzt die laufende Pause, z. B. um ±15 s.
+    public func adjustRest(by seconds: TimeInterval) {
+        guard let timer = restTimer, let workout = editor?.workout else { return }
+        let adjusted = timer.adjusted(by: seconds, now: now())
+        restTimer = adjusted
+        restStore.save(StoredRestTimer(workoutID: workout.id, timer: adjusted))
+        notifications.scheduleRestEnd(at: adjusted.endsAt, nextExercise: editor?.currentExercise?.exercise?.name)
+        scheduleRestEndTask()
+    }
+
+    public func skipRest() {
+        clearRest()
+    }
+
+    // MARK: Intern
+
+    @discardableResult
+    private func attach(_ workout: Workout) -> WorkoutEditor {
+        let editor = WorkoutEditor(workout: workout, mode: .live, workouts: workouts, bodyMeasurements: bodyMeasurements)
+        editor.onGroupCompleted = { [weak self, weak editor] entry, group in
+            guard let self, let editor else { return }
+            let seconds = restPolicy.restSeconds(
+                after: group.type,
+                exerciseDefault: entry.exercise?.defaultRestSeconds,
+                continuesSuperset: editor.continuesSuperset(entry)
+            )
+            if let seconds {
+                startRest(seconds: seconds)
+            }
+        }
+        self.editor = editor
+        return editor
+    }
+
+    private func detach() {
+        clearRest()
+        editor?.onGroupCompleted = nil
+        editor = nil
+    }
+
+    private func clearRest() {
+        restTask?.cancel()
+        restTask = nil
+        restTimer = nil
+        restStore.save(nil)
+        notifications.cancelRestEnd()
+    }
+
+    /// Meldet das Pausenende in der App (Haptik). Im Hintergrund übernimmt die Mitteilung.
+    private func scheduleRestEndTask() {
+        restTask?.cancel()
+        guard let timer = restTimer else { return }
+        let delay = timer.remaining(at: now())
+        restTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(delay))
+            guard !Task.isCancelled else { return }
+            self?.restDidFinish()
+        }
+    }
+
+    private func restDidFinish() {
+        guard let timer = restTimer, timer.isFinished(at: now().addingTimeInterval(0.5)) else {
+            scheduleRestEndTask()
+            return
+        }
+        restTask = nil
+        restTimer = nil
+        restStore.save(nil)
+        restFinishedCount += 1
+    }
+}

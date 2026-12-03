@@ -1,0 +1,171 @@
+import Domain
+import Foundation
+import Persistence
+
+/// Werte der letzten Ausführung, je Satzgruppe und Seite (WO-06).
+public struct LastPerformance: Sendable {
+    public let date: Date?
+    public let groups: [[SetSide: SetValues]]
+
+    public static let none = Self(date: nil, groups: [])
+
+    public func values(at index: Int, side: SetSide) -> SetValues? {
+        guard groups.indices.contains(index) else { return nil }
+        return groups[index][side] ?? groups[index][.both]
+    }
+}
+
+public extension WorkoutEditor {
+    // MARK: Sätze anlegen und ändern
+
+    func addSet(to entry: WorkoutExercise) {
+        perform {
+            try workouts.addSet(to: entry, type: .working, sides: sides(for: entry.exercise))
+        }
+    }
+
+    func delete(_ group: SetGroup) {
+        perform { try workouts.delete(group.sets) }
+    }
+
+    func setType(_ type: SetType, for group: SetGroup) {
+        perform {
+            for set in group.sets {
+                set.type = type
+            }
+            try workouts.save()
+        }
+    }
+
+    /// Ändert die Werte eines Satzes und speichert sofort.
+    func update(_ set: SetEntry, _ change: (inout SetValues) -> Void) {
+        perform {
+            var values = set.values
+            change(&values)
+            set.values = values
+            try workouts.save()
+        }
+    }
+
+    /// Übernimmt einen Vorschlag für alle Seiten einer Satzgruppe (WO-04). RIR bleibt erhalten.
+    func apply(_ values: SetValues, to group: SetGroup) {
+        perform {
+            for set in group.sets {
+                var newValues = values
+                newValues.rir = set.rir
+                set.values = newValues
+            }
+            try workouts.save()
+        }
+    }
+
+    /// Hakt einen Satz ab bzw. öffnet ihn wieder. Leere Werte werden aus dem Platzhalter gefüllt
+    /// („wie geplant erledigt“, WO-04), und das Körpergewicht wird gespeichert (WO-09).
+    func toggleCompletion(of group: SetGroup, in entry: WorkoutExercise) {
+        if group.isCompleted {
+            perform {
+                for set in group.sets {
+                    set.completedAt = nil
+                }
+                try workouts.save()
+            }
+            return
+        }
+
+        let completionDate = mode == .live ? Date.now : workout.startedAt
+        let usesBodyweight = entry.exercise?.kind.usesBodyweight == true
+        let bodyweight = usesBodyweight ? currentBodyweight : nil
+        perform {
+            for set in group.sets {
+                if let placeholder = placeholder(for: set, in: entry) {
+                    set.values = set.values.filled(from: placeholder)
+                }
+                set.bodyweightSnapshot = set.bodyweightSnapshot ?? bodyweight
+                set.completedAt = completionDate
+            }
+            try workouts.save()
+        }
+        markCompleted(group, in: entry)
+    }
+
+    // MARK: Werte vom letzten Mal und Vorschläge
+
+    /// Letzte Ausführung auf demselben Gerät, ohne Partnersätze.
+    func lastPerformance(for entry: WorkoutExercise) -> LastPerformance {
+        cachedLastPerformance(for: entry) {
+            guard let exercise = entry.exercise,
+                  let previous = workouts.lastPerformance(of: exercise, variant: entry.variant, before: workout.startedAt)
+            else { return .none }
+
+            let groups = previous.setGroups.compactMap { group -> [SetSide: SetValues]? in
+                let sets = group.sets.filter { $0.isCompleted && $0.participant == .user }
+                guard !sets.isEmpty else { return nil }
+                return Dictionary(sets.map { ($0.side, $0.values) }) { first, _ in first }
+            }
+            return LastPerformance(date: previous.workout?.startedAt, groups: groups)
+        }
+    }
+
+    /// Grauer Platzhalter für leere Felder: vorheriger Satz in diesem Training, sonst das letzte Mal.
+    func placeholder(for set: SetEntry, in entry: WorkoutExercise) -> SetValues? {
+        let groups = entry.setGroups
+        guard let index = groups.firstIndex(where: { $0.order == set.order }) else { return nil }
+        let kind = entry.exercise?.kind ?? .weightReps
+        if index > 0, let previous = groups[index - 1].set(for: set.side), !previous.values.isEmpty(for: kind) {
+            return previous.values
+        }
+        return lastPerformance(for: entry).values(at: index, side: set.side)
+    }
+
+    /// Vorschlags-Chips für eine offene Satzgruppe (WO-04).
+    func suggestions(for group: SetGroup, in entry: WorkoutExercise) -> [SetSuggestion] {
+        guard let exercise = entry.exercise, let set = group.sets.first else { return [] }
+        let groups = entry.setGroups
+        let index = groups.firstIndex { $0.order == group.order } ?? 0
+        let previous = index > 0 ? groups[index - 1].set(for: set.side)?.values : nil
+        return QuickInputSuggestions.make(
+            kind: exercise.kind,
+            current: set.values,
+            previousSet: previous,
+            lastTime: lastPerformance(for: entry).values(at: index, side: set.side),
+            weightStep: exercise.weightStep(for: entry.variant)
+        )
+    }
+
+    // MARK: Körpergewicht (WO-09)
+
+    /// Letztes eingetragenes Körpergewicht in kg.
+    var currentBodyweight: Double? {
+        _ = revision
+        return (try? bodyweightRepository.latest(.bodyWeight))?.value
+    }
+
+    /// Trägt das Körpergewicht ein und ergänzt es bei bereits abgehakten Bodyweight-Sätzen.
+    func logBodyweight(_ kilograms: Double) {
+        perform {
+            let date = mode == .live ? Date.now : workout.startedAt
+            try bodyweightRepository.add(.bodyWeight, value: kilograms, at: date)
+            for entry in exercises where entry.exercise?.kind.usesBodyweight == true {
+                for set in entry.sets ?? [] where set.isCompleted && set.bodyweightSnapshot == nil {
+                    set.bodyweightSnapshot = kilograms
+                }
+            }
+            try workouts.save()
+        }
+    }
+
+    // MARK: Training
+
+    func updateLockerNumber(_ number: String) {
+        perform {
+            let trimmed = number.trimmingCharacters(in: .whitespacesAndNewlines)
+            workout.lockerNumber = trimmed.isEmpty ? nil : trimmed
+            try workouts.save()
+        }
+    }
+
+    /// Ändert Datum und Uhrzeit eines nachgetragenen Trainings (WO-21).
+    func reschedule(start: Date, end: Date) {
+        perform { try workouts.reschedule(workout, start: start, end: end) }
+    }
+}
