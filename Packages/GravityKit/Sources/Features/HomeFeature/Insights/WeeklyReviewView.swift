@@ -1,0 +1,92 @@
+import Analytics
+import DesignSystem
+import Domain
+import Foundation
+import InsightsEngine
+import Persistence
+import SwiftData
+import SwiftUI
+
+/// Wochenrückblick: Einheiten, Dauer, Volumen, Sätze je Muskel, Bestleistungen und Vergleich zur Vorwoche (AN-06).
+struct WeeklyReviewView: View {
+    @Query(GravityQueries.finishedWorkouts) private var workouts: [Workout]
+    @State private var weekOffset = 0
+
+    var body: some View {
+        let analytics = WorkoutAnalytics(workouts: workouts)
+        let date = analytics.calendar.date(byAdding: .weekOfYear, value: weekOffset, to: .now) ?? .now
+        let review = analytics.weeklyReview(containing: date)
+        let stats = review.stats
+        let comparison = review.comparison
+        GravityScreen("Wochenrückblick") {
+            weekSwitcher(review.weekStart, calendar: analytics.calendar)
+
+            TileGrid {
+                GravityTile(
+                    title: "Trainings",
+                    value: "\(stats.workouts)",
+                    subtitle: difference(comparison.workoutDifference),
+                    accent: GravityColor.accentDefault,
+                    showsDisclosure: false
+                )
+                GravityTile(
+                    title: "Dauer",
+                    value: GravityFormat.duration(stats.duration),
+                    subtitle: comparison.durationChange.map { "\(DashboardFormat.percentChange($0)) zur Vorwoche" },
+                    accent: GravityColor.cardio,
+                    showsDisclosure: false
+                )
+                GravityTile(
+                    title: "Volumen",
+                    value: GravityFormat.volume(stats.volume),
+                    subtitle: comparison.volumeChange.map { "\(DashboardFormat.percentChange($0)) zur Vorwoche" },
+                    subtitleColor: comparison.volumeChange.map(DashboardFormat.changeColor),
+                    accent: GravityColor.strength,
+                    showsDisclosure: false
+                )
+                GravityTile(
+                    title: "Bestleistungen",
+                    value: "\(stats.personalRecords)",
+                    subtitle: "\(stats.workingSets) Arbeitssätze",
+                    accent: GravityColor.warning,
+                    showsDisclosure: false
+                )
+            }
+
+            MuscleSetsComparison(current: stats.setsPerMuscle, previous: comparison.previous.setsPerMuscle)
+
+            if stats.workouts == 0 {
+                ContentUnavailableView("Keine Trainings in dieser Woche", systemImage: "calendar")
+            }
+        }
+    }
+
+    private func weekSwitcher(_ start: Date, calendar: Calendar) -> some View {
+        let end = calendar.date(byAdding: .day, value: 6, to: start) ?? start
+        return HStack {
+            Button("Vorherige Woche", systemImage: "chevron.left") { weekOffset -= 1 }
+                .labelStyle(.iconOnly)
+            Spacer()
+            VStack(spacing: 2) {
+                Text("KW \(calendar.component(.weekOfYear, from: start))")
+                    .font(.headline)
+                Text("\(GravityFormat.day(start)) – \(GravityFormat.day(end))")
+                    .font(.caption)
+                    .foregroundStyle(GravityColor.textSecondary)
+            }
+            Spacer()
+            Button("Nächste Woche", systemImage: "chevron.right") { weekOffset += 1 }
+                .labelStyle(.iconOnly)
+                .disabled(weekOffset >= 0)
+        }
+        .font(.title3)
+    }
+
+    private func difference(_ value: Int) -> String {
+        switch value {
+        case 0: "wie Vorwoche"
+        case let more where more > 0: "+\(more) zur Vorwoche"
+        default: "−\(-value) zur Vorwoche"
+        }
+    }
+}

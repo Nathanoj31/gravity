@@ -1,0 +1,126 @@
+import Analytics
+import DesignSystem
+import Domain
+import Foundation
+import InsightsEngine
+import Persistence
+import SwiftData
+import SwiftUI
+
+/// Kalender-Heatmap der Trainingstage mit aktuellem und längstem Streak (AN-05).
+struct CalendarHeatmapView: View {
+    @Query(GravityQueries.finishedWorkouts) private var workouts: [Workout]
+    @AppStorage(AnalyticsSettings.weeklyTargetKey) private var weeklyTarget = AnalyticsSettings.defaultWeeklyTarget
+
+    /// So viele Monate zeigt die Ansicht, neuester zuerst.
+    private let monthCount = 6
+
+    var body: some View {
+        let analytics = WorkoutAnalytics(workouts: workouts)
+        let streak = analytics.streaks(weeklyTarget: weeklyTarget, now: .now)
+        let heatmap = analytics.heatmap
+        GravityScreen("Kalender") {
+            TileGrid {
+                GravityTile(
+                    title: "Aktueller Streak",
+                    value: streak.current == 1 ? "1 Woche" : "\(streak.current) Wochen",
+                    subtitle: "\(streak.thisWeek) von \(weeklyTarget) diese Woche",
+                    accent: GravityColor.warning,
+                    showsDisclosure: false
+                )
+                GravityTile(
+                    title: "Längster Streak",
+                    value: streak.longest == 1 ? "1 Woche" : "\(streak.longest) Wochen",
+                    subtitle: "\(analytics.digests.count) Trainings gesamt",
+                    accent: GravityColor.warning,
+                    showsDisclosure: false
+                )
+            }
+
+            Stepper("Wochenziel: \(weeklyTarget) Trainings", value: $weeklyTarget, in: 1...7)
+                .padding(GravitySpacing.medium)
+                .background(GravityColor.surface, in: .rect(cornerRadius: GravityRadius.tile, style: .continuous))
+
+            ForEach(months(calendar: analytics.calendar), id: \.self) { month in
+                MonthHeatmap(month: month, counts: heatmap, calendar: analytics.calendar)
+            }
+        }
+    }
+
+    private func months(calendar: Calendar) -> [Date] {
+        let current = calendar.dateInterval(of: .month, for: .now)?.start ?? .now
+        return (0..<monthCount).compactMap { calendar.date(byAdding: .month, value: -$0, to: current) }
+    }
+}
+
+/// Ein Monat als Raster mit Montag als erstem Tag; Trainingstage in Akzentfarbe.
+private struct MonthHeatmap: View {
+    let month: Date
+    let counts: [Date: Int]
+    let calendar: Calendar
+
+    private let columns = Array(repeating: GridItem(.flexible(), spacing: 6), count: 7)
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: GravitySpacing.xSmall) {
+            Text(GravityFormat.month(month))
+                .font(.headline)
+            LazyVGrid(columns: columns, spacing: 6) {
+                ForEach(weekdaySymbols, id: \.self) { symbol in
+                    Text(symbol)
+                        .font(.caption2)
+                        .foregroundStyle(GravityColor.textTertiary)
+                }
+                ForEach(Array(cells.enumerated()), id: \.offset) { _, day in
+                    cell(for: day)
+                }
+            }
+        }
+        .padding(GravitySpacing.medium)
+        .background(GravityColor.surface, in: .rect(cornerRadius: GravityRadius.tile, style: .continuous))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(GravityFormat.month(month)): \(trainingDays) Trainingstage")
+    }
+
+    private var weekdaySymbols: [String] {
+        ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
+    }
+
+    /// Tage des Monats, vorne mit `nil` bis zum richtigen Wochentag aufgefüllt.
+    private var cells: [Date?] {
+        guard let interval = calendar.dateInterval(of: .month, for: month),
+              let days = calendar.range(of: .day, in: .month, for: month) else { return [] }
+        let weekday = calendar.component(.weekday, from: interval.start)
+        let leading = (weekday - calendar.firstWeekday + 7) % 7
+        let dates = days.compactMap { calendar.date(byAdding: .day, value: $0 - 1, to: interval.start) }
+        return Array(repeating: nil, count: leading) + dates
+    }
+
+    private var trainingDays: Int {
+        cells.compactMap { $0 }.filter { (counts[calendar.startOfDay(for: $0)] ?? 0) > 0 }.count
+    }
+
+    @ViewBuilder
+    private func cell(for day: Date?) -> some View {
+        if let day {
+            let count = counts[calendar.startOfDay(for: day)] ?? 0
+            let isToday = calendar.isDateInToday(day)
+            Text("\(calendar.component(.day, from: day))")
+                .font(.caption.weight(count > 0 ? .bold : .regular))
+                .monospacedDigit()
+                .frame(maxWidth: .infinity, minHeight: 30)
+                .foregroundStyle(count > 0 ? GravityColor.textPrimary : GravityColor.textSecondary)
+                .background(
+                    count > 0 ? GravityColor.accentDefault.opacity(count > 1 ? 1 : 0.75) : GravityColor.surfaceElevated,
+                    in: .rect(cornerRadius: 8, style: .continuous)
+                )
+                .overlay {
+                    if isToday {
+                        RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(GravityColor.textPrimary, lineWidth: 1)
+                    }
+                }
+        } else {
+            Color.clear.frame(minHeight: 30)
+        }
+    }
+}

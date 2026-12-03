@@ -3,8 +3,8 @@ import Domain
 import Persistence
 import SwiftUI
 
-/// Übungs-Detailseite (EX-09, Stand M1): Angaben, Geräte-Varianten und Notizen.
-/// Verlauf, Bestleistungen und 1RM kommen mit M2 und M5 dazu.
+/// Übungs-Detailseite (EX-09): Angaben, Verlauf mit geschätztem 1RM, Bestleistungen, letzte Einheiten,
+/// Geräte-Varianten, Notizen und Ersatzübungen.
 public struct ExerciseDetailView: View {
     private let exercise: Exercise
     private let repository: any ExerciseRepository
@@ -20,6 +20,7 @@ public struct ExerciseDetailView: View {
     public var body: some View {
         List {
             infoSection
+            ExerciseProgressSection(exercise: exercise)
             VariantsSection(exercise: exercise, repository: repository) { sheet = $0 }
             NotesSection(exercise: exercise, repository: repository) { sheet = $0 }
             AlternativesSection(exercise: exercise, repository: repository, errorMessage: $errorMessage) { sheet = .alternative }

@@ -1,3 +1,5 @@
+import Foundation
+
 /// Aktionen aus dem Home-Tab, die andere Bereiche betreffen.
 /// Das Feature meldet nur die Absicht; der AppRouter entscheidet, wohin navigiert wird.
 public enum HomeAction: Hashable, Sendable {
@@ -5,4 +7,10 @@ public enum HomeAction: Hashable, Sendable {
     case logBodyWeight
     case startCardio
     case openPlans
+    /// Übungs-Detailseite, z. B. aus der 1RM-Kachel (EX-09).
+    case openExercise(UUID)
+    /// Ein abgeschlossenes Training, z. B. aus der Session-Score-Kachel.
+    case openWorkout(UUID)
+    /// Körper-Tab mit Gewicht und Regeneration.
+    case openBody
 }
