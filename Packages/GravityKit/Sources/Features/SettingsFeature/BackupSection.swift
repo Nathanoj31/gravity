@@ -55,8 +55,6 @@ struct BackupSection: View {
             if case .failure(let error) = result {
                 errorMessage = error.localizedDescription
             }
-        } onCancellation: {
-            exportFiles = []
         }
         .fileImporter(isPresented: $isImporting, allowedContentTypes: [.json]) { result in
             switch result {
