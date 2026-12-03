@@ -158,6 +158,14 @@ Der Screenshot stammt aus einer anderen App. Übernommen werden **nur die Layout
 | Musiksteuerung (Spotify) | Spotify im Workout steuern, ohne die App zu wechseln (technisch vermutlich über das Spotify App Remote SDK ❓ prüfen) |
 | Offline-first | **Sehr wichtig:** alles funktioniert ohne Netz, Sync läuft im Hintergrund nach |
 | Kalibrierung | Bei neuen Übungen bzw. Geräten das passende Startgewicht ermitteln |
+| Satz-Bewertung | Pro Satz optional mit einem Tipp bewerten, wie schwer er war (RIR), als Basis für Progressive-Overload-Vorschläge |
+| Aufwärm-Rechner | Aufwärmsätze automatisch aus dem Arbeitsgewicht berechnen |
+| Session-Score | Bewertung einer Einheit (z. B. aus Volumen, Leistung und Vergleich zu vorher) |
+| Vergleich | Zwei Zeiträume oder Einheiten miteinander vergleichen |
+| Trainingspartner-Modus | Eine zweite Wertereihe für den Trainingspartner im selben Training mitloggen |
+| Bodyweight-Übungen mit Zusatzgewicht | **Wichtig:** z. B. Klimmzüge oder Dips mit Zusatzgewicht; Körpergewicht wird eingerechnet |
+| Cardio-Geräte | Laufband, Crosstrainer, Rudergerät u. a. mit Dauer, Distanz, Steigung, Watt; Herzfrequenz aus Apple Health |
+| Akzentfarbe | Wählbare Akzentfarbe in den Einstellungen (Dark Mode bleibt Standard) |
 
 ### 5.2 Später (⏳)
 
@@ -174,6 +182,7 @@ Der Screenshot stammt aus einer anderen App. Übernommen werden **nur die Layout
 | Technik-Videos | Später | Erstmal nicht |
 | Tempo und Bewegungsumfang | Später | Erstmal nicht so wichtig |
 | Trainings-Sharing | Später | Training als Bild teilen |
+| Tagesform | Später | Erstmal nicht |
 
 ### 5.3 Weitere Vorschläge (💡 noch offen)
 
@@ -184,7 +193,6 @@ Der Screenshot stammt aus einer anderen App. Übernommen werden **nur die Layout
 | Siri und Kurzbefehle | Training starten oder Gewicht eintragen per Sprache bzw. Kurzbefehl |
 | Fortschrittsfotos | Fotos zum Körper-Tracking, im Verlauf vergleichbar |
 | Gym-Auslastung | Auslastung von der Website des Gyms abrufen (inoffiziell, kann jederzeit brechen) |
-| Satz-Bewertung | Pro Satz kurz bewerten, wie schwer er war (z. B. RIR oder Gefühl), als Basis für Progressive-Overload-Vorschläge |
 
 ---
 
