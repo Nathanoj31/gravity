@@ -125,7 +125,7 @@ Schwebende, halbtransparente Pill-Leiste unten (siehe `design.md`, Referenz 1 un
 | SY-02 | **Dynamic Island:** kompakt Pausen-Countdown, erweitert wie SY-01 inkl. „Satz erledigt“- bzw. „Pause überspringen“-Button | P1★ |
 | SY-03 | **Kurzbefehl „Training starten“** (App Intent, optional mit Plan/Split-Tag) – nutzbar für eine Kurzbefehle-Automation per NFC-Sticker im Gym | P1 |
 | SY-04 | **Gym-Check-in-Erinnerung:** in der Nähe des Gyms eine Mitteilung „Training starten?“ – **kein automatischer Start** (Gym liegt im selben Gebäude wie ein Supermarkt). An-/abschaltbar, Gym-Standort in den Einstellungen | P1 |
-| SY-05 | **Gym-Auslastung** von der Website des Gyms abrufen und als Kachel zeigen; bei Fehler oder geändertem Format „nicht verfügbar“ anzeigen, ohne dass etwas anderes beeinträchtigt wird | P1 |
+| SY-05 | **Gym-Auslastung** (Fitness First Ettlingen) von der Website abrufen: aktuelle Auslastung in % als Kachel, dazu Tagesverlauf pro Stunde (vergangen, aktuell, voraussichtlich) für jeden Wochentag. Bei Fehler oder geändertem Format „nicht verfügbar“ anzeigen, ohne dass etwas anderes beeinträchtigt wird. Technik siehe Abschnitt 7 | P1 |
 
 ### 3.5 Körper (BO)
 
@@ -165,9 +165,7 @@ Umfang wie hier beschrieben; Jonathan meldet, wenn etwas fehlt. Neue Auswertunge
 | DA-01 | **iCloud-Sync** aller Daten zwischen Jonathans Geräten (privat, ohne eigenes Backend) | P1 |
 | DA-02 | **Apple Health schreiben:** Krafttraining- und Cardio-Workouts (Dauer, Energie), Körpergewicht, Körperfett, Taillenumfang | P1 |
 | DA-03 | **Apple Health lesen:** Körpergewicht, Herzfrequenz während Trainings, aktive Energie, Cardio-Workouts anderer Apps | P1 |
-| DA-04 | **Import aus Hevy** (CSV-Export) mit Zuordnung der Übungsnamen zu Gravity-Übungen (automatisch, mit manueller Korrektur) | P1 |
-| DA-05 | **Import aus Bevel** (Format zu prüfen, siehe Abschnitt 7) | P1 |
-| DA-06 | **Import aus Apple Health:** vergangene Workouts und Körpergewicht | P1 |
+| DA-06 | **Import aus Apple Health:** vergangene Workouts und Körpergewicht (einziger Import in V1) | P1 |
 | DA-07 | Importe sind wiederholbar, ohne Duplikate zu erzeugen | P1 |
 | DA-08 | **Backup und Export:** vollständiges Backup als JSON (wieder importierbar) und Export als CSV; manuell sowie optional automatisch (z. B. wöchentlich in iCloud Drive) | P1★ |
 
@@ -268,6 +266,8 @@ Für neue Übungen bzw. Geräte: mit leichtem Gewicht starten, nach jedem Test-S
 | Technik-Videos, Tempo/Bewegungsumfang | Später |
 | Trainings-Sharing als Bild | Später |
 | Siri-Sprachsteuerung | Später (App Intent „Training starten“ ist in V1) |
+| Import aus Hevy (CSV) | Später |
+| Import aus Bevel | Entfällt (Bevel bietet keinen Export; Bevel-Workouts kommen ggf. über Apple Health) |
 | Fortschrittsfotos, Face ID | Später |
 
 ---
@@ -276,8 +276,6 @@ Für neue Übungen bzw. Geräte: mit leichtem Gewicht starten, nach jedem Test-S
 
 | Thema | Was zu prüfen ist |
 |---|---|
-| Gym-Auslastung | Wie die Website die Auslastung liefert (eigener Datenendpunkt oder nur HTML). Inoffiziell, kann jederzeit brechen; daher in einem eigenen, austauschbaren Modul |
-| Bevel-Import | Welches Exportformat Bevel anbietet. Fallback: Bevel-Workouts über Apple Health importieren |
-| Hevy-Import | Spalten des aktuellen CSV-Exports gegen eine echte Exportdatei prüfen |
+| Gym-Auslastung | **Geprüft (03.12.2026):** Die Clubseite lädt die Daten als JSON von `https://www.fitnessfirst.de/club/api/usage/week/1890994800` (Club-ID Ettlingen). Antwort: pro Wochentag (`mon` … `sun`) Öffnungszeit und stündliche Einträge mit `startTime`, `endTime`, `percentage`, `level` (gesehen: `LOW`, `NORMAL`), `isCurrent`, `isFuture`. Die aktuelle Auslastung ist der Eintrag mit `isCurrent: true`. Inoffizielle Schnittstelle ohne Zusage, kann sich jederzeit ändern; daher eigenes, austauschbares Modul, Club-ID in den Einstellungen, Abruf nur bei Bedarf und höchstens alle paar Minuten |
 | Spotify | Spotify iOS SDK („App Remote“): Registrierung einer App im Spotify-Developer-Dashboard, setzt die installierte Spotify-App voraus |
 | App-Icon | Noch offen, kein Blocker |

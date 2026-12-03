@@ -139,7 +139,7 @@ Offen ist nur noch das App-Icon (kein Blocker für die Umsetzung).
 | 1RM | Geschätztes 1RM pro Übung mit Verlauf (Epley-Formel) |
 | Satztypen | Supersätze, Dropsets, Aufwärmsätze u. ä. |
 | Körpermaße und Körper-Tracking | Körpermaße (Umfänge, KFA u. a.) zusätzlich zum Körpergewicht, mit Verlauf |
-| Import | Import aus **Hevy** (CSV-Export), **Bevel** und **Apple Health** |
+| Import | Import aus **Apple Health** (Hevy später, Bevel entfällt mangels Export) |
 | Maschinen-Varianten | Dieselbe Übung an verschiedenen Geräten tracken (z. B. zwei Butterfly-Maschinen verschiedener Marken mit unterschiedlichen Gewichtsskalen). Beim Loggen wählt man das Gerät, das gerade frei ist; Verlauf und letzte Werte gelten pro Gerät. Idealerweise Umrechnung zwischen Geräten, damit Werte vergleichbar bleiben. |
 | Trainingsnotizen | Notizen pro Übung (z. B. Sitzeinstellung, Technik-Hinweise), beim nächsten Mal sichtbar |
 | Ersatzübung | Übung im laufenden Training per Tipp durch eine passende Alternative ersetzen |
@@ -195,6 +195,7 @@ Offen ist nur noch das App-Icon (kein Blocker für die Umsetzung).
 | Trainings-Sharing | Später | Training als Bild teilen |
 | Tagesform | Später | Erstmal nicht |
 | Face ID | Später | Erstmal nicht nötig |
+| Import aus Hevy | Später | CSV-Export von Hevy |
 | Siri | Später | Sprachsteuerung erstmal nicht (der Kurzbefehl „Training starten“ für NFC kommt trotzdem in V1) |
 | Fortschrittsfotos | Später | Erstmal nicht |
 
@@ -209,7 +210,7 @@ Alle offenen Punkte sind entschieden. Details stehen in [`requirements.md`](requ
 | Auswertungen | Umfang wie beschrieben; Jonathan meldet Lücken |
 | Schnelle Eingabe | Alle Ansätze kombinieren, danach prüfen |
 | Progressive Overload / 1RM | Doppelte Progression mit RIR und Wdh.-Zielbereich; 1RM nach Epley |
-| Import | Hevy, Bevel, Apple Health |
+| Import | V1 nur Apple Health; Hevy später; Bevel entfällt (kein Export) |
 | Muskelregeneration | Wie vorgeschlagen (Volumen, RIR, Zeit, primäre/sekundäre Muskeln) |
 | Tabs | Home, Training, Verlauf/Auswertungen, Körper; Suche als Button unten rechts |
 | Farbe & Theme | Nur Dark Mode, Primärfarbe ca. `#FF3030` |

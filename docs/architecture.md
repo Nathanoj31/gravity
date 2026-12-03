@@ -68,7 +68,7 @@ gravity/
 │       │   ├── LocationService/
 │       │   ├── MusicService/     # Spotify
 │       │   ├── GymOccupancyService/
-│       │   └── DataTransfer/     # Importer (Hevy, Bevel, Health) und Export/Backup
+│       │   └── DataTransfer/     # Importer (V1: Apple Health; später Hevy) und Export/Backup
 │       ├── WorkoutSession/       # Zustand des laufenden Trainings (geteilt von Feature + Live Activity)
 │       └── Features/
 │           ├── HomeFeature/
@@ -181,7 +181,7 @@ Jeder Dienst hat ein Protokoll und mindestens zwei Implementierungen: die echte 
 | `NotificationService` | Pausenende, Check-in-Erinnerung | Haptik/Ton in der App bleibt |
 | `LocationService` | Regionsüberwachung um das Gym, nur Erinnerung (SY-04) | Erinnerung entfällt |
 | `MusicService` | Spotify steuern | Musik-Bereich zeigt „nicht verbunden“ |
-| `GymOccupancyService` | Auslastung von der Gym-Website laden, mit Zeitstempel zwischenspeichern | Kachel zeigt „nicht verfügbar“ (SY-05) |
+| `GymOccupancyService` | Auslastung als JSON von der Gym-Website laden (`/club/api/usage/week/<Club-ID>`), in Domain-Typen übersetzen, mit Zeitstempel zwischenspeichern | Kachel zeigt „nicht verfügbar“ (SY-05) |
 | `DataTransfer` | Import/Export | Fehlerbericht mit Zeilen, die nicht zugeordnet werden konnten |
 
 **Gym-Auslastung** ist bewusst isoliert: Ändert das Gym seine Website, muss nur dieses eine Target angepasst werden.
@@ -226,7 +226,7 @@ Jeder Meilenstein endet mit einer lauffähigen App auf Jonathans iPhone. Innerha
 | **M4** | **Körper und Health** | A: HealthService (lesen, schreiben, Outbox) · B: Körpergewicht, Körpermaße · C: Muskelregeneration, Muskel-Heatmap, Schmerznotizen | BO-*, DA-02/03 |
 | **M5** | **Auswertungen** | A: Home-Dashboard mit `DashboardTile`-Registrierung · B: Kalender-Heatmap, Wochenrückblick, Trainingszeit · C: Übungs-Detailseite, Vergleich, Volumen pro Muskel, Session-Score, Deload-Hinweis | AN-01–11/13, EX-09 |
 | **M6** | **System-Integration** | A: Live Activity + Dynamic Island · B: App Intent „Training starten“, Check-in-Erinnerung · C: Spotify-Steuerung · D: Gym-Auslastung | SY-*, WO-02 (Anzeige), WO-23 |
-| **M7** | **Daten und Einstieg** | A: Import Hevy, Bevel, Health · B: Backup/Export · C: Einstellungen, Onboarding, Trainingspartner-Modus | DA-04–08, SE-*, WO-17 |
+| **M7** | **Daten und Einstieg** | A: Import aus Apple Health · B: Backup/Export · C: Einstellungen, Onboarding, Trainingspartner-Modus | DA-06–08, SE-*, WO-17 |
 | **M8** | **Gravity Wrapped und Feinschliff** | A: Wrapped-Story · B: Feinschliff, Barrierefreiheit, Performance | AN-12, NF-03/10 |
 
 **Abhängigkeiten:** M0 zuerst. Danach laufen M1 und M2 parallel. M3–M5 bauen auf M1 und M2 auf und können untereinander parallel laufen. M6 und M7 brauchen nur M1 und können früh starten. Live Activity (M6-A) lohnt sich direkt nach M1, weil sie im Gym sofort hilft.
