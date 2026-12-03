@@ -1,3 +1,4 @@
+import DataTransfer
 import Domain
 import ExercisesFeature
 import Foundation
@@ -23,6 +24,7 @@ final class AppContainer {
     let workouts: any WorkoutRepository
     let bodyMeasurements: any BodyMeasurementRepository
     let session: WorkoutSessionController
+    let backups: FileBackupManager
 
     init() {
         do {
@@ -37,11 +39,18 @@ final class AppContainer {
         exercises = SwiftDataExerciseRepository(context: context)
         workouts = SwiftDataWorkoutRepository(context: context)
         bodyMeasurements = SwiftDataBodyMeasurementRepository(context: context)
-        session = WorkoutSessionController(
+        let session = WorkoutSessionController(
             workouts: workouts,
             bodyMeasurements: bodyMeasurements,
             notifications: UserNotificationScheduler(),
             restStore: UserDefaultsRestTimerStore()
+        )
+        self.session = session
+
+        backups = FileBackupManager(
+            context: context,
+            appVersion: Self.appVersion,
+            isWorkoutActive: { session.isActive }
         )
 
         seedBuiltInExercisesIfNeeded()
@@ -57,10 +66,14 @@ final class AppContainer {
     #endif
 
     var settingsInfo: SettingsInfo {
+        SettingsInfo(appVersion: Self.appVersion, isCloudSyncEnabled: isCloudSyncEnabled)
+    }
+
+    private static var appVersion: String {
         let bundle = Bundle.main
         let version = bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
         let build = bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?"
-        return SettingsInfo(appVersion: "\(version) (\(build))", isCloudSyncEnabled: isCloudSyncEnabled)
+        return "\(version) (\(build))"
     }
 
     /// Übungsauswahl aus dem ExercisesFeature für das WorkoutFeature.
