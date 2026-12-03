@@ -4,15 +4,8 @@ import Persistence
 import SwiftUI
 import WorkoutSession
 
-/// Baut die Übungsauswahl. Das App-Target liefert sie aus dem ExercisesFeature,
-/// damit sich die Features nicht gegenseitig kennen (architecture.md, Abschnitt 2.1).
-public struct ExercisePickerProvider {
-    let make: @MainActor (_ onPick: @escaping @MainActor (Exercise) -> Void) -> AnyView
-
-    public init(make: @escaping @MainActor (_ onPick: @escaping @MainActor (Exercise) -> Void) -> AnyView) {
-        self.make = make
-    }
-}
+/// Übungsauswahl, die das App-Target aus dem ExercisesFeature hereinreicht (architecture.md, Abschnitt 2.1).
+public typealias ExercisePickerProvider = PickerProvider<Exercise>
 
 /// Pausentimer mit Countdown, ±15 s und Überspringen (WO-11, WO-12).
 struct RestTimerBanner: View {
@@ -60,12 +53,20 @@ struct WorkoutExerciseList: View {
 
     @State private var isPicking = false
     @State private var noteEntry: WorkoutExercise?
+    @State private var replacingEntry: WorkoutExercise?
+    @State private var platesEntry: WorkoutExercise?
 
     var body: some View {
         let current = editor.mode == .live ? editor.currentExercise : nil
         VStack(spacing: GravitySpacing.small) {
             ForEach(editor.exercises) { entry in
-                ExerciseCard(editor: editor, entry: entry, isCurrent: entry.id == current?.id) { noteEntry = $0 }
+                ExerciseCard(editor: editor, entry: entry, isCurrent: entry.id == current?.id) { action in
+                    switch action {
+                    case .editNote(let entry): noteEntry = entry
+                    case .replace(let entry): replacingEntry = entry
+                    case .plates(let entry): platesEntry = entry
+                    }
+                }
             }
             Button {
                 isPicking = true
@@ -83,6 +84,17 @@ struct WorkoutExerciseList: View {
         }
         .sheet(item: $noteEntry) { entry in
             WorkoutNoteSheet(entry: entry, repository: exerciseRepository)
+        }
+        .sheet(item: $replacingEntry) { entry in
+            let all = (try? exerciseRepository.exercises(includeArchived: false)) ?? []
+            ReplacementSheet(entry: entry, candidates: entry.exercise?.replacementCandidates(among: all) ?? []) { exercise in
+                editor.replace(entry, with: exercise)
+            }
+        }
+        .sheet(item: $platesEntry) { entry in
+            if let calculator = editor.plateCalculator(for: entry) {
+                PlateSheet(editor: editor, entry: entry, calculator: calculator)
+            }
         }
         .errorAlert(Binding { editor.errorMessage } set: { editor.errorMessage = $0 })
     }

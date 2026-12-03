@@ -28,7 +28,11 @@ struct RootView: View {
             }
             Tab("Training", systemImage: "dumbbell.fill", value: AppTab.training) {
                 tabRoot(.training) {
-                    TrainingView(hasActiveWorkout: container.session.isActive) { router.handle($0) }
+                    TrainingView(
+                        hasActiveWorkout: container.session.isActive,
+                        repository: container.plans,
+                        picker: container.exercisePicker
+                    ) { router.handle($0) }
                 }
             }
             Tab("Verlauf", systemImage: "chart.bar.xaxis", value: AppTab.history) {
@@ -112,8 +116,15 @@ extension RootView {
             }
         case .workout(let id):
             if let workout = try? container.workouts.workout(withID: id) {
-                WorkoutDetailView(workout: workout, repository: container.workouts) {
-                    router.present(.editWorkout($0.id))
+                WorkoutDetailView(workout: workout, repository: container.workouts) { action in
+                    switch action {
+                    case .edit(let workout):
+                        router.present(.editWorkout(workout.id))
+                    case .repeatWorkout(let workout):
+                        router.openWorkout(.repeatWorkout(workout.id))
+                    case .saveTemplate(let workout, let name):
+                        container.saveTemplate(from: workout, named: name)
+                    }
                 }
             }
         }
@@ -131,8 +142,8 @@ extension RootView {
                 }
             }
             .gravityTheme()
-        case .startWorkout:
-            StartWorkoutView(session: container.session) {
+        case .startWorkout(let start):
+            StartWorkoutView(session: container.session, blueprint: container.blueprint(for: start)) {
                 router.isWorkoutPresented = true
             }
         case .addPastWorkout:

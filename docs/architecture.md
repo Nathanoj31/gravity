@@ -235,6 +235,12 @@ nutzt die StrengthEngine mit), `RecoveryEngine` (`RecoveryModel`) und `InsightsE
 `WeeklyReview`, `Comparison`, `TrainingTimeDistribution`). Die Geräte-Umrechnung (`VariantConversion`) liegt in Domain, weil
 Engines und Persistenz sie teilen. Angebunden an Oberfläche und Training werden die Engines in M3 bis M5.
 
+**Stand M3 (Pläne):** `PlanRepository` verwaltet Pläne, Tage, Planübungen, Vorlagen und Mesozyklen. Ein Training startet
+aus einem `WorkoutBlueprint` (Plantag, Vorlage oder Wiederholung), den der `WorkoutEditor` übernimmt.
+`WorkoutEditor+Coaching` bindet die ProgressionEngine an (Overload-Vorschlag, Aufwärmsätze, Kalibrierung, Platten,
+smarte Pause, Ersatzübung). Features importieren sich nicht gegenseitig; Auswahllisten über Feature-Grenzen hinweg
+laufen über den generischen `PickerProvider` im DesignSystem.
+
 **Gym-Auslastung** ist bewusst isoliert: Ändert das Gym seine Website, muss nur dieses eine Target angepasst werden.
 
 **Kurzbefehl „Training starten“:** ein App Intent `StartWorkoutIntent` (optional mit Plan-Tag). Jonathan richtet in der Kurzbefehle-App eine Automation „NFC-Tag → Training starten“ ein. Später lassen sich darauf Siri-Befehle aufbauen.

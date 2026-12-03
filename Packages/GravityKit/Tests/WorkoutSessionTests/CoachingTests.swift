@@ -1,0 +1,159 @@
+import Domain
+import Foundation
+import Persistence
+import ProgressionEngine
+import SwiftData
+import Testing
+@testable import WorkoutSession
+
+@MainActor
+struct CoachingTests {
+    private let container: ModelContainer
+    private let workouts: SwiftDataWorkoutRepository
+    private let exercises: SwiftDataExerciseRepository
+    private let plans: SwiftDataPlanRepository
+    private let body: SwiftDataBodyMeasurementRepository
+    private let start = Date(timeIntervalSince1970: 1_764_756_000)
+
+    init() throws {
+        container = try GravityModelContainer.make(.inMemory)
+        let context = container.mainContext
+        workouts = SwiftDataWorkoutRepository(context: context)
+        exercises = SwiftDataExerciseRepository(context: context)
+        plans = SwiftDataPlanRepository(context: context)
+        body = SwiftDataBodyMeasurementRepository(context: context)
+    }
+
+    private func editor(for workout: Workout, mode: WorkoutEditor.Mode = .live) -> WorkoutEditor {
+        WorkoutEditor(workout: workout, mode: mode, workouts: workouts, bodyMeasurements: body)
+    }
+
+    private func liveWorkout() throws -> WorkoutEditor {
+        editor(for: try workouts.startWorkout(at: start.addingTimeInterval(86_400), source: .live, lockerNumber: nil))
+    }
+
+    /// Abgeschlossenes Training mit den Sätzen `weight × reps` und RIR.
+    private func logPrevious(_ exercise: Exercise, weight: Double, reps: [Int], rir: Int?) throws {
+        let workout = try workouts.createPastWorkout(start: start, end: start.addingTimeInterval(3_600))
+        let past = editor(for: workout, mode: .past)
+        past.add(exercise)
+        let entry = try #require(past.exercises.first)
+        for group in entry.setGroups {
+            past.delete(group)
+        }
+        for repCount in reps {
+            past.addSet(to: entry)
+            let group = try #require(entry.setGroups.last)
+            past.apply(SetValues(weight: weight, reps: repCount), to: group)
+            for set in group.sets {
+                set.rir = rir
+            }
+            past.toggleCompletion(of: group, in: entry)
+        }
+    }
+
+    @Test func planDayBlueprintCreatesExercisesSetsAndSupersets() throws {
+        let plan = try plans.createPlan(name: "PPL", dayNames: ["Push"])
+        let day = try #require(plan.orderedDays.first)
+        let bench = try plans.addExercise(try exercises.save(ExerciseDraft(name: "Bank"), to: nil), variant: nil, to: day)
+        _ = try plans.addExercise(try exercises.save(ExerciseDraft(name: "Flys"), to: nil), variant: nil, to: day)
+        try plans.setWorkingSetCount(4, of: bench)
+        try plans.toggleSuperset(bench)
+
+        let live = try liveWorkout()
+        live.apply(WorkoutBlueprint(day: day))
+        #expect(live.exercises.map { $0.exercise?.name } == ["Bank", "Flys"])
+        #expect(live.exercises.map { $0.setGroups.count } == [4, 3])
+        #expect(live.continuesSuperset(try #require(live.exercises.first)))
+        #expect(live.workout.planDay?.id == day.id)
+        #expect(live.workout.title == "Push")
+        #expect(plan.lastUsedAt == live.workout.startedAt)
+    }
+
+    @Test func overloadSuggestsMoreWeightAtTopOfRange() throws {
+        let bench = try exercises.save(ExerciseDraft(name: "Bankdrücken"), to: nil)
+        bench.repRange = RepRange(lower: 8, upper: 12)
+        bench.targetRIR = 1
+        try logPrevious(bench, weight: 80, reps: [12, 12], rir: 2)
+
+        let live = try liveWorkout()
+        live.add(bench)
+        let entry = try #require(live.exercises.first)
+        let suggestion = try #require(live.overloadSuggestion(for: entry))
+        #expect(suggestion == .increaseWeight(weight: 82.5, reps: 8))
+        live.applyOverload(suggestion, to: entry)
+        #expect(entry.setGroups.allSatisfy { $0.sets.first?.weight == 82.5 && $0.sets.first?.reps == 8 })
+        #expect(!live.needsCalibration(entry))
+    }
+
+    @Test func warmupsGoBeforeWorkingSets() throws {
+        let squat = try exercises.save(ExerciseDraft(name: "Kniebeuge", equipment: .barbell), to: nil)
+        let live = try liveWorkout()
+        live.add(squat)
+        let entry = try #require(live.exercises.first)
+        for group in entry.setGroups {
+            live.apply(SetValues(weight: 100, reps: 5), to: group)
+        }
+        live.addWarmups(to: entry)
+
+        let groups = entry.setGroups
+        #expect(groups.map(\.type) == [.warmup, .warmup, .warmup, .warmup, .working])
+        #expect(groups.compactMap { $0.sets.first?.weight } == [20, 40, 60, 80, 100])
+        live.addWarmups(to: entry)
+        #expect(entry.setGroups.count == 5)
+    }
+
+    @Test func busyMachineAndReplacement() throws {
+        let rows = try exercises.save(ExerciseDraft(name: "Rudern", primaryMuscles: [.lats]), to: nil)
+        let pulldown = try exercises.save(ExerciseDraft(name: "Latzug", primaryMuscles: [.lats]), to: nil)
+        let curls = try exercises.save(ExerciseDraft(name: "Curls", primaryMuscles: [.biceps]), to: nil)
+        let live = try liveWorkout()
+        live.add(rows)
+        live.add(curls)
+        let first = try #require(live.exercises.first)
+
+        live.postpone(first)
+        #expect(live.exercises.map { $0.exercise?.name } == ["Curls", "Rudern"])
+        #expect(first.skippedBecauseBusy)
+
+        live.replace(first, with: pulldown)
+        #expect(first.exercise?.name == "Latzug")
+        #expect(first.setGroups.count == 1)
+    }
+
+    @Test func calibrationSuggestsNextTestWeight() throws {
+        let press = try exercises.save(ExerciseDraft(name: "Schulterpresse", equipment: .machine), to: nil)
+        let live = try liveWorkout()
+        live.add(press)
+        let entry = try #require(live.exercises.first)
+        #expect(live.needsCalibration(entry))
+        #expect(live.calibrationStep(for: entry) == nil)
+
+        let group = try #require(entry.setGroups.first)
+        live.apply(SetValues(weight: 20, reps: 10), to: group)
+        for set in group.sets {
+            set.rir = 4
+        }
+        live.toggleCompletion(of: group, in: entry)
+        guard case .tryWeight(let weight) = live.calibrationStep(for: entry) else {
+            Issue.record("Erwartet: weiterer Test-Satz")
+            return
+        }
+        #expect(weight > 20)
+    }
+
+    @Test func smartRestUsesPlanAndExerciseType() throws {
+        let squat = try exercises.save(ExerciseDraft(name: "Kniebeuge", equipment: .barbell, primaryMuscles: [.quads, .glutes]), to: nil)
+        let curls = try exercises.save(ExerciseDraft(name: "Curls", equipment: .dumbbell, primaryMuscles: [.biceps]), to: nil)
+        let live = try liveWorkout()
+        live.add(squat)
+        live.add(curls)
+        let policy = SmartRestPolicy()
+        let squatEntry = try #require(live.exercises.first)
+        let curlEntry = try #require(live.exercises.last)
+        let squatGroup = try #require(squatEntry.setGroups.first)
+        let curlGroup = try #require(curlEntry.setGroups.first)
+        #expect(live.restSeconds(after: squatGroup, in: squatEntry, policy: policy) == 180)
+        #expect(live.restSeconds(after: curlGroup, in: curlEntry, policy: policy) == 90)
+    }
+}

@@ -3,9 +3,10 @@ import Domain
 import SwiftUI
 import WorkoutSession
 
-/// Freies Training starten (WO-01), optional mit Spindnummer (WO-02).
+/// Training starten (WO-01), frei oder aus Plan-Tag bzw. Vorlage (PL-01, PL-04), optional mit Spindnummer (WO-02).
 public struct StartWorkoutView: View {
     private let session: WorkoutSessionController
+    private let blueprint: WorkoutBlueprint?
     private let onStarted: @MainActor () -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -13,8 +14,13 @@ public struct StartWorkoutView: View {
     @State private var errorMessage: String?
     @FocusState private var isLockerFocused: Bool
 
-    public init(session: WorkoutSessionController, onStarted: @escaping @MainActor () -> Void) {
+    public init(
+        session: WorkoutSessionController,
+        blueprint: WorkoutBlueprint? = nil,
+        onStarted: @escaping @MainActor () -> Void
+    ) {
         self.session = session
+        self.blueprint = blueprint
         self.onStarted = onStarted
     }
 
@@ -28,9 +34,16 @@ public struct StartWorkoutView: View {
                 } footer: {
                     Text("Die Spindnummer bleibt während des Trainings sichtbar.")
                 }
+                if let blueprint, !blueprint.entries.isEmpty {
+                    Section(blueprint.title) {
+                        Text(blueprint.entries.map(\.exercise.name).joined(separator: ", "))
+                            .font(.footnote)
+                            .foregroundStyle(GravityColor.textSecondary)
+                    }
+                }
                 Section {
                     Button(action: start) {
-                        Label("Freies Training starten", systemImage: "play.fill")
+                        Label(blueprint == nil ? "Freies Training starten" : "Training starten", systemImage: "play.fill")
                             .font(.headline)
                             .frame(maxWidth: .infinity)
                     }
@@ -54,7 +67,7 @@ public struct StartWorkoutView: View {
 
     private func start() {
         do {
-            try session.start(lockerNumber: lockerNumber)
+            try session.start(lockerNumber: lockerNumber, blueprint: blueprint)
             dismiss()
             onStarted()
         } catch {

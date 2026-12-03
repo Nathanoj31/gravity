@@ -28,6 +28,9 @@ public protocol WorkoutRepository: AnyObject {
     /// Legt einen Satz an; bei mehreren Seiten (Unilateral, WO-08) mit gleicher Reihenfolge.
     @discardableResult
     func addSet(to entry: WorkoutExercise, type: SetType, sides: [SetSide]) throws -> [SetEntry]
+    /// Fügt einen Satz an Position `order` ein und schiebt die folgenden Sätze nach hinten (z. B. Aufwärmsätze, WO-15).
+    @discardableResult
+    func insertSet(to entry: WorkoutExercise, type: SetType, sides: [SetSide], at order: Int) throws -> [SetEntry]
     func delete(_ sets: [SetEntry]) throws
     /// Speichert direkte Änderungen an Trainings, Übungen und Sätzen.
     func save() throws
@@ -156,6 +159,24 @@ extension SwiftDataWorkoutRepository {
     @discardableResult
     public func addSet(to entry: WorkoutExercise, type: SetType, sides: [SetSide]) throws -> [SetEntry] {
         let order = entry.nextSetOrder
+        let sets = (sides.isEmpty ? [.both] : sides).map { side in
+            let set = SetEntry(order: order, type: type)
+            set.side = side
+            return set
+        }
+        for set in sets {
+            context.insert(set)
+            set.workoutExercise = entry
+        }
+        try context.save()
+        return sets
+    }
+
+    @discardableResult
+    public func insertSet(to entry: WorkoutExercise, type: SetType, sides: [SetSide], at order: Int) throws -> [SetEntry] {
+        for set in entry.sets ?? [] where set.order >= order {
+            set.order += 1
+        }
         let sets = (sides.isEmpty ? [.both] : sides).map { side in
             let set = SetEntry(order: order, type: type)
             set.side = side

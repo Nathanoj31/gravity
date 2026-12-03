@@ -1,0 +1,110 @@
+import Domain
+import Foundation
+
+public extension Plan {
+    /// Trainingstage in ihrer Reihenfolge (PL-01, PL-02).
+    var orderedDays: [PlanDay] {
+        (days ?? []).sorted { $0.order < $1.order }
+    }
+
+    /// Laufender Mesozyklus des Plans (PL-03), falls einer aktiv ist.
+    var activeMesocycle: Mesocycle? {
+        (mesocycleWeeks ?? [])
+            .compactMap(\.mesocycle)
+            .filter { !$0.isArchived }
+            .max { $0.startDate < $1.startDate }
+    }
+}
+
+public extension PlanDay {
+    var orderedExercises: [PlanExercise] {
+        (exercises ?? []).sorted { $0.order < $1.order }
+    }
+}
+
+public extension WorkoutTemplate {
+    var orderedExercises: [PlanExercise] {
+        (exercises ?? []).sorted { $0.order < $1.order }
+    }
+}
+
+public extension PlanExercise {
+    var orderedSets: [PlannedSet] {
+        (plannedSets ?? []).sorted { $0.order < $1.order }
+    }
+
+    /// Geplante Sätze ohne Aufwärmsätze.
+    var workingSetCount: Int {
+        orderedSets.count { $0.type != .warmup }
+    }
+
+    /// Wdh.-Zielbereich: im Plan festgelegt, sonst von der Übung.
+    var effectiveRepRange: RepRange? {
+        repRange ?? exercise?.repRange
+    }
+
+    var effectiveTargetRIR: Int? {
+        targetRIR ?? exercise?.targetRIR
+    }
+
+    var effectiveRestSeconds: Int? {
+        restSeconds ?? exercise?.defaultRestSeconds
+    }
+
+    /// Geschwister in derselben Liste (Trainingstag oder Vorlage).
+    var siblings: [PlanExercise] {
+        planDay?.orderedExercises ?? template?.orderedExercises ?? [self]
+    }
+}
+
+public extension Mesocycle {
+    var orderedWeeks: [MesocycleWeek] {
+        (weeks ?? []).sorted { $0.index < $1.index }
+    }
+
+    /// Woche des Mesozyklus zum Datum (0-basiert) oder `nil`, wenn er noch nicht begonnen hat oder vorbei ist.
+    func weekIndex(at date: Date, calendar: Calendar = .current) -> Int? {
+        let start = calendar.startOfDay(for: startDate)
+        guard let days = calendar.dateComponents([.day], from: start, to: calendar.startOfDay(for: date)).day,
+              days >= 0 else { return nil }
+        let index = days / 7
+        return index < orderedWeeks.count ? index : nil
+    }
+
+    func week(at date: Date, calendar: Calendar = .current) -> MesocycleWeek? {
+        weekIndex(at: date, calendar: calendar).map { orderedWeeks[$0] }
+    }
+
+    /// Geplante Steigerung gegenüber Woche 1 in Prozent; in der Deload-Woche `nil`.
+    func plannedIncreasePercent(inWeek index: Int) -> Double? {
+        guard orderedWeeks.indices.contains(index), !orderedWeeks[index].isDeload else { return nil }
+        return (weeklyIncreasePercent ?? 0) * Double(index)
+    }
+}
+
+public extension Exercise {
+    /// Hinterlegte Ersatzübungen (EX-10) in ihrer Reihenfolge.
+    var orderedAlternatives: [Exercise] {
+        (alternatives ?? [])
+            .sorted { $0.order < $1.order }
+            .compactMap(\.alternative)
+            .filter { !$0.isArchived }
+    }
+
+    /// Ersatz-Vorschläge: zuerst hinterlegte, dann Übungen mit denselben primären Muskeln (EX-10, WO-14).
+    func replacementCandidates(among exercises: [Exercise]) -> [Exercise] {
+        let stored = orderedAlternatives
+        let primary = muscles(.primary)
+        let storedIDs = Set(stored.map(\.id))
+        let similar = exercises.filter { candidate in
+            candidate.id != id && !candidate.isArchived && !storedIDs.contains(candidate.id)
+                && !primary.isEmpty && !candidate.muscles(.primary).isDisjoint(with: primary)
+        }
+        .sorted { lhs, rhs in
+            let lhsOverlap = lhs.muscles(.primary).intersection(primary).count
+            let rhsOverlap = rhs.muscles(.primary).intersection(primary).count
+            return lhsOverlap == rhsOverlap ? lhs.name.localizedStandardCompare(rhs.name) == .orderedAscending : lhsOverlap > rhsOverlap
+        }
+        return stored + similar
+    }
+}

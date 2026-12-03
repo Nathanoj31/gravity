@@ -151,7 +151,7 @@ public final class WorkoutEditor {
     }
 
     /// Gerät der letzten Ausführung, damit es beim nächsten Mal vorausgewählt ist.
-    private func recentVariant(of exercise: Exercise) -> ExerciseVariant? {
+    func recentVariant(of exercise: Exercise) -> ExerciseVariant? {
         let latest = (exercise.workoutExercises ?? [])
             .filter { $0.workout?.id != workout.id }
             .max { ($0.workout?.startedAt ?? .distantPast) < ($1.workout?.startedAt ?? .distantPast) }
@@ -162,6 +162,10 @@ public final class WorkoutEditor {
     func markCompleted(_ group: SetGroup, in entry: WorkoutExercise) {
         completedSetCount += 1
         onGroupCompleted?(entry, group)
+    }
+
+    func clearCachedPerformance(for entry: WorkoutExercise) {
+        lastTimeCache[entry.id] = nil
     }
 
     func cachedLastPerformance(for entry: WorkoutExercise, compute: () -> LastPerformance) -> LastPerformance {

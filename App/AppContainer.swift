@@ -23,6 +23,7 @@ final class AppContainer {
     let exercises: any ExerciseRepository
     let workouts: any WorkoutRepository
     let bodyMeasurements: any BodyMeasurementRepository
+    let plans: any PlanRepository
     let session: WorkoutSessionController
     let backups: FileBackupManager
 
@@ -39,6 +40,7 @@ final class AppContainer {
         exercises = SwiftDataExerciseRepository(context: context)
         workouts = SwiftDataWorkoutRepository(context: context)
         bodyMeasurements = SwiftDataBodyMeasurementRepository(context: context)
+        plans = SwiftDataPlanRepository(context: context)
         let session = WorkoutSessionController(
             workouts: workouts,
             bodyMeasurements: bodyMeasurements,
@@ -81,6 +83,28 @@ final class AppContainer {
         ExercisePickerProvider { [exercises] onPick in
             AnyView(ExercisePickerView(repository: exercises, onPick: onPick))
         }
+    }
+
+    /// Vorlage für den Start aus Plan-Tag, Vorlage oder Verlauf (PL-01, PL-04).
+    func blueprint(for start: WorkoutStart) -> WorkoutBlueprint? {
+        switch start {
+        case .free:
+            return nil
+        case .planDay(let id):
+            guard let day = try? plans.planDay(withID: id) else { return nil }
+            return WorkoutBlueprint(day: day)
+        case .template(let id):
+            guard let template = try? plans.template(withID: id) else { return nil }
+            return WorkoutBlueprint(template: template)
+        case .repeatWorkout(let id):
+            guard let workout = try? workouts.workout(withID: id) else { return nil }
+            return WorkoutBlueprint(repeating: workout)
+        }
+    }
+
+    /// Speichert ein Training als Vorlage (PL-04). Fehler sind hier unkritisch: Die Vorlage fehlt dann nur.
+    func saveTemplate(from workout: Workout, named name: String) {
+        _ = try? plans.createTemplate(named: name.isEmpty ? workout.displayTitle : name, from: workout)
     }
 
     /// Editor für ein abgeschlossenes oder nachgetragenes Training (WO-21).

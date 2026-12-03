@@ -22,6 +22,7 @@ public struct ExerciseDetailView: View {
             infoSection
             VariantsSection(exercise: exercise, repository: repository) { sheet = $0 }
             NotesSection(exercise: exercise, repository: repository) { sheet = $0 }
+            AlternativesSection(exercise: exercise, repository: repository, errorMessage: $errorMessage) { sheet = .alternative }
         }
         .scrollContentBackground(.hidden)
         .background(GravityColor.background)
@@ -76,6 +77,10 @@ public struct ExerciseDetailView: View {
             VariantEditorView(exercise: exercise, variant: variant, repository: repository)
         case .note(let note):
             NoteEditorView(exercise: exercise, note: note, repository: repository)
+        case .alternative:
+            ExercisePickerView(repository: repository) { alternative in
+                perform { try repository.addAlternative(alternative, to: exercise) }
+            }
         }
     }
 
@@ -93,12 +98,14 @@ enum DetailSheet: Identifiable {
     case edit
     case variant(ExerciseVariant?)
     case note(ExerciseNote?)
+    case alternative
 
     var id: String {
         switch self {
         case .edit: "edit"
         case .variant(let variant): "variant-\(variant?.id.uuidString ?? "new")"
         case .note(let note): "note-\(note?.id.uuidString ?? "new")"
+        case .alternative: "alternative"
         }
     }
 }
@@ -180,5 +187,35 @@ extension ExerciseVariant {
             parts.append(String(localized: "Scheiben"))
         }
         return parts.joined(separator: " · ")
+    }
+}
+
+/// Hinterlegte Ersatzübungen (EX-10). Im Training stehen sie beim Tausch ganz oben (WO-14).
+struct AlternativesSection: View {
+    let exercise: Exercise
+    let repository: any ExerciseRepository
+    @Binding var errorMessage: String?
+    let onAdd: @MainActor () -> Void
+
+    var body: some View {
+        Section {
+            ForEach(exercise.orderedAlternatives) { alternative in
+                Text(alternative.name)
+                    .swipeActions {
+                        Button("Entfernen", systemImage: "trash", role: .destructive) {
+                            do {
+                                try repository.removeAlternative(alternative, from: exercise)
+                            } catch {
+                                errorMessage = error.localizedDescription
+                            }
+                        }
+                    }
+            }
+            Button("Ersatzübung hinzufügen", systemImage: "plus", action: onAdd)
+        } header: {
+            Text("Ersatzübungen")
+        } footer: {
+            Text("Ist ein Gerät belegt, tauschst du im Training per Tipp. Übungen mit denselben primären Muskeln schlägt Gravity zusätzlich vor.")
+        }
     }
 }
