@@ -1,0 +1,140 @@
+# Gravity – Design-Dokument
+
+> Stand: 03.12.2026 · Status: **Entwurf / Planungsphase** (noch kein App-Code)
+>
+> Dieses Dokument hält die Design-Vorgaben und Ideen für Gravity fest. Das spätere
+> Anforderungsdokument (`docs/requirements.md`) und die Architektur bauen darauf auf.
+
+**Legende**
+
+| Markierung | Bedeutung |
+|---|---|
+| ✅ **Festgelegt** | Von Jonathan gewünscht, wird umgesetzt |
+| 💡 **Vorschlag, offen** | Idee, noch nicht bestätigt |
+| ❓ **Offene Frage** | Muss noch geklärt werden |
+
+---
+
+## 1. Produktrahmen
+
+| Thema | Vorgabe | Status |
+|---|---|---|
+| Plattform | iPhone, nativ mit **SwiftUI** | ✅ |
+| Nutzer | Persönliche App, nur für Jonathan | ✅ |
+| Sprache der App | Deutsch | ✅ |
+| Apple Health | Lesen und Schreiben (Workouts, Körpergewicht, Herzfrequenz, Energie), wenn möglich | ✅ |
+| Sync | iCloud-Sync zwischen Geräten, wenn möglich | ✅ |
+| Anspruch | Alle Features bekannter Gym-Apps in einer App vereinen; alle bekannten Features direkt einbauen | ✅ |
+
+## 2. Funktionale Kernbereiche (bisherige Anforderungen)
+
+| Bereich | Inhalt | Status |
+|---|---|---|
+| Krafttraining | Übungen, Sätze, Wiederholungen, Gewicht | ✅ |
+| Cardio | Dauer, Distanz, Energie, Herzfrequenz (auch aus Apple Health) | ✅ |
+| Körpergewicht | Gewicht tracken, Trend anzeigen | ✅ |
+| Trainingspläne & Splits | Pläne anlegen und nach Split trainieren | ✅ |
+| Freies Loggen | Training ohne Plan spontan erfassen | ✅ |
+| Auswertungen | „Alles, was maximal möglich ist“ | ✅ (Details folgen von Jonathan) ❓ |
+| Muskelregeneration | Eigene Ansicht zum Erholungsstand je Muskelgruppe | ✅ |
+
+---
+
+## 3. Referenz-Screenshots
+
+### 3.1 Schnellzugriff oben und schwebende Navigation unten
+
+<img src="design/references/01-schnellzugriff-und-navigation.jpg" alt="Referenz 1" width="280">
+
+Der Screenshot stammt aus einer anderen App. Übernommen werden **nur die Layout-Muster**, keine Inhalte, Marken oder Grafiken.
+
+**Was übernommen wird (✅):**
+
+- **Schnellzugriffs-Liste oben:** ein 2-spaltiges Raster aus flachen, breiten Kacheln
+  (ca. 8 Stück). Jede Kachel hat links ein kleines Bild bzw. Icon und rechts einen kurzen Titel.
+  Die Kacheln sind leicht eingefärbt (eigene Akzentfarbe pro Eintrag) und haben stark abgerundete Ecken.
+  - Für Gravity z. B.: zuletzt genutzte Pläne/Splits, „Freies Training“, „Gewicht eintragen“,
+    Lieblingsübungen, „Cardio starten“.
+- **Großer Seitentitel** links oben, rechts davon ein kompakter Button (Menü/Profil) in Pill-Form.
+- **Schwebende Navigation unten:** eine Pill-förmige, halbtransparente Leiste mit wenigen Icons,
+  die über dem Inhalt schwebt, plus ein separater runder Button rechts daneben.
+- **Schwebende „Läuft gerade“-Leiste** über der Navigation (im Original der Player).
+  Für Gravity 💡: die laufende Trainingseinheit mit Timer, um jederzeit zurückzuspringen.
+- Darunter horizontal scrollbare Bereiche mit großen quadratischen Karten (für Jahresrückblick / Highlights nutzbar).
+
+### 3.2 Kachel-Dashboard (generelles Design)
+
+<img src="design/references/02-kachel-dashboard.png" alt="Referenz 2" width="280">
+
+**Das ist das bevorzugte Gesamtdesign (✅).**
+
+- **Dunkles Theme** mit dunkelgrauem (nicht rein schwarzem) Hintergrund, Kacheln eine Stufe heller.
+- **Abschnitte** mit Überschrift links und „Bearbeiten“ rechts (Kacheln je Abschnitt anpassbar).
+- **2-spaltige Kacheln**, große Eckenradien, kein harter Rand.
+- **Aufbau einer Kachel:**
+  1. Titel + Pfeil (→) oben rechts für die Detailansicht
+  2. Großer Wert (z. B. `1:09:50`, `46,4`, `33 bpm`)
+  3. Untertitel oder farbige Bewertung (z. B. „Gut“, „Durchschnittlich“)
+  4. **Mini-Chart** im unteren Bereich: Linie mit hervorgehobenem Endpunkt, Vergleichslinie (grau),
+     Balken oder Fortschrittsbalken
+- **Akzentfarben nach Bedeutung:** Türkis (Aktivität), Orange (Kraft, Werte), Blau/Grün/Gelb/Rot (Zonen).
+- **Navigation unten:** runder Button links (Training starten), Eingabefeld-Pill in der Mitte, runder „+“-Button rechts.
+  Die mittlere Pill kann in Gravity z. B. eine Schnellsuche für Übungen sein 💡.
+- Kopfzeile mit Titel mittig und runden Icon-Buttons links (Kalender) und rechts (Mehr).
+
+### 3.3 Muskelregeneration
+
+<img src="design/references/03-muskelregeneration.png" alt="Referenz 3" width="280">
+
+**Pflicht-Feature (✅).**
+
+- Breite Kachel „Muskelregeneration“ mit 2-spaltiger Liste der Muskelgruppen.
+- Pro Muskel: **kleine Körpergrafik**, in der der Muskel hervorgehoben ist, Name, „xx % erholt“
+  und eine **Segmentanzeige** (10 Punkte), farbig nach Erholungsgrad.
+- Detailansicht per Pfeil (→).
+- Abschnitt „Krafttraining“ mit Kacheln für Gesamt-Sätze und Gesamtvolumen.
+
+❓ **Offen:** Wie wird die Erholung berechnet? (Vorschlag: aus Volumen, Intensität/RPE und Zeit seit dem letzten Training je Muskel, mit primären und sekundären Muskeln je Übung.)
+
+---
+
+## 4. Design-System (abgeleitet)
+
+| Element | Vorgabe |
+|---|---|
+| Theme | Dark Mode als Standard |
+| Hintergrund | Dunkelgrau, Kacheln eine Stufe heller |
+| Ecken | Groß (ca. 20–24 pt bei Kacheln, Pill-Form bei Buttons/Leisten) |
+| Raster | 2 Spalten, breite Kacheln über volle Breite möglich |
+| Typografie | SF Pro; großer fetter Seitentitel, große Zahlen in Kacheln |
+| Navigation | Schwebende Pill-Leiste unten mit Material-/Blur-Effekt, separate runde Buttons |
+| Diagramme | Swift Charts; Linie mit Endpunkt, Balken, Segmentanzeigen |
+| Farben | Semantische Akzente (Kraft, Cardio, Körpergewicht, Regeneration, Zonen) |
+
+❓ **Offen:** Hauptfarbe/Markenfarbe von Gravity, App-Icon, Hell-Modus ja/nein.
+
+---
+
+## 5. Ideen und Vorschläge (💡 noch offen)
+
+| Idee | Beschreibung |
+|---|---|
+| Live-Workout-Ansicht | Große Eingabefelder für Gewicht und Wiederholungen, „letztes Mal“-Werte neben jedem Satz |
+| Pausentimer mit Live Activity | Timer im Sperrbildschirm und in der Dynamic Island |
+| Muskel-Heatmap | Körpermodell von vorne und hinten, eingefärbt nach Belastung bzw. Regeneration |
+| PR-Feiern | Kurze Animation bei neuer Bestleistung |
+| Kalender-Heatmap | Trainingstage im Kalender-Raster mit Streaks |
+| Widgets | Heutiges Training, Regeneration, Gewichtstrend |
+| Apple Watch | Workout auf der Uhr mitloggen |
+| Jahresrückblick | „Gravity Wrapped“ mit großen Karten im Stil von Referenz 1 |
+| Schnellsuche in der Navigation | Mittlere Pill als Suche bzw. Schnellerfassung |
+
+---
+
+## 6. Offene Punkte für das Anforderungsdokument
+
+- Liste der gewünschten Auswertungen (kommt von Jonathan)
+- Welche Ideen aus Abschnitt 5 kommen in Version 1?
+- Berechnung der Muskelregeneration
+- Tabs der Navigation (Vorschlag: Home, Training, Verlauf/Auswertungen, Körper)
+- Markenfarbe und App-Icon
