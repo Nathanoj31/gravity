@@ -1,9 +1,10 @@
 # Gravity – Design-Dokument
 
-> Stand: 03.12.2026 · Status: **Entwurf / Planungsphase** (noch kein App-Code)
+> Stand: 03.12.2026 · Status: **Abgestimmt** (noch kein App-Code)
 >
-> Dieses Dokument hält die Design-Vorgaben und Ideen für Gravity fest. Das spätere
-> Anforderungsdokument (`docs/requirements.md`) und die Architektur bauen darauf auf.
+> Dieses Dokument hält die Design-Vorgaben und Feature-Entscheidungen für Gravity fest.
+> Darauf bauen [`requirements.md`](requirements.md) (Anforderungen) und
+> [`architecture.md`](architecture.md) (Architektur und Meilensteine) auf.
 
 **Legende**
 
@@ -37,7 +38,7 @@
 | Körpergewicht | Gewicht tracken, Trend anzeigen | ✅ |
 | Trainingspläne & Splits | Pläne anlegen und nach Split trainieren | ✅ |
 | Freies Loggen | Training ohne Plan spontan erfassen | ✅ |
-| Auswertungen | „Alles, was maximal möglich ist“ | ✅ (Details folgen von Jonathan) ❓ |
+| Auswertungen | Umfang wie in diesem Dokument beschrieben; Jonathan meldet, wenn etwas fehlt | ✅ |
 | Muskelregeneration | Eigene Ansicht zum Erholungsstand je Muskelgruppe | ✅ |
 
 ---
@@ -81,7 +82,7 @@ Der Screenshot stammt aus einer anderen App. Übernommen werden **nur die Layout
      Balken oder Fortschrittsbalken
 - **Akzentfarben nach Bedeutung:** Türkis (Aktivität), Orange (Kraft, Werte), Blau/Grün/Gelb/Rot (Zonen).
 - **Navigation unten:** runder Button links (Training starten), Eingabefeld-Pill in der Mitte, runder „+“-Button rechts.
-  Die mittlere Pill kann in Gravity z. B. eine Schnellsuche für Übungen sein 💡.
+  Für Gravity ✅: die **Schnellsuche** ist ein eigener runder Button in der Navigationsleiste, **unten rechts**.
 - Kopfzeile mit Titel mittig und runden Icon-Buttons links (Kalender) und rechts (Mehr).
 
 ### 3.3 Muskelregeneration
@@ -96,7 +97,7 @@ Der Screenshot stammt aus einer anderen App. Übernommen werden **nur die Layout
 - Detailansicht per Pfeil (→).
 - Abschnitt „Krafttraining“ mit Kacheln für Gesamt-Sätze und Gesamtvolumen.
 
-❓ **Offen:** Wie wird die Erholung berechnet? (Vorschlag: aus Volumen, Intensität/RPE und Zeit seit dem letzten Training je Muskel, mit primären und sekundären Muskeln je Übung.)
+✅ **Berechnung:** aus Volumen, Intensität (RIR) und Zeit seit dem letzten Training je Muskel, mit primären und sekundären Muskeln je Übung (Details in `requirements.md`).
 
 ---
 
@@ -104,16 +105,17 @@ Der Screenshot stammt aus einer anderen App. Übernommen werden **nur die Layout
 
 | Element | Vorgabe |
 |---|---|
-| Theme | Dark Mode als Standard |
+| Theme | **Nur Dark Mode** (kein Hell-Modus) |
 | Hintergrund | Dunkelgrau, Kacheln eine Stufe heller |
 | Ecken | Groß (ca. 20–24 pt bei Kacheln, Pill-Form bei Buttons/Leisten) |
 | Raster | 2 Spalten, breite Kacheln über volle Breite möglich |
 | Typografie | SF Pro; großer fetter Seitentitel, große Zahlen in Kacheln |
 | Navigation | Schwebende Pill-Leiste unten mit Material-/Blur-Effekt, separate runde Buttons |
 | Diagramme | Swift Charts; Linie mit Endpunkt, Balken, Segmentanzeigen |
+| Primärfarbe | **Rot, ca. `#FF3030`** (Standard-Akzent, in den Einstellungen änderbar) |
 | Farben | Semantische Akzente (Kraft, Cardio, Körpergewicht, Regeneration, Zonen) |
 
-❓ **Offen:** Hauptfarbe/Markenfarbe von Gravity, App-Icon, Hell-Modus ja/nein.
+Offen ist nur noch das App-Icon (kein Blocker für die Umsetzung).
 
 ---
 
@@ -127,24 +129,24 @@ Der Screenshot stammt aus einer anderen App. Übernommen werden **nur die Layout
 | Live-Workout-Ansicht | Eigene Ansicht für das laufende Training, Satz für Satz |
 | „Letztes Mal“-Werte | Werte der letzten Einheit direkt neben jedem Satz anzeigen |
 | Letzte Werte übernehmen | Mit einem Tipp die Werte vom letzten Mal (bzw. vom vorherigen Satz) übernehmen |
-| Schnelle Eingabe statt Tippen | Gewicht und Wiederholungen schneller erfassen als per Zahlentastatur ❓ Umsetzung offen, mögliche Ansätze: Stepper (+/− in sinnvollen Schritten, z. B. 2,5 kg), Wischen bzw. Scroll-Rad, vorgeschlagene Werte als Chips (letztes Mal, +2,5 kg, +1 Wdh.), Satz mit einem Tipp als „wie geplant erledigt“ abhaken |
+| Schnelle Eingabe statt Tippen | Gewicht und Wiederholungen schneller erfassen als per Zahlentastatur – **alle Ansätze kombiniert:** Stepper (+/− in sinnvollen Schritten, z. B. 2,5 kg), Wischen bzw. Scroll-Rad, vorgeschlagene Werte als Chips (letztes Mal, +2,5 kg, +1 Wdh.), Satz mit einem Tipp als „wie geplant erledigt“ abhaken, Platten-Eingabe. Jonathan prüft danach, ob es so passt. |
 | Muskel-Heatmap | Körpermodell von vorne und hinten, eingefärbt nach Belastung bzw. Regeneration |
 | Kalender-Heatmap | Trainingstage im Kalender-Raster mit Streaks |
 | Gravity Wrapped | Jahresrückblick mit großen Karten im Stil von Referenz 1 |
 | Platten-Ansicht und -Eingabe | Bei Langhantel (z. B. Bankdrücken) und Plate-loaded-Maschinen die Scheiben grafisch sehen und das Gewicht über die Scheiben eingeben bzw. tracken; passt zur „schnellen Eingabe“ |
 | Plattenrechner | Zeigt, welche Scheiben pro Seite für ein Zielgewicht nötig sind (Stangengewicht und verfügbare Scheiben einstellbar) |
-| Progressive-Overload-Vorschläge | Vorschlag für das nächste Gewicht bzw. die nächsten Wiederholungen auf Basis der letzten Einheiten (z. B. mit RPE/RIR) |
-| 1RM | Geschätztes 1RM pro Übung mit Verlauf |
+| Progressive-Overload-Vorschläge | Vorschlag für das nächste Gewicht bzw. die nächsten Wiederholungen auf Basis der letzten Einheiten (Doppelte Progression mit Wiederholungs-Zielbereich und RIR) |
+| 1RM | Geschätztes 1RM pro Übung mit Verlauf (Epley-Formel) |
 | Satztypen | Supersätze, Dropsets, Aufwärmsätze u. ä. |
 | Körpermaße und Körper-Tracking | Körpermaße (Umfänge, KFA u. a.) zusätzlich zum Körpergewicht, mit Verlauf |
-| Import | Daten aus anderen Apps importieren (z. B. CSV) ❓ welche Apps/Formate offen |
+| Import | Import aus **Hevy** (CSV-Export), **Bevel** und **Apple Health** |
 | Maschinen-Varianten | Dieselbe Übung an verschiedenen Geräten tracken (z. B. zwei Butterfly-Maschinen verschiedener Marken mit unterschiedlichen Gewichtsskalen). Beim Loggen wählt man das Gerät, das gerade frei ist; Verlauf und letzte Werte gelten pro Gerät. Idealerweise Umrechnung zwischen Geräten, damit Werte vergleichbar bleiben. |
 | Trainingsnotizen | Notizen pro Übung (z. B. Sitzeinstellung, Technik-Hinweise), beim nächsten Mal sichtbar |
 | Ersatzübung | Übung im laufenden Training per Tipp durch eine passende Alternative ersetzen |
 | Volumen pro Muskelgruppe | Sätze bzw. Volumen pro Muskelgruppe und Woche; zeigt damit auch die Muskel-Balance (z. B. Push/Pull, Ober-/Unterkörper) |
 | Trainingszeit-Statistik | Dauer der Trainings, Trainingszeiten und Verteilung über Woche und Tageszeit |
 | Backup und Export | Eigene Sicherung und Export der Daten (z. B. CSV/JSON) |
-| Gym-Check-in | Check-in beim Gym. **Kein automatischer Start per Standort**, weil das Gym im selben Gebäude wie ein Supermarkt liegt (zu viele Fehlauslöser). Stattdessen Erinnerung bzw. Hinweis in Gym-Nähe. Option: eigener NFC-Sticker im Gym, Kurzbefehle-Automation „NFC-Tag“ startet das Training. Die Mitgliedskarte (vermutlich RFID) ist voraussichtlich nicht nutzbar ❓ noch prüfen |
+| Gym-Check-in | Check-in beim Gym. **Kein automatischer Start per Standort**, weil das Gym im selben Gebäude wie ein Supermarkt liegt (zu viele Fehlauslöser). Stattdessen Erinnerung bzw. Hinweis in Gym-Nähe. Option: eigener NFC-Sticker im Gym, Kurzbefehle-Automation „NFC-Tag“ startet das Training. Die Mitgliedskarte (vermutlich RFID) lässt sich voraussichtlich nicht nutzen, daher NFC-Sticker als Lösung. Dafür bietet die App einen Kurzbefehl „Training starten“ (App Intent) an. |
 | Spindnummer | Vor dem Training Spindnummer eintragen, während des Trainings sichtbar (z. B. in Live Activity und Workout-Ansicht) |
 | Vorlagen aus Verlauf | Ein vergangenes Training als Vorlage speichern bzw. wiederholen |
 | Smarte Satzpausen | Pausentimer passt sich an (z. B. länger bei schweren Grundübungen, kürzer bei Isolationsübungen bzw. Supersätzen) |
@@ -155,7 +157,7 @@ Der Screenshot stammt aus einer anderen App. Übernommen werden **nur die Layout
 | Mesozyklen | Trainingsblöcke über mehrere Wochen planen, inkl. Deload |
 | „Gerät belegt“-Modus | Ist ein Gerät belegt, die Übungsreihenfolge im laufenden Training mit einem Tipp umstellen (Übung nach hinten schieben, nächste vorziehen) |
 | Schmerz- und Verletzungsnotizen | Notizen zu Schmerzen oder Verletzungen, die bei den betroffenen Übungen angezeigt werden |
-| Musiksteuerung (Spotify) | Spotify im Workout steuern, ohne die App zu wechseln (technisch vermutlich über das Spotify App Remote SDK ❓ prüfen) |
+| Musiksteuerung (Spotify) | Spotify im Workout steuern, ohne die App zu wechseln (über das Spotify iOS SDK „App Remote“; setzt die installierte Spotify-App voraus) |
 | Offline-first | **Sehr wichtig:** alles funktioniert ohne Netz, Sync läuft im Hintergrund nach |
 | Kalibrierung | Bei neuen Übungen bzw. Geräten das passende Startgewicht ermitteln |
 | Satz-Bewertung | Pro Satz optional mit einem Tipp bewerten, wie schwer er war (RIR), als Basis für Progressive-Overload-Vorschläge |
@@ -172,6 +174,9 @@ Der Screenshot stammt aus einer anderen App. Übernommen werden **nur die Layout
 | Suchfeld und Favoriten | **Wichtig:** Übungen schnell suchen und Favoriten markieren |
 | Einheiten | kg/lbs und km/mi in den Einstellungen wählbar |
 | Onboarding | Kurze Einrichtung beim ersten Start (z. B. Health-Zugriff, Einheiten, Körpergewicht) |
+| Schnellsuche | Runder Such-Button in der Navigationsleiste, unten rechts |
+| Deload-Hinweis | Hinweis, wenn eine Entlastungswoche sinnvoll wäre |
+| Gym-Auslastung | Auslastung von der Website des Gyms abrufen; wenn das nicht (mehr) klappt, „nicht verfügbar“ anzeigen |
 
 ### 5.2 Später (⏳)
 
@@ -190,25 +195,22 @@ Der Screenshot stammt aus einer anderen App. Übernommen werden **nur die Layout
 | Trainings-Sharing | Später | Training als Bild teilen |
 | Tagesform | Später | Erstmal nicht |
 | Face ID | Später | Erstmal nicht nötig |
-
-### 5.3 Weitere Vorschläge (💡 noch offen)
-
-| Idee | Beschreibung |
-|---|---|
-| Schnellsuche in der Navigation | Mittlere Pill als Suche bzw. Schnellerfassung |
-| Deload-Hinweis | Hinweis, wenn eine Entlastungswoche sinnvoll wäre |
-| Siri und Kurzbefehle | Training starten oder Gewicht eintragen per Sprache bzw. Kurzbefehl |
-| Fortschrittsfotos | Fotos zum Körper-Tracking, im Verlauf vergleichbar |
-| Gym-Auslastung | Auslastung von der Website des Gyms abrufen (inoffiziell, kann jederzeit brechen) |
+| Siri | Später | Sprachsteuerung erstmal nicht (der Kurzbefehl „Training starten“ für NFC kommt trotzdem in V1) |
+| Fortschrittsfotos | Später | Erstmal nicht |
 
 ---
 
-## 6. Offene Punkte für das Anforderungsdokument
+## 6. Entscheidungen zu den offenen Punkten (03.12.2026)
 
-- Liste der gewünschten Auswertungen (kommt von Jonathan)
-- Konkrete Umsetzung der schnellen Eingabe für Gewicht und Wiederholungen (Platten-Eingabe als ein Baustein)
-- Logik der Progressive-Overload-Vorschläge und 1RM-Formel
-- Import: aus welchen Apps bzw. in welchem Format
-- Berechnung der Muskelregeneration
-- Tabs der Navigation (Vorschlag: Home, Training, Verlauf/Auswertungen, Körper)
-- Markenfarbe und App-Icon
+Alle offenen Punkte sind entschieden. Details stehen in [`requirements.md`](requirements.md).
+
+| Punkt | Entscheidung |
+|---|---|
+| Auswertungen | Umfang wie beschrieben; Jonathan meldet Lücken |
+| Schnelle Eingabe | Alle Ansätze kombinieren, danach prüfen |
+| Progressive Overload / 1RM | Doppelte Progression mit RIR und Wdh.-Zielbereich; 1RM nach Epley |
+| Import | Hevy, Bevel, Apple Health |
+| Muskelregeneration | Wie vorgeschlagen (Volumen, RIR, Zeit, primäre/sekundäre Muskeln) |
+| Tabs | Home, Training, Verlauf/Auswertungen, Körper; Suche als Button unten rechts |
+| Farbe & Theme | Nur Dark Mode, Primärfarbe ca. `#FF3030` |
+| Code-Qualität | **Sauber, modular, leicht erweiterbar** (siehe [`architecture.md`](architecture.md)) |
