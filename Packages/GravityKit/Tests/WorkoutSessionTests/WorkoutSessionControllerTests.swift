@@ -1,0 +1,158 @@
+import Domain
+import Foundation
+import NotificationService
+import Persistence
+import SwiftData
+import Testing
+@testable import WorkoutSession
+
+@MainActor
+struct WorkoutSessionControllerTests {
+    private let container: ModelContainer
+    private let workouts: SwiftDataWorkoutRepository
+    private let exercises: SwiftDataExerciseRepository
+    private let body: SwiftDataBodyMeasurementRepository
+    private let notifications = PreviewNotificationScheduler()
+    private let restStore = InMemoryRestTimerStore()
+    private let clock = TestClock()
+
+    init() throws {
+        container = try GravityModelContainer.make(.inMemory)
+        let context = container.mainContext
+        workouts = SwiftDataWorkoutRepository(context: context)
+        exercises = SwiftDataExerciseRepository(context: context)
+        body = SwiftDataBodyMeasurementRepository(context: context)
+    }
+
+    private func makeController() -> WorkoutSessionController {
+        WorkoutSessionController(
+            workouts: workouts,
+            bodyMeasurements: body,
+            notifications: notifications,
+            restStore: restStore
+        ) { [clock] in clock.now }
+    }
+
+    @Test func completingASetStartsRestTimerAndNotification() throws {
+        let controller = makeController()
+        let editor = try controller.start(lockerNumber: "7")
+        editor.add(try exercises.save(ExerciseDraft(name: "Bankdrücken", restSeconds: 180), to: nil))
+        let entry = try #require(editor.exercises.first)
+        let group = try #require(entry.setGroups.first)
+        editor.update(try #require(group.sets.first)) { values in
+            values.weight = 80
+            values.reps = 8
+        }
+
+        editor.toggleCompletion(of: group, in: entry)
+
+        let timer = try #require(controller.restTimer)
+        #expect(timer.endsAt == clock.now.addingTimeInterval(180))
+        #expect(notifications.scheduledRestEnd == timer.endsAt)
+        #expect(restStore.load()?.timer == timer)
+        #expect(editor.completedSetCount == 1)
+        #expect(entry.setGroups.first?.isCompleted == true)
+    }
+
+    @Test func supersetSkipsRestUntilLastExercise() throws {
+        let controller = makeController()
+        let editor = try controller.start(lockerNumber: nil)
+        editor.add(try exercises.save(ExerciseDraft(name: "Curls"), to: nil))
+        editor.add(try exercises.save(ExerciseDraft(name: "Trizepsdrücken"), to: nil))
+        let first = editor.exercises[0]
+        let second = editor.exercises[1]
+        editor.toggleSuperset(first)
+        #expect(editor.continuesSuperset(first))
+
+        editor.toggleCompletion(of: try #require(first.setGroups.first), in: first)
+        #expect(controller.restTimer == nil)
+
+        editor.toggleCompletion(of: try #require(second.setGroups.first), in: second)
+        #expect(controller.restTimer != nil)
+
+        editor.toggleSuperset(first)
+        #expect(first.supersetGroup == nil && second.supersetGroup == nil)
+    }
+
+    @Test func resumesWorkoutAndRestTimerAfterRestart() throws {
+        let first = makeController()
+        let editor = try first.start(lockerNumber: nil)
+        editor.add(try exercises.save(ExerciseDraft(name: "Kniebeugen"), to: nil))
+        first.startRest(seconds: 120)
+        clock.advance(by: 30)
+
+        let restarted = makeController()
+        restarted.resume()
+
+        #expect(restarted.editor?.workout.id == editor.workout.id)
+        #expect(restarted.restTimer?.remaining(at: clock.now) == 90)
+        #expect(restarted.editor?.exercises.count == 1)
+    }
+
+    @Test func expiredRestTimerIsDroppedOnResume() throws {
+        let first = makeController()
+        try first.start(lockerNumber: nil)
+        first.startRest(seconds: 60)
+        clock.advance(by: 120)
+
+        let restarted = makeController()
+        restarted.resume()
+
+        #expect(restarted.isActive)
+        #expect(restarted.restTimer == nil)
+        #expect(restStore.load() == nil)
+    }
+
+    @Test func adjustingAndSkippingRest() throws {
+        let controller = makeController()
+        try controller.start(lockerNumber: nil)
+        controller.startRest(seconds: 90)
+        controller.adjustRest(by: 15)
+        #expect(controller.restTimer?.duration == 105)
+        #expect(notifications.scheduledRestEnd == controller.restTimer?.endsAt)
+
+        controller.skipRest()
+        #expect(controller.restTimer == nil)
+        #expect(notifications.scheduledRestEnd == nil)
+    }
+
+    @Test func finishReturnsSummaryAndEndsSession() throws {
+        let controller = makeController()
+        let editor = try controller.start(lockerNumber: nil)
+        editor.add(try exercises.save(ExerciseDraft(name: "Bankdrücken"), to: nil))
+        let entry = try #require(editor.exercises.first)
+        let group = try #require(entry.setGroups.first)
+        editor.apply(SetValues(weight: 100, reps: 5), to: group)
+        editor.toggleCompletion(of: group, in: entry)
+        clock.advance(by: 1_800)
+
+        let summary = try #require(try controller.finish())
+
+        #expect(summary.duration == 1_800)
+        #expect(summary.exerciseCount == 1)
+        #expect(summary.totals.volume == 500)
+        #expect(!controller.isActive)
+        #expect(controller.restTimer == nil)
+        #expect(try workouts.recentWorkouts(limit: 5).count == 1)
+    }
+
+    @Test func discardDeletesWorkout() throws {
+        let controller = makeController()
+        try controller.start(lockerNumber: nil)
+        try controller.discard()
+
+        #expect(!controller.isActive)
+        #expect(try workouts.activeWorkout() == nil)
+        #expect(try container.mainContext.fetchCount(FetchDescriptor<Workout>()) == 0)
+    }
+}
+
+/// Steuerbare Uhr für Tests.
+@MainActor
+final class TestClock {
+    private(set) var now = Date(timeIntervalSince1970: 1_000_000)
+
+    func advance(by seconds: TimeInterval) {
+        now = now.addingTimeInterval(seconds)
+    }
+}
