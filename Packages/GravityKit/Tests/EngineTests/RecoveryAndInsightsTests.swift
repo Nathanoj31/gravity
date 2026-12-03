@@ -43,7 +43,9 @@ struct RecoveryEngineTests {
     @Test func secondaryMusclesAreLessFatigued() throws {
         let stimuli = sets(6, .chest) + sets(6, .triceps, role: .secondary)
         let status = model.status(stimuli: stimuli, now: workout.addingTimeInterval(3_600))
-        #expect(try #require(status[.triceps]).percent > try #require(status[.chest]).percent)
+        let triceps = try #require(status[.triceps])
+        let chest = try #require(status[.chest])
+        #expect(triceps.percent > chest.percent)
     }
 }
 
