@@ -10,6 +10,7 @@
 | Markierung | Bedeutung |
 |---|---|
 | ✅ **Festgelegt** | Von Jonathan gewünscht, wird umgesetzt |
+| ⏳ **Später** | Gewünscht, aber nicht in Version 1 bzw. niedrige Priorität |
 | 💡 **Vorschlag, offen** | Idee, noch nicht bestätigt |
 | ❓ **Offene Frage** | Muss noch geklärt werden |
 
@@ -59,7 +60,7 @@ Der Screenshot stammt aus einer anderen App. Übernommen werden **nur die Layout
 - **Schwebende Navigation unten:** eine Pill-förmige, halbtransparente Leiste mit wenigen Icons,
   die über dem Inhalt schwebt, plus ein separater runder Button rechts daneben.
 - **Schwebende „Läuft gerade“-Leiste** über der Navigation (im Original der Player).
-  Für Gravity 💡: die laufende Trainingseinheit mit Timer, um jederzeit zurückzuspringen.
+  Für Gravity ✅: die laufende Trainingseinheit mit Timer, um jederzeit zurückzuspringen.
 - Darunter horizontal scrollbare Bereiche mit großen quadratischen Karten (für Jahresrückblick / Highlights nutzbar).
 
 ### 3.2 Kachel-Dashboard (generelles Design)
@@ -115,18 +116,33 @@ Der Screenshot stammt aus einer anderen App. Übernommen werden **nur die Layout
 
 ---
 
-## 5. Ideen und Vorschläge (💡 noch offen)
+## 5. Features aus den Ideen (priorisiert von Jonathan, 03.12.2026)
+
+### 5.1 Pflicht (✅)
+
+| Feature | Beschreibung |
+|---|---|
+| Live Activity + Dynamic Island | Laufendes Training und Pausentimer auf dem Sperrbildschirm und in der Dynamic Island |
+| Live-Workout-Ansicht | Eigene Ansicht für das laufende Training, Satz für Satz |
+| „Letztes Mal“-Werte | Werte der letzten Einheit direkt neben jedem Satz anzeigen |
+| Letzte Werte übernehmen | Mit einem Tipp die Werte vom letzten Mal (bzw. vom vorherigen Satz) übernehmen |
+| Schnelle Eingabe statt Tippen | Gewicht und Wiederholungen schneller erfassen als per Zahlentastatur ❓ Umsetzung offen, mögliche Ansätze: Stepper (+/− in sinnvollen Schritten, z. B. 2,5 kg), Wischen bzw. Scroll-Rad, vorgeschlagene Werte als Chips (letztes Mal, +2,5 kg, +1 Wdh.), Satz mit einem Tipp als „wie geplant erledigt“ abhaken |
+| Muskel-Heatmap | Körpermodell von vorne und hinten, eingefärbt nach Belastung bzw. Regeneration |
+| Kalender-Heatmap | Trainingstage im Kalender-Raster mit Streaks |
+| Gravity Wrapped | Jahresrückblick mit großen Karten im Stil von Referenz 1 |
+
+### 5.2 Später (⏳)
+
+| Feature | Priorität | Beschreibung |
+|---|---|---|
+| Apple Watch | Gewünscht, spätere Version | Workout auf der Uhr mitloggen |
+| PR-Feiern | Niedrig | Kurze Animation bei neuer Bestleistung |
+| Widgets | Niedrig | Heutiges Training, Regeneration, Gewichtstrend |
+
+### 5.3 Weitere Vorschläge (💡 noch offen)
 
 | Idee | Beschreibung |
 |---|---|
-| Live-Workout-Ansicht | Große Eingabefelder für Gewicht und Wiederholungen, „letztes Mal“-Werte neben jedem Satz |
-| Pausentimer mit Live Activity | Timer im Sperrbildschirm und in der Dynamic Island |
-| Muskel-Heatmap | Körpermodell von vorne und hinten, eingefärbt nach Belastung bzw. Regeneration |
-| PR-Feiern | Kurze Animation bei neuer Bestleistung |
-| Kalender-Heatmap | Trainingstage im Kalender-Raster mit Streaks |
-| Widgets | Heutiges Training, Regeneration, Gewichtstrend |
-| Apple Watch | Workout auf der Uhr mitloggen |
-| Jahresrückblick | „Gravity Wrapped“ mit großen Karten im Stil von Referenz 1 |
 | Schnellsuche in der Navigation | Mittlere Pill als Suche bzw. Schnellerfassung |
 
 ---
@@ -134,7 +150,7 @@ Der Screenshot stammt aus einer anderen App. Übernommen werden **nur die Layout
 ## 6. Offene Punkte für das Anforderungsdokument
 
 - Liste der gewünschten Auswertungen (kommt von Jonathan)
-- Welche Ideen aus Abschnitt 5 kommen in Version 1?
+- Konkrete Umsetzung der schnellen Eingabe für Gewicht und Wiederholungen
 - Berechnung der Muskelregeneration
 - Tabs der Navigation (Vorschlag: Home, Training, Verlauf/Auswertungen, Körper)
 - Markenfarbe und App-Icon
