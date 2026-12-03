@@ -37,7 +37,13 @@ struct RootView: View {
             }
             Tab("Verlauf", systemImage: "chart.bar.xaxis", value: AppTab.history) {
                 tabRoot(.history) {
-                    HistoryView(repository: container.workouts) { router.handle($0) }
+                    HistoryView(repository: container.workouts) { action in
+                        if case .workout(let detail) = action {
+                            handleWorkoutDetail(detail)
+                        } else {
+                            router.handle(action)
+                        }
+                    }
                 }
             }
             Tab("Körper", systemImage: "figure.stand", value: AppTab.body) {
@@ -116,17 +122,17 @@ extension RootView {
             }
         case .workout(let id):
             if let workout = try? container.workouts.workout(withID: id) {
-                WorkoutDetailView(workout: workout, repository: container.workouts) { action in
-                    switch action {
-                    case .edit(let workout):
-                        router.present(.editWorkout(workout.id))
-                    case .repeatWorkout(let workout):
-                        router.openWorkout(.repeatWorkout(workout.id))
-                    case .saveTemplate(let workout, let name):
-                        container.saveTemplate(from: workout, named: name)
-                    }
-                }
+                WorkoutDetailView(workout: workout, repository: container.workouts, onAction: handleWorkoutDetail)
             }
+        }
+    }
+
+    /// Vorlagen speichert der Container, alles andere setzt der Router um.
+    private func handleWorkoutDetail(_ action: WorkoutDetailAction) {
+        if case .saveTemplate(let workout, let name) = action {
+            container.saveTemplate(from: workout, named: name)
+        } else {
+            router.handle(action)
         }
     }
 

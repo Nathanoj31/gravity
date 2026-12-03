@@ -140,7 +140,16 @@ final class AppRouter {
     func handle(_ action: HistoryAction) {
         switch action {
         case .addPastWorkout: presentedSheet = .addPastWorkout
-        case .edit(let workout): presentedSheet = .editWorkout(workout.id)
+        case .workout(let action): handle(action)
+        }
+    }
+
+    /// Aktionen aus der Trainings-Detailansicht. Vorlagen speichert der AppContainer (siehe RootView).
+    func handle(_ action: WorkoutDetailAction) {
+        switch action {
+        case .edit(let workout): present(.editWorkout(workout.id))
+        case .repeatWorkout(let workout): openWorkout(.repeatWorkout(workout.id))
+        case .saveTemplate: break
         }
     }
 

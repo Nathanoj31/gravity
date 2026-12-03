@@ -4,10 +4,11 @@ import Persistence
 import SwiftData
 import SwiftUI
 
-/// Aktionen aus dem Verlauf, die der AppRouter als Sheet öffnet.
+/// Aktionen aus dem Verlauf, die das App-Target umsetzt.
 public enum HistoryAction {
     case addPastWorkout
-    case edit(Workout)
+    /// Aktion aus der Detailansicht eines Trainings (bearbeiten, wiederholen, als Vorlage sichern).
+    case workout(WorkoutDetailAction)
 }
 
 /// Verlauf-Tab (Stand M1): Liste vergangener Trainings, nach Monaten gruppiert, und Nachtragen (WO-21).
@@ -47,7 +48,7 @@ public struct HistoryView: View {
         }
         .navigationDestination(for: HistoryRoute.self) { route in
             if case .workout(let id) = route, let workout = workouts.first(where: { $0.id == id }) {
-                WorkoutDetailView(workout: workout, repository: repository) { onAction(.edit($0)) }
+                WorkoutDetailView(workout: workout, repository: repository) { onAction(.workout($0)) }
             }
         }
     }
