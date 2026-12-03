@@ -31,4 +31,20 @@ struct BodyMeasurementRepositoryTests {
 
         #expect(try repository.measurements(of: .bodyWeight).map(\.value) == [82.0, 81.0])
     }
+
+    @Test func customMeasurementsAndHealthIDs() throws {
+        let base = Date(timeIntervalSince1970: 1_000_000)
+        try repository.add(.custom, value: 31, at: base, customName: " Unterarm ", healthKitID: nil)
+        try repository.add(.custom, value: 40, at: base, customName: "Bizeps kalt", healthKitID: nil)
+        try repository.add(.bodyWeight, value: 80, at: base, customName: "ignoriert", healthKitID: "abc")
+
+        #expect(try repository.customNames() == ["Bizeps kalt", "Unterarm"])
+        let forearm = try repository.measurements(customName: "Unterarm").map { $0.value }
+        #expect(forearm == [31])
+        let fromHealth = try #require(try repository.measurement(healthKitID: "abc"))
+        #expect(fromHealth.customName == nil)
+
+        try repository.update(fromHealth, value: 79.5, date: base.addingTimeInterval(60))
+        #expect(try repository.latest(.bodyWeight)?.value == 79.5)
+    }
 }

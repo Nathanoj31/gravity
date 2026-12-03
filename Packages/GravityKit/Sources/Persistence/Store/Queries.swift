@@ -40,4 +40,33 @@ public enum GravityQueries {
     public static var templates: FetchDescriptor<WorkoutTemplate> {
         FetchDescriptor<WorkoutTemplate>(sortBy: [SortDescriptor(\.createdAt, order: .reverse)])
     }
+
+    /// Aktive Schmerznotizen (BO-06), neueste zuerst.
+    public static var activePainNotes: FetchDescriptor<PainNote> {
+        FetchDescriptor<PainNote>(
+            predicate: #Predicate<PainNote> { $0.isActive == true },
+            sortBy: [SortDescriptor(\.date, order: .reverse)]
+        )
+    }
+
+    /// Abgeschlossene Schmerznotizen, neueste zuerst.
+    public static var closedPainNotes: FetchDescriptor<PainNote> {
+        FetchDescriptor<PainNote>(
+            predicate: #Predicate<PainNote> { $0.isActive == false },
+            sortBy: [SortDescriptor(\.date, order: .reverse)]
+        )
+    }
+
+    /// Alle Körperwerte, älteste zuerst (BO-01, BO-02). Die Ansichten gruppieren nach Art.
+    public static var bodyMeasurements: FetchDescriptor<BodyMeasurement> {
+        FetchDescriptor<BodyMeasurement>(sortBy: [SortDescriptor(\.date)])
+    }
+
+    /// Abgeschlossene Trainings ab einem Zeitpunkt, für Regeneration und Belastung (BO-03, BO-04).
+    public static func finishedWorkouts(since start: Date) -> FetchDescriptor<Workout> {
+        FetchDescriptor<Workout>(
+            predicate: #Predicate<Workout> { $0.endedAt != nil && $0.startedAt >= start },
+            sortBy: [SortDescriptor(\.startedAt, order: .reverse)]
+        )
+    }
 }

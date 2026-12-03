@@ -18,15 +18,24 @@ public struct WorkoutDetailView: View {
     private let workout: Workout
     private let repository: any WorkoutRepository
     private let onAction: @MainActor (WorkoutDetailAction) -> Void
+    private let loadHealthMetrics: @MainActor (Workout) async -> WorkoutHealthMetrics?
 
     @Environment(\.dismiss) private var dismiss
+    @State private var healthMetrics: WorkoutHealthMetrics?
     @State private var isConfirmingDelete = false
     @State private var isNamingTemplate = false
     @State private var templateName = ""
 
-    public init(workout: Workout, repository: any WorkoutRepository, onAction: @escaping @MainActor (WorkoutDetailAction) -> Void) {
+    /// - Parameter loadHealthMetrics: Herzfrequenz und Energie aus Apple Health (DA-03); `nil` ohne Abgleich.
+    public init(
+        workout: Workout,
+        repository: any WorkoutRepository,
+        loadHealthMetrics: @escaping @MainActor (Workout) async -> WorkoutHealthMetrics? = { _ in nil },
+        onAction: @escaping @MainActor (WorkoutDetailAction) -> Void
+    ) {
         self.workout = workout
         self.repository = repository
+        self.loadHealthMetrics = loadHealthMetrics
         self.onAction = onAction
     }
 
@@ -42,6 +51,9 @@ public struct WorkoutDetailView: View {
                     LabeledContent("Spind", value: locker)
                 }
             }
+            if let healthMetrics {
+                HealthMetricsSection(metrics: healthMetrics)
+            }
             ForEach(workout.orderedExercises) { entry in
                 Section(sectionTitle(entry)) {
                     ForEach(entry.setGroups) { group in
@@ -56,6 +68,7 @@ public struct WorkoutDetailView: View {
         .background(GravityColor.background)
         .navigationTitle(workout.displayTitle)
         .navigationBarTitleDisplayMode(.inline)
+        .task(id: workout.id) { healthMetrics = await loadHealthMetrics(workout) }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button("Bearbeiten") { onAction(.edit(workout)) }
@@ -174,6 +187,27 @@ public struct AddPastWorkoutView: View {
             onCreated(workout)
         } catch {
             errorMessage = error.localizedDescription
+        }
+    }
+}
+
+/// Werte aus Apple Health während des Trainings (DA-03).
+private struct HealthMetricsSection: View {
+    let metrics: WorkoutHealthMetrics
+
+    var body: some View {
+        Section {
+            if let average = metrics.averageHeartRate {
+                LabeledContent("Ø Herzfrequenz", value: "\(Int(average.rounded())) bpm")
+            }
+            if let maximum = metrics.maximumHeartRate {
+                LabeledContent("Max. Herzfrequenz", value: "\(Int(maximum.rounded())) bpm")
+            }
+            if let energy = metrics.activeEnergy {
+                LabeledContent("Aktive Energie", value: "\(Int(energy.rounded())) kcal")
+            }
+        } header: {
+            Label("Apple Health", systemImage: "heart.fill")
         }
     }
 }

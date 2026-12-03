@@ -1,6 +1,7 @@
 import BodyFeature
 import DesignSystem
 import ExercisesFeature
+import HealthService
 import HistoryFeature
 import HomeFeature
 import PlansFeature
@@ -47,7 +48,11 @@ struct RootView: View {
                 }
             }
             Tab("Körper", systemImage: "figure.stand", value: AppTab.body) {
-                tabRoot(.body) { BodyView() }
+                tabRoot(.body) {
+                    BodyView(measurements: container.bodyMeasurements, painNotes: container.painNotes) {
+                        syncHealth()
+                    }
+                }
             }
             Tab(value: AppTab.search, role: .search) {
                 NavigationStack(path: router.path(for: .search)) {
@@ -71,13 +76,19 @@ struct RootView: View {
             }
         }
         .gravityHaptic(.restFinished, trigger: container.session.restFinishedCount)
-        .onChange(of: container.session.isActive, initial: true) { _, isActive in
+        .onChange(of: container.session.isActive, initial: true) { wasActive, isActive in
             router.hasActiveWorkout = isActive
+            // Abgeschlossenes Training nach Apple Health schreiben (DA-02).
+            if wasActive && !isActive {
+                syncHealth()
+            }
         }
         .onOpenURL { router.handle(url: $0) }
         .onChange(of: scenePhase) { _, phase in
             if phase == .background {
                 Task { await container.backups.runAutomaticBackupIfDue() }
+            } else if phase == .active {
+                syncHealth()
             }
         }
         .task {
@@ -87,6 +98,11 @@ struct RootView: View {
             }
             await container.backups.runAutomaticBackupIfDue()
         }
+    }
+
+    /// Gleicht mit Apple Health ab, falls eingeschaltet (DA-02, DA-03). Ohne Freigabe passiert nichts.
+    private func syncHealth() {
+        Task { await container.health.sync() }
     }
 
     /// Navigations-Stack eines Tabs mit dem Profil-Button oben rechts.
@@ -122,7 +138,12 @@ extension RootView {
             }
         case .workout(let id):
             if let workout = try? container.workouts.workout(withID: id) {
-                WorkoutDetailView(workout: workout, repository: container.workouts, onAction: handleWorkoutDetail)
+                WorkoutDetailView(
+                    workout: workout,
+                    repository: container.workouts,
+                    loadHealthMetrics: { await container.health.metrics(for: $0) },
+                    onAction: handleWorkoutDetail
+                )
             }
         }
     }
@@ -141,7 +162,7 @@ extension RootView {
         switch sheet {
         case .settings:
             NavigationStack {
-                SettingsView(info: container.settingsInfo, backups: container.backups) {
+                SettingsView(info: container.settingsInfo, backups: container.backups, health: container.health) {
                     // Nach dem Einspielen zeigen offene Seiten evtl. gelöschte Objekte: Stacks leeren.
                     router.resetNavigation()
                     container.session.resume()

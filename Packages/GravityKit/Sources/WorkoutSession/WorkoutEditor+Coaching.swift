@@ -190,6 +190,14 @@ public extension WorkoutEditor {
         return lastTime.groups.indices.lazy.compactMap { lastTime.values(at: $0, side: .both)?.weight }.max()
     }
 
+    /// Aktive Schmerznotizen, die einen Muskel dieser Übung betreffen (BO-06, WO-18).
+    func activePainNotes(for entry: WorkoutExercise) -> [PainNote] {
+        guard let exercise = entry.exercise, let context = exercise.modelContext else { return [] }
+        let muscles = exercise.muscles(.primary).union(exercise.muscles(.secondary))
+        guard !muscles.isEmpty, let notes = try? context.fetch(GravityQueries.activePainNotes) else { return [] }
+        return notes.filter { $0.affects(muscles) }
+    }
+
     /// Arbeitssätze der letzten Einheiten auf demselben Gerät, neueste zuerst.
     private func recentResults(for entry: WorkoutExercise, limit: Int) -> [[WorkingSetResult]] {
         guard let exercise = entry.exercise else { return [] }

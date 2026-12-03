@@ -1,0 +1,83 @@
+import Domain
+import Foundation
+
+/// Körperwerte, die Gravity mit Apple Health abgleicht (DA-02, DA-03).
+public enum HealthQuantityKind: String, CaseIterable, Codable, Sendable {
+    case bodyMass
+    case bodyFatPercentage
+    case waistCircumference
+
+    /// Passende Gravity-Messart.
+    public var measurementKind: BodyMeasurementKind {
+        switch self {
+        case .bodyMass: .bodyWeight
+        case .bodyFatPercentage: .bodyFat
+        case .waistCircumference: .waist
+        }
+    }
+
+    public init?(_ kind: BodyMeasurementKind) {
+        guard let match = Self.allCases.first(where: { $0.measurementKind == kind }) else { return nil }
+        self = match
+    }
+}
+
+/// Ein Körperwert in Gravity-Einheiten: kg, Prozent (0–100) bzw. cm.
+public struct HealthQuantitySample: Hashable, Sendable {
+    /// UUID der Probe in Apple Health.
+    public var healthID: String
+    public var kind: HealthQuantityKind
+    public var value: Double
+    public var date: Date
+    /// Von Gravity selbst geschrieben; wird beim Lesen übersprungen.
+    public var isFromGravity: Bool
+
+    public init(healthID: String, kind: HealthQuantityKind, value: Double, date: Date, isFromGravity: Bool = false) {
+        self.healthID = healthID
+        self.kind = kind
+        self.value = value
+        self.date = date
+        self.isFromGravity = isFromGravity
+    }
+}
+
+/// Ein Training, das Gravity nach Apple Health schreibt (DA-02).
+public struct HealthWorkoutRecord: Hashable, Sendable {
+    public enum Activity: String, Sendable {
+        case strength
+        case cardio
+    }
+
+    public var gravityID: UUID
+    public var activity: Activity
+    public var start: Date
+    public var end: Date
+    public var title: String?
+
+    public init(gravityID: UUID, activity: Activity, start: Date, end: Date, title: String? = nil) {
+        self.gravityID = gravityID
+        self.activity = activity
+        self.start = start
+        self.end = end
+        self.title = title
+    }
+}
+
+/// Zugriff auf Apple Health (architecture.md, Abschnitt 5). Die echte Implementierung ist `HealthKitStore`,
+/// für Tests und Previews gibt es `PreviewHealthStore`.
+///
+/// Alle Werte sind Gravity-Typen; HealthKit-Typen bleiben in der Implementierung.
+public protocol HealthStoring: Sendable {
+    /// `false` z. B. auf dem iPad ohne Health-App.
+    var isAvailable: Bool { get }
+    /// Fragt die Berechtigungen an. Health zeigt den Dialog nur beim ersten Mal.
+    func requestAuthorization() async throws
+    /// Speichert einen Körperwert und gibt die Health-ID zurück.
+    func save(_ kind: HealthQuantityKind, value: Double, date: Date, gravityID: UUID) async throws -> String
+    /// Speichert ein Training und gibt die Health-ID zurück.
+    func save(_ workout: HealthWorkoutRecord) async throws -> String
+    /// Körperwerte ab `start`, älteste zuerst.
+    func samples(of kind: HealthQuantityKind, since start: Date) async throws -> [HealthQuantitySample]
+    /// Herzfrequenz und aktive Energie im Zeitraum.
+    func metrics(from start: Date, to end: Date) async throws -> WorkoutHealthMetrics
+}

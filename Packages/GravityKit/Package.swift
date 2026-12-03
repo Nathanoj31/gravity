@@ -10,6 +10,7 @@
 //   NotificationService → (nur Systemframeworks)
 //   Engines             → Domain (ProgressionEngine zusätzlich → StrengthEngine)
 //   DataTransfer        → Domain, Persistence
+//   HealthService       → Domain, Persistence (HealthKit nur hier)
 //   WorkoutSession      → Domain, Persistence, NotificationService (nur das Protokoll), ProgressionEngine
 //   Features            → Domain, Persistence, DesignSystem, ggf. WorkoutSession (nie andere Features)
 
@@ -74,6 +75,7 @@ let engineTargets: [Target] = engines.map { name, extraDependencies in
 let services: KeyValuePairs<String, [Target.Dependency]> = [
     "NotificationService": [],
     "DataTransfer": ["Domain", "Persistence"],
+    "HealthService": ["Domain", "Persistence"],
 ]
 
 let serviceNames = services.map(\.key)
@@ -99,9 +101,9 @@ let features: KeyValuePairs<String, [Target.Dependency]> = [
     "ExercisesFeature": [],
     "WorkoutFeature": ["WorkoutSession", "ProgressionEngine"],
     "HistoryFeature": [],
-    "BodyFeature": [],
+    "BodyFeature": ["RecoveryEngine", "StrengthEngine", "InsightsEngine"],
     "SearchFeature": [],
-    "SettingsFeature": ["DataTransfer"],
+    "SettingsFeature": ["DataTransfer", "HealthService"],
 ]
 
 let featureNames = features.map(\.key)
@@ -134,6 +136,11 @@ let testTargets: [Target] = [
     .testTarget(
         name: "DataTransferTests",
         dependencies: ["Domain", "Persistence", "DataTransfer"],
+        swiftSettings: swiftSettings
+    ),
+    .testTarget(
+        name: "HealthServiceTests",
+        dependencies: ["Domain", "Persistence", "HealthService"],
         swiftSettings: swiftSettings
     ),
 ]

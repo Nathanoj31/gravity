@@ -2,6 +2,7 @@ import DataTransfer
 import Domain
 import ExercisesFeature
 import Foundation
+import HealthService
 import NotificationService
 import Persistence
 import SettingsFeature
@@ -24,8 +25,10 @@ final class AppContainer {
     let workouts: any WorkoutRepository
     let bodyMeasurements: any BodyMeasurementRepository
     let plans: any PlanRepository
+    let painNotes: any PainNoteRepository
     let session: WorkoutSessionController
     let backups: FileBackupManager
+    let health: HealthSyncManager
 
     init() {
         do {
@@ -41,6 +44,8 @@ final class AppContainer {
         workouts = SwiftDataWorkoutRepository(context: context)
         bodyMeasurements = SwiftDataBodyMeasurementRepository(context: context)
         plans = SwiftDataPlanRepository(context: context)
+        painNotes = SwiftDataPainNoteRepository(context: context)
+        health = HealthSyncManager(context: context, store: HealthKitStore())
         let session = WorkoutSessionController(
             workouts: workouts,
             bodyMeasurements: bodyMeasurements,
