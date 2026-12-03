@@ -47,7 +47,7 @@ struct StrengthEngineTests {
         let records = finder.records(in: history)
         #expect(records.heaviestWeight == 85)
         #expect(records.mostRepsByWeight[80] == 8)
-        #expect(records.bestSessionVolume == 80 * 15)
+        #expect(records.bestSessionVolume == Double(80 * 15))
 
         let new = finder.newRecords(in: today, history: history)
         #expect(new == [.mostReps, .bestSetVolume, .bestSessionVolume, .bestOneRepMax])
