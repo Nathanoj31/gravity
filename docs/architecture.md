@@ -216,6 +216,11 @@ Jeder Dienst hat ein Protokoll und mindestens zwei Implementierungen: die echte 
 | `GymOccupancyService` | Auslastung als JSON von der Gym-Website laden (`/club/api/usage/week/<Club-ID>`), in Domain-Typen übersetzen, mit Zeitstempel zwischenspeichern | Kachel zeigt „nicht verfügbar“ (SY-05) |
 | `DataTransfer` | Import/Export | Fehlerbericht mit Zeilen, die nicht zugeordnet werden konnten |
 
+**Stand M1:** `NotificationService` (Pausenende) ist umgesetzt. Die Übungsauswahl braucht das
+WorkoutFeature aus dem ExercisesFeature; weil Features sich nicht kennen, reicht der `AppContainer`
+sie als `ExercisePickerProvider` herein. Der Pausentimer liegt als kurzlebiger Sitzungszustand in den
+`UserDefaults` (`RestTimerStore`), nicht im Datenmodell.
+
 **Gym-Auslastung** ist bewusst isoliert: Ändert das Gym seine Website, muss nur dieses eine Target angepasst werden.
 
 **Kurzbefehl „Training starten“:** ein App Intent `StartWorkoutIntent` (optional mit Plan-Tag). Jonathan richtet in der Kurzbefehle-App eine Automation „NFC-Tag → Training starten“ ein. Später lassen sich darauf Siri-Befehle aufbauen.
