@@ -60,3 +60,11 @@ fastlane/report.xml
 fastlane/Preview.html
 fastlane/screenshots/**/*.png
 fastlane/test_output
+
+# Gravity
+## Persönliche Xcode-Einstellungen (Team-ID), siehe Config/Local.example.xcconfig
+Config/Local.xcconfig
+## Swift Package Manager / Xcode
+.swiftpm/
+DerivedData/
+.DS_Store

@@ -1,0 +1,57 @@
+# Gemeinsamer Code-Stil für alle Arbeitspakete (architecture.md, Abschnitt 7).
+
+included:
+  - App
+  - Packages/GravityKit/Sources
+  - Packages/GravityKit/Tests
+
+excluded:
+  - Packages/GravityKit/.build
+  - Packages/GravityKit/Package.swift
+
+opt_in_rules:
+  - closure_spacing
+  - collection_alignment
+  - contains_over_first_not_nil
+  - empty_count
+  - empty_string
+  - explicit_init
+  - first_where
+  - implicit_return
+  - last_where
+  - modifier_order
+  - multiline_parameters
+  - operator_usage_whitespace
+  - prefer_self_type_over_type_of_self
+  - redundant_nil_coalescing
+  - sorted_imports
+  - toggle_bool
+  - unneeded_parentheses_in_closure_argument
+  - vertical_whitespace_closing_braces
+
+disabled_rules:
+  - todo
+
+trailing_comma:
+  mandatory_comma: true
+
+line_length:
+  warning: 150
+  error: 200
+  ignores_comments: true
+  ignores_urls: true
+
+identifier_name:
+  excluded:
+    - id
+    - x
+    - y
+
+type_body_length:
+  warning: 300
+
+file_length:
+  warning: 500
+
+nesting:
+  type_level: 2
