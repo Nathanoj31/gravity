@@ -1,12 +1,12 @@
 // Vorlage für persönliche Einstellungen. Kopieren nach Config/Local.xcconfig
 // (wird von Git ignoriert) und Werte eintragen.
 
-// Team-ID aus Xcode > Settings > Accounts oder developer.apple.com > Membership.
+// Team-ID, auch vom kostenlosen Personal Team. Alternativ das Team in Xcode unter
+// Target „Gravity“ › Signing & Capabilities auswählen; dann ist diese Zeile unnötig.
 DEVELOPMENT_TEAM = ABCDE12345
 
 // Nur nötig, wenn die Bundle-ID schon vergeben ist.
 // PRODUCT_BUNDLE_IDENTIFIER = com.deinname.gravity
 
-// Ohne bezahlten Apple-Developer-Account gibt es kein iCloud. Dann diese Zeile
-// aktivieren: Die App läuft mit lokaler Datenbank, iCloud-Sync ist aus.
-// CODE_SIGN_ENTITLEMENTS = Config/Gravity-NoCloud.entitlements
+// Mit bezahltem Apple-Developer-Account: iCloud-Sync einschalten.
+// GRAVITY_ICLOUD = YES

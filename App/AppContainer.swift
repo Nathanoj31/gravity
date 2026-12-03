@@ -19,7 +19,7 @@ final class AppContainer {
 
     init() {
         do {
-            let result = try GravityModelContainer.makeForApp()
+            let result = try GravityModelContainer.makeForApp(cloudSync: Self.isCloudSyncConfigured)
             modelContainer = result.container
             isCloudSyncEnabled = result.isCloudSyncEnabled
         } catch {
@@ -31,6 +31,14 @@ final class AppContainer {
         workouts = SwiftDataWorkoutRepository(context: context)
         bodyMeasurements = SwiftDataBodyMeasurementRepository(context: context)
     }
+
+    /// iCloud-Sync ist eingeschaltet, wenn `GRAVITY_ICLOUD = YES` in Config/Local.xcconfig steht.
+    /// Standard ist aus, damit die App mit einem kostenlosen Personal Team signiert werden kann.
+    #if ICLOUD_SYNC
+    private static let isCloudSyncConfigured = true
+    #else
+    private static let isCloudSyncConfigured = false
+    #endif
 
     var settingsInfo: SettingsInfo {
         let bundle = Bundle.main

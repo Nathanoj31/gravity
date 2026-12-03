@@ -22,8 +22,8 @@ Jonathans wichtigste Vorgabe: **sauberer, modularer, leicht erweiterbarer Code.*
 | Sprache | **Swift 6** mit strikter Nebenläufigkeitsprüfung | Fehler bei Threads werden schon beim Kompilieren erkannt |
 | UI | **SwiftUI**, `@Observable` | Vorgabe |
 | Diagramme | **Swift Charts** | Native Mini-Charts und Detail-Charts |
-| Datenbank | **SwiftData** mit **CloudKit** (private Datenbank) | Lokal gespeichert, iCloud-Sync ohne eigenes Backend (DA-01) |
-| Einstellungen | `UserDefaults` + `NSUbiquitousKeyValueStore` | Kleine Werte, ebenfalls über iCloud synchron |
+| Datenbank | **SwiftData**, optional mit **CloudKit** (private Datenbank) | Lokal gespeichert; iCloud-Sync ohne eigenes Backend (DA-01), sobald ein bezahlter Developer-Account da ist (siehe 1.1) |
+| Einstellungen | `UserDefaults` (später zusätzlich `NSUbiquitousKeyValueStore`) | Kleine Werte; iCloud-Abgleich erst mit bezahltem Account (siehe 1.1) |
 | Gesundheit | **HealthKit** | DA-02, DA-03, DA-06 |
 | Live Activity | **ActivityKit** + **WidgetKit**-Extension | SY-01, SY-02 |
 | Kurzbefehle | **App Intents** | SY-03, Grundlage für spätere Siri-Integration |
@@ -34,6 +34,38 @@ Jonathans wichtigste Vorgabe: **sauberer, modularer, leicht erweiterbarer Code.*
 | CI | **GitHub Actions** (macOS-Runner): Build und Tests bei jedem PR | Qualität bei paralleler Arbeit |
 
 Fremdabhängigkeiten nur, wo es nicht anders geht (aktuell nur das Spotify SDK).
+
+### 1.1 Signieren ohne bezahlten Developer-Account
+
+Jonathan signiert mit einem **kostenlosen Personal Team** (Stand 03.12.2026). Laut Apples Tabelle
+[Supported capabilities (iOS)](https://developer.apple.com/help/account/reference/supported-capabilities-ios/)
+gilt für die Capabilities, die Gravity braucht:
+
+| Capability bzw. Funktion | Personal Team | Betrifft | Folge für Gravity |
+|---|---|---|---|
+| HealthKit | ✅ | M4, M7 (DA-02/03/06) | Wie geplant umsetzbar |
+| App Groups | ✅ | M6 (Live Activity, später Widgets/Watch) | Gemeinsamer Datenbereich App ↔ Extension möglich |
+| Background Modes | ✅ | WO-11, SY-04 | Wie geplant |
+| Maps / Core Location | ✅ (ohne Routing) | SY-04 | Regionsüberwachung braucht keine Capability |
+| Live Activity / Widget-Extension | ✅ (keine eigene Capability) | M6 (SY-01/02) | Lokale Updates aus der App gehen; **Updates per Push nicht**. Passt zur Architektur (Updates nur bei Zustandswechseln aus der App, Countdown über `Text(timerInterval:)`) |
+| App Intents / Kurzbefehle | ✅ (keine Capability nötig) | M6 (SY-03) | „Training starten“ und NFC-Automation laufen über die Kurzbefehle-App; Gravity selbst braucht kein NFC |
+| Lokale Mitteilungen | ✅ (keine Capability nötig) | WO-11, SY-04 | Wie geplant |
+| iCloud: CloudKit | ❌ | DA-01 | **Aus.** Lokale Datenbank; per `GRAVITY_ICLOUD = YES` einschaltbar, sobald ein Account da ist |
+| iCloud: Key-Value-Speicher, iCloud Documents | ❌ | Einstellungen, DA-08 | Einstellungen nur lokal; automatisches Backup nicht direkt in iCloud Drive, sondern Export über den Dateien-Dialog (dort kann iCloud Drive als Ziel gewählt werden) |
+| Push Notifications | ❌ | CloudKit-Sync, Live-Activity-Push | Nicht nötig, solange iCloud aus ist |
+| Siri, Time Sensitive Notifications, NFC Tag Reading | ❌ | später | Siri-Sprachbefehle (P2) brauchen einen Account; Pausenende-Mitteilungen sind normale Mitteilungen |
+
+Weitere Grenzen des Personal Teams: Das Provisioning-Profil läuft nach **7 Tagen** ab (App aus
+Xcode neu installieren, Daten bleiben erhalten), höchstens **3 eigene Apps** gleichzeitig auf dem
+Gerät und **10 neue App-IDs pro 7 Tage**. Die Live-Activity-Extension (M6) bekommt eine eigene App-ID
+und zählt mit. Weil die Datenbank ohne iCloud nur auf dem iPhone liegt, wird das JSON-Backup (DA-08)
+wichtiger; es sollte früh nach M1 kommen.
+
+**Umschalten auf iCloud:** `Config/Base.xcconfig` wählt über `GRAVITY_ICLOUD` die Entitlements
+(`Gravity.entitlements` leer, `Gravity-iCloud.entitlements` mit CloudKit) und setzt die
+Compile-Bedingung `ICLOUD_SYNC`, die der `AppContainer` an `GravityModelContainer.makeForApp(cloudSync:)`
+weitergibt. Das Schema hält die CloudKit-Regeln (3.1) schon heute ein, damit der spätere Wechsel ohne
+Migration klappt.
 
 ---
 

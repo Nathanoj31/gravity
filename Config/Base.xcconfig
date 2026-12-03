@@ -1,10 +1,23 @@
 // Gemeinsame Einstellungen für das App-Target.
 //
-// Persönliche Werte (Team-ID, ggf. eigene Bundle-ID) gehören in Config/Local.xcconfig.
-// Die Datei ist nicht im Repository; Vorlage: Config/Local.example.xcconfig.
+// Persönliche Werte (Team-ID, ggf. eigene Bundle-ID, iCloud an/aus) gehören in
+// Config/Local.xcconfig. Die Datei ist nicht im Repository; Vorlage: Config/Local.example.xcconfig.
 
 PRODUCT_BUNDLE_IDENTIFIER = com.nathanoj31.gravity
-CODE_SIGN_ENTITLEMENTS = Config/Gravity.entitlements
 DEVELOPMENT_TEAM =
+
+// iCloud-Sync (CloudKit) braucht einen bezahlten Apple-Developer-Account.
+// Standard ist NO: Die App speichert lokal und lässt sich mit einem kostenlosen
+// Personal Team signieren. Mit Account in Local.xcconfig auf YES stellen.
+GRAVITY_ICLOUD = NO
+
+GRAVITY_ENTITLEMENTS_NO = Config/Gravity.entitlements
+GRAVITY_ENTITLEMENTS_YES = Config/Gravity-iCloud.entitlements
+CODE_SIGN_ENTITLEMENTS = $(GRAVITY_ENTITLEMENTS_$(GRAVITY_ICLOUD))
+
+// Schaltet im Code `#if ICLOUD_SYNC` frei (siehe AppContainer).
+GRAVITY_SWIFT_CONDITIONS_NO =
+GRAVITY_SWIFT_CONDITIONS_YES = ICLOUD_SYNC
+SWIFT_ACTIVE_COMPILATION_CONDITIONS = $(inherited) $(GRAVITY_SWIFT_CONDITIONS_$(GRAVITY_ICLOUD))
 
 #include? "Local.xcconfig"
