@@ -130,6 +130,13 @@ Der Screenshot stammt aus einer anderen App. Übernommen werden **nur die Layout
 | Muskel-Heatmap | Körpermodell von vorne und hinten, eingefärbt nach Belastung bzw. Regeneration |
 | Kalender-Heatmap | Trainingstage im Kalender-Raster mit Streaks |
 | Gravity Wrapped | Jahresrückblick mit großen Karten im Stil von Referenz 1 |
+| Platten-Ansicht und -Eingabe | Bei Langhantel (z. B. Bankdrücken) und Plate-loaded-Maschinen die Scheiben grafisch sehen und das Gewicht über die Scheiben eingeben bzw. tracken; passt zur „schnellen Eingabe“ |
+| Plattenrechner | Zeigt, welche Scheiben pro Seite für ein Zielgewicht nötig sind (Stangengewicht und verfügbare Scheiben einstellbar) |
+| Progressive-Overload-Vorschläge | Vorschlag für das nächste Gewicht bzw. die nächsten Wiederholungen auf Basis der letzten Einheiten (z. B. mit RPE/RIR) |
+| 1RM | Geschätztes 1RM pro Übung mit Verlauf |
+| Satztypen | Supersätze, Dropsets, Aufwärmsätze u. ä. |
+| Körpermaße und Körper-Tracking | Körpermaße (Umfänge, KFA u. a.) zusätzlich zum Körpergewicht, mit Verlauf |
+| Import | Daten aus anderen Apps importieren (z. B. CSV) ❓ welche Apps/Formate offen |
 
 ### 5.2 Später (⏳)
 
@@ -138,19 +145,25 @@ Der Screenshot stammt aus einer anderen App. Übernommen werden **nur die Layout
 | Apple Watch | Gewünscht, spätere Version | Workout auf der Uhr mitloggen |
 | PR-Feiern | Niedrig | Kurze Animation bei neuer Bestleistung |
 | Widgets | Niedrig | Heutiges Training, Regeneration, Gewichtstrend |
+| Große Übungsbibliothek | Später | Kuratierte Bibliothek mit vielen Übungen, Anleitungen und Muskelzuordnung. Eigene Übungen anlegen gehört trotzdem in Version 1. |
 
 ### 5.3 Weitere Vorschläge (💡 noch offen)
 
 | Idee | Beschreibung |
 |---|---|
 | Schnellsuche in der Navigation | Mittlere Pill als Suche bzw. Schnellerfassung |
+| Deload-Hinweis | Hinweis, wenn eine Entlastungswoche sinnvoll wäre |
+| Siri und Kurzbefehle | Training starten oder Gewicht eintragen per Sprache bzw. Kurzbefehl |
+| Fortschrittsfotos | Fotos zum Körper-Tracking, im Verlauf vergleichbar |
 
 ---
 
 ## 6. Offene Punkte für das Anforderungsdokument
 
 - Liste der gewünschten Auswertungen (kommt von Jonathan)
-- Konkrete Umsetzung der schnellen Eingabe für Gewicht und Wiederholungen
+- Konkrete Umsetzung der schnellen Eingabe für Gewicht und Wiederholungen (Platten-Eingabe als ein Baustein)
+- Logik der Progressive-Overload-Vorschläge und 1RM-Formel
+- Import: aus welchen Apps bzw. in welchem Format
 - Berechnung der Muskelregeneration
 - Tabs der Navigation (Vorschlag: Home, Training, Verlauf/Auswertungen, Körper)
 - Markenfarbe und App-Icon
