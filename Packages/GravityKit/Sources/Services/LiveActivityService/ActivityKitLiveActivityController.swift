@@ -18,7 +18,8 @@ public final class ActivityKitLiveActivityController: LiveActivityControlling {
         Task { await Self.show(snapshot) }
     }
 
-    private static func show(_ snapshot: WorkoutActivitySnapshot) async {
+    /// Läuft ohne Actor-Bindung, weil `Activity` nicht `Sendable` ist und den Main Actor nicht verlassen dürfte.
+    nonisolated private static func show(_ snapshot: WorkoutActivitySnapshot) async {
         let content = ActivityContent(state: snapshot.state, staleDate: nil)
         let activities = Activity<WorkoutActivityAttributes>.activities
         if let current = activities.first(where: { $0.attributes.startedAt == snapshot.startedAt }) {
@@ -33,7 +34,7 @@ public final class ActivityKitLiveActivityController: LiveActivityControlling {
         _ = try? Activity.request(attributes: attributes, content: content, pushType: nil)
     }
 
-    private static func endAll() async {
+    nonisolated private static func endAll() async {
         for activity in Activity<WorkoutActivityAttributes>.activities {
             await activity.end(nil, dismissalPolicy: .immediate)
         }
