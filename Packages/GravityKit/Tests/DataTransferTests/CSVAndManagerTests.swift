@@ -1,0 +1,115 @@
+@testable import DataTransfer
+import Domain
+import Foundation
+import Persistence
+import SwiftData
+import Testing
+
+@MainActor
+struct CSVExportTests {
+    @Test func tableUsesSemicolonsDecimalCommaAndQuotes() throws {
+        var table = CSVTable(header: ["Übung", "Gewicht (kg)"])
+        table.append(["Bank; schräg", CSVField.number(82.5)])
+        table.append(["Sitz \"4\"", CSVField.number(nil as Double?)])
+        let data = table.data
+        // UTF-8-BOM, damit Excel die Umlaute erkennt.
+        #expect(Array(data.prefix(3)) == [0xEF, 0xBB, 0xBF])
+        let text = try #require(String(data: data.dropFirst(3), encoding: .utf8))
+        #expect(text == "Übung;Gewicht (kg)\r\n\"Bank; schräg\";82,5\r\n\"Sitz \"\"4\"\"\";\r\n")
+    }
+
+    @Test func setsContainOnlyCompletedSetsOfFinishedWorkouts() throws {
+        let container = try GravityModelContainer.make(.inMemory)
+        let start = Date(timeIntervalSince1970: 1_750_000_000)
+        try SampleData.fill(container.mainContext, start: start)
+        let running = Workout(startedAt: start)
+        container.mainContext.insert(running)
+
+        let table = try CSVExport.sets(in: container.mainContext)
+        #expect(table.rows.count == 2)
+        #expect(table.rows.last?[3] == "Bankdrücken")
+        #expect(table.rows.last?[9] == "82,5")
+        #expect(table.rows.first?[6] == SetType.warmup.displayName)
+    }
+}
+
+@MainActor
+struct FileBackupManagerTests {
+    private let directory = FileManager.default.temporaryDirectory.appending(path: "gravity-tests-\(UUID().uuidString)")
+    private let defaults = UserDefaults(suiteName: "gravity-tests-\(UUID().uuidString)")!
+    private let container: ModelContainer
+
+    init() throws {
+        container = try GravityModelContainer.make(.inMemory)
+        try SampleData.fill(container.mainContext, start: Date(timeIntervalSince1970: 1_750_000_000))
+    }
+
+    private func makeManager(now: @escaping @MainActor () -> Date = { .now }, isWorkoutActive: Bool = false) -> FileBackupManager {
+        FileBackupManager(
+            context: container.mainContext,
+            appVersion: "Test",
+            directory: directory,
+            defaults: defaults,
+            isWorkoutActive: { isWorkoutActive },
+            now: now
+        )
+    }
+
+    private func files() throws -> [String] {
+        try FileManager.default.contentsOfDirectory(atPath: directory.path()).sorted()
+    }
+
+    @Test func automaticBackupRunsWeeklyAndKeepsTheNewest() async throws {
+        let clock = Clock(date: Date(timeIntervalSince1970: 1_764_756_000))
+        let manager = makeManager(now: { clock.date })
+
+        await manager.runAutomaticBackupIfDue()
+        await manager.runAutomaticBackupIfDue()
+        #expect(try files().count == 1)
+
+        for _ in 0..<10 {
+            clock.date += FileBackupManager.automaticInterval
+            await manager.runAutomaticBackupIfDue()
+        }
+        #expect(try files().count == FileBackupManager.keptAutomaticBackups)
+        #expect(manager.lastAutomaticBackup == clock.date)
+    }
+
+    @Test func automaticBackupCanBeSwitchedOff() async throws {
+        let manager = makeManager()
+        manager.isAutomaticBackupEnabled = false
+        await manager.runAutomaticBackupIfDue()
+        #expect(!FileManager.default.fileExists(atPath: directory.path()))
+        #expect(makeManager().isAutomaticBackupEnabled == false)
+    }
+
+    @Test func restoreKeepsASafetyCopyAndIsBlockedDuringWorkout() async throws {
+        let backup = try await makeManager().makeBackup()
+        #expect(backup.kind == .json)
+
+        await #expect(throws: BackupError.workoutRunning) {
+            try await makeManager(isWorkoutActive: true).restore(backup.data)
+        }
+
+        let summary = try await makeManager().restore(backup.data)
+        #expect(summary.workoutCount == 1)
+        #expect(summary.setCount == 2)
+        #expect(try files().contains { $0.hasPrefix("Vor-Wiederherstellung-") })
+        #expect(try container.mainContext.fetchCount(FetchDescriptor<SetEntry>()) == 2)
+    }
+
+    @Test func csvExportHasSetsAndBody() throws {
+        let files = try makeManager().makeCSVExport()
+        #expect(files.map(\.kind) == [.csv, .csv])
+        #expect(files.allSatisfy { !$0.data.isEmpty })
+    }
+}
+
+@MainActor
+private final class Clock {
+    var date: Date
+
+    init(date: Date) {
+        self.date = date
+    }
+}

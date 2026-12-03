@@ -221,6 +221,13 @@ WorkoutFeature aus dem ExercisesFeature; weil Features sich nicht kennen, reicht
 sie als `ExercisePickerProvider` herein. Der Pausentimer liegt als kurzlebiger Sitzungszustand in den
 `UserDefaults` (`RestTimerStore`), nicht im Datenmodell.
 
+**Backup (DA-08, vorgezogen aus M7-B):** `DataTransfer` enthält `BackupManaging` mit `FileBackupManager`
+und `PreviewBackupManager`. Das JSON-Backup hat je Modell eine flache Liste, Beziehungen stehen als UUID darin;
+`formatVersion` steigt nur bei inkompatiblen Änderungen, neue Felder kommen als Optional dazu. Wiederherstellen
+ersetzt alle Daten in einem einzigen `save()` und legt vorher eine Sicherheitskopie an. Automatische Backups
+(wöchentlich, die letzten acht) liegen in `Documents/Backups`, sichtbar in der Dateien-App. Kommt ein neues
+Modell ins Schema, braucht es einen Datensatz in `DataTransfer/Backup` und je eine Zeile in Snapshot und Restore.
+
 **Gym-Auslastung** ist bewusst isoliert: Ändert das Gym seine Website, muss nur dieses eine Target angepasst werden.
 
 **Kurzbefehl „Training starten“:** ein App Intent `StartWorkoutIntent` (optional mit Plan-Tag). Jonathan richtet in der Kurzbefehle-App eine Automation „NFC-Tag → Training starten“ ein. Später lassen sich darauf Siri-Befehle aufbauen.

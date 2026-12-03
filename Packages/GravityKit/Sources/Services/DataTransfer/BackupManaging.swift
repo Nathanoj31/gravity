@@ -1,0 +1,45 @@
+import Foundation
+
+/// Datei, die die Oberfläche speichern oder teilen kann.
+public struct ExportFile: Sendable, Identifiable {
+    public enum Kind: Sendable {
+        case json
+        case csv
+    }
+
+    public let fileName: String
+    public let data: Data
+    public let kind: Kind
+
+    public var id: String {
+        fileName
+    }
+
+    public init(fileName: String, data: Data, kind: Kind) {
+        self.fileName = fileName
+        self.data = data
+        self.kind = kind
+    }
+}
+
+/// Backup, Wiederherstellung und CSV-Export (DA-08).
+///
+/// Das SettingsFeature kennt nur dieses Protokoll. Die echte Implementierung
+/// (`FileBackupManager`) erzeugt der `AppContainer`, Previews und Tests nutzen `PreviewBackupManager`.
+@MainActor
+public protocol BackupManaging: AnyObject {
+    /// Wöchentliches automatisches Backup in „Dateien › Auf meinem iPhone › Gravity › Backups“.
+    var isAutomaticBackupEnabled: Bool { get set }
+    var lastAutomaticBackup: Date? { get }
+
+    /// Vollständiges Backup als JSON.
+    func makeBackup() async throws -> ExportFile
+    /// Sätze und Körperwerte als CSV für Tabellenprogramme.
+    func makeCSVExport() throws -> [ExportFile]
+    /// Liest ein Backup und prüft es, ohne etwas zu verändern.
+    func inspect(_ data: Data) async throws -> BackupSummary
+    /// Ersetzt alle Daten durch das Backup. Vorher wird der aktuelle Stand automatisch gesichert.
+    func restore(_ data: Data) async throws -> BackupSummary
+    /// Schreibt ein automatisches Backup, wenn es eingeschaltet und das letzte älter als eine Woche ist.
+    func runAutomaticBackupIfDue() async
+}

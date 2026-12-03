@@ -8,6 +8,7 @@
 //   Persistence         → Domain
 //   DesignSystem        → Domain
 //   NotificationService → (nur Systemframeworks)
+//   DataTransfer        → Domain, Persistence
 //   WorkoutSession      → Domain, Persistence, NotificationService (nur das Protokoll)
 //   Features            → Domain, Persistence, DesignSystem, ggf. WorkoutSession (nie andere Features)
 
@@ -45,13 +46,19 @@ let coreTargets: [Target] = [
 
 /// Systemdienste: je ein Target mit Protokoll, echter Implementierung und Attrappe
 /// (architecture.md, Abschnitt 5). Nur der AppContainer erzeugt die echten Implementierungen.
-let serviceNames = [
-    "NotificationService",
+///
+/// Abhängigkeiten stehen als Wert hinter dem Namen.
+let services: KeyValuePairs<String, [Target.Dependency]> = [
+    "NotificationService": [],
+    "DataTransfer": ["Domain", "Persistence"],
 ]
 
-let serviceTargets: [Target] = serviceNames.map { name in
+let serviceNames = services.map(\.key)
+
+let serviceTargets: [Target] = services.map { name, dependencies in
     .target(
         name: name,
+        dependencies: dependencies,
         path: "Sources/Services/\(name)",
         swiftSettings: swiftSettings
     )
@@ -71,7 +78,7 @@ let features: KeyValuePairs<String, [Target.Dependency]> = [
     "HistoryFeature": [],
     "BodyFeature": [],
     "SearchFeature": [],
-    "SettingsFeature": [],
+    "SettingsFeature": ["DataTransfer"],
 ]
 
 let featureNames = features.map(\.key)
@@ -94,6 +101,11 @@ let testTargets: [Target] = [
     .testTarget(
         name: "WorkoutSessionTests",
         dependencies: ["Domain", "Persistence", "NotificationService", "WorkoutSession"],
+        swiftSettings: swiftSettings
+    ),
+    .testTarget(
+        name: "DataTransferTests",
+        dependencies: ["Domain", "Persistence", "DataTransfer"],
         swiftSettings: swiftSettings
     ),
 ]

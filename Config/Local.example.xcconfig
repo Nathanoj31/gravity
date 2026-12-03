@@ -1,8 +1,13 @@
 // Vorlage für persönliche Einstellungen. Kopieren nach Config/Local.xcconfig
 // (wird von Git ignoriert) und Werte eintragen.
 
-// Team-ID, auch vom kostenlosen Personal Team. Alternativ das Team in Xcode unter
-// Target „Gravity“ › Signing & Capabilities auswählen; dann ist diese Zeile unnötig.
+// Team-ID, auch vom kostenlosen Personal Team (10 Zeichen, z. B. ABCDE12345).
+// Bitte NICHT in Xcode unter Signing & Capabilities wählen: Das ändert die Projektdatei,
+// und „Integrate › Pull“ verlangt danach jedes Mal ein Stash.
+//
+// Team-ID finden (Terminal, einmalig; die App muss schon einmal aus Xcode installiert worden sein):
+//   security find-certificate -c "Apple Development" -p | openssl x509 -noout -subject
+// Die ID steht hinter „OU=“.
 DEVELOPMENT_TEAM = ABCDE12345
 
 // Nur nötig, wenn die Bundle-ID schon vergeben ist.

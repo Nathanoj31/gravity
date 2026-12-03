@@ -19,6 +19,7 @@ import WorkoutSession
 struct RootView: View {
     @Bindable var router: AppRouter
     let container: AppContainer
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         TabView(selection: $router.selectedTab) {
@@ -64,11 +65,17 @@ struct RootView: View {
             router.hasActiveWorkout = isActive
         }
         .onOpenURL { router.handle(url: $0) }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .background {
+                Task { await container.backups.runAutomaticBackupIfDue() }
+            }
+        }
         .task {
             // App-Start direkt in die laufende Session (NF-03, WO-22).
             if container.session.isActive {
                 router.isWorkoutPresented = true
             }
+            await container.backups.runAutomaticBackupIfDue()
         }
     }
 
@@ -117,7 +124,11 @@ extension RootView {
         switch sheet {
         case .settings:
             NavigationStack {
-                SettingsView(info: container.settingsInfo)
+                SettingsView(info: container.settingsInfo, backups: container.backups) {
+                    // Nach dem Einspielen zeigen offene Seiten evtl. gelöschte Objekte: Stacks leeren.
+                    router.resetNavigation()
+                    container.session.resume()
+                }
             }
             .gravityTheme()
         case .startWorkout:

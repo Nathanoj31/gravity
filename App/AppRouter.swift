@@ -151,6 +151,11 @@ final class AppRouter {
         }
     }
 
+    /// Leert alle Navigations-Stacks, z. B. nachdem ein Backup eingespielt wurde.
+    func resetNavigation() {
+        paths = [:]
+    }
+
     func path(for tab: AppTab) -> Binding<NavigationPath> {
         Binding { [weak self] in
             self?.paths[tab] ?? NavigationPath()
