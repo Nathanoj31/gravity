@@ -1,0 +1,63 @@
+import DesignSystem
+import MusicService
+import SwiftUI
+
+/// Musiksteuerung im Live-Workout (WO-23): Titel, Play/Pause, vor und zurück.
+struct MusicBar: View {
+    let music: any MusicControlling
+
+    var body: some View {
+        HStack(spacing: GravitySpacing.small) {
+            Image(systemName: "music.note")
+                .font(.title3)
+                .foregroundStyle(GravityColor.recovery)
+                .frame(width: 32)
+            switch music.state {
+            case .notConnected, .connecting:
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(music.serviceName).font(.subheadline.weight(.semibold))
+                    Text(music.state == .connecting ? "Verbinde …" : "Nicht verbunden")
+                        .font(.caption)
+                        .foregroundStyle(GravityColor.textSecondary)
+                }
+                Spacer()
+                Button("Öffnen") { music.connect() }
+                    .buttonStyle(.bordered)
+                    .disabled(music.state == .connecting)
+            case .playing(let track), .paused(let track):
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(track.title).font(.subheadline.weight(.semibold)).lineLimit(1)
+                    Text(track.artist).font(.caption).foregroundStyle(GravityColor.textSecondary).lineLimit(1)
+                }
+                Spacer()
+                controls
+            }
+        }
+        .padding(GravitySpacing.small)
+        .background(GravityColor.surface, in: .rect(cornerRadius: GravityRadius.tile, style: .continuous))
+    }
+
+    private var controls: some View {
+        HStack(spacing: GravitySpacing.medium) {
+            Button("Zurück", systemImage: "backward.fill") { music.skipToPrevious() }
+            Button(music.state.isPlaying ? "Pause" : "Abspielen", systemImage: music.state.isPlaying ? "pause.fill" : "play.fill") {
+                music.togglePlayPause()
+            }
+            .font(.title3)
+            Button("Weiter", systemImage: "forward.fill") { music.skipToNext() }
+        }
+        .labelStyle(.iconOnly)
+        .buttonStyle(.plain)
+        .foregroundStyle(GravityColor.textPrimary)
+    }
+}
+
+#Preview {
+    VStack {
+        MusicBar(music: PreviewMusicController())
+        MusicBar(music: PreviewMusicController(connected: false))
+    }
+    .padding()
+    .background(GravityColor.background)
+    .gravityTheme()
+}

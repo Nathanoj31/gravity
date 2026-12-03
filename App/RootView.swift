@@ -4,6 +4,7 @@ import ExercisesFeature
 import HealthService
 import HistoryFeature
 import HomeFeature
+import LiveActivityService
 import PlansFeature
 import SearchFeature
 import SettingsFeature
@@ -25,7 +26,7 @@ struct RootView: View {
     var body: some View {
         TabView(selection: $router.selectedTab) {
             Tab("Home", systemImage: "house.fill", value: AppTab.home) {
-                tabRoot(.home) { HomeView { router.handle($0) } }
+                tabRoot(.home) { HomeView(occupancy: container.occupancy) { router.handle($0) } }
             }
             Tab("Training", systemImage: "dumbbell.fill", value: AppTab.training) {
                 tabRoot(.training) {
@@ -70,7 +71,8 @@ struct RootView: View {
             LiveWorkoutView(
                 session: container.session,
                 picker: container.exercisePicker,
-                exerciseRepository: container.exercises
+                exerciseRepository: container.exercises,
+                music: container.music
             ) {
                 router.isWorkoutPresented = false
             }
@@ -84,6 +86,15 @@ struct RootView: View {
             }
         }
         .onOpenURL { router.handle(url: $0) }
+        // Live Activity nur bei Zustandswechseln aktualisieren (SY-01, SY-02).
+        .onChange(of: WorkoutActivityMapper.snapshot(for: container.session), initial: true) { _, snapshot in
+            container.liveActivity.sync(snapshot)
+        }
+        // Kurzbefehl „Training starten“ und Check-in-Mitteilung (SY-03, SY-04).
+        .onChange(of: LaunchRequests.shared.pendingStart, initial: true) { _, start in
+            guard start != nil, let start = LaunchRequests.shared.consume() else { return }
+            router.openWorkout(start)
+        }
         .onChange(of: scenePhase) { _, phase in
             if phase == .background {
                 Task { await container.backups.runAutomaticBackupIfDue() }
@@ -162,7 +173,12 @@ extension RootView {
         switch sheet {
         case .settings:
             NavigationStack {
-                SettingsView(info: container.settingsInfo, backups: container.backups, health: container.health) {
+                SettingsView(
+                    info: container.settingsInfo,
+                    backups: container.backups,
+                    health: container.health,
+                    checkIn: container.checkIn
+                ) {
                     // Nach dem Einspielen zeigen offene Seiten evtl. gelöschte Objekte: Stacks leeren.
                     router.resetNavigation()
                     container.session.resume()

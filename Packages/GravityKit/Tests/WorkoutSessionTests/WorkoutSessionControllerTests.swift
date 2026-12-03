@@ -54,6 +54,26 @@ struct WorkoutSessionControllerTests {
         #expect(entry.setGroups.first?.isCompleted == true)
     }
 
+    @Test func completeNextSetFinishesFirstOpenSetAndStartsRest() throws {
+        let controller = makeController()
+        let editor = try controller.start(lockerNumber: nil)
+        editor.add(try exercises.save(ExerciseDraft(name: "Rudern", restSeconds: 90), to: nil))
+        let entry = try #require(editor.exercises.first)
+        let openBefore = entry.setGroups.filter { !$0.isCompleted }.count
+        editor.update(try #require(entry.setGroups.first?.sets.first)) { values in
+            values.weight = 60
+            values.reps = 10
+        }
+
+        controller.completeNextSet()
+
+        #expect(entry.setGroups.first?.isCompleted == true)
+        #expect(entry.setGroups.filter { !$0.isCompleted }.count == openBefore - 1)
+        #expect(controller.restTimer != nil)
+        controller.skipRest()
+        #expect(controller.restTimer == nil)
+    }
+
     @Test func supersetSkipsRestUntilLastExercise() throws {
         let controller = makeController()
         let editor = try controller.start(lockerNumber: nil)

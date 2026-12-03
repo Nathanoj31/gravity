@@ -1,6 +1,7 @@
 import Analytics
 import DesignSystem
 import Domain
+import GymOccupancyService
 import InsightsEngine
 import Persistence
 import ProgressionEngine
@@ -17,10 +18,13 @@ public struct HomeView: View {
     @Query(GravityQueries.activePlans) private var plans: [Plan]
     @AppStorage(AnalyticsSettings.weeklyTargetKey) private var weeklyTarget = AnalyticsSettings.defaultWeeklyTarget
     @AppStorage("dashboard.deloadDismissedUntil") private var deloadDismissedUntil: Double = 0
+    @AppStorage(GymSettings.isOccupancyEnabledKey) private var showsOccupancy = true
     @State private var layout = DashboardLayout.load()
     @State private var isEditing = false
+    @State private var occupancy: GymOccupancyModel
 
-    public init(onAction: @escaping @MainActor (HomeAction) -> Void) {
+    public init(occupancy: any GymOccupancyProviding, onAction: @escaping @MainActor (HomeAction) -> Void) {
+        _occupancy = State(initialValue: GymOccupancyModel(provider: occupancy))
         self.onAction = onAction
     }
 
@@ -33,6 +37,12 @@ public struct HomeView: View {
         )
         GravityScreen("Home") {
             quickAccess
+            if showsOccupancy {
+                NavigationLink(value: HomeRoute.gymOccupancy) {
+                    GymOccupancyCard(model: occupancy)
+                }
+                .buttonStyle(.plain)
+            }
             deloadHint(data)
             if workouts.isEmpty {
                 Label("Die Kacheln füllen sich, sobald du Trainings loggst.", systemImage: "info.circle")
@@ -61,6 +71,9 @@ public struct HomeView: View {
             DashboardEditor(layout: $layout)
         }
         .onChange(of: layout) { _, newValue in newValue.save() }
+        .task(id: showsOccupancy) {
+            if showsOccupancy { await occupancy.load() }
+        }
     }
 
     // MARK: - Abschnitte
@@ -136,13 +149,14 @@ public struct HomeView: View {
         case .trainingTime: TrainingTimeView()
         case .muscleVolume: MuscleVolumeView()
         case .comparison: ComparisonView()
+        case .gymOccupancy: GymOccupancyView(model: occupancy)
         }
     }
 }
 
 #Preview {
     NavigationStack {
-        HomeView { _ in }
+        HomeView(occupancy: PreviewOccupancyService()) { _ in }
     }
     .modelContainer(PreviewData.makeContainer())
     .gravityTheme()

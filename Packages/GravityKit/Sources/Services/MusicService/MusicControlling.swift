@@ -1,0 +1,47 @@
+import Foundation
+import Observation
+
+/// Ein Titel, wie ihn die Musik-App meldet.
+public struct MusicTrack: Equatable, Sendable {
+    public var title: String
+    public var artist: String
+
+    public init(title: String, artist: String) {
+        self.title = title
+        self.artist = artist
+    }
+}
+
+public enum MusicPlaybackState: Equatable, Sendable {
+    /// Keine Verbindung: Der Musik-Bereich zeigt „nicht verbunden“ (architecture.md, Abschnitt 5).
+    case notConnected
+    case connecting
+    case playing(MusicTrack)
+    case paused(MusicTrack)
+
+    public var track: MusicTrack? {
+        switch self {
+        case .playing(let track), .paused(let track): track
+        case .notConnected, .connecting: nil
+        }
+    }
+
+    public var isPlaying: Bool {
+        if case .playing = self { return true }
+        return false
+    }
+}
+
+/// Musiksteuerung im Training (WO-23). Die Oberfläche kennt nur dieses Protokoll;
+/// die Spotify-Anbindung lässt sich austauschen, ohne das WorkoutFeature anzufassen.
+@MainActor
+public protocol MusicControlling: AnyObject, Observable {
+    var state: MusicPlaybackState { get }
+    /// Name der Musik-App für die Oberfläche.
+    var serviceName: String { get }
+    /// Verbindet sich bzw. öffnet die Musik-App.
+    func connect()
+    func togglePlayPause()
+    func skipToNext()
+    func skipToPrevious()
+}

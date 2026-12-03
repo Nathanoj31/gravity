@@ -1,5 +1,6 @@
 import DesignSystem
 import Domain
+import MusicService
 import Persistence
 import SwiftUI
 import WorkoutSession
@@ -10,6 +11,7 @@ public struct LiveWorkoutView: View {
     private let session: WorkoutSessionController
     private let picker: ExercisePickerProvider
     private let exerciseRepository: any ExerciseRepository
+    private let music: (any MusicControlling)?
     private let onClose: @MainActor () -> Void
 
     @State private var summary: WorkoutSummary?
@@ -20,11 +22,13 @@ public struct LiveWorkoutView: View {
         session: WorkoutSessionController,
         picker: ExercisePickerProvider,
         exerciseRepository: any ExerciseRepository,
+        music: (any MusicControlling)? = nil,
         onClose: @escaping @MainActor () -> Void
     ) {
         self.session = session
         self.picker = picker
         self.exerciseRepository = exerciseRepository
+        self.music = music
         self.onClose = onClose
     }
 
@@ -51,6 +55,9 @@ public struct LiveWorkoutView: View {
                 LiveWorkoutHeader(editor: editor)
                 if let timer = session.restTimer {
                     RestTimerBanner(session: session, timer: timer)
+                }
+                if let music {
+                    MusicBar(music: music)
                 }
                 WorkoutExerciseList(editor: editor, picker: picker, exerciseRepository: exerciseRepository)
             }

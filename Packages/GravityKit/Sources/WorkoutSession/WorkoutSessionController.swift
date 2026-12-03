@@ -114,6 +114,15 @@ public final class WorkoutSessionController {
         clearRest()
     }
 
+    /// Hakt den nächsten offenen Satz der aktuellen Übung ab, z. B. aus der Live Activity (SY-02).
+    /// Die Pause startet danach wie beim Abhaken in der App.
+    public func completeNextSet() {
+        guard let editor, let entry = editor.currentExercise,
+              let group = entry.setGroups.first(where: { !$0.isCompleted })
+        else { return }
+        editor.toggleCompletion(of: group, in: entry)
+    }
+
     // MARK: Intern
 
     @discardableResult

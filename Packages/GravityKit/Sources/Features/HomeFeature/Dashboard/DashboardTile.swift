@@ -40,6 +40,7 @@ enum HomeRoute: Hashable {
     case trainingTime
     case muscleVolume
     case comparison
+    case gymOccupancy
 }
 
 /// Alle Daten, die Kacheln brauchen. Einmal pro Darstellung berechnet und an alle Kacheln gereicht.
