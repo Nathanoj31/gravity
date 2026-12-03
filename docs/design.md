@@ -153,6 +153,11 @@ Der Screenshot stammt aus einer anderen App. Übernommen werden **nur die Layout
 | Unilateral-Tracking | **Sehr wichtig:** einseitige Übungen getrennt für links und rechts erfassen und auswerten |
 | Haptisches Feedback | Vibration z. B. bei Pausenende, abgehaktem Satz und neuer Bestleistung |
 | Mesozyklen | Trainingsblöcke über mehrere Wochen planen, inkl. Deload |
+| „Gerät belegt“-Modus | Ist ein Gerät belegt, die Übungsreihenfolge im laufenden Training mit einem Tipp umstellen (Übung nach hinten schieben, nächste vorziehen) |
+| Schmerz- und Verletzungsnotizen | Notizen zu Schmerzen oder Verletzungen, die bei den betroffenen Übungen angezeigt werden |
+| Musiksteuerung (Spotify) | Spotify im Workout steuern, ohne die App zu wechseln (technisch vermutlich über das Spotify App Remote SDK ❓ prüfen) |
+| Offline-first | **Sehr wichtig:** alles funktioniert ohne Netz, Sync läuft im Hintergrund nach |
+| Kalibrierung | Bei neuen Übungen bzw. Geräten das passende Startgewicht ermitteln |
 
 ### 5.2 Später (⏳)
 
@@ -168,6 +173,7 @@ Der Screenshot stammt aus einer anderen App. Übernommen werden **nur die Layout
 | Schlaf und HRV | Später (nicht V1) | Erstmal nicht, später erweiterbar |
 | Technik-Videos | Später | Erstmal nicht |
 | Tempo und Bewegungsumfang | Später | Erstmal nicht so wichtig |
+| Trainings-Sharing | Später | Training als Bild teilen |
 
 ### 5.3 Weitere Vorschläge (💡 noch offen)
 
@@ -177,6 +183,8 @@ Der Screenshot stammt aus einer anderen App. Übernommen werden **nur die Layout
 | Deload-Hinweis | Hinweis, wenn eine Entlastungswoche sinnvoll wäre |
 | Siri und Kurzbefehle | Training starten oder Gewicht eintragen per Sprache bzw. Kurzbefehl |
 | Fortschrittsfotos | Fotos zum Körper-Tracking, im Verlauf vergleichbar |
+| Gym-Auslastung | Auslastung von der Website des Gyms abrufen (inoffiziell, kann jederzeit brechen) |
+| Satz-Bewertung | Pro Satz kurz bewerten, wie schwer er war (z. B. RIR oder Gefühl), als Basis für Progressive-Overload-Vorschläge |
 
 ---
 
