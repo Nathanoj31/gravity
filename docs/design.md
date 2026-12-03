@@ -26,6 +26,7 @@
 | Apple Health | Lesen und Schreiben (Workouts, Körpergewicht, Herzfrequenz, Energie), wenn möglich | ✅ |
 | Sync | iCloud-Sync zwischen Geräten, wenn möglich | ✅ |
 | Anspruch | Alle Features bekannter Gym-Apps in einer App vereinen; alle bekannten Features direkt einbauen | ✅ |
+| Fokus Version 1 | **Nur Gym**: Kraft, Cardio, Körper. Ernährung, Schlaf/HRV u. ä. kommen frühestens später | ✅ |
 
 ## 2. Funktionale Kernbereiche (bisherige Anforderungen)
 
@@ -137,6 +138,12 @@ Der Screenshot stammt aus einer anderen App. Übernommen werden **nur die Layout
 | Satztypen | Supersätze, Dropsets, Aufwärmsätze u. ä. |
 | Körpermaße und Körper-Tracking | Körpermaße (Umfänge, KFA u. a.) zusätzlich zum Körpergewicht, mit Verlauf |
 | Import | Daten aus anderen Apps importieren (z. B. CSV) ❓ welche Apps/Formate offen |
+| Maschinen-Varianten | Dieselbe Übung an verschiedenen Geräten tracken (z. B. zwei Butterfly-Maschinen verschiedener Marken mit unterschiedlichen Gewichtsskalen). Beim Loggen wählt man das Gerät, das gerade frei ist; Verlauf und letzte Werte gelten pro Gerät. Idealerweise Umrechnung zwischen Geräten, damit Werte vergleichbar bleiben. |
+| Trainingsnotizen | Notizen pro Übung (z. B. Sitzeinstellung, Technik-Hinweise), beim nächsten Mal sichtbar |
+| Ersatzübung | Übung im laufenden Training per Tipp durch eine passende Alternative ersetzen |
+| Volumen pro Muskelgruppe | Sätze bzw. Volumen pro Muskelgruppe und Woche |
+| Trainingszeit-Statistik | Dauer der Trainings, Trainingszeiten und Verteilung über Woche und Tageszeit |
+| Backup und Export | Eigene Sicherung und Export der Daten (z. B. CSV/JSON) |
 
 ### 5.2 Später (⏳)
 
@@ -146,6 +153,10 @@ Der Screenshot stammt aus einer anderen App. Übernommen werden **nur die Layout
 | PR-Feiern | Niedrig | Kurze Animation bei neuer Bestleistung |
 | Widgets | Niedrig | Heutiges Training, Regeneration, Gewichtstrend |
 | Große Übungsbibliothek | Später | Kuratierte Bibliothek mit vielen Übungen, Anleitungen und Muskelzuordnung. Eigene Übungen anlegen gehört trotzdem in Version 1. |
+| Equipment-Profil | Später | Verfügbare Geräte und Scheiben je Studio hinterlegen |
+| Ziele | Niedrig | Ziele (z. B. Gewicht oder Zielleistung) mit Fortschritt und Prognose |
+| Ernährung | Später (nicht V1) | Erstmal nicht, später erweiterbar |
+| Schlaf und HRV | Später (nicht V1) | Erstmal nicht, später erweiterbar |
 
 ### 5.3 Weitere Vorschläge (💡 noch offen)
 
@@ -155,6 +166,7 @@ Der Screenshot stammt aus einer anderen App. Übernommen werden **nur die Layout
 | Deload-Hinweis | Hinweis, wenn eine Entlastungswoche sinnvoll wäre |
 | Siri und Kurzbefehle | Training starten oder Gewicht eintragen per Sprache bzw. Kurzbefehl |
 | Fortschrittsfotos | Fotos zum Körper-Tracking, im Verlauf vergleichbar |
+| Mesozyklen | Trainingsblöcke über mehrere Wochen planen, inkl. Deload |
 
 ---
 
