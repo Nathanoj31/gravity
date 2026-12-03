@@ -13,10 +13,13 @@ Voraussetzung: **Xcode 26** und ein iPhone mit **iOS 26**.
 Ein **kostenloser Apple-Account (Personal Team)** reicht. iCloud-Sync ist standardmäßig aus.
 
 1. `Gravity.xcodeproj` in Xcode öffnen. Xcode lädt das lokale Paket `Packages/GravityKit` automatisch.
-2. **Team wählen:** Target *Gravity › Signing & Capabilities › Team* auf dein Personal Team stellen
-   (Apple-ID ggf. vorher unter *Xcode › Settings › Accounts* hinzufügen).
-   Wer die Projektdatei sauber halten will, trägt die Team-ID stattdessen in `Config/Local.xcconfig`
-   ein (Vorlage: `Config/Local.example.xcconfig`).
+2. **Team eintragen (einmalig):** `Config/Local.example.xcconfig` nach `Config/Local.xcconfig` kopieren
+   und dort `DEVELOPMENT_TEAM` auf deine Team-ID setzen. Die Datei ist von Git ausgenommen.
+   Die ID zeigt dieser Terminal-Befehl hinter `OU=` an:
+   `security find-certificate -c "Apple Development" -p | openssl x509 -noout -subject`
+   Das Team **nicht** unter *Signing & Capabilities* auswählen: Das ändert `project.pbxproj`, und
+   *Integrate › Pull* verlangt danach jedes Mal ein Stash. Hast du es doch getan, die Änderung mit
+   *Integrate › Discard All Changes* verwerfen (oder beim Pull ohne „Apply Stash“ stashen).
 3. **Bundle-ID:** Standard ist `com.nathanoj31.gravity`. Meldet Xcode, dass sie vergeben ist, in
    `Config/Local.xcconfig` eine eigene setzen.
 4. iPhone per Kabel verbinden, oben als Ziel auswählen und **Run** (⌘R) drücken. Beim ersten Mal
