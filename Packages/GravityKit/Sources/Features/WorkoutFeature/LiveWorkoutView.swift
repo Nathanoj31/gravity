@@ -148,7 +148,10 @@ struct LiveWorkoutHeader: View {
                 isEditingLocker = true
             } label: {
                 Label(editor.workout.lockerNumber ?? "Spind", systemImage: "lock.fill")
-                    .font(.subheadline.weight(.semibold))
+                    .font(.subheadline.weight(.semibold).monospacedDigit())
+                    // Nummer immer in einer Zeile; die Kennzahlen links geben Platz ab.
+                    .lineLimit(1)
+                    .fixedSize()
                     .padding(.horizontal, GravitySpacing.small)
                     .padding(.vertical, GravitySpacing.xSmall)
                     .background(GravityColor.surfaceElevated, in: .capsule)
