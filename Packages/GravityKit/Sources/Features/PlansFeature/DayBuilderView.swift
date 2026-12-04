@@ -170,9 +170,11 @@ struct DayBuilderView: View {
                 try repository.addExercise(exercise, variant: exercise.activeVariants.first, to: day)
             }
         }
-        toast = exercises.count == 1
-            ? String(localized: "1 Übung hinzugefügt")
-            : String(localized: "\(exercises.count) Übungen hinzugefügt")
+        if exercises.count == 1 {
+            toast = String(localized: "1 Übung hinzugefügt")
+        } else {
+            toast = String(localized: "\(exercises.count) Übungen hinzugefügt")
+        }
     }
 
     private func handle(_ action: PlanCardAction) {
@@ -251,7 +253,11 @@ struct NoteDraft {
     var text: String
 
     var title: String {
-        note == nil ? String(localized: "Notiz hinzufügen") : String(localized: "Notiz bearbeiten")
+        if note == nil {
+            String(localized: "Notiz hinzufügen")
+        } else {
+            String(localized: "Notiz bearbeiten")
+        }
     }
 }
 
