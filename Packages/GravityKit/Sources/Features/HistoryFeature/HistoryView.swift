@@ -67,29 +67,37 @@ public struct HistoryView: View {
     private var list: some View {
         let analytics = WorkoutAnalytics(workouts: workouts)
         let gymWorkouts = workouts.filter(\.isGymSession)
-        return ScrollView {
-            LazyVStack(alignment: .leading, spacing: GravitySpacing.large) {
-                TrainingCalendarCard(
-                    days: analytics.trainingDays,
-                    digests: analytics.gymDigests,
-                    workouts: gymWorkouts,
-                    calendar: TrainingCalendar(calendar: analytics.calendar)
-                )
-
-                ForEach(monthSections, id: \.month) { section in
-                    VStack(alignment: .leading, spacing: GravitySpacing.xSmall) {
+        return GravityScreen("Verlauf") {
+            TrainingCalendarCard(
+                days: analytics.trainingDays,
+                digests: analytics.gymDigests,
+                workouts: gymWorkouts,
+                calendar: TrainingCalendar(calendar: analytics.calendar)
+            )
+        } content: {
+            ForEach(monthSections, id: \.month) { section in
+                VStack(alignment: .leading, spacing: GravitySpacing.xSmall) {
+                    HStack(alignment: .firstTextBaseline) {
                         Text(GravityFormat.month(section.month))
-                            .font(.headline)
+                            .font(GravityFont.sectionTitle)
                             .foregroundStyle(GravityColor.textPrimary)
-                            .padding(.leading, GravitySpacing.xxSmall)
-                        WorkoutGroup(workouts: section.workouts)
+                        Spacer()
+                        Text(monthSummary(section.workouts))
+                            .font(.footnote.weight(.medium))
+                            .monospacedDigit()
+                            .foregroundStyle(GravityColor.textTertiary)
                     }
+                    .padding(.horizontal, GravitySpacing.xxSmall)
+                    WorkoutGroup(workouts: section.workouts)
                 }
             }
-            .padding(.horizontal, GravitySpacing.screenHorizontal)
-            .padding(.bottom, GravitySpacing.xLarge)
         }
-        .scrollIndicators(.hidden)
+    }
+
+    /// Kurzfassung eines Monats, z. B. „8 Trainings · 6 h 40 min“.
+    private func monthSummary(_ workouts: [Workout]) -> String {
+        let duration = workouts.reduce(0) { $0 + $1.duration() }
+        return String(localized: "\(workouts.count) Trainings · \(GravityFormat.duration(duration))")
     }
 
     private var monthSections: [(month: Date, workouts: [Workout])] {
@@ -115,6 +123,7 @@ private struct WorkoutGroup: View {
             ForEach(workouts) { workout in
                 NavigationLink(value: HistoryRoute.workout(workout.id)) {
                     HStack(spacing: GravitySpacing.small) {
+                        WorkoutBadge(workout: workout)
                         WorkoutRow(workout: workout)
                         Spacer(minLength: 0)
                         Image(systemName: "chevron.right")
@@ -126,6 +135,28 @@ private struct WorkoutGroup: View {
                 .buttonStyle(.plain)
             }
         }
+    }
+}
+
+/// Farbiges Symbol links in einer Trainingszeile: Kraft orange, Cardio türkis, Tag des Monats darunter.
+private struct WorkoutBadge: View {
+    let workout: Workout
+
+    var body: some View {
+        let isCardio = workout.totals.volume == 0 && workout.totals.cardioSeconds > 0
+        let color = isCardio ? GravityColor.cardio : GravityColor.strength
+        VStack(spacing: 2) {
+            Image(systemName: isCardio ? "figure.run" : "dumbbell.fill")
+                .font(.subheadline.weight(.bold))
+                .foregroundStyle(color)
+            Text(workout.startedAt.formatted(.dateTime.day()))
+                .font(.caption2.weight(.bold))
+                .monospacedDigit()
+                .foregroundStyle(GravityColor.textSecondary)
+        }
+        .frame(width: 42, height: 46)
+        .background(color.opacity(0.15), in: .rect(cornerRadius: GravityRadius.icon, style: .continuous))
+        .accessibilityHidden(true)
     }
 }
 

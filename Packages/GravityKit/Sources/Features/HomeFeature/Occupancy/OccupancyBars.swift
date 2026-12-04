@@ -2,34 +2,7 @@ import DesignSystem
 import GymOccupancyService
 import SwiftUI
 
-/// Kachel mit der aktuellen Auslastung und dem heutigen Verlauf (SY-05).
-struct GymOccupancyCard: View {
-    let model: GymOccupancyModel
-    var now: Date = .now
-
-    var body: some View {
-        switch model.state {
-        case .idle, .loading:
-            GravityTile(title: "Gym-Auslastung", value: "…", subtitle: "Wird geladen", accent: GravityColor.occupancy)
-        case .unavailable:
-            GravityTile(title: "Gym-Auslastung", value: "–", subtitle: "Nicht verfügbar", accent: GravityColor.occupancy)
-        case .loaded(let week):
-            let today = week.slots(on: GymWeekday(date: now))
-            let current = week.current
-            GravityTile(
-                title: "Gym-Auslastung",
-                value: current.map { "\($0.percentage) %" } ?? "Geschlossen",
-                subtitle: current?.levelText ?? "Gerade keine Daten",
-                subtitleColor: current.map { OccupancyStyle.color(for: $0.percentage) },
-                accent: GravityColor.occupancy
-            ) {
-                OccupancyBars(slots: today)
-            }
-        }
-    }
-}
-
-/// Schlanke Stundenbalken für die Kachel: vergangen gedämpft, jetzt in der Akzentfarbe, Prognose umrandet.
+/// Schlanke Stundenbalken für die Home-Zeile: vergangen gedämpft, jetzt in der Akzentfarbe, Prognose umrandet.
 /// Die Höhe richtet sich nach der vollsten Stunde, damit kein leerer Raum über den Balken bleibt.
 struct OccupancyBars: View {
     let slots: [OccupancySlot]

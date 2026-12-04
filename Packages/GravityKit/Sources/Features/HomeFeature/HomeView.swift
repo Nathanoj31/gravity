@@ -36,13 +36,15 @@ public struct HomeView: View {
             now: .now
         )
         GravityScreen("Home") {
+            HomeWeekHeader(data: data)
             quickAccess
             if showsOccupancy {
                 NavigationLink(value: HomeRoute.gymOccupancy) {
-                    GymOccupancyCard(model: occupancy)
+                    GymOccupancyStrip(model: occupancy)
                 }
                 .buttonStyle(.plain)
             }
+        } content: {
             deloadHint(data)
             if workouts.isEmpty {
                 Label("Die Kacheln füllen sich, sobald du Trainings loggst.", systemImage: "info.circle")
@@ -79,21 +81,12 @@ public struct HomeView: View {
     // MARK: - Abschnitte
 
     private var quickAccess: some View {
-        TileGrid {
-            quickAccessButton("Freies Training", systemImage: "bolt.fill", color: GravityColor.accent, action: .startFreeWorkout)
-            quickAccessButton("Pläne", systemImage: "list.bullet.rectangle.fill", color: GravityColor.strength, action: .openPlans)
-            quickAccessButton("Gewicht eintragen", systemImage: "scalemass.fill", color: GravityColor.body, action: .logBodyWeight)
-            quickAccessButton("Cardio starten", systemImage: "figure.run", color: GravityColor.cardio, action: .startCardio)
+        ActionChipRow {
+            ActionChip("Freies Training", systemImage: "bolt.fill", color: GravityColor.accent) { onAction(.startFreeWorkout) }
+            ActionChip("Pläne", systemImage: "list.bullet.rectangle.fill", color: GravityColor.strength) { onAction(.openPlans) }
+            ActionChip("Gewicht", systemImage: "scalemass.fill", color: GravityColor.body) { onAction(.logBodyWeight) }
+            ActionChip("Cardio", systemImage: "figure.run", color: GravityColor.cardio) { onAction(.startCardio) }
         }
-    }
-
-    private func quickAccessButton(_ title: String, systemImage: String, color: Color, action: HomeAction) -> some View {
-        Button {
-            onAction(action)
-        } label: {
-            QuickAccessTile(title, systemImage: systemImage, color: color)
-        }
-        .buttonStyle(.plain)
     }
 
     @ViewBuilder
@@ -137,7 +130,11 @@ public struct HomeView: View {
                 .foregroundStyle(GravityColor.textSecondary)
             }
             .padding(GravitySpacing.medium)
-            .background(GravityColor.surface, in: .rect(cornerRadius: GravityRadius.tile, style: .continuous))
+            .background(GravityColor.warning.opacity(0.08), in: .rect(cornerRadius: GravityRadius.tile, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: GravityRadius.tile, style: .continuous)
+                    .strokeBorder(GravityColor.warning.opacity(0.25), lineWidth: 1)
+            }
         }
     }
 

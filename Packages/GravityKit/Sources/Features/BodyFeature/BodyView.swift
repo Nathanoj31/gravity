@@ -41,13 +41,32 @@ public struct BodyView: View {
 
     public var body: some View {
         GravityScreen("Körper") {
+            weightHero
+            ActionChipRow {
+                ActionChip("Gewicht eintragen", systemImage: "scalemass.fill", color: GravityColor.body) {
+                    newEntry = MeasurementEntry(series: .kind(.bodyWeight), value: latest(.kind(.bodyWeight))?.value)
+                }
+                ActionChip("Körperfett", systemImage: "drop.fill", color: GravityColor.strength) {
+                    newEntry = MeasurementEntry(series: .kind(.bodyFat), value: latest(.kind(.bodyFat))?.value)
+                }
+                ActionChip("Eigenes Maß", systemImage: "ruler.fill", color: GravityColor.cardio) {
+                    newEntry = .newCustom()
+                }
+            }
+        } content: {
             TileGrid {
-                seriesTile(.kind(.bodyWeight), accent: GravityColor.body, usesTrend: true)
                 seriesTile(.kind(.bodyFat), accent: GravityColor.strength, usesTrend: false)
+                painTile
             }
             recoverySection
             measurementsSection
-            painSection
+            if !activeNotes.isEmpty {
+                GravityPanel("Aktive Schmerznotizen") {
+                    ForEach(activeNotes) { note in
+                        PainNoteRow(note: note)
+                    }
+                }
+            }
         }
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
@@ -63,7 +82,51 @@ public struct BodyView: View {
         .errorAlert($errorMessage)
     }
 
+    // MARK: - Kopfbereich
+
+    /// Körpergewicht groß mit 7-Tage-Trend der letzten 30 Tage; Antippen öffnet den Verlauf.
+    private var weightHero: some View {
+        let series = MeasurementSeries.kind(.bodyWeight)
+        let points = values(of: series).map { DatedValue(date: $0.date, value: $0.value) }
+        let trend = BodyWeightTrend()
+        let smoothed = trend.smoothed(points)
+        let interval = TimeRange.month.interval()
+        let shown = smoothed
+            .filter { interval.contains($0.date) }
+            .map { DetailChartPoint(date: $0.date, value: $0.value) }
+        return NavigationLink(value: BodyRoute.series(series)) {
+            VStack(alignment: .leading, spacing: GravitySpacing.small) {
+                DetailHeader(
+                    value: smoothed.last.map { series.format($0.value) } ?? "–",
+                    caption: points.isEmpty ? String(localized: "Noch kein Gewicht eingetragen") : String(localized: "Gewicht · Trend 7 Tage"),
+                    rating: trend.change(points, overDays: 30).map { String(localized: "\(series.formatChange($0)) / 30 T") },
+                    ratingColor: GravityColor.body
+                )
+                if !shown.isEmpty {
+                    DetailChart(points: shown, color: GravityColor.body, domain: interval, bucket: .day) { series.format($0) }
+                        .frame(height: 150)
+                        .allowsHitTesting(false)
+                }
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+    }
+
     // MARK: - Kacheln
+
+    private var painTile: some View {
+        NavigationLink(value: BodyRoute.painNotes) {
+            GravityTile(
+                title: String(localized: "Schmerznotizen"),
+                value: activeNotes.isEmpty ? String(localized: "Keine") : "\(activeNotes.count)",
+                subtitle: activeNotes.isEmpty ? String(localized: "Alles in Ordnung") : String(localized: "aktiv"),
+                subtitleColor: activeNotes.isEmpty ? GravityColor.positive : GravityColor.warning,
+                accent: GravityColor.negative
+            )
+        }
+        .buttonStyle(.plain)
+    }
 
     private func values(of series: MeasurementSeries) -> [BodyMeasurement] {
         all.filter { series.contains($0) }
@@ -101,8 +164,7 @@ public struct BodyView: View {
             .filter { (status[$0]?.percent ?? 100) < 100 }
             .sorted { (status[$0]?.percent ?? 100) < (status[$1]?.percent ?? 100) }
             .prefix(3)
-        return VStack(alignment: .leading, spacing: GravitySpacing.small) {
-            SectionHeader("Regeneration")
+        return GravityPanel("Regeneration") {
             NavigationLink(value: BodyRoute.muscles(.recovery)) {
                 HStack(spacing: GravitySpacing.medium) {
                     MuscleBodyView(isInteractive: false, autoRotates: true) {
@@ -134,14 +196,19 @@ public struct BodyView: View {
                         .font(.footnote.weight(.semibold))
                         .foregroundStyle(GravityColor.textTertiary)
                 }
-                .padding(GravitySpacing.medium)
-                .background(GravityColor.surface, in: .rect(cornerRadius: GravityRadius.tile, style: .continuous))
+                .contentShape(.rect)
             }
             .buttonStyle(.plain)
             NavigationLink(value: BodyRoute.muscles(.load)) {
-                Label("Belastung pro Muskel", systemImage: "flame")
-                    .font(.subheadline.weight(.medium))
+                HStack {
+                    PanelRow("Belastung pro Muskel", value: "", systemImage: "flame.fill", color: GravityColor.strength)
+                    Image(systemName: "chevron.right")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(GravityColor.textTertiary)
+                }
+                .contentShape(.rect)
             }
+            .buttonStyle(.plain)
         }
     }
 
@@ -153,59 +220,22 @@ public struct BodyView: View {
     }
 
     private var measurementsSection: some View {
-        VStack(alignment: .leading, spacing: GravitySpacing.small) {
-            SectionHeader("Maße", actionTitle: "Eigenes Maß") {
-                newEntry = .newCustom()
-            }
-            VStack(spacing: 0) {
-                let rows = MeasurementSeries.circumferences + customSeries
-                ForEach(rows) { series in
-                    NavigationLink(value: BodyRoute.series(series)) {
-                        HStack {
-                            Text(series.title).foregroundStyle(GravityColor.textPrimary)
-                            Spacer()
-                            Text(latest(series).map { series.format($0.value) } ?? "–")
-                                .monospacedDigit()
-                                .foregroundStyle(GravityColor.textSecondary)
-                            Image(systemName: "chevron.right")
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(GravityColor.textTertiary)
-                        }
-                        .padding(.vertical, GravitySpacing.small)
-                        .contentShape(.rect)
+        GravityPanel("Maße") {
+            ForEach(MeasurementSeries.circumferences + customSeries) { series in
+                NavigationLink(value: BodyRoute.series(series)) {
+                    HStack {
+                        Text(series.title).foregroundStyle(GravityColor.textPrimary)
+                        Spacer()
+                        Text(latest(series).map { series.format($0.value) } ?? "–")
+                            .monospacedDigit()
+                            .foregroundStyle(latest(series) == nil ? GravityColor.textTertiary : GravityColor.textSecondary)
+                        Image(systemName: "chevron.right")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(GravityColor.textTertiary)
                     }
-                    .buttonStyle(.plain)
-                    if series != rows.last {
-                        Divider().overlay(GravityColor.muted)
-                    }
+                    .contentShape(.rect)
                 }
-            }
-            .padding(.horizontal, GravitySpacing.medium)
-            .background(GravityColor.surface, in: .rect(cornerRadius: GravityRadius.tile, style: .continuous))
-        }
-    }
-
-    // MARK: - Schmerznotizen
-
-    private var painSection: some View {
-        VStack(alignment: .leading, spacing: GravitySpacing.small) {
-            NavigationLink(value: BodyRoute.painNotes) {
-                HStack {
-                    Text("Schmerznotizen")
-                        .font(GravityFont.sectionTitle)
-                        .foregroundStyle(GravityColor.textPrimary)
-                    Spacer()
-                    Text(activeNotes.isEmpty ? "Keine aktiv" : "\(activeNotes.count) aktiv")
-                        .font(.subheadline)
-                        .foregroundStyle(GravityColor.textSecondary)
-                    Image(systemName: "chevron.right")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(GravityColor.textTertiary)
-                }
-            }
-            .buttonStyle(.plain)
-            ForEach(activeNotes) { note in
-                PainNoteRow(note: note)
+                .buttonStyle(.plain)
             }
         }
     }
