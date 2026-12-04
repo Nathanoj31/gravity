@@ -96,7 +96,12 @@ struct RootView: View {
                 syncHealth()
             }
         }
-        .onOpenURL { router.handle(url: $0) }
+        .onOpenURL { url in
+            // Rückkehr aus Spotify nach der Anmeldung, sonst Gravity-Links.
+            if !container.music.handleOpenURL(url) {
+                router.handle(url: url)
+            }
+        }
         // Live Activity nur bei Zustandswechseln aktualisieren (SY-01, SY-02).
         .onChange(of: WorkoutActivityMapper.snapshot(for: container.session), initial: true) { _, snapshot in
             container.liveActivity.sync(snapshot)
@@ -108,8 +113,10 @@ struct RootView: View {
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .background {
+                container.music.appWillResignActive()
                 Task { await container.backups.runAutomaticBackupIfDue() }
             } else if phase == .active {
+                container.music.appDidBecomeActive()
                 syncHealth()
             }
         }
