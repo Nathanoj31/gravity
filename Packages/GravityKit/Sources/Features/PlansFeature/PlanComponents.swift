@@ -220,10 +220,10 @@ struct MesocyclePanel: View {
     private func running(_ mesocycle: Mesocycle) -> some View {
         let index = mesocycle.weekIndex(at: .now)
         let count = mesocycle.orderedWeeks.count
-        let current: String = if let index {
-            mesocycle.orderedWeeks[index].isDeload
-                ? String(localized: "Deload (\(index + 1)/\(count))")
-                : String(localized: "\(index + 1) von \(count)")
+        let current: String = if let index, mesocycle.orderedWeeks[index].isDeload {
+            String(localized: "Deload (\(index + 1)/\(count))")
+        } else if let index {
+            String(localized: "\(index + 1) von \(count)")
         } else {
             String(localized: "Abgeschlossen")
         }
