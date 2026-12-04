@@ -61,7 +61,7 @@ struct ComparisonView: View {
     var body: some View {
         let analytics = WorkoutAnalytics(workouts: workouts)
         let comparison = period.comparison(in: analytics, now: .now)
-        GravityScreen("Vergleich") {
+        DetailScreen("Vergleich") {
             Picker("Zeitraum", selection: $period) {
                 ForEach(ComparisonPeriod.allCases) { Text($0.title).tag($0) }
             }

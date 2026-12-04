@@ -15,47 +15,50 @@ struct GymSection: View {
     @State private var errorMessage: String?
 
     var body: some View {
-        Section {
-            Toggle("Auslastung im Home-Tab", isOn: $showsOccupancy)
+        GravityPanel(
+            "Gym",
+            footer: """
+            Die Auslastung kommt von der Website deines Gyms (Standard: Fitness First Ettlingen). \
+            Die Erinnerung fragt nur „Training starten?“, sobald du beim Gym ankommst. Ein Training startet nie von selbst. \
+            Speichere den Standort am besten direkt im Gym.
+            """
+        ) {
+            SettingsToggleRow(
+                title: "Auslastung im Home-Tab",
+                systemImage: "chart.bar.fill",
+                tint: GravityColor.occupancy,
+                isOn: $showsOccupancy
+            )
             if showsOccupancy {
-                LabeledContent("Club-ID") {
+                SettingsRow("Club-ID", systemImage: "number", tint: GravityColor.occupancy) {
                     TextField(GymSettings.defaultClubID, text: $clubID)
                         .multilineTextAlignment(.trailing)
                         .keyboardType(.numberPad)
                         .monospacedDigit()
+                        .foregroundStyle(GravityColor.textSecondary)
+                        .frame(maxWidth: 140)
                 }
             }
-
-            Toggle("Check-in-Erinnerung", isOn: reminderBinding)
-                .disabled(isWorking)
-            Button {
-                Task { await captureLocation() }
-            } label: {
-                HStack {
-                    Label(location == nil ? "Aktuellen Standort als Gym speichern" : "Gym-Standort neu setzen", systemImage: "location")
-                    Spacer()
-                    if isWorking { ProgressView() }
-                }
-            }
+            SettingsToggleRow(
+                title: "Check-in-Erinnerung",
+                subtitle: "Mitteilung, wenn du beim Gym ankommst",
+                systemImage: "bell.badge.fill",
+                tint: GravityColor.warning,
+                isOn: reminderBinding
+            )
             .disabled(isWorking)
-            if let location {
-                LabeledContent("Gespeichert", value: coordinateText(location))
+            SettingsButtonRow(
+                title: location == nil ? "Standort als Gym speichern" : "Gym-Standort neu setzen",
+                subtitle: location.map { "Gespeichert: \(coordinateText($0))" },
+                systemImage: "location.fill",
+                tint: GravityColor.body,
+                isWorking: isWorking
+            ) {
+                Task { await captureLocation() }
             }
             if let errorMessage {
-                Label(errorMessage, systemImage: "exclamationmark.triangle")
-                    .font(.footnote)
-                    .foregroundStyle(GravityColor.warning)
+                SettingsNote(text: errorMessage, systemImage: "exclamationmark.triangle", color: GravityColor.warning)
             }
-        } header: {
-            Text("Gym")
-        } footer: {
-            Text(
-                """
-                Die Auslastung kommt von der Website deines Gyms (Standard: Fitness First Ettlingen). \
-                Die Erinnerung fragt nur „Training starten?“, sobald du beim Gym ankommst. Ein Training startet nie von selbst. \
-                Speichere den Standort am besten direkt im Gym.
-                """
-            )
         }
         .onAppear {
             isReminderOn = checkIn.isEnabled

@@ -40,6 +40,8 @@ let coreTargets: [Target] = [
     .target(
         name: "DesignSystem",
         dependencies: ["Domain"],
+        // 3D-Körper aus tools/body-model/generate_body.py
+        resources: [.copy("Resources/BodyModel.bin")],
         swiftSettings: swiftSettings
     ),
     .target(
@@ -117,7 +119,9 @@ let features: KeyValuePairs<String, [Target.Dependency]> = [
     "HistoryFeature": ["Analytics", "InsightsEngine"],
     "BodyFeature": ["Analytics", "RecoveryEngine", "StrengthEngine", "InsightsEngine"],
     "SearchFeature": [],
-    "SettingsFeature": ["DataTransfer", "HealthService", "GymOccupancyService", "LocationService", "WorkoutSession", "NotificationService"],
+    "SettingsFeature": [
+        "Analytics", "DataTransfer", "HealthService", "GymOccupancyService", "LocationService", "MusicService", "NotificationService", "WorkoutSession",
+    ],
 ]
 
 let featureNames = features.map(\.key)

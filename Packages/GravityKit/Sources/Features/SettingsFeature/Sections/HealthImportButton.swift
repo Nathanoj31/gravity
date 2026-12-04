@@ -13,16 +13,15 @@ struct HealthImportButton: View {
     @State private var errorText: String?
 
     var body: some View {
-        Button {
+        SettingsButtonRow(
+            title: "Aus Apple Health importieren",
+            subtitle: "Trainings anderer Apps und Körpergewicht",
+            systemImage: "square.and.arrow.down.fill",
+            tint: GravityColor.body,
+            isWorking: isImporting
+        ) {
             isChoosingRange = true
-        } label: {
-            HStack {
-                Label("Aus Apple Health importieren", systemImage: "square.and.arrow.down")
-                Spacer()
-                if isImporting { ProgressView() }
-            }
         }
-        .disabled(isImporting)
         .confirmationDialog("Was soll importiert werden?", isPresented: $isChoosingRange, titleVisibility: .visible) {
             Button("Letzte 12 Monate") { start(monthsBack: 12) }
             Button("Alles") { start(monthsBack: nil) }
@@ -30,14 +29,10 @@ struct HealthImportButton: View {
             Text("Trainings anderer Apps (z. B. der Apple Watch) und Körpergewicht. Doppelte Einträge entstehen nicht.")
         }
         if let resultText {
-            Text(resultText)
-                .font(.footnote)
-                .foregroundStyle(GravityColor.textSecondary)
+            SettingsNote(text: resultText, systemImage: "checkmark.circle")
         }
         if let errorText {
-            Label(errorText, systemImage: "exclamationmark.triangle")
-                .font(.footnote)
-                .foregroundStyle(GravityColor.warning)
+            SettingsNote(text: errorText, systemImage: "exclamationmark.triangle", color: GravityColor.warning)
         }
     }
 

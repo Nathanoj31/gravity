@@ -45,6 +45,10 @@ public final class PreviewMusicController: MusicControlling {
         state = .playing(tracks[index])
     }
 
+    public func disconnect() {
+        state = .notConnected
+    }
+
     public func togglePlayPause() {
         guard let track = state.track else { return }
         state = state.isPlaying ? .paused(track) : .playing(track)
