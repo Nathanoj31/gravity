@@ -1,4 +1,5 @@
 import Analytics
+import Charts
 import DesignSystem
 import Domain
 import Foundation
@@ -11,7 +12,7 @@ import SwiftUI
 /// Volumen pro Muskelgruppe und Woche mit Muskel-Balance (AN-04).
 struct MuscleVolumeView: View {
     @Query(GravityQueries.finishedWorkouts) private var workouts: [Workout]
-    @State private var weekOffset = 0
+    @State private var range = TimeRangeSelection(range: .week)
 
     /// Paare für die Balance: Push/Pull und Ober-/Unterkörper.
     private static let balances: [BalancePair] = [
@@ -33,57 +34,84 @@ struct MuscleVolumeView: View {
 
     var body: some View {
         let analytics = WorkoutAnalytics(workouts: workouts)
-        let date = analytics.calendar.date(byAdding: .weekOfYear, value: weekOffset, to: .now) ?? .now
-        let week = analytics.week(containing: date)
-        let weekWorkouts = analytics.workouts.filter { week.contains($0.startedAt) }
-        let load = MuscleStatus.load(from: weekWorkouts)
-        let maximum = max(load.values.map(\.sets).max() ?? 0, 1)
-        GravityScreen("Volumen pro Muskel") {
-            HStack {
-                Button("Vorherige Woche", systemImage: "chevron.left") { weekOffset -= 1 }
-                    .labelStyle(.iconOnly)
-                Spacer()
-                Text("KW \(analytics.calendar.component(.weekOfYear, from: week.start))")
-                    .font(.headline)
-                Spacer()
-                Button("Nächste Woche", systemImage: "chevron.right") { weekOffset += 1 }
-                    .labelStyle(.iconOnly)
-                    .disabled(weekOffset >= 0)
-            }
-            .font(.title3)
-
-            VStack(alignment: .leading, spacing: GravitySpacing.small) {
-                SectionHeader("Balance")
+        let interval = range.interval()
+        let load = MuscleStatus.load(from: analytics.workouts.filter { interval.contains($0.startedAt) })
+        let previousLoad = range.previousInterval().map { previous in
+            MuscleStatus.load(from: analytics.workouts.filter { previous.contains($0.startedAt) })
+        }
+        let totalSets = load.values.reduce(0) { $0 + $1.sets }
+        let totalVolume = load.values.reduce(0) { $0 + $1.volume }
+        let rows = MuscleGroup.allCases
+            .map { MuscleRow(muscle: $0, load: load[$0] ?? MuscleLoad(), previousSets: previousLoad?[$0]?.sets) }
+            .filter { $0.load.sets > 0 || ($0.previousSets ?? 0) > 0 }
+            .sorted { $0.load.sets > $1.load.sets }
+        DetailScreen("Volumen pro Muskel") {
+            DetailHeader(
+                value: GravityFormat.number(totalSets, maxFractionDigits: 1),
+                unit: String(localized: "Sätze"),
+                caption: GravityFormat.dateRange(interval),
+                rating: GravityFormat.volume(totalVolume),
+                ratingColor: GravityColor.strength
+            )
+            TimeRangeBar(selection: $range, ranges: [.week, .month, .quarter])
+        } content: {
+            GravityPanel("Balance") {
                 ForEach(Self.balances, id: \.title) { balance in
                     balanceRow(balance, ratio: MuscleBalance.ratio(load, balance.lhs, versus: balance.rhs))
                 }
             }
-
-            VStack(alignment: .leading, spacing: GravitySpacing.small) {
-                SectionHeader("Sätze und Volumen")
-                VStack(spacing: GravitySpacing.small) {
-                    ForEach(MuscleGroup.allCases.sorted { (load[$0]?.sets ?? 0) > (load[$1]?.sets ?? 0) }, id: \.self) { muscle in
-                        let value = load[muscle] ?? MuscleLoad()
-                        VStack(alignment: .leading, spacing: 4) {
-                            HStack {
-                                Text(muscle.displayName).font(.subheadline.weight(.semibold))
-                                Spacer()
-                                Text("\(GravityFormat.number(value.sets, maxFractionDigits: 1)) Sätze · \(GravityFormat.volume(value.volume))")
-                                    .font(.caption)
-                                    .monospacedDigit()
-                                    .foregroundStyle(GravityColor.textSecondary)
-                            }
-                            MiniProgressBar(fraction: value.sets / maximum, color: GravityColor.strength)
-                        }
-                        .accessibilityElement(children: .combine)
-                    }
+            if rows.isEmpty {
+                ContentUnavailableView(
+                    "Keine Sätze",
+                    systemImage: "figure.strengthtraining.traditional",
+                    description: Text("In diesem Zeitraum gibt es kein Krafttraining.")
+                )
+            } else {
+                GravityPanel("Sätze je Muskel", footer: "Primäre Muskeln zählen voll, sekundäre halb. Grauer Strich: der Zeitraum davor.") {
+                    muscleChart(rows)
                 }
-                .padding(GravitySpacing.medium)
-                .background(GravityColor.surface, in: .rect(cornerRadius: GravityRadius.tile, style: .continuous))
-                Text("Primäre Muskeln zählen voll, sekundäre halb.")
-                    .font(.caption)
-                    .foregroundStyle(GravityColor.textTertiary)
             }
+        }
+    }
+
+    private func muscleChart(_ rows: [MuscleRow]) -> some View {
+        Chart {
+            ForEach(rows) { row in
+                BarMark(x: .value("Sätze", row.load.sets), y: .value("Muskel", row.muscle.displayName), height: .ratio(0.55))
+                    .foregroundStyle(Self.color(for: row.muscle.region).gradient)
+                    .cornerRadius(4)
+                    .annotation(position: .trailing, spacing: 6) {
+                        Text(GravityFormat.number(row.load.sets, maxFractionDigits: 1))
+                            .font(.caption.weight(.semibold))
+                            .monospacedDigit()
+                            .foregroundStyle(GravityColor.textSecondary)
+                    }
+                if let previous = row.previousSets {
+                    PointMark(x: .value("Vorher", previous), y: .value("Muskel", row.muscle.displayName))
+                        .symbol {
+                            Capsule()
+                                .fill(GravityColor.textTertiary)
+                                .frame(width: 3, height: 16)
+                        }
+                }
+            }
+        }
+        .chartXAxis(.hidden)
+        .chartYAxis {
+            AxisMarks { _ in
+                AxisValueLabel().foregroundStyle(GravityColor.textPrimary)
+            }
+        }
+        .chartXScale(range: .plotDimension(endPadding: 36))
+        .frame(height: CGFloat(rows.count) * 30 + 8)
+        .padding(.vertical, GravitySpacing.xxSmall)
+    }
+
+    private static func color(for region: BodyRegion) -> Color {
+        switch region {
+        case .upperBody: GravityColor.strength
+        case .core: GravityColor.highlight
+        case .lowerBody: GravityColor.body
         }
     }
 
@@ -103,7 +131,7 @@ struct MuscleVolumeView: View {
             }
             GeometryReader { proxy in
                 HStack(spacing: 2) {
-                    Capsule().fill(GravityColor.strength).frame(width: proxy.size.width * (ratio ?? 0.5))
+                    Capsule().fill(GravityColor.strength).frame(width: max(proxy.size.width * (ratio ?? 0.5) - 1, 0))
                     Capsule().fill(GravityColor.body)
                 }
             }
@@ -117,9 +145,16 @@ struct MuscleVolumeView: View {
             .font(.caption2)
             .foregroundStyle(GravityColor.textTertiary)
         }
-        .padding(GravitySpacing.medium)
-        .background(GravityColor.surface, in: .rect(cornerRadius: GravityRadius.tile, style: .continuous))
     }
+}
+
+/// Eine Zeile im Muskel-Diagramm.
+private struct MuscleRow: Identifiable {
+    let muscle: MuscleGroup
+    let load: MuscleLoad
+    let previousSets: Double?
+
+    var id: MuscleGroup { muscle }
 }
 
 /// Zwei Muskelgruppen-Mengen für die Balance-Anzeige.

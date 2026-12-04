@@ -1,4 +1,3 @@
-import Charts
 import DesignSystem
 import Domain
 import InsightsEngine
@@ -6,8 +5,9 @@ import Persistence
 import SwiftData
 import SwiftUI
 
-/// Verlauf einer Messreihe: Diagramm, Veränderung und alle Einträge (BO-01, BO-02).
-/// Beim Körpergewicht zeigt das Diagramm zusätzlich den gleitenden 7-Tage-Durchschnitt.
+/// Verlauf einer Messreihe: großer Wert, Diagramm mit Zeitraum und Vergleich zum vorherigen Zeitraum,
+/// Kennzahlen und alle Einträge (BO-01, BO-02).
+/// Beim Körpergewicht zeigt das Diagramm den gleitenden 7-Tage-Durchschnitt.
 struct MeasurementHistoryView: View {
     let series: MeasurementSeries
     let repository: any BodyMeasurementRepository
@@ -16,6 +16,7 @@ struct MeasurementHistoryView: View {
     @Query(GravityQueries.bodyMeasurements) private var all: [BodyMeasurement]
     @State private var editing: MeasurementEntry?
     @State private var errorMessage: String?
+    @State private var range = TimeRangeSelection(range: .quarter)
 
     private var entries: [BodyMeasurement] {
         all.filter { series.contains($0) }
@@ -27,7 +28,9 @@ struct MeasurementHistoryView: View {
 
     var body: some View {
         let entries = entries
-        GravityScreen(series.title) {
+        let points = chartPoints(entries)
+        let split = range.split(points)
+        DetailScreen(series.title) {
             if entries.isEmpty {
                 ContentUnavailableView(
                     "Noch keine Werte",
@@ -36,8 +39,25 @@ struct MeasurementHistoryView: View {
                 )
                 .padding(.top, GravitySpacing.xLarge)
             } else {
-                summary(entries)
-                chart(entries)
+                header(points: points, shown: split.current)
+                DetailChart(
+                    points: split.current,
+                    comparison: split.previous,
+                    color: GravityColor.body,
+                    domain: range.range == .all ? nil : range.interval(),
+                    bucket: range.range.bucket
+                ) { series.format($0) }
+                .frame(height: 230)
+                TimeRangeBar(selection: $range)
+                if range.range.isShiftable {
+                    Text("Graue Linie: der Zeitraum davor")
+                        .font(.footnote)
+                        .foregroundStyle(GravityColor.textTertiary)
+                }
+            }
+        } content: {
+            if !entries.isEmpty {
+                StatGrid(stats(shown: split.current, previous: split.previous), accent: GravityColor.body)
                 list(entries)
             }
         }
@@ -56,103 +76,85 @@ struct MeasurementHistoryView: View {
         .errorAlert($errorMessage)
     }
 
-    // MARK: - Abschnitte
+    // MARK: - Daten
 
-    private func summary(_ entries: [BodyMeasurement]) -> some View {
+    /// Beim Körpergewicht der geglättete Trend, sonst die Einträge selbst.
+    private func chartPoints(_ entries: [BodyMeasurement]) -> [DetailChartPoint] {
         let values = entries.map { DatedValue(date: $0.date, value: $0.value) }
-        let trend = BodyWeightTrend()
-        let current = showsTrend ? trend.smoothed(values).last?.value : entries.last?.value
-        return HStack(alignment: .firstTextBaseline) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(showsTrend ? "Trend (7 Tage)" : "Aktuell")
-                    .font(.footnote)
-                    .foregroundStyle(GravityColor.textSecondary)
-                Text(current.map { series.format($0) } ?? "–")
-                    .font(GravityFont.tileValue)
-                    .monospacedDigit()
-            }
-            Spacer()
-            if let change = trend.change(values, overDays: 30) {
-                VStack(alignment: .trailing, spacing: 2) {
-                    Text("30 Tage")
-                        .font(.footnote)
-                        .foregroundStyle(GravityColor.textSecondary)
-                    Text(series.formatChange(change))
-                        .font(.headline)
-                        .monospacedDigit()
-                }
-            }
-        }
+        let shown = showsTrend ? BodyWeightTrend().smoothed(values) : values
+        return shown.map { DetailChartPoint(date: $0.date, value: $0.value) }
     }
 
-    private func chart(_ entries: [BodyMeasurement]) -> some View {
-        let values = entries.map { DatedValue(date: $0.date, value: $0.value) }
-        let smoothed = showsTrend ? BodyWeightTrend().smoothed(values) : []
-        let all = values.map(\.value) + smoothed.map(\.value)
-        let low = all.min() ?? 0
-        let high = all.max() ?? 1
-        let padding = max((high - low) * 0.15, 0.5)
-        return Chart {
-            ForEach(values, id: \.date) { point in
-                PointMark(x: .value("Datum", point.date), y: .value("Wert", point.value))
-                    .foregroundStyle(showsTrend ? GravityColor.muted : GravityColor.body)
-                    .symbolSize(showsTrend ? 20 : 36)
-                if !showsTrend {
-                    LineMark(x: .value("Datum", point.date), y: .value("Wert", point.value))
-                        .foregroundStyle(GravityColor.body)
+    // MARK: - Abschnitte
+
+    private func header(points: [DetailChartPoint], shown: [DetailChartPoint]) -> some View {
+        let current = points.last?.value
+        let change: Double? = if let first = shown.first, let last = shown.last { last.value - first.value } else { nil }
+        return DetailHeader(
+            value: current.map { series.format($0) } ?? "–",
+            caption: "\(showsTrend ? String(localized: "Trend") : String(localized: "Aktuell")) · \(GravityFormat.dateRange(range.interval()))",
+            rating: change.map { series.formatChange($0) },
+            ratingColor: GravityColor.body
+        )
+    }
+
+    private func stats(shown: [DetailChartPoint], previous: [DetailChartPoint]) -> [StatItem] {
+        let values = shown.map(\.value)
+        let average = DetailChart.average(of: shown)
+        let previousAverage = DetailChart.average(of: previous)
+        var items: [StatItem] = []
+        if let average {
+            items.append(StatItem(
+                "Durchschnitt",
+                value: series.format(average),
+                trend: previousAverage.flatMap { before in
+                    MetricTrend(current: average, previous: before, higherIsBetter: nil) { series.format($0) }
                 }
-            }
-            ForEach(smoothed, id: \.date) { point in
-                LineMark(x: .value("Datum", point.date), y: .value("Trend", point.value))
-                    .foregroundStyle(GravityColor.body)
-                    .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round))
-                    .interpolationMethod(.catmullRom)
-            }
+            ))
         }
-        .chartYScale(domain: (low - padding)...(high + padding))
-        .frame(height: 200)
-        .padding(GravitySpacing.medium)
-        .background(GravityColor.surface, in: .rect(cornerRadius: GravityRadius.tile, style: .continuous))
-        .accessibilityLabel("Verlauf \(series.title)")
+        if let first = shown.first, let last = shown.last {
+            items.append(StatItem(
+                "Veränderung",
+                value: series.formatChange(last.value - first.value),
+                detail: GravityFormat.dateRange(range.interval())
+            ))
+        }
+        if let low = values.min() {
+            items.append(StatItem("Tiefster Wert", value: series.format(low)))
+        }
+        if let high = values.max() {
+            items.append(StatItem("Höchster Wert", value: series.format(high)))
+        }
+        return items
     }
 
     private func list(_ entries: [BodyMeasurement]) -> some View {
-        VStack(alignment: .leading, spacing: GravitySpacing.small) {
-            SectionHeader("Einträge")
-            VStack(spacing: 0) {
-                ForEach(entries.reversed()) { measurement in
-                    Button {
-                        editing = MeasurementEntry(series: series, measurement: measurement)
-                    } label: {
-                        HStack {
-                            Text(GravityFormat.day(measurement.date))
-                                .foregroundStyle(GravityColor.textPrimary)
-                            if measurement.healthKitID != nil {
-                                Image(systemName: "heart.fill")
-                                    .font(.caption2)
-                                    .foregroundStyle(GravityColor.accent)
-                                    .accessibilityLabel("Mit Apple Health abgeglichen")
-                            }
-                            Spacer()
-                            Text(series.format(measurement.value))
-                                .monospacedDigit()
-                                .foregroundStyle(GravityColor.textSecondary)
+        GravityPanel("Einträge", footer: "Tippen zum Bearbeiten, lange drücken zum Löschen.") {
+            ForEach(entries.reversed()) { measurement in
+                Button {
+                    editing = MeasurementEntry(series: series, measurement: measurement)
+                } label: {
+                    HStack {
+                        Text(GravityFormat.day(measurement.date))
+                            .foregroundStyle(GravityColor.textPrimary)
+                        if measurement.healthKitID != nil {
+                            Image(systemName: "heart.fill")
+                                .font(.caption2)
+                                .foregroundStyle(GravityColor.accent)
+                                .accessibilityLabel("Mit Apple Health abgeglichen")
                         }
-                        .padding(.vertical, GravitySpacing.small)
-                        .contentShape(.rect)
+                        Spacer()
+                        Text(series.format(measurement.value))
+                            .monospacedDigit()
+                            .foregroundStyle(GravityColor.textSecondary)
                     }
-                    .buttonStyle(.plain)
-                    .contextMenu {
-                        Button("Löschen", systemImage: "trash", role: .destructive) { delete(measurement) }
-                    }
-                    Divider().overlay(GravityColor.muted)
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .contextMenu {
+                    Button("Löschen", systemImage: "trash", role: .destructive) { delete(measurement) }
                 }
             }
-            .padding(.horizontal, GravitySpacing.medium)
-            .background(GravityColor.surface, in: .rect(cornerRadius: GravityRadius.tile, style: .continuous))
-            Text("Tippen zum Bearbeiten, lange drücken zum Löschen.")
-                .font(.caption)
-                .foregroundStyle(GravityColor.textTertiary)
         }
     }
 
