@@ -38,6 +38,8 @@ final class AppContainer {
     let checkIn: any CheckInReminding = LocationCheckInReminder()
     let liveActivity: any LiveActivityControlling = ActivityKitLiveActivityController()
     let music: any MusicControlling = AppContainer.makeMusicController()
+    /// Puls von der Apple Watch für Live-Workout und Live Activity.
+    let heartRate: any HeartRateMonitoring = HealthKitHeartRateMonitor()
 
     init() {
         do {
@@ -81,6 +83,7 @@ final class AppContainer {
             switch command {
             case .completeSet: session.completeNextSet()
             case .skipRest: session.skipRest()
+            case .extendRest: session.adjustRest(by: RestTimer.adjustmentStep)
             }
         }
     }

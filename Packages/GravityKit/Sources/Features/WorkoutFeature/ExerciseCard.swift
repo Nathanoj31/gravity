@@ -4,7 +4,8 @@ import Persistence
 import SwiftUI
 import WorkoutSession
 
-/// Karte einer Übung im Training: Kopf mit Gerät und Aktionen, Notizen, Sätze (WO-03 bis WO-10, EX-05, EX-08).
+/// Karte einer Übung im Training: Kopf mit Vorschaubild und Aktionen, Gerät und Notizen,
+/// Sätze und eine Fußleiste mit „Letztes Mal“ und „Satz hinzufügen“ (WO-03 bis WO-10, EX-05, EX-08).
 struct ExerciseCard: View {
     let editor: WorkoutEditor
     let entry: WorkoutExercise
@@ -12,64 +13,100 @@ struct ExerciseCard: View {
     let onAction: @MainActor (ExerciseCardAction) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: GravitySpacing.small) {
-            header
-            notes
-            if editor.mode == .live {
-                CoachingHints(editor: editor, entry: entry)
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: GravitySpacing.small) {
+                header
+                chips
+                notes
+                if editor.mode == .live {
+                    CoachingHints(editor: editor, entry: entry)
+                }
+                if entry.exercise?.kind.usesBodyweight == true && editor.currentBodyweight == nil {
+                    BodyweightPrompt(editor: editor)
+                }
+                sets
             }
-            if entry.exercise?.kind.usesBodyweight == true && editor.currentBodyweight == nil {
-                BodyweightPrompt(editor: editor)
-            }
-            sets
-            Button("Satz hinzufügen", systemImage: "plus") {
-                editor.addSet(to: entry)
-            }
-            .font(.subheadline.weight(.semibold))
+            .padding(GravitySpacing.medium)
+            footer
         }
-        .padding(GravitySpacing.medium)
         .background(GravityColor.surface, in: .rect(cornerRadius: GravityRadius.tile, style: .continuous))
-        .overlay(alignment: .leading) {
-            if entry.supersetGroup != nil {
-                Capsule()
-                    .fill(GravityColor.strength)
-                    .frame(width: 4)
-                    .padding(.vertical, GravitySpacing.medium)
-                    .accessibilityHidden(true)
-            }
-        }
     }
 
     private var header: some View {
-        HStack(alignment: .firstTextBaseline) {
+        HStack(spacing: GravitySpacing.small) {
+            ExerciseThumbnail(entry: entry)
             VStack(alignment: .leading, spacing: 2) {
-                if entry.supersetGroup != nil {
-                    Text(editor.isLinkedToPrevious(entry) ? "Supersatz (Fortsetzung)" : "Supersatz")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(GravityColor.strength)
-                }
                 Text(entry.exercise?.name ?? String(localized: "Gelöschte Übung"))
-                    .font(.headline)
-                    .foregroundStyle(isCurrent ? AnyShapeStyle(TintShapeStyle.tint) : AnyShapeStyle(GravityColor.textPrimary))
-                VariantMenu(editor: editor, entry: entry)
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(GravityColor.textPrimary)
+                    .lineLimit(2)
+                subtitle
             }
-            Spacer()
+            Spacer(minLength: GravitySpacing.xSmall)
             ExerciseActionsMenu(editor: editor, entry: entry, onAction: onAction)
+        }
+    }
+
+    /// „Brust · 3 Sätze“, dazu „Jetzt“ bzw. „Supersatz“ als farbige Markierung.
+    private var subtitle: some View {
+        let groups = entry.setGroups
+        let muscle = entry.exercise?.muscles(.primary).min { $0.rawValue < $1.rawValue }
+        let parts = [muscle?.displayName, String(localized: "\(groups.count) Sätze")].compactMap { $0 }
+        return HStack(spacing: GravitySpacing.xxSmall) {
+            if isCurrent && editor.mode == .live {
+                Text("Jetzt")
+                    .foregroundStyle(.tint)
+                Text("·")
+            }
+            if entry.supersetGroup != nil {
+                Text("Supersatz")
+                    .foregroundStyle(GravityColor.strength)
+                Text("·")
+            }
+            Text(parts.joined(separator: " · "))
+        }
+        .font(.subheadline.weight(.medium))
+        .foregroundStyle(GravityColor.textTertiary)
+        .lineLimit(1)
+    }
+
+    /// Gerät und „Notiz hinzufügen“ als kleine Kapseln.
+    private var chips: some View {
+        HStack(spacing: GravitySpacing.xSmall) {
+            VariantMenu(editor: editor, entry: entry)
+            if (entry.exercise?.notes(for: entry.variant) ?? []).isEmpty {
+                Button {
+                    onAction(.editNote(entry))
+                } label: {
+                    CardChip(title: String(localized: "Notiz hinzufügen"), systemImage: "doc")
+                }
+                .buttonStyle(.plain)
+            }
         }
     }
 
     @ViewBuilder private var notes: some View {
         let notes = entry.exercise?.notes(for: entry.variant) ?? []
         ForEach(notes) { note in
-            Label(note.text, systemImage: "note.text")
-                .font(.footnote)
-                .foregroundStyle(GravityColor.warning)
+            Button {
+                onAction(.editNote(entry))
+            } label: {
+                Label(note.text, systemImage: "note.text")
+                    .font(.footnote)
+                    .foregroundStyle(GravityColor.warning)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(GravitySpacing.small)
+                    .background(GravityColor.warning.opacity(0.1), in: .rect(cornerRadius: GravityRadius.icon, style: .continuous))
+            }
+            .buttonStyle(.plain)
         }
     }
 
     private var sets: some View {
         let groups = entry.setGroups
         let nextOrder = groups.first { !$0.isCompleted }?.order
+        let lastCompletedOrder = groups.last { $0.isCompleted }?.order
         return VStack(spacing: GravitySpacing.xSmall) {
             ForEach(Array(groups.enumerated()), id: \.element.id) { index, group in
                 SetGroupRow(
@@ -77,10 +114,66 @@ struct ExerciseCard: View {
                     entry: entry,
                     group: group,
                     number: groups[...index].count { $0.type != .warmup },
-                    isNext: group.order == nextOrder
+                    isNext: group.order == nextOrder,
+                    asksForRIR: group.order == lastCompletedOrder && group.sets.first?.rir == nil
                 )
             }
         }
+        .padding(.top, GravitySpacing.xxSmall)
+    }
+
+    private var footer: some View {
+        VStack(spacing: 0) {
+            Rectangle()
+                .fill(GravityColor.hairline)
+                .frame(height: 1)
+            HStack(spacing: 0) {
+                LastTimeButton(editor: editor, entry: entry)
+                Rectangle()
+                    .fill(GravityColor.hairline)
+                    .frame(width: 1, height: 22)
+                Button {
+                    editor.addSet(to: entry)
+                } label: {
+                    Label("Satz hinzufügen", systemImage: "plus")
+                        .frame(maxWidth: .infinity, minHeight: 48)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+            }
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(GravityColor.textPrimary)
+        }
+    }
+}
+
+/// Kleine Kapsel in der Übungskarte, z. B. Gerät oder „Notiz hinzufügen“.
+struct CardChip: View {
+    let title: String
+    let systemImage: String
+
+    var body: some View {
+        Label(title, systemImage: systemImage)
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(GravityColor.textSecondary)
+            .lineLimit(1)
+            .padding(.horizontal, GravitySpacing.small)
+            .padding(.vertical, 7)
+            .background(GravityColor.surfaceElevated, in: .capsule)
+    }
+}
+
+extension ExerciseThumbnail {
+    /// Vorschaubild passend zur Übung im Training (Gerät der Variante, Region des Hauptmuskels).
+    init(entry: WorkoutExercise, size: CGFloat = 48) {
+        let exercise = entry.exercise
+        let muscle = exercise?.muscles(.primary).min { $0.rawValue < $1.rawValue }
+        self.init(
+            equipment: entry.variant?.equipment ?? exercise?.equipment ?? .other,
+            kind: exercise?.kind ?? .weightReps,
+            region: muscle?.region,
+            size: size
+        )
     }
 }
 
@@ -98,8 +191,7 @@ struct VariantMenu: View {
                     Button(variant.name) { editor.changeVariant(of: entry, to: variant) }
                 }
             } label: {
-                Label(entry.variant?.name ?? String(localized: "Gerät wählen"), systemImage: "gearshape")
-                    .font(.footnote.weight(.medium))
+                CardChip(title: entry.variant?.name ?? String(localized: "Gerät wählen"), systemImage: "gearshape")
             }
         }
     }
@@ -153,9 +245,7 @@ struct ExerciseActionsMenu: View {
             Button("Notiz", systemImage: "note.text") { onAction(.editNote(entry)) }
             Button("Übung entfernen", systemImage: "trash", role: .destructive) { isConfirmingRemoval = true }
         } label: {
-            Image(systemName: "ellipsis.circle")
-                .font(.title3)
-                .frame(width: 36, height: 36)
+            CircleIconLabel(systemImage: "ellipsis", size: 36)
         }
         .accessibilityLabel("Aktionen")
         .confirmationDialog("Übung mit allen Sätzen entfernen?", isPresented: $isConfirmingRemoval, titleVisibility: .visible) {

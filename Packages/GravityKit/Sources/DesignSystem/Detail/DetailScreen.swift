@@ -61,8 +61,10 @@ public extension DetailScreen where Hero == EmptyView {
 }
 
 /// Hintergrund des Kopfbereichs: oben einfarbig (auch beim Überziehen nach unten), unten weich ausgeblendet.
-struct HeroBackground: View {
-    var body: some View {
+public struct HeroBackground: View {
+    public init() {}
+
+    public var body: some View {
         LinearGradient(
             stops: [
                 .init(color: GravityColor.hero, location: 0),
