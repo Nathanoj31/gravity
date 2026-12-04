@@ -19,7 +19,6 @@ public enum TrainingAction: Hashable, Sendable {
 /// Ziele innerhalb des Training-Tabs.
 enum PlanRoute: Hashable {
     case plan(UUID)
-    case day(UUID)
 }
 
 /// Training-Tab: Training starten oder fortsetzen, Pläne mit nächstem fälligen Tag, Vorlagen, Übungen
@@ -27,23 +26,28 @@ enum PlanRoute: Hashable {
 public struct TrainingView: View {
     private let hasActiveWorkout: Bool
     private let repository: any PlanRepository
-    private let picker: PickerProvider<Exercise>
+    private let exerciseRepository: any ExerciseRepository
+    private let library: PickerProvider<[Exercise]>
     private let onAction: @MainActor (TrainingAction) -> Void
 
     @Query(GravityQueries.activePlans) private var plans: [Plan]
     @Query(GravityQueries.templates) private var templates: [WorkoutTemplate]
     @State private var isCreatingPlan = false
+    /// Frisch angelegter Plan, der direkt geöffnet wird.
+    @State private var createdPlan: Plan?
     @State private var errorMessage: String?
 
     public init(
         hasActiveWorkout: Bool,
         repository: any PlanRepository,
-        picker: PickerProvider<Exercise>,
+        exerciseRepository: any ExerciseRepository,
+        library: PickerProvider<[Exercise]>,
         onAction: @escaping @MainActor (TrainingAction) -> Void
     ) {
         self.hasActiveWorkout = hasActiveWorkout
         self.repository = repository
-        self.picker = picker
+        self.exerciseRepository = exerciseRepository
+        self.library = library
         self.onAction = onAction
     }
 
@@ -71,8 +75,17 @@ public struct TrainingView: View {
         .navigationDestination(for: PlanRoute.self) { route in
             destination(for: route)
         }
+        .navigationDestination(item: $createdPlan) { plan in
+            overview(plan)
+        }
         .sheet(isPresented: $isCreatingPlan) {
-            NewPlanSheet(repository: repository)
+            NewPlanSheet(repository: repository) { plan in
+                Task {
+                    // Erst navigieren, wenn das Sheet geschlossen ist.
+                    try? await Task.sleep(for: .milliseconds(450))
+                    createdPlan = plan
+                }
+            }
         }
         .errorAlert($errorMessage)
     }
@@ -129,12 +142,20 @@ public struct TrainingView: View {
         switch route {
         case .plan(let id):
             if let plan = try? repository.plan(withID: id) {
-                PlanEditorView(plan: plan, repository: repository)
+                overview(plan)
             }
-        case .day(let id):
-            if let day = try? repository.planDay(withID: id) {
-                PlanDayEditorView(day: day, repository: repository, picker: picker)
-            }
+        }
+    }
+
+    private func overview(_ plan: Plan) -> some View {
+        PlanOverviewView(
+            plan: plan,
+            repository: repository,
+            exerciseRepository: exerciseRepository,
+            library: library,
+            canStart: !hasActiveWorkout
+        ) { day in
+            onAction(.startPlanDay(day.id))
         }
     }
 

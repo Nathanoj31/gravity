@@ -109,7 +109,8 @@ public extension WorkoutEditor {
         }
     }
 
-    /// Grauer Platzhalter für leere Felder: vorheriger Satz in diesem Training, sonst das letzte Mal.
+    /// Grauer Platzhalter für leere Felder: vorheriger Satz in diesem Training, sonst das letzte Mal,
+    /// sonst die Zielwerte aus dem Plan-Tag.
     func placeholder(for set: SetEntry, in entry: WorkoutExercise) -> SetValues? {
         let groups = entry.setGroups
         guard let index = groups.firstIndex(where: { $0.order == set.order }) else { return nil }
@@ -120,7 +121,13 @@ public extension WorkoutEditor {
         }
         // „Letztes Mal“ gibt es nur für Jonathan; der Partner übernimmt nur Werte aus diesem Training.
         guard set.participant == .user else { return nil }
-        return lastPerformance(for: entry).values(at: index, side: set.side)
+        return lastPerformance(for: entry).values(at: index, side: set.side) ?? plannedValues(at: index, in: entry)
+    }
+
+    /// Zielwerte des passenden Satzes im Plan-Tag (Satz-Tabelle im Plan-Builder).
+    private func plannedValues(at index: Int, in entry: WorkoutExercise) -> SetValues? {
+        guard let planned = plannedEntry(for: entry)?.orderedSets, planned.indices.contains(index) else { return nil }
+        return planned[index].targetValues(for: entry.exercise?.kind ?? .weightReps)
     }
 
     /// Vorschlags-Chips für eine offene Satzgruppe (WO-04).

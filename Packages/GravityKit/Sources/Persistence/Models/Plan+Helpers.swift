@@ -57,6 +57,21 @@ public extension PlanExercise {
     }
 }
 
+public extension PlannedSet {
+    /// Zielwerte als Satzwerte für die Übungsart; `nil`, wenn nichts geplant ist.
+    /// Das Gewicht gilt bei Bodyweight-Übungen als Zusatz- bzw. Unterstützungsgewicht.
+    func targetValues(for kind: ExerciseKind) -> SetValues? {
+        guard targetWeight != nil || targetReps != nil else { return nil }
+        switch kind {
+        case .weightReps: return SetValues(weight: targetWeight, reps: targetReps)
+        case .weightedBodyweight: return SetValues(reps: targetReps, addedWeight: targetWeight)
+        case .assistedBodyweight: return SetValues(reps: targetReps, assistWeight: targetWeight)
+        case .bodyweight: return targetReps.map { SetValues(reps: $0) }
+        case .duration, .cardio: return nil
+        }
+    }
+}
+
 public extension Mesocycle {
     var orderedWeeks: [MesocycleWeek] {
         (weeks ?? []).sorted { $0.index < $1.index }

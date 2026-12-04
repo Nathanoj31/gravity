@@ -29,6 +29,11 @@ public protocol PlanRepository: AnyObject {
     func move(_ entry: PlanExercise, to index: Int) throws
     /// Setzt die Zahl der Arbeitssätze; Aufwärmsätze bleiben erhalten.
     func setWorkingSetCount(_ count: Int, of entry: PlanExercise) throws
+    /// Hängt einen Satz an; Typ und Zielwerte kommen vom letzten Satz der Übung.
+    @discardableResult
+    func addSet(to entry: PlanExercise) throws -> PlannedSet
+    /// Entfernt einen geplanten Satz und nummeriert die übrigen neu.
+    func remove(_ set: PlannedSet) throws
     /// Verbindet die Übung mit der nächsten zu einem Supersatz bzw. löst ihn (PL-05).
     func toggleSuperset(_ entry: PlanExercise) throws
     /// Speichert direkte Änderungen, z. B. Wdh.-Bereich oder Pause.
@@ -215,6 +220,26 @@ extension SwiftDataPlanRepository {
             for offset in 0..<(target - working.count) {
                 addPlannedSet(order: nextOrder + offset, type: .working, to: entry)
             }
+        }
+        try context.save()
+    }
+
+    public func addSet(to entry: PlanExercise) throws -> PlannedSet {
+        let last = entry.orderedSets.last
+        let set = PlannedSet(order: (last?.order ?? -1) + 1, type: last?.type == .warmup ? .working : last?.type ?? .working)
+        context.insert(set)
+        set.targetReps = last?.targetReps
+        set.targetWeight = last?.targetWeight
+        set.planExercise = entry
+        try context.save()
+        return set
+    }
+
+    public func remove(_ set: PlannedSet) throws {
+        let remaining = (set.planExercise?.orderedSets ?? []).filter { $0.id != set.id }
+        context.delete(set)
+        for (index, planned) in remaining.enumerated() {
+            planned.order = index
         }
         try context.save()
     }

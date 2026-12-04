@@ -37,6 +37,24 @@ struct PlanRepositoryTests {
         #expect(throws: PlanRepositoryError.emptyName) { try plans.createPlan(name: "  ", dayNames: []) }
     }
 
+    @Test func addedSetsCopyTheLastTargetsAndRemovalRenumbers() throws {
+        let plan = try plans.createPlan(name: "Push", dayNames: ["A"])
+        let day = try #require(plan.orderedDays.first)
+        let entry = try plans.addExercise(try exercises.save(ExerciseDraft(name: "Bank"), to: nil), variant: nil, to: day)
+        let last = try #require(entry.orderedSets.last)
+        last.targetWeight = 80
+        last.targetReps = 8
+        try plans.save()
+
+        let added = try plans.addSet(to: entry)
+        #expect(entry.orderedSets.count == 4)
+        #expect(added.targetWeight == 80)
+        #expect(added.targetReps == 8)
+
+        try plans.remove(try #require(entry.orderedSets.first))
+        #expect(entry.orderedSets.map(\.order) == [0, 1, 2])
+    }
+
     @Test func nextDayRotatesThroughTheSplit() throws {
         let plan = try plans.createPlan(name: "PPL", dayNames: ["Push", "Pull", "Beine"])
         let days = plan.orderedDays
