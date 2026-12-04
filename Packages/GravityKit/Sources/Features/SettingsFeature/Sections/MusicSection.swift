@@ -11,8 +11,9 @@ struct MusicSection: View {
         GravityPanel(
             "Musik",
             footer: """
-            Gravity steuert die Spotify-App auf diesem iPhone. Spotify muss dafür installiert sein und braucht Premium. \
-            Nach dem Abmelden fragt Spotify beim nächsten Verbinden erneut nach der Freigabe.
+            Einmal anmelden genügt: Gravity bleibt angemeldet und verbindet sich beim Öffnen von selbst, \
+            solange Spotify im Hintergrund läuft (am sichersten, wenn Musik spielt). Spotify braucht Premium. \
+            „Abmelden“ löscht die Anmeldung in Gravity.
             """
         ) {
             SettingsRow(music.serviceName, subtitle: statusText, systemImage: "music.note", tint: GravityColor.recovery) {
