@@ -55,7 +55,7 @@ struct RecoveryView: View {
 
     var body: some View {
         let snapshot = Snapshot(recovery: recovery, load: load)
-        GravityScreen(mode.title) {
+        DetailScreen(mode.title) {
             Picker("Ansicht", selection: $mode) {
                 ForEach(MuscleMapMode.allCases) { Text($0.title).tag($0) }
             }
@@ -68,13 +68,12 @@ struct RecoveryView: View {
                 .pickerStyle(.segmented)
             }
 
+            header(snapshot)
+
             bodyModel(snapshot)
-
-            legend
-
-            VStack(spacing: 0) {
-                let muscles = sortedMuscles(in: snapshot)
-                ForEach(muscles, id: \.self) { muscle in
+        } content: {
+            GravityPanel("Muskeln", footer: footer) {
+                ForEach(sortedMuscles(in: snapshot), id: \.self) { muscle in
                     Button {
                         select(muscle)
                     } label: {
@@ -82,13 +81,8 @@ struct RecoveryView: View {
                             .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
-                    if muscle != muscles.last {
-                        Divider().overlay(GravityColor.muted)
-                    }
                 }
             }
-            .padding(.horizontal, GravitySpacing.medium)
-            .background(GravityColor.surface, in: .rect(cornerRadius: GravityRadius.tile, style: .continuous))
         }
     }
 
@@ -152,17 +146,14 @@ struct RecoveryView: View {
 
             if let muscle = selectedMuscle {
                 row(for: muscle, in: snapshot)
-                    .padding(.horizontal, GravitySpacing.medium)
+                    .padding(GravitySpacing.medium)
                     .background(GravityColor.surfaceElevated, in: .rect(cornerRadius: GravityRadius.tile, style: .continuous))
                     .transition(.opacity.combined(with: .move(edge: .bottom)))
             } else {
-                Text("Wischen zum Drehen, Muskel antippen für Details")
-                    .font(.caption)
-                    .foregroundStyle(GravityColor.textTertiary)
+                legend
             }
         }
-        .padding(GravitySpacing.medium)
-        .background(GravityColor.surface, in: .rect(cornerRadius: GravityRadius.tile, style: .continuous))
+        .frame(maxWidth: .infinity)
         .animation(.snappy, value: selectedMuscle)
     }
 
@@ -183,9 +174,50 @@ struct RecoveryView: View {
                 legendItem("Erholt", color: GravityColor.recovery(percent: 100))
             }
         case .load:
-            Text("Farbe nach gewichteten Arbeitssätzen: primäre Muskeln zählen voll, sekundäre halb.")
+            Text("Wischen zum Drehen, Muskel antippen für Details")
                 .font(.caption)
-                .foregroundStyle(GravityColor.textSecondary)
+                .foregroundStyle(GravityColor.textTertiary)
+        }
+    }
+
+    private var footer: String {
+        switch mode {
+        case .recovery: "Wischen zum Drehen, Muskel antippen für Details."
+        case .load: "Farbe nach gewichteten Arbeitssätzen: primäre Muskeln zählen voll, sekundäre halb."
+        }
+    }
+
+    /// Großer Wert oben: wie viele Muskeln erholt sind bzw. wie viele Sätze im Zeitraum anfielen.
+    @ViewBuilder
+    private func header(_ snapshot: Snapshot) -> some View {
+        switch mode {
+        case .recovery:
+            let percents = MuscleGroup.allCases.map { snapshot.recovery[$0]?.percent ?? 100 }
+            let recovered = percents.filter { RecoveryLevel(percent: $0) == .recovered }.count
+            let lowest = percents.min() ?? 100
+            DetailHeader(
+                value: "\(recovered)",
+                unit: "von \(MuscleGroup.allCases.count) erholt",
+                caption: "Stand jetzt",
+                rating: Self.rating(lowest),
+                ratingColor: GravityColor.recovery(percent: lowest)
+            )
+        case .load:
+            let sets = snapshot.load.values.map(\.sets).reduce(0, +)
+            DetailHeader(
+                value: GravityFormat.number(sets, maxFractionDigits: 0),
+                unit: "Sätze",
+                caption: "Letzte \(period.title)",
+                rating: nil
+            )
+        }
+    }
+
+    private static func rating(_ lowestPercent: Double) -> String {
+        switch RecoveryLevel(percent: lowestPercent) {
+        case .strained: "Belastet"
+        case .recovering: "Erholt sich"
+        case .recovered: "Bereit"
         }
     }
 
@@ -232,7 +264,6 @@ struct RecoveryView: View {
                 MiniProgressBar(fraction: value.sets / snapshot.maximumSets, color: GravityColor.accent)
             }
         }
-        .padding(.vertical, GravitySpacing.small)
         .accessibilityElement(children: .combine)
     }
 }
