@@ -99,7 +99,7 @@ public final class SpotifyRemoteController: NSObject, MusicControlling {
     /// Öffnet Spotify zur Freigabe; Spotify spielt dabei den zuletzt gehörten Titel weiter.
     private func authorize() {
         isUserInitiated = false
-        appRemote.authorizeAndPlayURI("", completionHandler: Self.authorizationHandler { [weak self] isAvailable in
+        appRemote.authorizeAndPlayURI("", completionHandler: Self.authorizationHandler { @Sendable [weak self] isAvailable in
             guard !isAvailable else { return }
             Task { @MainActor in self?.state = .notConnected }
         })
