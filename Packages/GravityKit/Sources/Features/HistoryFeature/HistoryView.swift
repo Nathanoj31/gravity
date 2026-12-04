@@ -1,5 +1,7 @@
+import Analytics
 import DesignSystem
 import Domain
+import InsightsEngine
 import Persistence
 import SwiftData
 import SwiftUI
@@ -11,8 +13,8 @@ public enum HistoryAction {
     case workout(WorkoutDetailAction)
 }
 
-/// Verlauf-Tab (Stand M1): Liste vergangener Trainings, nach Monaten gruppiert, und Nachtragen (WO-21).
-/// Kalender-Heatmap, Wochenrückblick und Auswertungen folgen in M5.
+/// Verlauf-Tab: oben der Trainingskalender (AN-05) mit Woche, Monat und Jahr als Heatmap der Gym-Trainingstage,
+/// darunter alle Trainings nach Monaten gruppiert und das Nachtragen (WO-21).
 public struct HistoryView: View {
     private let repository: any WorkoutRepository
     private let onAction: @MainActor (HistoryAction) -> Void
@@ -63,18 +65,31 @@ public struct HistoryView: View {
     }
 
     private var list: some View {
-        List {
-            ForEach(monthSections, id: \.month) { section in
-                Section(GravityFormat.month(section.month)) {
-                    ForEach(section.workouts) { workout in
-                        NavigationLink(value: HistoryRoute.workout(workout.id)) {
-                            WorkoutRow(workout: workout)
-                        }
+        let analytics = WorkoutAnalytics(workouts: workouts)
+        let gymWorkouts = workouts.filter(\.isGymSession)
+        return ScrollView {
+            LazyVStack(alignment: .leading, spacing: GravitySpacing.large) {
+                TrainingCalendarCard(
+                    days: analytics.trainingDays,
+                    digests: analytics.gymDigests,
+                    workouts: gymWorkouts,
+                    calendar: TrainingCalendar(calendar: analytics.calendar)
+                )
+
+                ForEach(monthSections, id: \.month) { section in
+                    VStack(alignment: .leading, spacing: GravitySpacing.xSmall) {
+                        Text(GravityFormat.month(section.month))
+                            .font(.headline)
+                            .foregroundStyle(GravityColor.textPrimary)
+                            .padding(.leading, GravitySpacing.xxSmall)
+                        WorkoutGroup(workouts: section.workouts)
                     }
                 }
             }
+            .padding(.horizontal, GravitySpacing.screenHorizontal)
+            .padding(.bottom, GravitySpacing.xLarge)
         }
-        .scrollContentBackground(.hidden)
+        .scrollIndicators(.hidden)
     }
 
     private var monthSections: [(month: Date, workouts: [Workout])] {
@@ -89,6 +104,29 @@ public struct HistoryView: View {
 /// Navigationsziele im Verlauf.
 public enum HistoryRoute: Hashable {
     case workout(UUID)
+}
+
+/// Trainings eines Monats in einem gemeinsamen Panel, getrennt durch feine Linien.
+private struct WorkoutGroup: View {
+    let workouts: [Workout]
+
+    var body: some View {
+        GravityPanel {
+            ForEach(workouts) { workout in
+                NavigationLink(value: HistoryRoute.workout(workout.id)) {
+                    HStack(spacing: GravitySpacing.small) {
+                        WorkoutRow(workout: workout)
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.right")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(GravityColor.textTertiary)
+                    }
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
 }
 
 /// Zeile mit Datum, Titel und Kennzahlen.

@@ -53,7 +53,8 @@ public struct WorkoutAnalytics {
                 workingSets: totals.workingSets,
                 setsPerMuscle: load.mapValues(\.sets),
                 personalRecords: records,
-                planDayID: workout.planDay?.id
+                planDayID: workout.planDay?.id,
+                isGymSession: workout.isGymSession
             )
         }
     }
@@ -93,12 +94,26 @@ public struct WorkoutAnalytics {
         WeeklyReview(digests: digests, weekContaining: date, calendar: calendar)
     }
 
-    public func streaks(weeklyTarget: Int, now: Date) -> StreakResult {
-        StreakCalculator(weeklyTarget: weeklyTarget, calendar: calendar).streaks(for: digests.map(\.startedAt), now: now)
+    // MARK: - Gym-Kalender (AN-05)
+
+    /// Nur Trainings im Gym: ohne Spaziergänge und andere Aktivitäten aus Apple Health.
+    public var gymDigests: [WorkoutDigest] {
+        digests.filter(\.isGymSession)
     }
 
+    /// Streak über die Gym-Trainings.
+    public func streaks(weeklyTarget: Int, now: Date) -> StreakResult {
+        StreakCalculator(weeklyTarget: weeklyTarget, calendar: calendar).streaks(for: gymDigests.map(\.startedAt), now: now)
+    }
+
+    /// Gym-Trainings je Tag.
     public var heatmap: [Date: Int] {
-        StreakCalculator(calendar: calendar).heatmap(for: digests.map(\.startedAt))
+        StreakCalculator(calendar: calendar).heatmap(for: gymDigests.map(\.startedAt))
+    }
+
+    /// Gym-Trainingstage mit Anzahl, Dauer und Volumen für den Trainingskalender.
+    public var trainingDays: [Date: TrainingDay] {
+        TrainingCalendar(calendar: calendar).days(from: gymDigests)
     }
 
     public var trainingTime: TrainingTimeDistribution {

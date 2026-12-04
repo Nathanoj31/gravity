@@ -21,6 +21,11 @@ public extension Workout {
         WorkoutTotals(sets: loggedSets)
     }
 
+    /// Fand im Gym statt; Spaziergänge und andere Health-Trainings zählen nicht (AN-05).
+    var isGymSession: Bool {
+        GymActivity.isGymSession(source: source, title: title)
+    }
+
     /// Anzeigename: eigener Titel oder die ersten Übungen.
     var displayTitle: String {
         if let title, !title.isEmpty { return title }

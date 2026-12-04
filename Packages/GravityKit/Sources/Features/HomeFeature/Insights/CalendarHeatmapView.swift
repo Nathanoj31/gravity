@@ -31,7 +31,7 @@ struct CalendarHeatmapView: View {
                 GravityTile(
                     title: "Längster Streak",
                     value: streak.longest == 1 ? "1 Woche" : "\(streak.longest) Wochen",
-                    subtitle: "\(analytics.digests.count) Trainings gesamt",
+                    subtitle: "\(analytics.gymDigests.count) Gym-Trainings gesamt",
                     accent: GravityColor.warning,
                     showsDisclosure: false
                 )
