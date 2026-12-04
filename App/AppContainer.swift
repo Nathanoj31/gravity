@@ -1,4 +1,5 @@
 import DataTransfer
+import DesignSystem
 import Domain
 import ExercisesFeature
 import Foundation
@@ -122,6 +123,13 @@ final class AppContainer {
     var exercisePicker: ExercisePickerProvider {
         ExercisePickerProvider { [exercises] onPick in
             AnyView(ExercisePickerView(repository: exercises, onPick: onPick))
+        }
+    }
+
+    /// Übungsbibliothek mit Mehrfachauswahl für den Plan-Builder (PlansFeature).
+    var exerciseLibrary: PickerProvider<[Exercise]> {
+        PickerProvider { [exercises] onPick in
+            AnyView(ExerciseLibraryView(repository: exercises, mode: .multiple, onPick: onPick))
         }
     }
 

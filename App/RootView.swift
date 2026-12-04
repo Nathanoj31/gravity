@@ -34,7 +34,8 @@ struct RootView: View {
                     TrainingView(
                         hasActiveWorkout: container.session.isActive,
                         repository: container.plans,
-                        picker: container.exercisePicker
+                        exerciseRepository: container.exercises,
+                        library: container.exerciseLibrary
                     ) { router.handle($0) }
                 }
             }

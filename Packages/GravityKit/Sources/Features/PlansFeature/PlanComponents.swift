@@ -97,14 +97,24 @@ struct TemplateRow: View {
     }
 }
 
-/// Neuen Plan anlegen: Name und Trainingstage, z. B. „Push, Pull, Beine“ (PL-01, PL-02).
+/// Neuen Plan anlegen: Name und Trainingstage, mit Vorlagen für gängige Splits (PL-01, PL-02).
 struct NewPlanSheet: View {
     let repository: any PlanRepository
+    let onCreated: @MainActor (Plan) -> Void
 
     @Environment(\.dismiss) private var dismiss
     @State private var name = ""
     @State private var days = "Push, Pull, Beine"
     @State private var errorMessage: String?
+
+    /// Gängige Splits als Startpunkt.
+    private static let presets: [(name: String, days: String)] = [
+        ("Push/Pull/Beine", "Push, Pull, Beine"),
+        ("Oberkörper/Unterkörper", "Oberkörper, Unterkörper"),
+        ("Ganzkörper", "Ganzkörper A, Ganzkörper B"),
+        ("Arnold-Split", "Brust & Rücken, Schultern & Arme, Beine"),
+        ("Einzelner Tag", "Training"),
+    ]
 
     var body: some View {
         NavigationStack {
@@ -113,6 +123,22 @@ struct NewPlanSheet: View {
                     TextField("Name, z. B. PPL", text: $name)
                 }
                 Section {
+                    ScrollView(.horizontal) {
+                        HStack(spacing: GravitySpacing.xSmall) {
+                            ForEach(Self.presets, id: \.name) { preset in
+                                ChipButton(
+                                    preset.name,
+                                    systemImage: days == preset.days ? "checkmark" : "rectangle.stack",
+                                    color: days == preset.days ? GravityColor.accent : GravityColor.textPrimary
+                                ) {
+                                    days = preset.days
+                                    if name.isEmpty { name = preset.name }
+                                }
+                            }
+                        }
+                    }
+                    .scrollIndicators(.hidden)
+                    .listRowInsets(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
                     TextField("Trainingstage", text: $days, axis: .vertical)
                 } header: {
                     Text("Trainingstage")
@@ -135,7 +161,7 @@ struct NewPlanSheet: View {
             }
             .errorAlert($errorMessage)
         }
-        .presentationDetents([.medium])
+        .presentationDetents([.medium, .large])
         .gravityTheme()
     }
 
@@ -144,29 +170,34 @@ struct NewPlanSheet: View {
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { !$0.isEmpty }
         do {
-            try repository.createPlan(name: name, dayNames: dayNames.isEmpty ? ["Tag A"] : dayNames)
+            let plan = try repository.createPlan(name: name, dayNames: dayNames.isEmpty ? ["Tag A"] : dayNames)
             dismiss()
+            onCreated(plan)
         } catch {
             errorMessage = error.localizedDescription
         }
     }
 }
 
-/// Mesozyklus eines Plans (PL-03): Wochen, Steigerung je Woche, Deload am Ende.
-struct MesocycleSection: View {
+/// Mesozyklus eines Plans als Panel (PL-03): Wochen, Steigerung je Woche, Deload am Ende.
+struct MesocyclePanel: View {
     let plan: Plan
     let repository: any PlanRepository
     @Binding var errorMessage: String?
+    let onUpdate: @MainActor () -> Void
 
     @State private var weeks = 5
     @State private var increase = 2.5
     @State private var deload = true
 
     var body: some View {
-        Section {
-            if let mesocycle = plan.activeMesocycle {
-                running(mesocycle)
-            } else {
+        if let mesocycle = plan.activeMesocycle {
+            running(mesocycle)
+        } else {
+            GravityPanel(
+                "Mesozyklus",
+                footer: String(localized: "Ein Block über mehrere Wochen. In der Deload-Woche trainierst du leichter; Gravity weist dich darauf hin.")
+            ) {
                 Stepper("Wochen: \(weeks)", value: $weeks, in: 2...12)
                 Stepper("Steigerung je Woche: \(GravityFormat.number(increase)) %", value: $increase, in: 0...10, step: 0.5)
                 Toggle("Letzte Woche als Deload", isOn: $deload)
@@ -181,32 +212,36 @@ struct MesocycleSection: View {
                         )
                     }
                 }
+                .font(.body.weight(.semibold))
             }
-        } header: {
-            Text("Mesozyklus")
-        } footer: {
-            Text("Ein Block über mehrere Wochen. In der Deload-Woche trainierst du leichter; Gravity weist dich darauf hin.")
         }
     }
 
-    @ViewBuilder
     private func running(_ mesocycle: Mesocycle) -> some View {
         let index = mesocycle.weekIndex(at: .now)
-        LabeledContent("Gestartet", value: GravityFormat.day(mesocycle.startDate))
-        LabeledContent("Aktuelle Woche") {
-            if let index {
-                Text(mesocycle.orderedWeeks[index].isDeload
-                    ? "Deload (\(index + 1)/\(mesocycle.orderedWeeks.count))"
-                    : "\(index + 1) von \(mesocycle.orderedWeeks.count)")
-            } else {
-                Text("Abgeschlossen")
+        let count = mesocycle.orderedWeeks.count
+        let current: String = if let index, mesocycle.orderedWeeks[index].isDeload {
+            String(localized: "Deload (\(index + 1)/\(count))")
+        } else if let index {
+            String(localized: "\(index + 1) von \(count)")
+        } else {
+            String(localized: "Abgeschlossen")
+        }
+        let percent = index.flatMap { mesocycle.plannedIncreasePercent(inWeek: $0) } ?? 0
+        return GravityPanel("Mesozyklus") {
+            PanelRow("Gestartet", value: GravityFormat.day(mesocycle.startDate), systemImage: "calendar", color: GravityColor.strength)
+            PanelRow("Aktuelle Woche", value: current, systemImage: "chart.bar.fill", color: GravityColor.strength)
+            if percent > 0 {
+                PanelRow(
+                    "Geplante Steigerung",
+                    value: "+\(GravityFormat.number(percent)) %",
+                    systemImage: "arrow.up.right",
+                    color: GravityColor.positive
+                )
             }
-        }
-        if let index, let percent = mesocycle.plannedIncreasePercent(inWeek: index), percent > 0 {
-            LabeledContent("Geplante Steigerung", value: "+\(GravityFormat.number(percent)) %")
-        }
-        Button("Mesozyklus beenden", role: .destructive) {
-            run { try repository.end(mesocycle) }
+            Button("Mesozyklus beenden", role: .destructive) {
+                run { try repository.end(mesocycle) }
+            }
         }
     }
 
@@ -216,5 +251,6 @@ struct MesocycleSection: View {
         } catch {
             errorMessage = error.localizedDescription
         }
+        onUpdate()
     }
 }
