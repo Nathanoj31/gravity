@@ -115,7 +115,7 @@ let features: KeyValuePairs<String, [Target.Dependency]> = [
     "HomeFeature": ["Analytics", "InsightsEngine", "StrengthEngine", "ProgressionEngine", "RecoveryEngine", "GymOccupancyService"],
     "PlansFeature": [],
     "ExercisesFeature": ["Analytics", "StrengthEngine", "InsightsEngine"],
-    "WorkoutFeature": ["WorkoutSession", "ProgressionEngine", "Analytics", "MusicService"],
+    "WorkoutFeature": ["WorkoutSession", "ProgressionEngine", "Analytics", "MusicService", "HealthService"],
     "HistoryFeature": ["Analytics", "InsightsEngine"],
     "BodyFeature": ["Analytics", "RecoveryEngine", "StrengthEngine", "InsightsEngine"],
     "SearchFeature": [],

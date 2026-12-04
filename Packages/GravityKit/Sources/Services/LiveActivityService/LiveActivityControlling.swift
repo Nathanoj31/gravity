@@ -26,6 +26,8 @@ public final class PreviewLiveActivityController: LiveActivityControlling {
 public enum WorkoutActivityCommand: Sendable {
     case completeSet
     case skipRest
+    /// Pause um 15 Sekunden verlängern.
+    case extendRest
 }
 
 /// Verbindung zwischen den Intents und dem laufenden Training. Die App setzt `handler` beim Start.

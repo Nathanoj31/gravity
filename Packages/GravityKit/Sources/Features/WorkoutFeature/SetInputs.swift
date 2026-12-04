@@ -9,20 +9,21 @@ struct SetInputs: View {
     let values: SetValues
     let placeholder: SetValues?
     let weightStep: Double
+    var isCompleted = false
     let onChange: @MainActor (_ change: (inout SetValues) -> Void) -> Void
 
     var body: some View {
         switch kind {
         case .weightReps:
-            pair(stepper(.weight(step: weightStep), \.weight), stepper(.reps, \.reps))
+            pair(field(.weight(step: weightStep), \.weight), field(.reps, \.reps))
         case .bodyweight:
-            stepper(.reps, \.reps)
+            field(.reps, \.reps)
         case .weightedBodyweight:
-            pair(labeled("+", stepper(.weight(step: weightStep), \.addedWeight)), stepper(.reps, \.reps))
+            pair(field(.weight(step: weightStep), \.addedWeight, prefix: "+"), field(.reps, \.reps))
         case .assistedBodyweight:
-            pair(labeled("−", stepper(.weight(step: weightStep), \.assistWeight)), stepper(.reps, \.reps))
+            pair(field(.weight(step: weightStep), \.assistWeight, prefix: "−"), field(.reps, \.reps))
         case .duration:
-            stepper(.seconds, \.durationSeconds)
+            field(.seconds, \.durationSeconds)
         case .cardio:
             CardioInputs(values: values, placeholder: placeholder, onChange: onChange)
         }
@@ -31,33 +32,28 @@ struct SetInputs: View {
     private func pair(_ first: some View, _ second: some View) -> some View {
         HStack(spacing: GravitySpacing.xSmall) {
             first
-            Text("×")
-                .foregroundStyle(GravityColor.textTertiary)
-                .accessibilityHidden(true)
             second
         }
     }
 
-    private func labeled(_ prefix: String, _ content: some View) -> some View {
-        HStack(spacing: 2) {
-            Text(prefix)
-                .font(.footnote.weight(.bold))
-                .foregroundStyle(GravityColor.textSecondary)
-            content
-        }
-    }
-
-    private func stepper(_ metric: MetricKind, _ keyPath: WritableKeyPath<SetValues, Double?>) -> some View {
-        ValueStepper(metric, value: values[keyPath: keyPath], placeholder: placeholder?[keyPath: keyPath]) { newValue in
+    private func field(_ metric: MetricKind, _ keyPath: WritableKeyPath<SetValues, Double?>, prefix: String? = nil) -> some View {
+        ValueField(
+            metric,
+            value: values[keyPath: keyPath],
+            placeholder: placeholder?[keyPath: keyPath],
+            prefix: prefix,
+            isDimmed: isCompleted
+        ) { newValue in
             onChange { $0[keyPath: keyPath] = newValue }
         }
     }
 
-    private func stepper(_ metric: MetricKind, _ keyPath: WritableKeyPath<SetValues, Int?>) -> some View {
-        ValueStepper(
+    private func field(_ metric: MetricKind, _ keyPath: WritableKeyPath<SetValues, Int?>) -> some View {
+        ValueField(
             metric,
             value: values[keyPath: keyPath].map { Double($0) },
-            placeholder: placeholder?[keyPath: keyPath].map { Double($0) }
+            placeholder: placeholder?[keyPath: keyPath].map { Double($0) },
+            isDimmed: isCompleted
         ) { newValue in
             onChange { $0[keyPath: keyPath] = newValue.map { Int($0.rounded()) } }
         }
@@ -100,7 +96,7 @@ struct CardioInputs: View {
             Text(metric.unit.isEmpty ? metric.title : "\(metric.title) (\(metric.unit))")
                 .font(.caption2)
                 .foregroundStyle(GravityColor.textTertiary)
-            ValueStepper(metric, value: values[keyPath: keyPath], placeholder: placeholder?[keyPath: keyPath]) { newValue in
+            ValueField(metric, value: values[keyPath: keyPath], placeholder: placeholder?[keyPath: keyPath]) { newValue in
                 onChange { $0[keyPath: keyPath] = newValue }
             }
         }
@@ -111,7 +107,7 @@ struct CardioInputs: View {
             Text(MetricKind.level.title)
                 .font(.caption2)
                 .foregroundStyle(GravityColor.textTertiary)
-            ValueStepper(.level, value: values.level.map { Double($0) }, placeholder: placeholder?.level.map { Double($0) }) { newValue in
+            ValueField(.level, value: values.level.map { Double($0) }, placeholder: placeholder?.level.map { Double($0) }) { newValue in
                 onChange { $0.level = newValue.map { Int($0.rounded()) } }
             }
         }
