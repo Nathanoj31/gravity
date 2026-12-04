@@ -13,7 +13,18 @@ public struct WorkoutActivityAttributes: ActivityAttributes {
         public var nextSet: String?
         public var restStartedAt: Date?
         public var restEndsAt: Date?
+        /// Erledigte Sätze im ganzen Training.
         public var completedSets: Int
+        /// Alle Sätze im ganzen Training (für den Fortschritt).
+        public var totalSets: Int
+        /// Erledigte und geplante Sätze der aktuellen Übung, für die Segmentanzeige.
+        public var exerciseSetsDone: Int
+        public var exerciseSetsTotal: Int
+        /// Die Übung danach mit ihren ersten Werten, z. B. „Rudern“ und „60 kg × 10“.
+        public var nextExerciseName: String?
+        public var nextExerciseSet: String?
+        /// Letzter frischer Pulswert von der Apple Watch.
+        public var heartRate: Int?
         public var lockerNumber: String?
 
         public init(
@@ -23,6 +34,12 @@ public struct WorkoutActivityAttributes: ActivityAttributes {
             restStartedAt: Date? = nil,
             restEndsAt: Date? = nil,
             completedSets: Int = 0,
+            totalSets: Int = 0,
+            exerciseSetsDone: Int = 0,
+            exerciseSetsTotal: Int = 0,
+            nextExerciseName: String? = nil,
+            nextExerciseSet: String? = nil,
+            heartRate: Int? = nil,
             lockerNumber: String? = nil
         ) {
             self.exerciseName = exerciseName
@@ -31,7 +48,18 @@ public struct WorkoutActivityAttributes: ActivityAttributes {
             self.restStartedAt = restStartedAt
             self.restEndsAt = restEndsAt
             self.completedSets = completedSets
+            self.totalSets = totalSets
+            self.exerciseSetsDone = exerciseSetsDone
+            self.exerciseSetsTotal = exerciseSetsTotal
+            self.nextExerciseName = nextExerciseName
+            self.nextExerciseSet = nextExerciseSet
+            self.heartRate = heartRate
             self.lockerNumber = lockerNumber
+        }
+
+        /// Anteil erledigter Sätze im ganzen Training, 0 bis 1.
+        public var workoutProgress: Double {
+            totalSets > 0 ? min(Double(completedSets) / Double(totalSets), 1) : 0
         }
 
         /// Laufende Pause, falls ihr Ende noch nicht erreicht ist.

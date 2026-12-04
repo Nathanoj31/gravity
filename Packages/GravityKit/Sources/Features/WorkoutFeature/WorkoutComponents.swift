@@ -7,44 +7,6 @@ import WorkoutSession
 /// Übungsauswahl, die das App-Target aus dem ExercisesFeature hereinreicht (architecture.md, Abschnitt 2.1).
 public typealias ExercisePickerProvider = PickerProvider<Exercise>
 
-/// Pausentimer mit Countdown, ±15 s und Überspringen (WO-11, WO-12).
-struct RestTimerBanner: View {
-    let session: WorkoutSessionController
-    let timer: RestTimer
-
-    var body: some View {
-        VStack(spacing: GravitySpacing.xSmall) {
-            HStack {
-                Label("Pause", systemImage: "timer")
-                    .font(.subheadline.weight(.semibold))
-                Spacer()
-                Text(timerInterval: Date.now...max(timer.endsAt, .now), countsDown: true)
-                    .font(.title2.weight(.bold).monospacedDigit())
-            }
-            ProgressView(timerInterval: timer.startedAt...max(timer.endsAt, timer.startedAt), countsDown: true) {
-                EmptyView()
-            } currentValueLabel: {
-                EmptyView()
-            }
-            HStack(spacing: GravitySpacing.small) {
-                adjustButton(seconds: -RestTimer.adjustmentStep, title: "−15 s")
-                adjustButton(seconds: RestTimer.adjustmentStep, title: "+15 s")
-                Spacer()
-                Button("Überspringen") { session.skipRest() }
-                    .font(.subheadline.weight(.semibold))
-            }
-        }
-        .padding(GravitySpacing.medium)
-        .background(GravityColor.surfaceElevated, in: .rect(cornerRadius: GravityRadius.tile, style: .continuous))
-    }
-
-    private func adjustButton(seconds: TimeInterval, title: String) -> some View {
-        Button(title) { session.adjustRest(by: seconds) }
-            .font(.subheadline.weight(.semibold).monospacedDigit())
-            .buttonStyle(.bordered)
-    }
-}
-
 /// Liste der Übungen eines Trainings plus „Übung hinzufügen“. Gemeinsam für live und nachgetragen.
 struct WorkoutExerciseList: View {
     let editor: WorkoutEditor
@@ -58,8 +20,12 @@ struct WorkoutExerciseList: View {
 
     var body: some View {
         let current = editor.mode == .live ? editor.currentExercise : nil
-        VStack(spacing: GravitySpacing.small) {
-            ForEach(editor.exercises) { entry in
+        let exercises = editor.exercises
+        VStack(spacing: 0) {
+            ForEach(exercises) { entry in
+                if entry.id != exercises.first?.id {
+                    SupersetLink(editor: editor, entry: entry)
+                }
                 ExerciseCard(editor: editor, entry: entry, isCurrent: entry.id == current?.id) { action in
                     switch action {
                     case .editNote(let entry): noteEntry = entry
@@ -68,15 +34,8 @@ struct WorkoutExerciseList: View {
                     }
                 }
             }
-            Button {
-                isPicking = true
-            } label: {
-                Label("Übung hinzufügen", systemImage: "plus")
-                    .font(.headline)
-                    .frame(maxWidth: .infinity, minHeight: 52)
-            }
-            .buttonStyle(.borderedProminent)
-            .buttonBorderShape(.capsule)
+            AddExerciseButton { isPicking = true }
+                .padding(.top, exercises.isEmpty ? 0 : GravitySpacing.medium)
         }
         .gravityHaptic(.setCompleted, trigger: editor.completedSetCount)
         .sheet(isPresented: $isPicking) {
@@ -97,6 +56,80 @@ struct WorkoutExerciseList: View {
             }
         }
         .errorAlert(Binding { editor.errorMessage } set: { editor.errorMessage = $0 })
+    }
+}
+
+/// Verbindung zwischen zwei Übungskarten. Ein Tipp verbindet sie zum Supersatz bzw. löst ihn (WO-05).
+struct SupersetLink: View {
+    let editor: WorkoutEditor
+    /// Die untere der beiden Übungen.
+    let entry: WorkoutExercise
+
+    var body: some View {
+        let isLinked = editor.isLinkedToPrevious(entry)
+        let previous = previousEntry
+        HStack(spacing: GravitySpacing.small) {
+            line(isLinked: isLinked)
+            Button {
+                if let previous { editor.toggleSuperset(previous) }
+            } label: {
+                Image(systemName: "link")
+                    .font(.footnote.weight(.bold))
+                    .foregroundStyle(isLinked ? GravityColor.strength : GravityColor.textTertiary)
+                    .frame(width: 34, height: 34)
+                    .background(isLinked ? GravityColor.strength.opacity(0.16) : GravityColor.surface, in: .circle)
+                    .contentShape(.circle)
+            }
+            .buttonStyle(.plain)
+            .disabled(previous == nil)
+            .accessibilityLabel(isLinked ? "Supersatz lösen" : "Mit vorheriger Übung zum Supersatz verbinden")
+            line(isLinked: isLinked)
+        }
+        .padding(.vertical, GravitySpacing.xSmall)
+        .padding(.horizontal, GravitySpacing.large)
+        .sensoryFeedback(.selection, trigger: isLinked)
+    }
+
+    private var previousEntry: WorkoutExercise? {
+        let exercises = editor.exercises
+        guard let index = exercises.firstIndex(where: { $0.id == entry.id }), index > 0 else { return nil }
+        return exercises[index - 1]
+    }
+
+    private func line(isLinked: Bool) -> some View {
+        Rectangle()
+            .fill(isLinked ? GravityColor.strength.opacity(0.5) : GravityColor.hairline)
+            .frame(height: 1)
+    }
+}
+
+/// „Übung hinzufügen“ als gestrichelte Fläche am Ende der Liste.
+struct AddExerciseButton: View {
+    let action: @MainActor () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack {
+                Text("Übung hinzufügen")
+                    .font(.headline)
+                    .foregroundStyle(GravityColor.textPrimary)
+                Spacer()
+                Image(systemName: "plus")
+                    .font(.headline)
+                    .foregroundStyle(.white)
+                    .frame(width: 36, height: 36)
+                    .background(GravityColor.accent, in: .circle)
+            }
+            .padding(.leading, GravitySpacing.medium)
+            .padding(.trailing, GravitySpacing.small)
+            .frame(minHeight: 60)
+            .background {
+                RoundedRectangle(cornerRadius: GravityRadius.tile, style: .continuous)
+                    .strokeBorder(GravityColor.muted, style: StrokeStyle(lineWidth: 1.5, dash: [6, 5]))
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
     }
 }
 

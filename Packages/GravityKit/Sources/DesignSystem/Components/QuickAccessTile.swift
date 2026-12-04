@@ -7,6 +7,8 @@ public struct QuickAccessTile: View {
     private let systemImage: String
     private let color: Color
 
+    @Environment(\.isInTileGrid) private var isInTileGrid
+
     public init(_ title: String, systemImage: String, color: Color) {
         self.title = title
         self.systemImage = systemImage
@@ -30,13 +32,16 @@ public struct QuickAccessTile: View {
 
             Spacer(minLength: 0)
         }
-        .padding(GravitySpacing.xSmall)
+        .padding(isInTileGrid ? GravitySpacing.small : GravitySpacing.xSmall)
         .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
         .background(
-            color.opacity(0.12),
+            isInTileGrid ? Color.clear : color.opacity(0.12),
             in: .rect(cornerRadius: GravityRadius.quickAccess, style: .continuous)
         )
-        .background(GravityColor.surface, in: .rect(cornerRadius: GravityRadius.quickAccess, style: .continuous))
+        .background(
+            isInTileGrid ? Color.clear : GravityColor.surface,
+            in: .rect(cornerRadius: GravityRadius.quickAccess, style: .continuous)
+        )
         .contentShape(.rect(cornerRadius: GravityRadius.quickAccess))
     }
 }

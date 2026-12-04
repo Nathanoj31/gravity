@@ -115,7 +115,7 @@ let features: KeyValuePairs<String, [Target.Dependency]> = [
     "HomeFeature": ["Analytics", "InsightsEngine", "StrengthEngine", "ProgressionEngine", "RecoveryEngine", "GymOccupancyService"],
     "PlansFeature": [],
     "ExercisesFeature": ["Analytics", "StrengthEngine", "InsightsEngine"],
-    "WorkoutFeature": ["WorkoutSession", "ProgressionEngine", "Analytics", "MusicService"],
+    "WorkoutFeature": ["WorkoutSession", "ProgressionEngine", "Analytics", "MusicService", "HealthService"],
     "HistoryFeature": ["Analytics", "InsightsEngine"],
     "BodyFeature": ["Analytics", "RecoveryEngine", "StrengthEngine", "InsightsEngine"],
     "SearchFeature": [],
@@ -162,6 +162,7 @@ let testTargets: [Target] = [
         swiftSettings: swiftSettings
     ),
     .testTarget(name: "GymOccupancyServiceTests", dependencies: ["GymOccupancyService"], swiftSettings: swiftSettings),
+    .testTarget(name: "MusicServiceTests", dependencies: ["MusicService"], swiftSettings: swiftSettings),
     .testTarget(
         name: "HealthServiceTests",
         dependencies: ["Domain", "Persistence", "HealthService"],

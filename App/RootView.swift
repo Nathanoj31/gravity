@@ -84,7 +84,8 @@ struct RootView: View {
                 session: container.session,
                 picker: container.exercisePicker,
                 exerciseRepository: container.exercises,
-                music: container.music
+                music: container.music,
+                heartRate: container.heartRate
             ) {
                 router.isWorkoutPresented = false
             }
@@ -92,6 +93,12 @@ struct RootView: View {
         .gravityHaptic(.restFinished, trigger: container.session.restFinishedCount)
         .onChange(of: container.session.isActive, initial: true) { wasActive, isActive in
             router.hasActiveWorkout = isActive
+            // Puls nur während eines Trainings abfragen.
+            if isActive, let start = container.session.editor?.workout.startedAt {
+                container.heartRate.start(since: start)
+            } else {
+                container.heartRate.stop()
+            }
             // Abgeschlossenes Training nach Apple Health schreiben (DA-02).
             if wasActive && !isActive {
                 syncHealth()
@@ -104,7 +111,10 @@ struct RootView: View {
             }
         }
         // Live Activity nur bei Zustandswechseln aktualisieren (SY-01, SY-02).
-        .onChange(of: WorkoutActivityMapper.snapshot(for: container.session), initial: true) { _, snapshot in
+        .onChange(
+            of: WorkoutActivityMapper.snapshot(for: container.session, heartRate: container.heartRate.latest),
+            initial: true
+        ) { _, snapshot in
             container.liveActivity.sync(snapshot)
         }
         // Kurzbefehl „Training starten“ und Check-in-Mitteilung (SY-03, SY-04).

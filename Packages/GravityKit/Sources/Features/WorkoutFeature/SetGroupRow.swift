@@ -4,24 +4,32 @@ import Persistence
 import SwiftUI
 import WorkoutSession
 
-/// Ein Satz im Training: Satztyp, Eingaben, „letztes Mal“, RIR, Vorschläge und Abhaken (WO-03 bis WO-08).
+/// Ein Satz im Training: Nummer bzw. Satztyp, Werte, Abhaken (WO-03 bis WO-08).
+///
+/// Der nächste offene Satz bekommt „Letztes Mal“ und Vorschläge, der gerade abgehakte die RIR-Auswahl.
 struct SetGroupRow: View {
     let editor: WorkoutEditor
     let entry: WorkoutExercise
     let group: SetGroup
     /// Laufende Nummer der Arbeitssätze, für das Abzeichen.
     let number: Int
-    /// Der nächste offene Satz bekommt Vorschläge und RIR-Auswahl.
+    /// Der nächste offene Satz bekommt Vorschläge.
     let isNext: Bool
+    /// Der zuletzt abgehakte Satz ohne RIR fragt danach.
+    let asksForRIR: Bool
 
     private var kind: ExerciseKind {
         entry.exercise?.kind ?? .weightReps
     }
 
+    private var tracksRIR: Bool {
+        kind != .cardio && kind != .duration
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: GravitySpacing.xSmall) {
             HStack(alignment: .top, spacing: GravitySpacing.xSmall) {
-                SetTypeBadge(type: group.type, number: number) { type in
+                SetTypeBadge(type: group.type, number: number, isCompleted: group.isCompleted, isNext: isNext) { type in
                     editor.setType(type, for: group)
                 } onDelete: {
                     editor.delete(group)
@@ -35,8 +43,7 @@ struct SetGroupRow: View {
             }
             details
         }
-        .padding(.vertical, GravitySpacing.xxSmall)
-        .opacity(group.isCompleted ? 0.75 : 1)
+        .animation(.snappy, value: group.isCompleted)
     }
 
     private func sideInputs(for set: SetEntry) -> some View {
@@ -58,7 +65,8 @@ struct SetGroupRow: View {
                 kind: kind,
                 values: set.values,
                 placeholder: editor.placeholder(for: set, in: entry),
-                weightStep: entry.exercise?.weightStep(for: entry.variant) ?? 2.5
+                weightStep: entry.exercise?.weightStep(for: entry.variant) ?? 2.5,
+                isCompleted: group.isCompleted
             ) { change in
                 editor.update(set, change)
             }
@@ -69,57 +77,82 @@ struct SetGroupRow: View {
         Button {
             editor.toggleCompletion(of: group, in: entry)
         } label: {
-            Image(systemName: group.isCompleted ? "checkmark.circle.fill" : "circle")
-                .font(.title2)
-                .foregroundStyle(group.isCompleted ? AnyShapeStyle(TintShapeStyle.tint) : AnyShapeStyle(GravityColor.textTertiary))
-                .frame(width: 40, height: 36)
-                .contentShape(.rect)
+            Image(systemName: "checkmark")
+                .font(.body.weight(.bold))
+                .foregroundStyle(checkForeground)
+                .frame(width: 44, height: 44)
+                .background {
+                    Circle().fill(group.isCompleted ? AnyShapeStyle(TintShapeStyle.tint) : AnyShapeStyle(Color.clear))
+                }
+                .overlay {
+                    Circle().strokeBorder(
+                        isNext ? AnyShapeStyle(TintShapeStyle.tint) : AnyShapeStyle(GravityColor.muted),
+                        lineWidth: group.isCompleted ? 0 : 1.5
+                    )
+                }
+                .contentShape(.circle)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(group.isCompleted ? "Satz wieder öffnen" : "Satz abhaken")
     }
 
+    private var checkForeground: AnyShapeStyle {
+        if group.isCompleted { return AnyShapeStyle(Color.white) }
+        return isNext ? AnyShapeStyle(TintShapeStyle.tint) : AnyShapeStyle(GravityColor.textTertiary)
+    }
+
     @ViewBuilder private var details: some View {
-        let index = entry.setGroups.firstIndex { $0.order == group.order } ?? 0
-        let side = group.sets.first?.side ?? .both
-        if let last = editor.lastPerformance(for: entry).values(at: index, side: side) {
-            Text("Letztes Mal: \(SetText.describe(last, kind: kind))")
-                .font(.caption)
-                .foregroundStyle(GravityColor.textTertiary)
-                .padding(.leading, 40)
-        }
-        if (isNext || group.isCompleted) && kind != .cardio && kind != .duration {
-            RIRPicker(value: group.sets.first?.rir) { rir in
-                for set in group.sets {
-                    editor.update(set) { $0.rir = rir }
-                }
-            }
-            .padding(.leading, 40)
-        }
         if isNext {
+            if let last = lastTimeValues {
+                Text("Letztes Mal: \(SetText.describe(last, kind: kind))")
+                    .font(.caption)
+                    .foregroundStyle(GravityColor.textTertiary)
+                    .padding(.leading, 44)
+            }
             suggestionChips
+        }
+        if group.isCompleted && tracksRIR {
+            if asksForRIR || group.sets.first?.rir != nil {
+                RIRPicker(value: group.sets.first?.rir) { rir in
+                    for set in group.sets {
+                        editor.update(set) { $0.rir = rir }
+                    }
+                }
+                .padding(.leading, 44)
+                .opacity(asksForRIR ? 1 : 0.7)
+            }
         }
     }
 
-    private var suggestionChips: some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: GravitySpacing.xSmall) {
-                ForEach(editor.suggestions(for: group, in: entry), id: \.self) { suggestion in
-                    SuggestionChip(SetText.chipTitle(suggestion, kind: kind), systemImage: SetText.chipIcon(suggestion)) {
-                        editor.apply(suggestion.values, to: group)
+    private var lastTimeValues: SetValues? {
+        let index = entry.setGroups.firstIndex { $0.order == group.order } ?? 0
+        return editor.lastPerformance(for: entry).values(at: index, side: group.sets.first?.side ?? .both)
+    }
+
+    @ViewBuilder private var suggestionChips: some View {
+        let suggestions = editor.suggestions(for: group, in: entry)
+        if !suggestions.isEmpty {
+            ScrollView(.horizontal) {
+                HStack(spacing: GravitySpacing.xSmall) {
+                    ForEach(suggestions, id: \.self) { suggestion in
+                        SuggestionChip(SetText.chipTitle(suggestion, kind: kind), systemImage: SetText.chipIcon(suggestion)) {
+                            editor.apply(suggestion.values, to: group)
+                        }
                     }
                 }
             }
-            .padding(.leading, 40)
+            .scrollIndicators(.hidden)
+            .contentMargins(.leading, 44, for: .scrollContent)
         }
-        .scrollIndicators(.hidden)
     }
 }
 
-/// Satznummer bzw. Satztyp (WO-07). Tipp öffnet die Auswahl des Satztyps.
+/// Satznummer bzw. Satztyp (WO-07) als Kreis. Tipp öffnet die Auswahl des Satztyps.
 struct SetTypeBadge: View {
     let type: SetType
     let number: Int
+    let isCompleted: Bool
+    let isNext: Bool
     let onSelect: @MainActor (SetType) -> Void
     let onDelete: @MainActor () -> Void
 
@@ -131,10 +164,15 @@ struct SetTypeBadge: View {
             Button("Satz löschen", systemImage: "trash", role: .destructive, action: onDelete)
         } label: {
             Text(type.badge ?? "\(number)")
-                .font(.footnote.weight(.bold).monospacedDigit())
-                .foregroundStyle(type.tint)
-                .frame(width: 32, height: 36)
-                .background(GravityColor.surfaceElevated, in: .rect(cornerRadius: GravityRadius.icon, style: .continuous))
+                .font(.subheadline.weight(.bold).monospacedDigit())
+                .foregroundStyle(type == .working ? (isNext ? GravityColor.textPrimary : GravityColor.textSecondary) : type.tint)
+                .frame(width: 36, height: 44)
+                .background {
+                    Circle()
+                        .strokeBorder(isNext ? GravityColor.textSecondary : GravityColor.muted, lineWidth: 1.5)
+                        .frame(width: 36, height: 36)
+                        .opacity(isCompleted ? 0 : 1)
+                }
         }
         .accessibilityLabel(Text("\(type.displayName) \(number)"))
     }
