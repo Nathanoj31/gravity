@@ -12,6 +12,8 @@ public struct OnboardingView: View {
     private let health: HealthSyncManager
     private let bodyMeasurements: any BodyMeasurementRepository
     private let notifications: any NotificationScheduling
+    /// Aus den Einstellungen erneut gestartet: lässt sich jederzeit schließen.
+    private let isReplay: Bool
     private let onFinish: @MainActor () -> Void
 
     @AppStorage(GravityUnits.weightKey) private var weightUnit = WeightUnit.kilograms
@@ -29,18 +31,30 @@ public struct OnboardingView: View {
         health: HealthSyncManager,
         bodyMeasurements: any BodyMeasurementRepository,
         notifications: any NotificationScheduling,
+        isReplay: Bool = false,
         onFinish: @escaping @MainActor () -> Void
     ) {
         self.health = health
         self.bodyMeasurements = bodyMeasurements
         self.notifications = notifications
+        self.isReplay = isReplay
         self.onFinish = onFinish
     }
 
     public var body: some View {
         VStack(spacing: GravitySpacing.large) {
-            ProgressView(value: Double(step.rawValue), total: Double(Step.allCases.count - 1))
-                .tint(GravityColor.accent)
+            HStack(spacing: GravitySpacing.small) {
+                ProgressView(value: Double(step.rawValue), total: Double(Step.allCases.count - 1))
+                    .tint(GravityColor.accent)
+                if isReplay {
+                    Button("Schließen", systemImage: "xmark") { onFinish() }
+                        .labelStyle(.iconOnly)
+                        .font(.headline)
+                        .foregroundStyle(GravityColor.textSecondary)
+                        .padding(GravitySpacing.xSmall)
+                        .background(GravityColor.surface, in: .circle)
+                }
+            }
             Spacer(minLength: 0)
             content
                 .frame(maxWidth: .infinity, alignment: .leading)

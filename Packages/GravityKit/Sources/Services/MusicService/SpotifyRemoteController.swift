@@ -48,6 +48,16 @@ public final class SpotifyRemoteController: NSObject, MusicControlling {
         }
     }
 
+    public func disconnect() {
+        isUserInitiated = false
+        defaults.removeObject(forKey: Self.tokenKey)
+        appRemote.connectionParameters.accessToken = nil
+        if appRemote.isConnected {
+            appRemote.disconnect()
+        }
+        state = .notConnected
+    }
+
     public func togglePlayPause() {
         guard let track = state.track, let player = appRemote.playerAPI else { return }
         if state.isPlaying {

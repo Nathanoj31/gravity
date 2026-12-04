@@ -41,6 +41,8 @@ public protocol MusicControlling: AnyObject, Observable {
     var serviceName: String { get }
     /// Verbindet sich bzw. öffnet die Musik-App.
     func connect()
+    /// Trennt die Verbindung und vergisst die Anmeldung. Beim nächsten „Verbinden“ fragt die Musik-App neu.
+    func disconnect()
     func togglePlayPause()
     func skipToNext()
     func skipToPrevious()
@@ -53,6 +55,7 @@ public protocol MusicControlling: AnyObject, Observable {
 }
 
 public extension MusicControlling {
+    func disconnect() {}
     func handleOpenURL(_ url: URL) -> Bool { false }
     func appDidBecomeActive() {}
     func appWillResignActive() {}

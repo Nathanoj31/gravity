@@ -18,32 +18,44 @@ struct BackupSection: View {
     @State private var errorMessage: String?
 
     var body: some View {
-        Section {
-            Button("Backup erstellen", systemImage: "externaldrive.badge.plus") {
+        SettingsGroup("Datensicherung", footer: footerText, isBusy: isWorking) {
+            SettingsButtonRow(
+                title: "Backup erstellen",
+                subtitle: "Alle Daten als Datei",
+                systemImage: "externaldrive.fill.badge.plus",
+                tint: GravityColor.recovery
+            ) {
                 run {
                     let file = try await backups.makeBackup()
                     export([file])
                 }
             }
-            Button("Als CSV exportieren", systemImage: "tablecells") {
+            SettingsButtonRow(
+                title: "Als CSV exportieren",
+                subtitle: "Zum Auswerten in Numbers oder Excel",
+                systemImage: "tablecells.fill",
+                tint: GravityColor.cardio
+            ) {
                 run {
                     let files = try backups.makeCSVExport()
                     export(files)
                 }
             }
-            Button("Backup einspielen", systemImage: "arrow.counterclockwise") {
+            SettingsButtonRow(
+                title: "Backup einspielen",
+                subtitle: "Ersetzt alle aktuellen Daten",
+                systemImage: "arrow.counterclockwise",
+                tint: GravityColor.warning
+            ) {
                 isImporting = true
             }
-            Toggle("Wöchentlich automatisch sichern", isOn: automaticBinding)
-        } header: {
-            HStack {
-                Text("Datensicherung")
-                if isWorking {
-                    ProgressView().controlSize(.mini)
-                }
-            }
-        } footer: {
-            Text(footerText)
+            SettingsToggleRow(
+                title: "Wöchentlich automatisch sichern",
+                subtitle: lastBackupText,
+                systemImage: "clock.arrow.circlepath",
+                tint: GravityColor.body,
+                isOn: automaticBinding
+            )
         }
         .disabled(isWorking)
         .fileExporter(
@@ -95,15 +107,16 @@ struct BackupSection: View {
         }
     }
 
+    private var lastBackupText: String? {
+        guard backups.isAutomaticBackupEnabled, let last = backups.lastAutomaticBackup else { return nil }
+        return "Zuletzt \(GravityFormat.day(last)), \(GravityFormat.time(last))"
+    }
+
     private var footerText: String {
-        var text = "Das Backup enthält alle Daten und lässt sich wieder einspielen. "
-            + "CSV ist zum Auswerten in Numbers oder Excel gedacht."
+        var text = "Gravity speichert auf diesem iPhone. Das Backup enthält alle Daten und lässt sich wieder einspielen."
         if backups.isAutomaticBackupEnabled {
-            text += "\n\nAutomatische Backups liegen in Dateien › Auf meinem iPhone › Gravity › Backups; "
+            text += " Automatische Backups liegen in Dateien › Auf meinem iPhone › Gravity › Backups; "
                 + "die letzten acht bleiben erhalten."
-            if let last = backups.lastAutomaticBackup {
-                text += " Zuletzt: \(GravityFormat.day(last)), \(GravityFormat.time(last))."
-            }
         }
         return text
     }
