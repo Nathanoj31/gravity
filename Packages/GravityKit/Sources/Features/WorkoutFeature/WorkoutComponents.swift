@@ -34,8 +34,23 @@ struct WorkoutExerciseList: View {
                     }
                 }
             }
-            AddExerciseButton { isPicking = true }
-                .padding(.top, exercises.isEmpty ? 0 : GravitySpacing.medium)
+            if exercises.isEmpty {
+                // Leerer Start wie bei Bevel: Hinweis und ein Knopf mittig statt einer leeren Liste.
+                PanelEmptyState(
+                    "Keine Übungen hinzugefügt",
+                    message: "Tippe auf „Übungen hinzufügen“, um Übungen zu deinem Training hinzuzufügen.",
+                    systemImage: "dumbbell.fill",
+                    tint: GravityColor.strength,
+                    isFramed: false,
+                    buttonTitle: String(localized: "Übungen hinzufügen")
+                ) {
+                    isPicking = true
+                }
+                .padding(.top, GravitySpacing.xLarge)
+            } else {
+                AddExerciseButton { isPicking = true }
+                    .padding(.top, GravitySpacing.medium)
+            }
         }
         .gravityHaptic(.setCompleted, trigger: editor.completedSetCount)
         .sheet(isPresented: $isPicking) {
@@ -144,15 +159,13 @@ struct WorkoutNoteSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            GravityForm {
                 TextField("z. B. Sitz Stufe 4", text: $text, axis: .vertical)
                     .lineLimit(2...6)
                 if let variant = entry.variant {
                     Toggle("Nur für \(variant.name)", isOn: $forVariantOnly)
                 }
             }
-            .scrollContentBackground(.hidden)
-            .background(GravityColor.background)
             .navigationTitle("Notiz")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -166,7 +179,7 @@ struct WorkoutNoteSheet: View {
             }
         }
         .presentationDetents([.medium])
-        .gravityTheme()
+        .gravitySheet()
     }
 
     private func save() {

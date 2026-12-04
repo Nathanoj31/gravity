@@ -45,10 +45,13 @@ public struct StartWorkoutView: View {
                 if asksForLocker {
                     LockerNumberEntry(number: $lockerNumber)
                 } else {
-                    Image(systemName: "dumbbell.fill")
-                        .font(.system(size: 64))
-                        .foregroundStyle(.tint)
-                        .accessibilityHidden(true)
+                    PanelEmptyState(
+                        blueprint?.title ?? String(localized: "Freies Training"),
+                        message: String(localized: "Bereit, wenn du es bist."),
+                        systemImage: "dumbbell.fill",
+                        tint: GravityColor.accent,
+                        isFramed: false
+                    )
                 }
                 Spacer(minLength: 0)
                 if let music {
@@ -69,18 +72,11 @@ public struct StartWorkoutView: View {
             .errorAlert($errorMessage)
         }
         .presentationDetents([.large])
-        .gravityTheme()
+        .gravitySheet()
     }
 
     private var startButton: some View {
-        Button(action: start) {
-            Label(startTitle, systemImage: "play.fill")
-                .font(.headline)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, GravitySpacing.small)
-        }
-        .buttonStyle(.borderedProminent)
-        .buttonBorderShape(.capsule)
+        PrimaryActionButton(startTitle, systemImage: "play.fill", action: start)
     }
 
     private var startTitle: String {
@@ -91,18 +87,14 @@ public struct StartWorkoutView: View {
     }
 
     private func planSummary(_ blueprint: WorkoutBlueprint) -> some View {
-        VStack(alignment: .leading, spacing: GravitySpacing.xxSmall) {
-            Text("\(blueprint.entries.count) Übungen")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.tint)
-            Text(blueprint.entries.map(\.exercise.name).joined(separator: " · "))
-                .font(.footnote)
-                .foregroundStyle(GravityColor.textSecondary)
-                .lineLimit(2)
+        GravityPanel {
+            PanelItem(
+                String(localized: "\(blueprint.entries.count) Übungen"),
+                subtitle: blueprint.entries.map(\.exercise.name).joined(separator: " · "),
+                systemImage: "list.bullet",
+                tint: GravityColor.strength
+            )
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(GravitySpacing.medium)
-        .background(GravityColor.surface, in: .rect(cornerRadius: GravityRadius.tile, style: .continuous))
     }
 
     private func start() {
@@ -129,40 +121,20 @@ struct WorkoutSummaryView: View {
         let analytics = WorkoutAnalytics(workouts: workouts)
         let digest = analytics.digest(for: summary.workoutID)
         let score = analytics.sessionScore(for: summary.workoutID, weeklyTarget: weeklyTarget)
-        ScrollView {
-            VStack(alignment: .leading, spacing: GravitySpacing.large) {
-                if let locker = summary.lockerNumber {
-                    LockerReminder(number: locker)
-                }
-                Label("Training gesichert", systemImage: "checkmark.seal.fill")
-                    .font(.title2.bold())
-                    .foregroundStyle(.tint)
-                Text(summary.title)
-                    .font(.headline)
-                    .foregroundStyle(GravityColor.textSecondary)
-                TileGrid {
-                    if let score {
-                        tile("Session-Score", "\(score)", accent: GravityColor.accent)
-                    }
-                    if let records = digest?.personalRecords, records > 0 {
-                        tile("Bestleistungen", "\(records)", accent: GravityColor.warning)
-                    }
-                    tile("Dauer", GravityFormat.duration(summary.duration), accent: GravityColor.accent)
-                    tile("Übungen", "\(summary.exerciseCount)", accent: GravityColor.strength)
-                    tile("Arbeitssätze", "\(summary.totals.workingSets)", accent: GravityColor.strength)
-                    tile("Volumen", GravityFormat.volume(summary.totals.volume), accent: GravityColor.strength)
-                    if summary.totals.cardioSeconds > 0 {
-                        tile("Cardio", GravityFormat.duration(summary.totals.cardioSeconds), accent: GravityColor.cardio)
-                    }
-                    if summary.totals.cardioMeters > 0 {
-                        tile("Distanz", GravityFormat.distance(summary.totals.cardioMeters), accent: GravityColor.cardio)
-                    }
-                }
+        DetailScreen("Zusammenfassung") {
+            DetailHeader(
+                title: String(localized: "Session abgeschlossen"),
+                value: GravityFormat.duration(summary.duration),
+                caption: summary.title,
+                rating: String(localized: "Gesichert"),
+                ratingColor: GravityColor.positive
+            )
+            if let locker = summary.lockerNumber {
+                LockerReminder(number: locker)
             }
-            .padding(GravitySpacing.screenHorizontal)
+        } content: {
+            StatGrid(statItems(score: score, records: digest?.personalRecords ?? 0), accent: GravityColor.strength)
         }
-        .navigationTitle("Zusammenfassung")
-        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 Button("Fertig", action: onDone)
@@ -172,8 +144,24 @@ struct WorkoutSummaryView: View {
         .onAppear { didAppear = true }
     }
 
-    private func tile(_ title: String, _ value: String, accent: Color) -> some View {
-        GravityTile(title: title, value: value, accent: accent, showsDisclosure: false)
+    private func statItems(score: Int?, records: Int) -> [StatItem] {
+        var items: [StatItem] = []
+        if let score {
+            items.append(StatItem(String(localized: "Session-Score"), value: "\(score)"))
+        }
+        if records > 0 {
+            items.append(StatItem(String(localized: "Bestleistungen"), value: "\(records)"))
+        }
+        items.append(StatItem(String(localized: "Übungen"), value: "\(summary.exerciseCount)"))
+        items.append(StatItem(String(localized: "Arbeitssätze"), value: "\(summary.totals.workingSets)"))
+        items.append(StatItem(String(localized: "Volumen"), value: GravityFormat.volume(summary.totals.volume)))
+        if summary.totals.cardioSeconds > 0 {
+            items.append(StatItem(String(localized: "Cardio"), value: GravityFormat.duration(summary.totals.cardioSeconds)))
+        }
+        if summary.totals.cardioMeters > 0 {
+            items.append(StatItem(String(localized: "Distanz"), value: GravityFormat.distance(summary.totals.cardioMeters)))
+        }
+        return items
     }
 }
 

@@ -1,0 +1,219 @@
+import SwiftUI
+
+// Panel-Zeilen mit Bedienelement rechts: Schalter, Aktion, Unterseite, Plus/Minus, Auswahl.
+// Alle bauen auf `PanelItem` auf, damit Symbol, Titel und Höhe überall gleich sind.
+
+/// Zeile mit Schalter rechts.
+public struct PanelToggleRow: View {
+    private let title: String
+    private let subtitle: String?
+    private let systemImage: String?
+    private let tint: Color
+    @Binding private var isOn: Bool
+
+    public init(title: String, subtitle: String? = nil, systemImage: String?, tint: Color, isOn: Binding<Bool>) {
+        self.title = title
+        self.subtitle = subtitle
+        self.systemImage = systemImage
+        self.tint = tint
+        _isOn = isOn
+    }
+
+    public var body: some View {
+        PanelItem(title, subtitle: subtitle, systemImage: systemImage, tint: tint) {
+            Toggle(title, isOn: $isOn)
+                .labelsHidden()
+        }
+    }
+}
+
+/// Zeile, die eine Aktion auslöst; zeigt während der Arbeit einen Ladekreis.
+public struct PanelButtonRow: View {
+    private let title: String
+    private let subtitle: String?
+    private let systemImage: String?
+    private let tint: Color
+    private let isWorking: Bool
+    private let action: () -> Void
+
+    public init(
+        title: String,
+        subtitle: String? = nil,
+        systemImage: String?,
+        tint: Color,
+        isWorking: Bool = false,
+        action: @escaping () -> Void
+    ) {
+        self.title = title
+        self.subtitle = subtitle
+        self.systemImage = systemImage
+        self.tint = tint
+        self.isWorking = isWorking
+        self.action = action
+    }
+
+    public var body: some View {
+        Button(action: action) {
+            PanelItem(title, subtitle: subtitle, systemImage: systemImage, tint: tint) {
+                if isWorking {
+                    ProgressView()
+                } else {
+                    PanelChevron()
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .disabled(isWorking)
+    }
+}
+
+/// Zeile, die eine Unterseite öffnet.
+public struct PanelLinkRow<Destination: View>: View {
+    private let title: String
+    private let subtitle: String?
+    private let systemImage: String?
+    private let tint: Color
+    private let destination: () -> Destination
+
+    public init(
+        title: String,
+        subtitle: String? = nil,
+        systemImage: String?,
+        tint: Color,
+        @ViewBuilder destination: @escaping () -> Destination
+    ) {
+        self.title = title
+        self.subtitle = subtitle
+        self.systemImage = systemImage
+        self.tint = tint
+        self.destination = destination
+    }
+
+    public var body: some View {
+        NavigationLink(destination: destination) {
+            PanelItem(title, subtitle: subtitle, systemImage: systemImage, tint: tint) {
+                PanelChevron()
+            }
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// Zeile mit Wert als Unterzeile und Plus/Minus rechts.
+public struct PanelStepperRow<Value: Strideable>: View {
+    private let title: String
+    private let systemImage: String?
+    private let tint: Color
+    @Binding private var value: Value
+    private let range: ClosedRange<Value>
+    private let step: Value.Stride
+    private let format: (Value) -> String
+
+    public init(
+        title: String,
+        systemImage: String?,
+        tint: Color,
+        value: Binding<Value>,
+        range: ClosedRange<Value>,
+        step: Value.Stride,
+        format: @escaping (Value) -> String
+    ) {
+        self.title = title
+        self.systemImage = systemImage
+        self.tint = tint
+        _value = value
+        self.range = range
+        self.step = step
+        self.format = format
+    }
+
+    public var body: some View {
+        PanelItem(title, subtitle: format(value), systemImage: systemImage, tint: tint) {
+            Stepper(title, value: $value, in: range, step: step)
+                .labelsHidden()
+        }
+    }
+}
+
+/// Zeile mit Auswahlmenü rechts, z. B. Typ oder Gerät einer Übung.
+public struct PanelPickerRow<Value: Hashable, Options: View>: View {
+    private let title: String
+    private let systemImage: String?
+    private let tint: Color
+    @Binding private var selection: Value
+    private let options: Options
+
+    public init(
+        title: String,
+        systemImage: String?,
+        tint: Color,
+        selection: Binding<Value>,
+        @ViewBuilder options: () -> Options
+    ) {
+        self.title = title
+        self.systemImage = systemImage
+        self.tint = tint
+        _selection = selection
+        self.options = options()
+    }
+
+    public var body: some View {
+        PanelItem(title, systemImage: systemImage, tint: tint) {
+            Picker(title, selection: $selection) {
+                options
+            }
+            .pickerStyle(.menu)
+            .labelsHidden()
+            .tint(GravityColor.textSecondary)
+        }
+    }
+}
+
+/// Eingabefeld als Panel-Zeile, z. B. Name einer Übung oder eines Plans.
+public struct PanelTextField: View {
+    private let title: String
+    @Binding private var text: String
+    private let axis: Axis
+
+    public init(_ title: String, text: Binding<String>, axis: Axis = .horizontal) {
+        self.title = title
+        _text = text
+        self.axis = axis
+    }
+
+    public var body: some View {
+        TextField(title, text: $text, axis: axis)
+            .font(.body)
+            .foregroundStyle(GravityColor.textPrimary)
+            .frame(minHeight: PanelMetrics.rowMinHeight)
+    }
+}
+
+/// Letzte Zeile eines Panels, die etwas hinzufügt, z. B. „Notiz hinzufügen“.
+public struct PanelAddRow: View {
+    private let title: String
+    private let action: () -> Void
+
+    public init(title: String, action: @escaping () -> Void) {
+        self.title = title
+        self.action = action
+    }
+
+    public var body: some View {
+        Button(action: action) {
+            HStack(spacing: GravitySpacing.small) {
+                Image(systemName: "plus")
+                    .font(.subheadline.weight(.bold))
+                    .frame(width: PanelMetrics.iconSize, height: PanelMetrics.iconSize)
+                    .background(GravityColor.surfaceElevated, in: .rect(cornerRadius: GravityRadius.icon, style: .continuous))
+                Text(title)
+                    .font(.body.weight(.medium))
+                Spacer(minLength: 0)
+            }
+            .foregroundStyle(.tint)
+            .frame(minHeight: PanelMetrics.rowMinHeight)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+    }
+}

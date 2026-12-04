@@ -76,7 +76,7 @@ public struct RangeScale: View {
         }
         .padding(GravitySpacing.medium)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(GravityColor.surface, in: .rect(cornerRadius: GravityRadius.tile, style: .continuous))
+        .panelSurface()
         .accessibilityElement(children: .combine)
     }
 

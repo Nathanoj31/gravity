@@ -51,7 +51,7 @@ struct TrainingCalendarCard: View {
                 CalendarDayList(title: listDay.title, workouts: listDay.workouts)
             }
         }
-        .background(GravityColor.surface, in: .rect(cornerRadius: GravityRadius.tile, style: .continuous))
+        .panelSurface()
         .animation(.snappy(duration: 0.25), value: scope)
         .animation(.snappy(duration: 0.25), value: selectedDay)
         .onChange(of: scope) { deselectIfOutside() }

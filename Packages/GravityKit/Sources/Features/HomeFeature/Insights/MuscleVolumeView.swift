@@ -61,10 +61,11 @@ struct MuscleVolumeView: View {
                 }
             }
             if rows.isEmpty {
-                ContentUnavailableView(
+                PanelEmptyState(
                     "Keine Sätze",
+                    message: "In diesem Zeitraum gibt es kein Krafttraining.",
                     systemImage: "figure.strengthtraining.traditional",
-                    description: Text("In diesem Zeitraum gibt es kein Krafttraining.")
+                    tint: GravityColor.strength
                 )
             } else {
                 GravityPanel("Sätze je Muskel", footer: "Primäre Muskeln zählen voll, sekundäre halb. Grauer Strich: der Zeitraum davor.") {

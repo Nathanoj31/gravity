@@ -30,14 +30,18 @@ public struct HistoryView: View {
     public var body: some View {
         Group {
             if workouts.isEmpty {
-                ContentUnavailableView {
-                    Label("Noch keine Trainings", systemImage: "calendar")
-                } description: {
-                    Text("Abgeschlossene Trainings erscheinen hier. Vergangene Trainings kannst du nachtragen.")
-                } actions: {
-                    Button("Training nachtragen") { onAction(.addPastWorkout) }
-                        .buttonStyle(.borderedProminent)
+                PanelEmptyState(
+                    "Noch keine Trainings",
+                    message: "Abgeschlossene Trainings erscheinen hier. Vergangene Trainings kannst du nachtragen.",
+                    systemImage: "calendar",
+                    tint: GravityColor.accent,
+                    isFramed: false,
+                    buttonTitle: String(localized: "Training nachtragen")
+                ) {
+                    onAction(.addPastWorkout)
                 }
+                .padding(GravitySpacing.screenHorizontal)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 list
             }

@@ -28,7 +28,7 @@ public struct ExerciseEditorView: View {
 
     public var body: some View {
         NavigationStack {
-            Form {
+            GravityForm {
                 Section {
                     TextField("Name", text: $draft.name)
                         .textInputAutocapitalization(.words)
@@ -45,8 +45,6 @@ public struct ExerciseEditorView: View {
                 musclesSection
                 restSection
             }
-            .scrollContentBackground(.hidden)
-            .background(GravityColor.background)
             .navigationTitle(exercise == nil ? "Neue Übung" : "Übung bearbeiten")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -60,7 +58,7 @@ public struct ExerciseEditorView: View {
             }
             .errorAlert($errorMessage)
         }
-        .gravityTheme()
+        .gravitySheet()
     }
 
     private var musclesSection: some View {
@@ -126,29 +124,33 @@ struct MuscleSelectionView: View {
     let disabled: Set<MuscleGroup>
 
     var body: some View {
-        List(MuscleGroup.allCases, id: \.self) { muscle in
-            Button {
+        GravityList {
+            ForEach(MuscleGroup.allCases, id: \.self) { muscle in
+                row(muscle)
+            }
+        }
+        .navigationTitle(title)
+    }
+
+    private func row(_ muscle: MuscleGroup) -> some View {
+        Button {
+            if selection.contains(muscle) {
+                selection.remove(muscle)
+            } else {
+                selection.insert(muscle)
+            }
+        } label: {
+            HStack {
+                Text(muscle.displayName)
+                    .foregroundStyle(disabled.contains(muscle) ? GravityColor.textTertiary : GravityColor.textPrimary)
+                Spacer()
                 if selection.contains(muscle) {
-                    selection.remove(muscle)
-                } else {
-                    selection.insert(muscle)
-                }
-            } label: {
-                HStack {
-                    Text(muscle.displayName)
-                        .foregroundStyle(disabled.contains(muscle) ? GravityColor.textTertiary : GravityColor.textPrimary)
-                    Spacer()
-                    if selection.contains(muscle) {
-                        Image(systemName: "checkmark")
-                            .foregroundStyle(.tint)
-                    }
+                    Image(systemName: "checkmark")
+                        .foregroundStyle(.tint)
                 }
             }
-            .disabled(disabled.contains(muscle))
         }
-        .scrollContentBackground(.hidden)
-        .background(GravityColor.background)
-        .navigationTitle(title)
+        .disabled(disabled.contains(muscle))
     }
 
     static func summary(_ muscles: Set<MuscleGroup>) -> String {

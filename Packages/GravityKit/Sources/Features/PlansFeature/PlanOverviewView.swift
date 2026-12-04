@@ -232,7 +232,7 @@ struct PlanDayCard: View {
             }
             .padding(GravitySpacing.medium)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(GravityColor.surface, in: .rect(cornerRadius: GravityRadius.tile, style: .continuous))
+            .panelSurface()
             .contentShape(.rect(cornerRadius: GravityRadius.tile))
         }
         .buttonStyle(.plain)

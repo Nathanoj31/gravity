@@ -35,7 +35,7 @@ public struct GravityPanel<Content: View>: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(GravityColor.surface, in: .rect(cornerRadius: GravityRadius.tile, style: .continuous))
+            .panelSurface()
 
             if let footer {
                 Text(footer)
@@ -78,12 +78,7 @@ public struct PanelRow: View {
     public var body: some View {
         HStack(spacing: GravitySpacing.small) {
             if let systemImage {
-                Image(systemName: systemImage)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(color)
-                    .frame(width: 30, height: 30)
-                    .background(color.opacity(0.16), in: .rect(cornerRadius: GravityRadius.icon, style: .continuous))
-                    .accessibilityHidden(true)
+                PanelIcon(systemImage: systemImage, tint: color)
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
@@ -153,7 +148,7 @@ public struct StatGrid: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .background(GravityColor.surface, in: .rect(cornerRadius: GravityRadius.tile, style: .continuous))
+        .panelSurface()
     }
 
     private func cell(_ item: StatItem) -> some View {

@@ -42,18 +42,24 @@ public struct PastWorkoutEditorView: View {
                 }
             }
         }
-        .gravityTheme()
+        .gravitySheet()
     }
 
     private var timeCard: some View {
-        VStack(spacing: GravitySpacing.small) {
-            DatePicker("Beginn", selection: $start)
-            Stepper(value: $durationMinutes, in: 1...600, step: 5) {
-                LabeledContent("Dauer", value: GravityFormat.duration(TimeInterval(durationMinutes * 60)))
+        GravityPanel {
+            PanelItem("Beginn", systemImage: "calendar", tint: GravityColor.cardio) {
+                DatePicker("Beginn", selection: $start)
+                    .labelsHidden()
             }
+            PanelStepperRow(
+                title: String(localized: "Dauer"),
+                systemImage: "clock.fill",
+                tint: GravityColor.strength,
+                value: $durationMinutes,
+                range: 1...600,
+                step: 5
+            ) { GravityFormat.duration(TimeInterval($0 * 60)) }
         }
-        .padding(GravitySpacing.medium)
-        .background(GravityColor.surface, in: .rect(cornerRadius: GravityRadius.tile, style: .continuous))
         .onChange(of: start) { applyTimes() }
         .onChange(of: durationMinutes) { applyTimes() }
     }

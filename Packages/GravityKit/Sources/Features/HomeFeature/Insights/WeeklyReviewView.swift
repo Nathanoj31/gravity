@@ -56,7 +56,7 @@ struct WeeklyReviewView: View {
             MuscleSetsComparison(current: stats.setsPerMuscle, previous: comparison.previous.setsPerMuscle)
 
             if stats.workouts == 0 {
-                ContentUnavailableView("Keine Trainings in dieser Woche", systemImage: "calendar")
+                PanelEmptyState("Keine Trainings in dieser Woche", systemImage: "calendar")
             }
         }
     }

@@ -22,7 +22,8 @@ struct MusicBar: View {
                 }
                 Spacer()
                 Button("Verbinden") { music.connect() }
-                    .buttonStyle(.bordered)
+                    .font(.subheadline.weight(.semibold))
+                    .buttonStyle(.glass)
                     .disabled(music.state == .connecting)
             case .playing(let track), .paused(let track):
                 VStack(alignment: .leading, spacing: 2) {
@@ -34,7 +35,7 @@ struct MusicBar: View {
             }
         }
         .padding(GravitySpacing.small)
-        .background(GravityColor.surface, in: .rect(cornerRadius: GravityRadius.tile, style: .continuous))
+        .panelSurface()
     }
 
     private var controls: some View {

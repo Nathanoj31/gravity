@@ -3,61 +3,63 @@ import Domain
 import Persistence
 import SwiftUI
 
-/// Karte eines Plans: nächster fälliger Tag mit Start-Button, Mesozyklus-Woche, Tage zum Bearbeiten (PL-02, PL-03).
-struct PlanCard: View {
+/// Zeile eines Plans im Training-Tab: Name, Tage und Woche; Tippen öffnet den Plan,
+/// der runde Knopf startet direkt den nächsten fälligen Tag (PL-02, PL-03).
+struct PlanRow: View {
     let plan: Plan
     let nextDay: PlanDay?
     let canStart: Bool
     let onStart: @MainActor (PlanDay) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: GravitySpacing.small) {
+        HStack(spacing: GravitySpacing.small) {
             NavigationLink(value: PlanRoute.plan(plan.id)) {
-                HStack {
+                HStack(spacing: GravitySpacing.small) {
+                    PanelIcon(systemImage: "list.bullet.rectangle.fill", tint: GravityColor.strength, size: 40)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(plan.name)
                             .font(.headline)
                             .foregroundStyle(GravityColor.textPrimary)
-                        Text(subtitle)
+                        Text(plan.statusLine(nextDay: nextDay))
                             .font(.footnote)
                             .foregroundStyle(GravityColor.textSecondary)
+                            .lineLimit(2)
                     }
-                    Spacer()
-                    Image(systemName: "chevron.right")
-                        .foregroundStyle(GravityColor.textTertiary)
+                    Spacer(minLength: 0)
                 }
+                .contentShape(.rect)
             }
             .buttonStyle(.plain)
 
             if let nextDay {
-                Button {
-                    onStart(nextDay)
-                } label: {
-                    Label("\(nextDay.name) starten", systemImage: "play.fill")
-                        .font(.subheadline.weight(.semibold))
-                        .frame(maxWidth: .infinity, minHeight: 40)
-                }
-                .buttonStyle(.borderedProminent)
-                .buttonBorderShape(.capsule)
-                .disabled(!canStart || nextDay.orderedExercises.isEmpty)
+                RoundIconButton("\(nextDay.name) starten", systemImage: "play.fill") { onStart(nextDay) }
+                    .disabled(!canStart || nextDay.orderedExercises.isEmpty)
+            } else {
+                PanelChevron()
             }
         }
-        .padding(GravitySpacing.medium)
-        .background(GravityColor.surface, in: .rect(cornerRadius: GravityRadius.tile, style: .continuous))
     }
+}
 
-    private var subtitle: String {
-        var parts = [plan.orderedDays.map(\.name).joined(separator: " · ")]
-        if let mesocycle = plan.activeMesocycle, let index = mesocycle.weekIndex(at: .now) {
-            let week = mesocycle.orderedWeeks[index]
-            parts.append(week.isDeload
-                ? String(localized: "Deload-Woche")
-                : String(localized: "Woche \(index + 1) von \(mesocycle.orderedWeeks.count)"))
+extension Plan {
+    /// Kurzinfo wie „Push · Pull · Beine – Woche 2 von 5 · Als Nächstes: Pull“.
+    func statusLine(nextDay: PlanDay?) -> String {
+        var parts = [orderedDays.map(\.name).joined(separator: " · ")]
+        if let week = weekDescription {
+            parts.append(week)
         }
-        if let nextDay {
+        if let nextDay, orderedDays.count > 1 {
             parts.append(String(localized: "Als Nächstes: \(nextDay.name)"))
         }
         return parts.filter { !$0.isEmpty }.joined(separator: "\n")
+    }
+
+    /// Woche im laufenden Mesozyklus, z. B. „Woche 2 von 5“ oder „Deload-Woche“.
+    var weekDescription: String? {
+        guard let mesocycle = activeMesocycle, let index = mesocycle.weekIndex(at: .now) else { return nil }
+        return mesocycle.orderedWeeks[index].isDeload
+            ? String(localized: "Deload-Woche")
+            : String(localized: "Woche \(index + 1) von \(mesocycle.orderedWeeks.count)")
     }
 }
 
@@ -71,23 +73,21 @@ struct TemplateRow: View {
 
     var body: some View {
         HStack(spacing: GravitySpacing.small) {
+            PanelIcon(systemImage: "doc.on.doc.fill", tint: GravityColor.cardio, size: 40)
             VStack(alignment: .leading, spacing: 2) {
                 Text(template.name)
                     .font(.headline)
+                    .foregroundStyle(GravityColor.textPrimary)
                 Text(template.orderedExercises.compactMap { $0.exercise?.name }.joined(separator: ", "))
                     .font(.footnote)
                     .foregroundStyle(GravityColor.textSecondary)
                     .lineLimit(2)
             }
-            Spacer()
-            Button("Starten", systemImage: "play.fill", action: onStart)
-                .labelStyle(.iconOnly)
-                .buttonStyle(.borderedProminent)
-                .buttonBorderShape(.circle)
+            Spacer(minLength: 0)
+            RoundIconButton("\(template.name) starten", systemImage: "play.fill", action: onStart)
                 .disabled(!canStart)
         }
-        .padding(GravitySpacing.medium)
-        .background(GravityColor.surface, in: .rect(cornerRadius: GravityRadius.tile, style: .continuous))
+        .contentShape(.rect)
         .contextMenu {
             Button("Vorlage löschen", systemImage: "trash", role: .destructive) { isConfirmingDelete = true }
         }
@@ -118,7 +118,7 @@ struct NewPlanSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            GravityForm {
                 Section {
                     TextField("Name, z. B. PPL", text: $name)
                 }
@@ -146,8 +146,6 @@ struct NewPlanSheet: View {
                     Text("Mit Komma trennen. Die Reihenfolge ist die Abfolge im Split; Übungen fügst du danach je Tag hinzu.")
                 }
             }
-            .scrollContentBackground(.hidden)
-            .background(GravityColor.background)
             .navigationTitle("Neuer Plan")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -162,7 +160,7 @@ struct NewPlanSheet: View {
             .errorAlert($errorMessage)
         }
         .presentationDetents([.medium, .large])
-        .gravityTheme()
+        .gravitySheet()
     }
 
     private func create() {

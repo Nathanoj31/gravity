@@ -21,7 +21,8 @@ enum PlanRoute: Hashable {
     case plan(UUID)
 }
 
-/// Training-Tab: Training starten oder fortsetzen, Pläne mit nächstem fälligen Tag, Vorlagen, Übungen
+/// Training-Tab im Bevel-Stil: oben die Woche als Tages-Pillen und die Karte „Als Nächstes“ mit
+/// Start-Knopf, darunter Schnellaktionen, Pläne und Vorlagen als Panels
 /// (requirements.md, Abschnitt 2.2; PL-01 bis PL-05).
 public struct TrainingView: View {
     private let hasActiveWorkout: Bool
@@ -32,6 +33,7 @@ public struct TrainingView: View {
 
     @Query(GravityQueries.activePlans) private var plans: [Plan]
     @Query(GravityQueries.templates) private var templates: [WorkoutTemplate]
+    @Query(GravityQueries.finishedWorkouts(since: .now.addingTimeInterval(-8 * 86_400))) private var recentWorkouts: [Workout]
     @State private var isCreatingPlan = false
     /// Frisch angelegter Plan, der direkt geöffnet wird.
     @State private var createdPlan: Plan?
@@ -53,23 +55,13 @@ public struct TrainingView: View {
 
     public var body: some View {
         GravityScreen("Training") {
-            TileGrid {
-                if hasActiveWorkout {
-                    tile("Training fortsetzen", systemImage: "play.fill", color: GravityColor.accent, action: .resumeWorkout)
-                } else {
-                    tile("Freies Training", systemImage: "bolt.fill", color: GravityColor.accent, action: .startFreeWorkout)
-                }
-                tile("Nachtragen", systemImage: "clock.arrow.circlepath", color: GravityColor.cardio, action: .addPastWorkout)
-                tile("Übungen", systemImage: "list.bullet", color: GravityColor.strength, action: .openExercises)
-            }
+            TrainingWeekStrip(workouts: recentWorkouts)
+            NextWorkoutCard(next: nextWorkout, canStart: !hasActiveWorkout, onAction: onAction)
+            quickActions
+        } content: {
             plansSection
             if !templates.isEmpty {
                 templatesSection
-            }
-        }
-        .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                Button("Neuer Plan", systemImage: "plus") { isCreatingPlan = true }
             }
         }
         .navigationDestination(for: PlanRoute.self) { route in
@@ -94,27 +86,46 @@ public struct TrainingView: View {
         plans.sorted { ($0.lastUsedAt ?? $0.createdAt) > ($1.lastUsedAt ?? $1.createdAt) }
     }
 
+    /// Laufendes Training, sonst der nächste Tag des zuletzt genutzten Plans, sonst frei.
+    private var nextWorkout: NextWorkout {
+        if hasActiveWorkout { return .running }
+        for plan in sortedPlans {
+            if let day = repository.nextDay(of: plan) { return .planDay(plan, day) }
+        }
+        return .free
+    }
+
+    private var quickActions: some View {
+        ActionChipRow {
+            if case .planDay = nextWorkout {
+                ActionChip("Freies Training", systemImage: "bolt.fill", color: GravityColor.accent) { onAction(.startFreeWorkout) }
+            }
+            ActionChip("Nachtragen", systemImage: "clock.arrow.circlepath", color: GravityColor.cardio) { onAction(.addPastWorkout) }
+            ActionChip("Übungen", systemImage: "list.bullet", color: GravityColor.strength) { onAction(.openExercises) }
+            ActionChip("Neuer Plan", systemImage: "plus", color: GravityColor.highlight) { isCreatingPlan = true }
+        }
+    }
+
     private var plansSection: some View {
         VStack(alignment: .leading, spacing: GravitySpacing.small) {
-            SectionHeader("Pläne")
+            SectionHeader("Pläne", actionTitle: String(localized: "Neuer Plan"), systemImage: "plus") { isCreatingPlan = true }
             if plans.isEmpty {
-                Button {
+                PanelEmptyState(
+                    "Noch keine Pläne",
+                    message: "Lege einen Plan mit Trainingstagen an, z. B. Push/Pull/Beine.",
+                    systemImage: "list.bullet.rectangle",
+                    tint: GravityColor.strength,
+                    buttonTitle: String(localized: "Plan anlegen")
+                ) {
                     isCreatingPlan = true
-                } label: {
-                    ContentUnavailableView(
-                        "Noch keine Pläne",
-                        systemImage: "list.bullet.rectangle",
-                        description: Text("Tippe hier, um einen Plan mit Trainingstagen anzulegen, z. B. Push/Pull/Beine.")
-                    )
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, GravitySpacing.medium)
-                    .background(GravityColor.surface, in: .rect(cornerRadius: GravityRadius.tile, style: .continuous))
                 }
-                .buttonStyle(.plain)
-            }
-            ForEach(sortedPlans) { plan in
-                PlanCard(plan: plan, nextDay: repository.nextDay(of: plan), canStart: !hasActiveWorkout) { day in
-                    onAction(.startPlanDay(day.id))
+            } else {
+                GravityPanel {
+                    ForEach(sortedPlans) { plan in
+                        PlanRow(plan: plan, nextDay: repository.nextDay(of: plan), canStart: !hasActiveWorkout) { day in
+                            onAction(.startPlanDay(day.id))
+                        }
+                    }
                 }
             }
         }
@@ -123,14 +134,16 @@ public struct TrainingView: View {
     private var templatesSection: some View {
         VStack(alignment: .leading, spacing: GravitySpacing.small) {
             SectionHeader("Vorlagen")
-            ForEach(templates) { template in
-                TemplateRow(template: template, canStart: !hasActiveWorkout) {
-                    onAction(.startTemplate(template.id))
-                } onDelete: {
-                    do {
-                        try repository.delete(template)
-                    } catch {
-                        errorMessage = error.localizedDescription
+            GravityPanel {
+                ForEach(templates) { template in
+                    TemplateRow(template: template, canStart: !hasActiveWorkout) {
+                        onAction(.startTemplate(template.id))
+                    } onDelete: {
+                        do {
+                            try repository.delete(template)
+                        } catch {
+                            errorMessage = error.localizedDescription
+                        }
                     }
                 }
             }
@@ -157,14 +170,5 @@ public struct TrainingView: View {
         ) { day in
             onAction(.startPlanDay(day.id))
         }
-    }
-
-    private func tile(_ title: String, systemImage: String, color: Color, action: TrainingAction) -> some View {
-        Button {
-            onAction(action)
-        } label: {
-            QuickAccessTile(title, systemImage: systemImage, color: color)
-        }
-        .buttonStyle(.plain)
     }
 }

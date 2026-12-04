@@ -10,7 +10,10 @@ public enum SearchResult: Hashable, Sendable {
     case workout(UUID)
 }
 
-/// Schnellsuche über Übungen und vergangene Trainings (NAV-02). Pläne kommen mit M3 dazu.
+/// Schnellsuche über Übungen und vergangene Trainings (NAV-02).
+///
+/// Ohne Suchbegriff zeigt sie wie bei Bevel gleich etwas Nützliches: die letzten Trainings und
+/// die Lieblingsübungen. Treffer stehen in Panels mit Vorschaubild bzw. Datum.
 public struct SearchView: View {
     private let onSelect: @MainActor (SearchResult) -> Void
 
@@ -23,47 +26,77 @@ public struct SearchView: View {
     }
 
     public var body: some View {
-        Group {
-            if query.trimmingCharacters(in: .whitespaces).isEmpty {
-                ContentUnavailableView(
-                    "Schnellsuche",
-                    systemImage: "magnifyingglass",
-                    description: Text("Übungen und vergangene Trainings finden.")
-                )
+        GravityScreen("Suche") {
+            if isQueryEmpty {
+                suggestions
             } else if matchingExercises.isEmpty && matchingWorkouts.isEmpty {
-                ContentUnavailableView.search(text: query)
+                PanelEmptyState(
+                    "Keine Treffer",
+                    message: String(localized: "Für „\(query)“ gibt es keine Übung und kein Training."),
+                    systemImage: "magnifyingglass",
+                    isFramed: false
+                )
+                .padding(.top, GravitySpacing.xLarge)
             } else {
                 results
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(GravityColor.background)
-        .navigationTitle("Suche")
         .searchable(text: $query, prompt: "Übungen, Trainings")
+        .scrollDismissesKeyboard(.immediately)
     }
 
-    private var results: some View {
-        List {
-            if !matchingExercises.isEmpty {
-                Section("Übungen") {
-                    ForEach(matchingExercises) { exercise in
-                        resultButton(.exercise(exercise.id), title: exercise.name, subtitle: exercise.kind.displayName)
-                    }
-                }
-            }
-            if !matchingWorkouts.isEmpty {
-                Section("Trainings") {
-                    ForEach(matchingWorkouts) { workout in
-                        resultButton(.workout(workout.id), title: workout.displayTitle, subtitle: GravityFormat.day(workout.startedAt))
-                    }
-                }
+    private var isQueryEmpty: Bool {
+        query.trimmingCharacters(in: .whitespaces).isEmpty
+    }
+
+    // MARK: Vorschläge
+
+    @ViewBuilder
+    private var suggestions: some View {
+        let recent = Array(workouts.prefix(5))
+        let favorites = exercises.filter(\.isFavorite)
+        if recent.isEmpty && favorites.isEmpty {
+            PanelEmptyState(
+                "Schnellsuche",
+                message: "Übungen und vergangene Trainings finden, nach Name, Übung oder Monat.",
+                systemImage: "magnifyingglass",
+                tint: GravityColor.accent,
+                isFramed: false
+            )
+            .padding(.top, GravitySpacing.xLarge)
+        }
+        if !recent.isEmpty {
+            section("Zuletzt trainiert") {
+                ForEach(recent) { workoutRow($0) }
             }
         }
-        .scrollContentBackground(.hidden)
+        if !favorites.isEmpty {
+            section("Favoriten") {
+                ForEach(favorites) { exerciseRow($0) }
+            }
+        }
+    }
+
+    // MARK: Treffer
+
+    @ViewBuilder
+    private var results: some View {
+        let foundExercises = matchingExercises
+        let foundWorkouts = matchingWorkouts
+        if !foundExercises.isEmpty {
+            section("Übungen") {
+                ForEach(foundExercises) { exerciseRow($0) }
+            }
+        }
+        if !foundWorkouts.isEmpty {
+            section("Trainings") {
+                ForEach(foundWorkouts) { workoutRow($0) }
+            }
+        }
     }
 
     private var matchingExercises: [Exercise] {
-        exercises.filter { TextSearch.matches($0.name, query: query) }
+        Array(exercises.filter { TextSearch.matches($0.name, query: query) }.prefix(30))
     }
 
     private var matchingWorkouts: [Workout] {
@@ -74,27 +107,61 @@ public struct SearchView: View {
         }.prefix(30))
     }
 
-    private func resultButton(_ result: SearchResult, title: String, subtitle: String) -> some View {
+    // MARK: Bausteine
+
+    private func section<Rows: View>(_ title: String, @ViewBuilder rows: () -> Rows) -> some View {
+        VStack(alignment: .leading, spacing: GravitySpacing.small) {
+            SectionHeader(title)
+            GravityPanel {
+                rows()
+            }
+        }
+    }
+
+    private func exerciseRow(_ exercise: Exercise) -> some View {
         Button {
-            onSelect(result)
+            onSelect(.exercise(exercise.id))
         } label: {
-            HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title)
-                        .foregroundStyle(GravityColor.textPrimary)
-                    Text(subtitle)
-                        .font(.footnote)
-                        .foregroundStyle(GravityColor.textSecondary)
-                }
-                Spacer()
-                Image(systemName: "chevron.right")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(GravityColor.textTertiary)
-                    .accessibilityHidden(true)
+            HStack(spacing: GravitySpacing.small) {
+                ExerciseThumbnail(equipment: exercise.equipment, kind: exercise.kind, region: exercise.primaryRegion, size: 40)
+                rowText(title: exercise.name, subtitle: "\(exercise.equipment.displayName) · \(exercise.kind.displayName)")
             }
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
+    }
+
+    private func workoutRow(_ workout: Workout) -> some View {
+        Button {
+            onSelect(.workout(workout.id))
+        } label: {
+            HStack(spacing: GravitySpacing.small) {
+                PanelIcon(
+                    systemImage: workout.isGymSession ? "dumbbell.fill" : "figure.run",
+                    tint: workout.isGymSession ? GravityColor.strength : GravityColor.cardio,
+                    size: 40
+                )
+                rowText(title: workout.displayTitle, subtitle: GravityFormat.day(workout.startedAt))
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func rowText(title: String, subtitle: String) -> some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.body.weight(.medium))
+                    .foregroundStyle(GravityColor.textPrimary)
+                Text(subtitle)
+                    .font(.footnote)
+                    .foregroundStyle(GravityColor.textSecondary)
+            }
+            .lineLimit(1)
+            Spacer(minLength: GravitySpacing.xSmall)
+            PanelChevron()
+        }
     }
 }
 

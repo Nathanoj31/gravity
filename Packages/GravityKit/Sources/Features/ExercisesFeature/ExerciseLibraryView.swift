@@ -63,7 +63,7 @@ public struct ExerciseLibraryView: View {
                 }
             }
         }
-        .gravityTheme()
+        .gravitySheet()
     }
 
     // MARK: Inhalt
@@ -89,9 +89,14 @@ public struct ExerciseLibraryView: View {
             }
         }
         if matches.isEmpty, isFiltering {
-            ContentUnavailableView.search(text: query)
-                .listRowBackground(Color.clear)
-                .listRowSeparator(.hidden)
+            PanelEmptyState(
+                "Keine Treffer",
+                message: query.isEmpty ? String(localized: "Kein Treffer für diese Filter.") : String(localized: "Für „\(query)“ gibt es keine Übung."),
+                systemImage: "magnifyingglass",
+                isFramed: false
+            )
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
         }
     }
 

@@ -40,10 +40,10 @@ struct LastTimeSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: GravitySpacing.medium) {
                     if performance.groups.isEmpty {
-                        ContentUnavailableView(
+                        PanelEmptyState(
                             "Noch kein letztes Mal",
-                            systemImage: "clock",
-                            description: Text("Sobald du \(name) einmal trainiert hast, stehen die Werte hier.")
+                            message: String(localized: "Sobald du \(name) einmal trainiert hast, stehen die Werte hier."),
+                            systemImage: "clock"
                         )
                     } else {
                         if let date = performance.date {
@@ -66,7 +66,7 @@ struct LastTimeSheet: View {
             .navigationBarTitleDisplayMode(.inline)
         }
         .presentationDetents([.medium, .large])
-        .gravityTheme()
+        .gravitySheet()
     }
 
     private func row(number: Int, sides: [SetSide: SetValues]) -> some View {

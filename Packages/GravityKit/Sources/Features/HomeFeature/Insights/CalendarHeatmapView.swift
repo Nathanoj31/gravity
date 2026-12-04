@@ -39,7 +39,7 @@ struct CalendarHeatmapView: View {
 
             Stepper("Wochenziel: \(weeklyTarget) Trainings", value: $weeklyTarget, in: 1...7)
                 .padding(GravitySpacing.medium)
-                .background(GravityColor.surface, in: .rect(cornerRadius: GravityRadius.tile, style: .continuous))
+                .panelSurface()
 
             ForEach(months(calendar: analytics.calendar), id: \.self) { month in
                 MonthHeatmap(month: month, counts: heatmap, calendar: analytics.calendar)
@@ -77,7 +77,7 @@ private struct MonthHeatmap: View {
             }
         }
         .padding(GravitySpacing.medium)
-        .background(GravityColor.surface, in: .rect(cornerRadius: GravityRadius.tile, style: .continuous))
+        .panelSurface()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(GravityFormat.month(month)): \(trainingDays) Trainingstage")
     }

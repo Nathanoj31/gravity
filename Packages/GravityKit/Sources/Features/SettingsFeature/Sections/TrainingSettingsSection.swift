@@ -11,8 +11,8 @@ struct WorkoutPreferencesSection: View {
     @AppStorage(GravityHaptic.isEnabledKey) private var isHapticsEnabled = true
 
     var body: some View {
-        GravityPanel("Training") {
-            SettingsStepperRow(
+        GravityPanel {
+            PanelStepperRow(
                 title: "Wochenziel",
                 systemImage: "target",
                 tint: GravityColor.accent,
@@ -20,21 +20,21 @@ struct WorkoutPreferencesSection: View {
                 range: 1...7,
                 step: 1
             ) { "\($0) Trainings pro Woche" }
-            SettingsToggleRow(
+            PanelToggleRow(
                 title: "Spindnummer abfragen",
                 subtitle: "Beim Start im Vollbild, beim Beenden als Erinnerung",
                 systemImage: "lock.fill",
                 tint: GravityColor.warning,
                 isOn: $asksForLocker
             )
-            SettingsToggleRow(
+            PanelToggleRow(
                 title: "Display anlassen",
                 subtitle: "iPhone sperrt sich im Training nicht von selbst",
                 systemImage: "sun.max.fill",
                 tint: GravityColor.strength,
                 isOn: $keepsScreenAwake
             )
-            SettingsToggleRow(
+            PanelToggleRow(
                 title: "Haptisches Feedback",
                 subtitle: "Vibration bei Satz, Pausenende und Bestleistung",
                 systemImage: "iphone.radiowaves.left.and.right",
@@ -59,7 +59,7 @@ struct TrainingSettingsSection: View {
             }
 
             GravityPanel("Plattenrechner") {
-                SettingsStepperRow(
+                PanelStepperRow(
                     title: "Langhantelstange",
                     systemImage: "minus",
                     tint: GravityColor.textSecondary,
@@ -67,7 +67,7 @@ struct TrainingSettingsSection: View {
                     range: 5...30,
                     step: 2.5
                 ) { GravityFormat.weight($0) }
-                SettingsLinkRow(
+                PanelLinkRow(
                     title: "Hantelscheiben",
                     subtitle: platesSummary,
                     systemImage: "circle.circle.fill",
@@ -89,7 +89,7 @@ struct TrainingSettingsSection: View {
     }
 
     private func restRow(_ title: String, tint: Color, value: Binding<Int>) -> some View {
-        SettingsStepperRow(
+        PanelStepperRow(
             title: title,
             systemImage: "timer",
             tint: tint,
@@ -105,10 +105,10 @@ private struct PlatesEditor: View {
     @Binding var plates: [TrainingSettings.Plate]
 
     var body: some View {
-        ScrollView {
+        DetailScreen("Hantelscheiben") {
             GravityPanel(footer: "Ein Paar heißt je eine Scheibe pro Seite.") {
                 ForEach($plates) { $plate in
-                    SettingsStepperRow(
+                    PanelStepperRow(
                         title: GravityFormat.weight(plate.weight),
                         systemImage: "circle.circle.fill",
                         tint: plate.pairs == 0 ? GravityColor.textTertiary : GravityColor.body,
@@ -118,11 +118,6 @@ private struct PlatesEditor: View {
                     ) { $0 == 0 ? "Nicht vorhanden" : "\($0) Paare" }
                 }
             }
-            .padding(.horizontal, GravitySpacing.screenHorizontal)
-            .padding(.bottom, GravitySpacing.xLarge)
         }
-        .scrollIndicators(.hidden)
-        .background(GravityColor.background)
-        .navigationTitle("Hantelscheiben")
     }
 }

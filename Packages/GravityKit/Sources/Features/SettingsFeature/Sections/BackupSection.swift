@@ -18,8 +18,8 @@ struct BackupSection: View {
     @State private var errorMessage: String?
 
     var body: some View {
-        GravityPanel("Datensicherung", footer: footerText) {
-            SettingsButtonRow(
+        GravityPanel(footer: footerText) {
+            PanelButtonRow(
                 title: "Backup erstellen",
                 subtitle: "Alle Daten als Datei",
                 systemImage: "externaldrive.fill.badge.plus",
@@ -30,7 +30,7 @@ struct BackupSection: View {
                     export([file])
                 }
             }
-            SettingsButtonRow(
+            PanelButtonRow(
                 title: "Als CSV exportieren",
                 subtitle: "Zum Auswerten in Numbers oder Excel",
                 systemImage: "tablecells.fill",
@@ -41,7 +41,7 @@ struct BackupSection: View {
                     export(files)
                 }
             }
-            SettingsButtonRow(
+            PanelButtonRow(
                 title: "Backup einspielen",
                 subtitle: "Ersetzt alle aktuellen Daten",
                 systemImage: "arrow.counterclockwise",
@@ -49,7 +49,7 @@ struct BackupSection: View {
             ) {
                 isImporting = true
             }
-            SettingsToggleRow(
+            PanelToggleRow(
                 title: "Wöchentlich automatisch sichern",
                 subtitle: lastBackupText,
                 systemImage: "clock.arrow.circlepath",

@@ -29,7 +29,7 @@ struct ExerciseCard: View {
             .padding(GravitySpacing.medium)
             footer
         }
-        .background(GravityColor.surface, in: .rect(cornerRadius: GravityRadius.tile, style: .continuous))
+        .panelSurface()
     }
 
     private var header: some View {

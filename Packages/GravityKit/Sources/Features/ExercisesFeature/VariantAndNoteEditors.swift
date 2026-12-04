@@ -28,7 +28,7 @@ struct VariantEditorView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            GravityForm {
                 Section {
                     TextField("Name, z. B. „Butterfly Marke A“", text: $draft.name)
                     Picker("Equipment", selection: $draft.equipment) {
@@ -47,8 +47,6 @@ struct VariantEditorView: View {
                     }
                 }
             }
-            .scrollContentBackground(.hidden)
-            .background(GravityColor.background)
             .navigationTitle(variant == nil ? "Neues Gerät" : "Gerät bearbeiten")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -62,7 +60,7 @@ struct VariantEditorView: View {
             }
             .errorAlert($errorMessage)
         }
-        .gravityTheme()
+        .gravitySheet()
     }
 
     private func save() {
@@ -96,7 +94,7 @@ struct NoteEditorView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            GravityForm {
                 Section {
                     TextField("z. B. Sitz Stufe 4, Griff eng", text: $text, axis: .vertical)
                         .lineLimit(3...8)
@@ -108,8 +106,6 @@ struct NoteEditorView: View {
                     }
                 }
             }
-            .scrollContentBackground(.hidden)
-            .background(GravityColor.background)
             .navigationTitle(note == nil ? "Neue Notiz" : "Notiz bearbeiten")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -123,7 +119,7 @@ struct NoteEditorView: View {
             }
             .errorAlert($errorMessage)
         }
-        .gravityTheme()
+        .gravitySheet()
     }
 
     private func save() {

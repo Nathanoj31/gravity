@@ -16,12 +16,12 @@ struct PainNotesView: View {
     var body: some View {
         GravityScreen("Schmerznotizen") {
             if active.isEmpty && closed.isEmpty {
-                ContentUnavailableView(
+                PanelEmptyState(
                     "Keine Schmerznotizen",
+                    message: "Notiere Schmerzen oder Verletzungen. Aktive Notizen erscheinen im Training bei Übungen für diesen Muskel.",
                     systemImage: "bandage",
-                    description: Text("Notiere Schmerzen oder Verletzungen. Aktive Notizen erscheinen im Training bei Übungen für diesen Muskel.")
+                    tint: GravityColor.negative
                 )
-                .padding(.top, GravitySpacing.xLarge)
             }
             if !active.isEmpty {
                 section("Aktiv", notes: active)
@@ -113,7 +113,7 @@ struct PainNoteRow: View {
         }
         .padding(GravitySpacing.medium)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(GravityColor.surface, in: .rect(cornerRadius: GravityRadius.tile, style: .continuous))
+        .panelSurface()
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
     }
@@ -134,7 +134,7 @@ struct PainNoteEditor: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            GravityForm {
                 Section {
                     Picker("Muskel", selection: $draft.muscle) {
                         Text("Kein Muskel").tag(MuscleGroup?.none)
@@ -160,8 +160,6 @@ struct PainNoteEditor: View {
                     DatePicker("Seit", selection: $draft.date, in: ...Date.now, displayedComponents: .date)
                 }
             }
-            .scrollContentBackground(.hidden)
-            .background(GravityColor.background)
             .navigationTitle(isNew ? "Neue Notiz" : "Notiz")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -177,7 +175,7 @@ struct PainNoteEditor: View {
                 }
             }
         }
-        .gravityTheme()
+        .gravitySheet()
     }
 
     private var severity: Binding<Int> {
