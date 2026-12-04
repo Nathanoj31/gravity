@@ -105,12 +105,10 @@ public struct BodyView: View {
             SectionHeader("Regeneration")
             NavigationLink(value: BodyRoute.muscles(.recovery)) {
                 HStack(spacing: GravitySpacing.medium) {
-                    HStack(spacing: GravitySpacing.xSmall) {
-                        ForEach(MuscleMapView.Side.allCases) { side in
-                            MuscleMapView(side: side) { GravityColor.recovery(percent: status[$0]?.percent ?? 100) }
-                        }
+                    MuscleBodyView(isInteractive: false, autoRotates: true) {
+                        GravityColor.recovery(percent: status[$0]?.percent ?? 100)
                     }
-                    .frame(width: 110, height: 120)
+                    .frame(width: 90, height: 150)
                     VStack(alignment: .leading, spacing: GravitySpacing.xSmall) {
                         if mostStrained.isEmpty {
                             Text("Alle Muskeln erholt")

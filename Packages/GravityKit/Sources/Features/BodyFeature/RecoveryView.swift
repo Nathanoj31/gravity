@@ -44,6 +44,8 @@ struct RecoveryView: View {
     @Query private var workouts: [Workout]
     @State private var mode: MuscleMapMode
     @State private var period: LoadPeriod = .week
+    @State private var facing: BodyFacing = .front
+    @State private var selectedMuscle: MuscleGroup?
 
     init(mode: MuscleMapMode = .recovery) {
         let start = Calendar.current.date(byAdding: .day, value: -LoadPeriod.month.rawValue, to: .now) ?? .now
@@ -53,7 +55,7 @@ struct RecoveryView: View {
 
     var body: some View {
         let snapshot = Snapshot(recovery: recovery, load: load)
-        GravityScreen(mode.title) {
+        DetailScreen(mode.title) {
             Picker("Ansicht", selection: $mode) {
                 ForEach(MuscleMapMode.allCases) { Text($0.title).tag($0) }
             }
@@ -66,34 +68,21 @@ struct RecoveryView: View {
                 .pickerStyle(.segmented)
             }
 
-            HStack(spacing: GravitySpacing.medium) {
-                ForEach(MuscleMapView.Side.allCases) { side in
-                    VStack(spacing: GravitySpacing.xxSmall) {
-                        MuscleMapView(side: side) { color(for: $0, in: snapshot) }
-                        Text(side.title)
-                            .font(.caption)
-                            .foregroundStyle(GravityColor.textSecondary)
+            header(snapshot)
+
+            bodyModel(snapshot)
+        } content: {
+            GravityPanel("Muskeln", footer: footer) {
+                ForEach(sortedMuscles(in: snapshot), id: \.self) { muscle in
+                    Button {
+                        select(muscle)
+                    } label: {
+                        row(for: muscle, in: snapshot)
+                            .contentShape(.rect)
                     }
+                    .buttonStyle(.plain)
                 }
             }
-            .frame(height: 300)
-            .frame(maxWidth: .infinity)
-            .padding(GravitySpacing.medium)
-            .background(GravityColor.surface, in: .rect(cornerRadius: GravityRadius.tile, style: .continuous))
-
-            legend
-
-            VStack(spacing: 0) {
-                let muscles = sortedMuscles(in: snapshot)
-                ForEach(muscles, id: \.self) { muscle in
-                    row(for: muscle, in: snapshot)
-                    if muscle != muscles.last {
-                        Divider().overlay(GravityColor.muted)
-                    }
-                }
-            }
-            .padding(.horizontal, GravitySpacing.medium)
-            .background(GravityColor.surface, in: .rect(cornerRadius: GravityRadius.tile, style: .continuous))
         }
     }
 
@@ -142,6 +131,40 @@ struct RecoveryView: View {
 
     // MARK: - Ansicht
 
+    /// Drehbarer 3D-Körper; ein getippter Muskel zeigt seine Werte darunter.
+    private func bodyModel(_ snapshot: Snapshot) -> some View {
+        VStack(spacing: GravitySpacing.small) {
+            MuscleBodyView(facing: facing, selection: $selectedMuscle) { color(for: $0, in: snapshot) }
+                .frame(height: 420)
+                .frame(maxWidth: .infinity)
+
+            Picker("Seite", selection: $facing) {
+                ForEach(BodyFacing.allCases) { Text($0.title).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            .frame(maxWidth: 220)
+
+            if let muscle = selectedMuscle {
+                row(for: muscle, in: snapshot)
+                    .padding(GravitySpacing.medium)
+                    .background(GravityColor.surfaceElevated, in: .rect(cornerRadius: GravityRadius.tile, style: .continuous))
+                    .transition(.opacity.combined(with: .move(edge: .bottom)))
+            } else {
+                legend
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .animation(.snappy, value: selectedMuscle)
+    }
+
+    /// Wählt einen Muskel aus der Liste und dreht den Körper auf die Seite, auf der er liegt.
+    private func select(_ muscle: MuscleGroup) {
+        selectedMuscle = muscle == selectedMuscle ? nil : muscle
+        if selectedMuscle != nil {
+            facing = muscle.visibleSide
+        }
+    }
+
     @ViewBuilder private var legend: some View {
         switch mode {
         case .recovery:
@@ -151,9 +174,50 @@ struct RecoveryView: View {
                 legendItem("Erholt", color: GravityColor.recovery(percent: 100))
             }
         case .load:
-            Text("Farbe nach gewichteten Arbeitssätzen: primäre Muskeln zählen voll, sekundäre halb.")
+            Text("Wischen zum Drehen, Muskel antippen für Details")
                 .font(.caption)
-                .foregroundStyle(GravityColor.textSecondary)
+                .foregroundStyle(GravityColor.textTertiary)
+        }
+    }
+
+    private var footer: String {
+        switch mode {
+        case .recovery: "Wischen zum Drehen, Muskel antippen für Details."
+        case .load: "Farbe nach gewichteten Arbeitssätzen: primäre Muskeln zählen voll, sekundäre halb."
+        }
+    }
+
+    /// Großer Wert oben: wie viele Muskeln erholt sind bzw. wie viele Sätze im Zeitraum anfielen.
+    @ViewBuilder
+    private func header(_ snapshot: Snapshot) -> some View {
+        switch mode {
+        case .recovery:
+            let percents = MuscleGroup.allCases.map { snapshot.recovery[$0]?.percent ?? 100 }
+            let recovered = percents.filter { RecoveryLevel(percent: $0) == .recovered }.count
+            let lowest = percents.min() ?? 100
+            DetailHeader(
+                value: "\(recovered)",
+                unit: "von \(MuscleGroup.allCases.count) erholt",
+                caption: "Stand jetzt",
+                rating: Self.rating(lowest),
+                ratingColor: GravityColor.recovery(percent: lowest)
+            )
+        case .load:
+            let sets = snapshot.load.values.map(\.sets).reduce(0, +)
+            DetailHeader(
+                value: GravityFormat.number(sets, maxFractionDigits: 0),
+                unit: "Sätze",
+                caption: "Letzte \(period.title)",
+                rating: nil
+            )
+        }
+    }
+
+    private static func rating(_ lowestPercent: Double) -> String {
+        switch RecoveryLevel(percent: lowestPercent) {
+        case .strained: "Belastet"
+        case .recovering: "Erholt sich"
+        case .recovered: "Bereit"
         }
     }
 
@@ -200,8 +264,17 @@ struct RecoveryView: View {
                 MiniProgressBar(fraction: value.sets / snapshot.maximumSets, color: GravityColor.accent)
             }
         }
-        .padding(.vertical, GravitySpacing.small)
         .accessibilityElement(children: .combine)
+    }
+}
+
+private extension MuscleGroup {
+    /// Seite, auf der die Muskelgruppe am besten zu sehen ist.
+    var visibleSide: BodyFacing {
+        switch self {
+        case .rearDelts, .lats, .upperBack, .lowerBack, .triceps, .glutes, .hamstrings, .calves: .back
+        case .chest, .frontDelts, .sideDelts, .biceps, .forearms, .abs, .quads, .adductors, .abductors: .front
+        }
     }
 }
 
