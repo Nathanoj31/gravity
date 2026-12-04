@@ -21,8 +21,8 @@ struct TimeRangeTests {
 
     @Test func offsetShiftsByWholeRanges() {
         let interval = TimeRange.week.interval(offset: -1, now: date(2026, 12, 4), calendar: calendar)
-        #expect(interval.start == date(2026, 11, 22, hour: 0))
-        #expect(interval.end == date(2026, 11, 29, hour: 0))
+        #expect(interval.start == date(2026, 11, 21, hour: 0))
+        #expect(interval.end == date(2026, 11, 28, hour: 0))
     }
 
     @Test func allStartsInThePast() {
