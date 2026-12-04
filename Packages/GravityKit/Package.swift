@@ -162,6 +162,7 @@ let testTargets: [Target] = [
         swiftSettings: swiftSettings
     ),
     .testTarget(name: "GymOccupancyServiceTests", dependencies: ["GymOccupancyService"], swiftSettings: swiftSettings),
+    .testTarget(name: "MusicServiceTests", dependencies: ["MusicService"], swiftSettings: swiftSettings),
     .testTarget(
         name: "HealthServiceTests",
         dependencies: ["Domain", "Persistence", "HealthService"],
