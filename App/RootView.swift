@@ -200,7 +200,10 @@ extension RootView {
                     backups: container.backups,
                     health: container.health,
                     checkIn: container.checkIn,
-                    session: container.session
+                    session: container.session,
+                    music: container.music,
+                    bodyMeasurements: container.bodyMeasurements,
+                    notifications: container.notifications
                 ) {
                     // Nach dem Einspielen zeigen offene Seiten evtl. gelöschte Objekte: Stacks leeren.
                     router.resetNavigation()
@@ -209,7 +212,7 @@ extension RootView {
             }
             .gravityTheme()
         case .startWorkout(let start):
-            StartWorkoutView(session: container.session, blueprint: container.blueprint(for: start)) {
+            StartWorkoutView(session: container.session, blueprint: container.blueprint(for: start), music: container.music) {
                 router.isWorkoutPresented = true
             }
         case .addPastWorkout:

@@ -3,6 +3,7 @@ import Domain
 import MusicService
 import Persistence
 import SwiftUI
+import UIKit
 import WorkoutSession
 
 /// Live-Workout im Vollbild (requirements.md, Abschnitt 2.2): Kopf mit Dauer und Spindnummer,
@@ -17,6 +18,7 @@ public struct LiveWorkoutView: View {
     @State private var summary: WorkoutSummary?
     @State private var isConfirmingFinish = false
     @State private var errorMessage: String?
+    @AppStorage(WorkoutPreferences.keepsScreenAwakeKey) private var keepsScreenAwake = false
 
     public init(
         session: WorkoutSessionController,
@@ -47,6 +49,10 @@ public struct LiveWorkoutView: View {
         }
         .gravityTheme()
         .errorAlert($errorMessage)
+        // Display im Training anlassen (Einstellungen › Training).
+        .onAppear { UIApplication.shared.isIdleTimerDisabled = keepsScreenAwake }
+        .onChange(of: keepsScreenAwake) { _, isOn in UIApplication.shared.isIdleTimerDisabled = isOn }
+        .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
     }
 
     private func content(_ editor: WorkoutEditor) -> some View {
@@ -79,8 +85,14 @@ public struct LiveWorkoutView: View {
             Button("Beenden und sichern") { finish() }
             Button("Training verwerfen", role: .destructive) { discard() }
         } message: {
-            Text("Beim Verwerfen werden alle Sätze dieses Trainings gelöscht.")
+            Text(finishMessage(editor))
         }
+    }
+
+    private func finishMessage(_ editor: WorkoutEditor) -> String {
+        let discardNote = String(localized: "Beim Verwerfen werden alle Sätze dieses Trainings gelöscht.")
+        guard let locker = editor.workout.lockerNumber else { return discardNote }
+        return String(localized: "Dein Spind: \(locker)") + "\n\n" + discardNote
     }
 
     private func finish() {
@@ -105,7 +117,6 @@ public struct LiveWorkoutView: View {
 struct LiveWorkoutHeader: View {
     let editor: WorkoutEditor
     @State private var isEditingLocker = false
-    @State private var lockerText = ""
     @State private var isEditingPartner = false
     @State private var partnerText = ""
 
@@ -134,7 +145,6 @@ struct LiveWorkoutHeader: View {
             .buttonStyle(.plain)
             .accessibilityLabel(Text(editor.partnerName.map { "Trainingspartner \($0)" } ?? "Trainingspartner hinzufügen"))
             Button {
-                lockerText = editor.workout.lockerNumber ?? ""
                 isEditingLocker = true
             } label: {
                 Label(editor.workout.lockerNumber ?? "Spind", systemImage: "lock.fill")
@@ -148,11 +158,8 @@ struct LiveWorkoutHeader: View {
         }
         .padding(GravitySpacing.medium)
         .background(GravityColor.surface, in: .rect(cornerRadius: GravityRadius.tile, style: .continuous))
-        .alert("Spindnummer", isPresented: $isEditingLocker) {
-            TextField("z. B. 112", text: $lockerText)
-                .keyboardType(.numberPad)
-            Button("Abbrechen", role: .cancel) {}
-            Button("Sichern") { editor.updateLockerNumber(lockerText) }
+        .sheet(isPresented: $isEditingLocker) {
+            LockerEditSheet(editor: editor)
         }
         .alert("Trainingspartner", isPresented: $isEditingPartner) {
             TextField("Name", text: $partnerText)

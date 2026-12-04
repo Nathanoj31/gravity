@@ -1,0 +1,201 @@
+import DesignSystem
+import SwiftUI
+
+// Bausteine der Einstellungen: Zeilen mit farbigem Symbol links und Bedienelement rechts.
+// Gruppiert werden die Zeilen mit `GravityPanel` aus dem DesignSystem; das Panel setzt
+// Innenabstände und Trennlinien, die Zeilen bringen nur ihren Inhalt mit.
+
+/// Maße, die alle Zeilen teilen, damit Symbole bündig stehen (wie `PanelRow`).
+enum SettingsMetrics {
+    static let iconSize: CGFloat = 30
+    static let rowMinHeight: CGFloat = 36
+}
+
+/// Farbiges Symbol auf getönter Fläche.
+struct SettingsIcon: View {
+    let systemImage: String
+    let tint: Color
+
+    var body: some View {
+        Image(systemName: systemImage)
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(tint)
+            .frame(width: SettingsMetrics.iconSize, height: SettingsMetrics.iconSize)
+            .background(tint.opacity(0.16), in: .rect(cornerRadius: GravityRadius.icon, style: .continuous))
+            .accessibilityHidden(true)
+    }
+}
+
+/// Eine Zeile: Symbol, Titel mit optionaler Unterzeile, rechts beliebiger Inhalt.
+struct SettingsRow<Trailing: View>: View {
+    private let title: String
+    private let subtitle: String?
+    private let systemImage: String
+    private let tint: Color
+    private let trailing: Trailing
+
+    init(
+        _ title: String,
+        subtitle: String? = nil,
+        systemImage: String,
+        tint: Color,
+        @ViewBuilder trailing: () -> Trailing
+    ) {
+        self.title = title
+        self.subtitle = subtitle
+        self.systemImage = systemImage
+        self.tint = tint
+        self.trailing = trailing()
+    }
+
+    var body: some View {
+        HStack(spacing: GravitySpacing.small) {
+            SettingsIcon(systemImage: systemImage, tint: tint)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.body)
+                    .foregroundStyle(GravityColor.textPrimary)
+                if let subtitle {
+                    Text(subtitle)
+                        .font(.caption)
+                        .foregroundStyle(GravityColor.textSecondary)
+                }
+            }
+            Spacer(minLength: GravitySpacing.xSmall)
+            trailing
+        }
+        .frame(minHeight: SettingsMetrics.rowMinHeight)
+        .contentShape(.rect)
+    }
+}
+
+extension SettingsRow where Trailing == EmptyView {
+    init(_ title: String, subtitle: String? = nil, systemImage: String, tint: Color) {
+        self.init(title, subtitle: subtitle, systemImage: systemImage, tint: tint) { EmptyView() }
+    }
+}
+
+/// Zeile mit Schalter rechts.
+struct SettingsToggleRow: View {
+    let title: String
+    var subtitle: String?
+    let systemImage: String
+    let tint: Color
+    @Binding var isOn: Bool
+
+    var body: some View {
+        SettingsRow(title, subtitle: subtitle, systemImage: systemImage, tint: tint) {
+            Toggle(title, isOn: $isOn)
+                .labelsHidden()
+        }
+    }
+}
+
+/// Zeile, die eine Aktion auslöst; zeigt während der Arbeit einen Ladekreis.
+struct SettingsButtonRow: View {
+    let title: String
+    var subtitle: String?
+    let systemImage: String
+    let tint: Color
+    var isWorking = false
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            SettingsRow(title, subtitle: subtitle, systemImage: systemImage, tint: tint) {
+                if isWorking {
+                    ProgressView()
+                } else {
+                    SettingsChevron()
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .disabled(isWorking)
+    }
+}
+
+/// Zeile, die eine Unterseite öffnet.
+struct SettingsLinkRow<Destination: View>: View {
+    let title: String
+    var subtitle: String?
+    let systemImage: String
+    let tint: Color
+    @ViewBuilder let destination: () -> Destination
+
+    var body: some View {
+        NavigationLink(destination: destination) {
+            SettingsRow(title, subtitle: subtitle, systemImage: systemImage, tint: tint) {
+                SettingsChevron()
+            }
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// Zeile mit Wert und Plus/Minus rechts.
+struct SettingsStepperRow<Value: Strideable>: View {
+    let title: String
+    let systemImage: String
+    let tint: Color
+    @Binding var value: Value
+    let range: ClosedRange<Value>
+    let step: Value.Stride
+    let format: (Value) -> String
+
+    var body: some View {
+        SettingsRow(title, subtitle: format(value), systemImage: systemImage, tint: tint) {
+            Stepper(title, value: $value, in: range, step: step)
+                .labelsHidden()
+        }
+    }
+}
+
+/// Hinweis- oder Fehlertext als eigene Zeile.
+struct SettingsNote: View {
+    let text: String
+    var systemImage: String?
+    var color: Color = GravityColor.textSecondary
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: GravitySpacing.xSmall) {
+            if let systemImage {
+                Image(systemName: systemImage)
+            }
+            Text(text)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
+        .font(.footnote)
+        .foregroundStyle(color)
+    }
+}
+
+struct SettingsChevron: View {
+    var body: some View {
+        Image(systemName: "chevron.right")
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(GravityColor.textTertiary)
+            .accessibilityHidden(true)
+    }
+}
+
+/// Kleiner Status-Chip im Kopf der Einstellungen.
+struct SettingsStatusChip: View {
+    let title: String
+    let systemImage: String
+    let isActive: Bool
+
+    var body: some View {
+        Label(title, systemImage: systemImage)
+            .font(.caption.weight(.semibold))
+            .lineLimit(1)
+            .foregroundStyle(isActive ? GravityColor.recovery : GravityColor.textSecondary)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(
+                (isActive ? GravityColor.recovery.opacity(0.16) : GravityColor.surfaceElevated),
+                in: .capsule
+            )
+    }
+}

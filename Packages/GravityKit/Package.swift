@@ -119,7 +119,9 @@ let features: KeyValuePairs<String, [Target.Dependency]> = [
     "HistoryFeature": ["Analytics", "InsightsEngine"],
     "BodyFeature": ["Analytics", "RecoveryEngine", "StrengthEngine", "InsightsEngine"],
     "SearchFeature": [],
-    "SettingsFeature": ["DataTransfer", "HealthService", "GymOccupancyService", "LocationService", "WorkoutSession", "NotificationService"],
+    "SettingsFeature": [
+        "Analytics", "DataTransfer", "HealthService", "GymOccupancyService", "LocationService", "MusicService", "NotificationService", "WorkoutSession",
+    ],
 ]
 
 let featureNames = features.map(\.key)
