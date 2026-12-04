@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Runder Symbol-Knopf, z. B. für Pause oder Aktionen auf einer Übungskarte.
-public struct CircleIconButton: View {
+public struct RoundIconButton: View {
     private let title: String
     private let systemImage: String
     private let isActive: Bool
@@ -16,15 +16,15 @@ public struct CircleIconButton: View {
 
     public var body: some View {
         Button(action: action) {
-            CircleIconLabel(systemImage: systemImage, isActive: isActive)
+            RoundIconLabel(systemImage: systemImage, isActive: isActive)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(title)
     }
 }
 
-/// Darstellung von `CircleIconButton`, auch als Label eines `Menu` nutzbar.
-public struct CircleIconLabel: View {
+/// Darstellung von `RoundIconButton`, auch als Label eines `Menu` nutzbar.
+public struct RoundIconLabel: View {
     private let systemImage: String
     private let isActive: Bool
 

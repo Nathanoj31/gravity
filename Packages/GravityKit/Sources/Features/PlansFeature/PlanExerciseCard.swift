@@ -52,7 +52,7 @@ struct PlanExerciseCard: View {
 
     private var header: some View {
         HStack(spacing: GravitySpacing.small) {
-            ExerciseThumbnail(entry.variant?.equipment ?? entry.exercise?.equipment ?? .other, size: 46)
+            ExerciseThumbnail(entry: entry, size: 46)
             VStack(alignment: .leading, spacing: 2) {
                 if entry.supersetGroup != nil {
                     Text("Supersatz")
@@ -82,7 +82,7 @@ struct PlanExerciseCard: View {
                 }
             }
         } label: {
-            CircleIconLabel(systemImage: "timer", isActive: entry.restSeconds != nil)
+            RoundIconLabel(systemImage: "timer", isActive: entry.restSeconds != nil)
         }
         .accessibilityLabel("Pause")
     }
@@ -112,7 +112,7 @@ struct PlanExerciseCard: View {
                 mutate { try repository.remove(entry) }
             }
         } label: {
-            CircleIconLabel(systemImage: "ellipsis")
+            RoundIconLabel(systemImage: "ellipsis")
         }
         .accessibilityLabel("Aktionen")
     }
@@ -198,6 +198,18 @@ struct PlanExerciseCard: View {
                 try repository.save()
             }
         }
+    }
+}
+
+extension ExerciseThumbnail {
+    /// Vorschaubild einer Plan-Übung: Gerät der Variante, Region des Hauptmuskels.
+    init(entry: PlanExercise, size: CGFloat = 48) {
+        self.init(
+            equipment: entry.variant?.equipment ?? entry.exercise?.equipment ?? .other,
+            kind: entry.exercise?.kind ?? .weightReps,
+            region: entry.exercise?.primaryRegion,
+            size: size
+        )
     }
 }
 

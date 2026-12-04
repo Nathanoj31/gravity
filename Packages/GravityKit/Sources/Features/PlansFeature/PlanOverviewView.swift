@@ -245,7 +245,7 @@ struct ExercisePreviewRow: View {
 
     var body: some View {
         HStack(spacing: GravitySpacing.small) {
-            ExerciseThumbnail(entry.variant?.equipment ?? entry.exercise?.equipment ?? .other, size: 34)
+            ExerciseThumbnail(entry: entry, size: 34)
             Text(entry.exercise?.name ?? String(localized: "Gelöschte Übung"))
                 .font(.subheadline.weight(.medium))
                 .foregroundStyle(GravityColor.textPrimary)
