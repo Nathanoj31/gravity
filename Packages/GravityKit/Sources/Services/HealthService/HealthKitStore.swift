@@ -185,9 +185,9 @@ enum HealthActivityNames {
             .highIntensityIntervalTraining: "HIIT",
         ]
         let other: [HKWorkoutActivityType: String] = [
-            .traditionalStrengthTraining: "Krafttraining",
-            .functionalStrengthTraining: "Krafttraining",
-            .coreTraining: "Core-Training",
+            .traditionalStrengthTraining: GymActivity.strengthTraining,
+            .functionalStrengthTraining: GymActivity.strengthTraining,
+            .coreTraining: GymActivity.coreTraining,
             .yoga: "Yoga",
             .flexibility: "Dehnen",
             .cooldown: "Dehnen",

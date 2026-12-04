@@ -79,6 +79,26 @@ struct WorkoutAnalyticsTests {
         #expect(analytics.digests(in: analytics.week(containing: now)).count == 2)
     }
 
+    @Test func calendarAndStreakIgnoreWalksFromHealth() throws {
+        try workout(dayOffset: 0, sets: [(80, 8)])
+        let walk = Workout(startedAt: monday.addingTimeInterval(86_400), source: .imported)
+        walk.title = "Gehen"
+        walk.endedAt = walk.startedAt.addingTimeInterval(1_800)
+        context.insert(walk)
+        let strength = Workout(startedAt: monday.addingTimeInterval(2 * 86_400), source: .imported)
+        strength.title = GymActivity.strengthTraining
+        strength.endedAt = strength.startedAt.addingTimeInterval(3_600)
+        context.insert(strength)
+        try context.save()
+
+        let analytics = WorkoutAnalytics(workouts: try context.fetch(GravityQueries.finishedWorkouts))
+        #expect(analytics.digests.count == 3)
+        #expect(analytics.gymDigests.count == 2)
+        #expect(analytics.heatmap.values.reduce(0, +) == 2)
+        #expect(analytics.trainingDays[analytics.calendar.startOfDay(for: walk.startedAt)] == nil)
+        #expect(analytics.trainingDays[analytics.calendar.startOfDay(for: strength.startedAt)]?.sessions == 1)
+    }
+
     @Test func sessionScoreIsInRange() throws {
         try workout(dayOffset: 0, sets: [(80, 8)])
         let second = try workout(dayOffset: 2, sets: [(80, 10), (80, 10)])

@@ -14,6 +14,8 @@ public struct WorkoutDigest: Hashable, Sendable, Identifiable {
     public var personalRecords: Int
     /// Plan-Tag, falls das Training aus einem Plan kam (für „gleiche Trainingstage“).
     public var planDayID: UUID?
+    /// Im Gym trainiert; nur solche Trainings zählen für Kalender und Streak (AN-05).
+    public var isGymSession: Bool
 
     public init(
         id: UUID = UUID(),
@@ -23,7 +25,8 @@ public struct WorkoutDigest: Hashable, Sendable, Identifiable {
         workingSets: Int,
         setsPerMuscle: [MuscleGroup: Double] = [:],
         personalRecords: Int = 0,
-        planDayID: UUID? = nil
+        planDayID: UUID? = nil,
+        isGymSession: Bool = true
     ) {
         self.id = id
         self.startedAt = startedAt
@@ -33,6 +36,7 @@ public struct WorkoutDigest: Hashable, Sendable, Identifiable {
         self.setsPerMuscle = setsPerMuscle
         self.personalRecords = personalRecords
         self.planDayID = planDayID
+        self.isGymSession = isGymSession
     }
 }
 
