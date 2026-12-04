@@ -264,7 +264,10 @@ den `ActivityKitLiveActivityController` und die Intents „Satz erledigt“/„P
 Widget-Extension (`Extensions/GravityLiveActivity`, Bundle-ID der App plus `.LiveActivity`) gemeinsam genutzt. Den Stand
 berechnet der `WorkoutActivityMapper` im App-Target; der `RootView` meldet nur Änderungen. Kurzbefehl `StartWorkoutIntent`
 (mit optionalem `PlanDayEntity`) und Mitteilungen landen über `LaunchRequests` beim Router. `MusicService` kapselt die
-Musiksteuerung; bis eine Spotify-Client-ID da ist, öffnet `SpotifyLinkController` nur die Spotify-App.
+Musiksteuerung über das Spotify iOS SDK (Swift Package `spotify/ios-sdk`): `SpotifyRemoteController` meldet sich
+über `gravity://spotify-login-callback` an, verbindet sich mit der laufenden Spotify-App, trennt im Hintergrund und
+verbindet im Vordergrund still neu. Die Client-ID steht in `Config/Base.xcconfig` (`SPOTIFY_CLIENT_ID`); fehlt sie,
+öffnet `SpotifyLinkController` nur die Spotify-App.
 
 **Stand M7 (Daten und Einstieg):** `HealthSyncManager.importHistory(since:)` übernimmt Trainings anderer Apps und
 Körpergewicht aus Health; die Health-ID verhindert Duplikate, Cardio wird zu einer Cardio-Übung mit einem Satz.

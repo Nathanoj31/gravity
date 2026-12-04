@@ -14,7 +14,7 @@
 //   GymOccupancyService → (nur Foundation; inoffizielle Website-Schnittstelle bleibt hier isoliert)
 //   LocationService     → (nur Systemframeworks; Check-in-Erinnerung)
 //   LiveActivityService → (nur Systemframeworks; wird auch von der Widget-Extension genutzt)
-//   MusicService        → (nur Systemframeworks; Spotify-Anbindung)
+//   MusicService        → Spotify iOS SDK (einzige Fremdabhängigkeit, architecture.md Abschnitt 1)
 //   WorkoutSession      → Domain, Persistence, NotificationService (nur das Protokoll), ProgressionEngine
 //   Analytics           → Domain, Persistence, Engines (übersetzt Modelle in Engine-Eingaben)
 //   Features            → Domain, Persistence, DesignSystem, ggf. WorkoutSession (nie andere Features)
@@ -89,7 +89,7 @@ let services: KeyValuePairs<String, [Target.Dependency]> = [
     "GymOccupancyService": [],
     "LocationService": [],
     "LiveActivityService": [],
-    "MusicService": [],
+    "MusicService": [.product(name: "SpotifyiOS", package: "ios-sdk")],
 ]
 
 let serviceNames = services.map(\.key)
@@ -174,5 +174,8 @@ let package = Package(
     defaultLocalization: "de",
     platforms: [.iOS(.v26)],
     products: libraryNames.map { .library(name: $0, targets: [$0]) },
+    dependencies: [
+        .package(url: "https://github.com/spotify/ios-sdk", exact: "5.0.1"),
+    ],
     targets: coreTargets + engineTargets + serviceTargets + featureTargets + testTargets
 )

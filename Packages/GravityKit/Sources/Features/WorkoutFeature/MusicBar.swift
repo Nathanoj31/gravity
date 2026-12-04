@@ -21,7 +21,7 @@ struct MusicBar: View {
                         .foregroundStyle(GravityColor.textSecondary)
                 }
                 Spacer()
-                Button("Öffnen") { music.connect() }
+                Button("Verbinden") { music.connect() }
                     .buttonStyle(.bordered)
                     .disabled(music.state == .connecting)
             case .playing(let track), .paused(let track):

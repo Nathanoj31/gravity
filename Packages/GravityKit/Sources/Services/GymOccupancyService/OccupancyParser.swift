@@ -3,8 +3,8 @@ import Foundation
 /// Übersetzt die Antwort von `/club/api/usage/week/<Club-ID>` in `GymWeekOccupancy` (SY-05).
 ///
 /// Die Schnittstelle ist inoffiziell. Der Parser ist deshalb bewusst nachsichtig: Er sucht die
-/// Wochentage (`mon` … `sun`) auf oberster Ebene oder eine Ebene tiefer und nimmt aus jedem
-/// Tag die erste Liste, deren Einträge eine Startzeit und eine Prozentzahl haben.
+/// Wochentage (`mon` … `sun`) auf oberster Ebene oder etwas tiefer und nimmt aus jedem
+/// Tag die erste Liste, deren Einträge eine Startzeit und eine Prozentzahl haben (auch verschachtelt).
 /// Fehlt beides überall, gilt das Format als geändert.
 public struct OccupancyParser: Sendable {
     public init() {}
@@ -39,16 +39,21 @@ public struct OccupancyParser: Sendable {
         return nil
     }
 
-    /// Die stündlichen Einträge eines Tages: direkt eine Liste oder die erste passende Liste darin.
-    private func entries(in value: Any) -> [[String: Any]] {
+    /// Die stündlichen Einträge eines Tages: direkt eine Liste oder die erste passende Liste darin,
+    /// auch eine oder zwei Ebenen tiefer. Fitness First liefert z. B. `"mon": { "data": { "items": [...] } }`.
+    private func entries(in value: Any, depth: Int = 0) -> [[String: Any]] {
         if let list = value as? [[String: Any]] { return list }
-        if let dictionary = value as? [String: Any] {
-            for key in ["items", "usage", "hours", "data", "entries"] {
-                if let list = dictionary[key] as? [[String: Any]] { return list }
-            }
-            for child in dictionary.values {
-                if let list = child as? [[String: Any]], list.contains(where: { slot(from: $0) != nil }) { return list }
-            }
+        guard let dictionary = value as? [String: Any] else { return [] }
+        for key in ["items", "usage", "hours", "data", "entries"] {
+            if let list = dictionary[key] as? [[String: Any]] { return list }
+        }
+        for child in dictionary.values {
+            if let list = child as? [[String: Any]], list.contains(where: { slot(from: $0) != nil }) { return list }
+        }
+        guard depth < 2 else { return [] }
+        for child in dictionary.values where child is [String: Any] {
+            let list = entries(in: child, depth: depth + 1)
+            if list.contains(where: { slot(from: $0) != nil }) { return list }
         }
         return []
     }

@@ -37,7 +37,7 @@ final class AppContainer {
     let occupancy: any GymOccupancyProviding = FitnessFirstOccupancyService()
     let checkIn: any CheckInReminding = LocationCheckInReminder()
     let liveActivity: any LiveActivityControlling = ActivityKitLiveActivityController()
-    let music: any MusicControlling = SpotifyLinkController()
+    let music: any MusicControlling = AppContainer.makeMusicController()
 
     init() {
         do {
@@ -102,6 +102,17 @@ final class AppContainer {
         let version = bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
         let build = bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?"
         return "\(version) (\(build))"
+    }
+
+    /// Spotify-Steuerung mit der Client-ID aus Base.xcconfig (WO-23).
+    /// Fehlt sie, öffnet der Musik-Bereich nur die Spotify-App.
+    private static func makeMusicController() -> any MusicControlling {
+        let clientID = (Bundle.main.object(forInfoDictionaryKey: "SpotifyClientID") as? String ?? "")
+            .trimmingCharacters(in: .whitespaces)
+        guard !clientID.isEmpty, let redirectURL = URL(string: "gravity://spotify-login-callback") else {
+            return SpotifyLinkController()
+        }
+        return SpotifyRemoteController(clientID: clientID, redirectURL: redirectURL)
     }
 
     /// Übungsauswahl aus dem ExercisesFeature für das WorkoutFeature.

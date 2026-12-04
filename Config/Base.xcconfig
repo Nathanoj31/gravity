@@ -20,4 +20,8 @@ GRAVITY_SWIFT_CONDITIONS_NO =
 GRAVITY_SWIFT_CONDITIONS_YES = ICLOUD_SYNC
 SWIFT_ACTIVE_COMPILATION_CONDITIONS = $(inherited) $(GRAVITY_SWIFT_CONDITIONS_$(GRAVITY_ICLOUD))
 
+// Spotify-App „Gravity“ im Spotify-Developer-Dashboard (Redirect URI gravity://spotify-login-callback).
+// Die Client-ID ist kein Geheimnis; ein Client Secret braucht die App nicht.
+SPOTIFY_CLIENT_ID = ae32680e8ae649c7ad5b3e5d34d010dd
+
 #include? "Local.xcconfig"

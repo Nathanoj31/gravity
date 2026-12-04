@@ -44,4 +44,16 @@ public protocol MusicControlling: AnyObject, Observable {
     func togglePlayPause()
     func skipToNext()
     func skipToPrevious()
+    /// Rückkehr aus der Musik-App nach der Anmeldung. `true`, wenn die URL zur Musik-App gehörte.
+    func handleOpenURL(_ url: URL) -> Bool
+    /// Gravity kommt in den Vordergrund: bestehende Verbindung wieder aufnehmen.
+    func appDidBecomeActive()
+    /// Gravity geht in den Hintergrund: Verbindung trennen, wie Spotify es verlangt.
+    func appWillResignActive()
+}
+
+public extension MusicControlling {
+    func handleOpenURL(_ url: URL) -> Bool { false }
+    func appDidBecomeActive() {}
+    func appWillResignActive() {}
 }
