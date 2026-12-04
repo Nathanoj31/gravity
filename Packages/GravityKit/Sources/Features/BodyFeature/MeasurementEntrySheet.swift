@@ -61,7 +61,7 @@ struct MeasurementEntrySheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            GravityForm {
                 if entry.series == nil {
                     Section("Name") {
                         TextField("z. B. Unterarm links", text: $entry.newCustomName)
@@ -80,8 +80,6 @@ struct MeasurementEntrySheet: View {
                     DatePicker("Datum", selection: $entry.date, in: ...Date.now)
                 }
             }
-            .scrollContentBackground(.hidden)
-            .background(GravityColor.background)
             .navigationTitle(entry.resolvedSeries?.title ?? "Eigenes Maß")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -100,7 +98,7 @@ struct MeasurementEntrySheet: View {
             .onAppear { isValueFocused = entry.series != nil }
         }
         .presentationDetents([.medium])
-        .gravityTheme()
+        .gravitySheet()
     }
 
     /// Gewicht wird in der gewählten Einheit eingegeben und in kg gespeichert (SE-01).

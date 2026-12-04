@@ -28,11 +28,15 @@ struct WrappedView: View {
                 .tabViewStyle(.page(indexDisplayMode: .always))
                 .id(year)
             } else {
-                ContentUnavailableView(
+                PanelEmptyState(
                     "Noch kein Rückblick",
+                    message: String(localized: "Für \(String(year)) gibt es noch keine abgeschlossenen Trainings."),
                     systemImage: "sparkles",
-                    description: Text("Für \(String(year)) gibt es noch keine abgeschlossenen Trainings.")
+                    tint: GravityColor.highlight,
+                    isFramed: false
                 )
+                .padding(GravitySpacing.screenHorizontal)
+                .frame(maxHeight: .infinity)
             }
             header(years: years)
         }

@@ -122,7 +122,7 @@ struct SessionScorePanel: View {
             Spacer(minLength: 0)
         }
         .padding(GravitySpacing.medium)
-        .background(GravityColor.surface, in: .rect(cornerRadius: GravityRadius.tile, style: .continuous))
+        .panelSurface()
         .accessibilityElement(children: .combine)
     }
 }

@@ -16,21 +16,20 @@ struct GymSection: View {
 
     var body: some View {
         GravityPanel(
-            "Gym",
             footer: """
             Die Auslastung kommt von der Website deines Gyms (Standard: Fitness First Ettlingen). \
             Die Erinnerung fragt nur „Training starten?“, sobald du beim Gym ankommst. Ein Training startet nie von selbst. \
             Speichere den Standort am besten direkt im Gym.
             """
         ) {
-            SettingsToggleRow(
+            PanelToggleRow(
                 title: "Auslastung im Home-Tab",
                 systemImage: "chart.bar.fill",
                 tint: GravityColor.occupancy,
                 isOn: $showsOccupancy
             )
             if showsOccupancy {
-                SettingsRow("Club-ID", systemImage: "number", tint: GravityColor.occupancy) {
+                PanelItem("Club-ID", systemImage: "number", tint: GravityColor.occupancy) {
                     TextField(GymSettings.defaultClubID, text: $clubID)
                         .multilineTextAlignment(.trailing)
                         .keyboardType(.numberPad)
@@ -39,7 +38,7 @@ struct GymSection: View {
                         .frame(maxWidth: 140)
                 }
             }
-            SettingsToggleRow(
+            PanelToggleRow(
                 title: "Check-in-Erinnerung",
                 subtitle: "Mitteilung, wenn du beim Gym ankommst",
                 systemImage: "bell.badge.fill",
@@ -47,7 +46,7 @@ struct GymSection: View {
                 isOn: reminderBinding
             )
             .disabled(isWorking)
-            SettingsButtonRow(
+            PanelButtonRow(
                 title: location == nil ? "Standort als Gym speichern" : "Gym-Standort neu setzen",
                 subtitle: location.map { "Gespeichert: \(coordinateText($0))" },
                 systemImage: "location.fill",
@@ -57,7 +56,7 @@ struct GymSection: View {
                 Task { await captureLocation() }
             }
             if let errorMessage {
-                SettingsNote(text: errorMessage, systemImage: "exclamationmark.triangle", color: GravityColor.warning)
+                PanelNote(text: errorMessage, systemImage: "exclamationmark.triangle", color: GravityColor.warning)
             }
         }
         .onAppear {

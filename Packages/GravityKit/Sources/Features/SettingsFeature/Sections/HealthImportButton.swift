@@ -13,7 +13,7 @@ struct HealthImportButton: View {
     @State private var errorText: String?
 
     var body: some View {
-        SettingsButtonRow(
+        PanelButtonRow(
             title: "Aus Apple Health importieren",
             subtitle: "Trainings anderer Apps und Körpergewicht",
             systemImage: "square.and.arrow.down.fill",
@@ -29,10 +29,10 @@ struct HealthImportButton: View {
             Text("Trainings anderer Apps (z. B. der Apple Watch) und Körpergewicht. Doppelte Einträge entstehen nicht.")
         }
         if let resultText {
-            SettingsNote(text: resultText, systemImage: "checkmark.circle")
+            PanelNote(text: resultText, systemImage: "checkmark.circle")
         }
         if let errorText {
-            SettingsNote(text: errorText, systemImage: "exclamationmark.triangle", color: GravityColor.warning)
+            PanelNote(text: errorText, systemImage: "exclamationmark.triangle", color: GravityColor.warning)
         }
     }
 

@@ -25,7 +25,7 @@ struct PlanTargetsSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            GravityForm {
                 Section {
                     Stepper("Von \(lower) Wdh.", value: $lower, in: 1...50)
                         .onChange(of: lower) { _, value in upper = max(upper, value) }
@@ -42,8 +42,6 @@ struct PlanTargetsSheet: View {
                     Text("Wiederholungen, die du am Satzende noch im Tank hast.")
                 }
             }
-            .scrollContentBackground(.hidden)
-            .background(GravityColor.background)
             .navigationTitle(entry.exercise?.name ?? String(localized: "Ziele"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -57,7 +55,7 @@ struct PlanTargetsSheet: View {
             .errorAlert($errorMessage)
         }
         .presentationDetents([.medium, .large])
-        .gravityTheme()
+        .gravitySheet()
     }
 
     private func save() {

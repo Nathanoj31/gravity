@@ -15,8 +15,13 @@ struct ExerciseSections<Row: View>: View {
         let favorites = matches.filter(\.isFavorite)
 
         if matches.isEmpty {
-            ContentUnavailableView.search(text: query)
-                .listRowBackground(Color.clear)
+            PanelEmptyState(
+                "Keine Treffer",
+                message: String(localized: "Für „\(query)“ gibt es keine Übung."),
+                systemImage: "magnifyingglass",
+                isFramed: false
+            )
+            .listRowBackground(Color.clear)
         }
         if !favorites.isEmpty {
             Section("Favoriten") {
@@ -31,12 +36,13 @@ struct ExerciseSections<Row: View>: View {
     }
 }
 
-/// Eine Zeile mit Name, Typ und Favoriten-Stern.
+/// Eine Zeile mit Vorschaubild, Name, Typ und Favoriten-Stern.
 struct ExerciseRow: View {
     let exercise: Exercise
 
     var body: some View {
         HStack(spacing: GravitySpacing.small) {
+            ExerciseThumbnail(equipment: exercise.equipment, kind: exercise.kind, region: exercise.primaryRegion, size: 40)
             VStack(alignment: .leading, spacing: 2) {
                 Text(exercise.name)
                     .font(.body.weight(.medium))

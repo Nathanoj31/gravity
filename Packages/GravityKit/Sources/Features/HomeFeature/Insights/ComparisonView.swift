@@ -96,7 +96,7 @@ struct ComparisonView: View {
                 )
             }
             .padding(.horizontal, GravitySpacing.medium)
-            .background(GravityColor.surface, in: .rect(cornerRadius: GravityRadius.tile, style: .continuous))
+            .panelSurface()
 
             MuscleSetsComparison(current: comparison.current.setsPerMuscle, previous: comparison.previous.setsPerMuscle)
         }
@@ -172,7 +172,7 @@ struct MuscleSetsComparison: View {
                     }
                 }
                 .padding(GravitySpacing.medium)
-                .background(GravityColor.surface, in: .rect(cornerRadius: GravityRadius.tile, style: .continuous))
+                .panelSurface()
             }
         }
     }

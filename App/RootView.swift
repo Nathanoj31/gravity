@@ -221,7 +221,7 @@ extension RootView {
                     container.session.resume()
                 }
             }
-            .gravityTheme()
+            .gravitySheet()
         case .startWorkout(let start):
             StartWorkoutView(session: container.session, blueprint: container.blueprint(for: start), music: container.music) {
                 router.isWorkoutPresented = true

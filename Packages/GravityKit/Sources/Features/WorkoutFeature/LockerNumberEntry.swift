@@ -151,7 +151,7 @@ struct LockerEditSheet: View {
             }
         }
         .presentationDetents([.large])
-        .gravityTheme()
+        .gravitySheet()
     }
 }
 

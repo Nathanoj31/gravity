@@ -9,17 +9,16 @@ struct PreferencesSection: View {
 
     var body: some View {
         GravityPanel(
-            "Darstellung",
             footer: "Gespeichert wird immer in kg und km. Die Umrechnung betrifft nur Anzeige und Eingabe."
         ) {
-            SettingsRow("Gewicht", systemImage: "scalemass.fill", tint: GravityColor.strength) {
+            PanelItem("Gewicht", systemImage: "scalemass.fill", tint: GravityColor.strength) {
                 Picker("Gewicht", selection: $weightUnit) {
                     ForEach(WeightUnit.allCases) { Text($0.symbol).tag($0) }
                 }
                 .pickerStyle(.segmented)
                 .fixedSize()
             }
-            SettingsRow("Distanz", systemImage: "point.topleft.down.to.point.bottomright.curvepath.fill", tint: GravityColor.cardio) {
+            PanelItem("Distanz", systemImage: "point.topleft.down.to.point.bottomright.curvepath.fill", tint: GravityColor.cardio) {
                 Picker("Distanz", selection: $distanceUnit) {
                     ForEach(DistanceUnit.allCases) { Text($0.symbol).tag($0) }
                 }
@@ -33,7 +32,7 @@ struct PreferencesSection: View {
     /// Farbwahl direkt in der Zeile statt auf einer Unterseite.
     private var accentRow: some View {
         VStack(spacing: 0) {
-            SettingsRow("Akzentfarbe", systemImage: "paintpalette.fill", tint: accent.color) {
+            PanelItem("Akzentfarbe", systemImage: "paintpalette.fill", tint: accent.color) {
                 Text(accent.name)
                     .foregroundStyle(GravityColor.textSecondary)
             }

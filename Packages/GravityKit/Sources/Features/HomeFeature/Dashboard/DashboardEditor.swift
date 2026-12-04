@@ -8,7 +8,7 @@ struct DashboardEditor: View {
 
     var body: some View {
         NavigationStack {
-            List {
+            GravityList {
                 Section {
                     ForEach(layout.orderedSections) { section in
                         Toggle(section.title, isOn: sectionBinding(section))
@@ -30,8 +30,6 @@ struct DashboardEditor: View {
                 }
             }
             .environment(\.editMode, .constant(.active))
-            .scrollContentBackground(.hidden)
-            .background(GravityColor.background)
             .navigationTitle("Dashboard bearbeiten")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -43,7 +41,7 @@ struct DashboardEditor: View {
                 }
             }
         }
-        .gravityTheme()
+        .gravitySheet()
     }
 
     private func sectionBinding(_ section: DashboardSection) -> Binding<Bool> {

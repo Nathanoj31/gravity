@@ -8,7 +8,6 @@ struct HealthSection: View {
 
     var body: some View {
         GravityPanel(
-            "Apple Health",
             footer: """
             Gravity schreibt Trainings, Körpergewicht, Körperfett und Taillenumfang nach Health und liest \
             Körpergewicht anderer Apps (z. B. einer Waage) sowie Herzfrequenz und Energie während deiner Trainings. \
@@ -16,14 +15,14 @@ struct HealthSection: View {
             """
         ) {
             if health.isAvailable {
-                SettingsToggleRow(
+                PanelToggleRow(
                     title: "Mit Apple Health abgleichen",
                     systemImage: "heart.fill",
                     tint: Color(hex: 0xFF375F),
                     isOn: enabledBinding
                 )
                 if health.isEnabled {
-                    SettingsButtonRow(
+                    PanelButtonRow(
                         title: "Jetzt abgleichen",
                         subtitle: syncSubtitle,
                         systemImage: "arrow.triangle.2.circlepath",
@@ -35,10 +34,10 @@ struct HealthSection: View {
                 }
                 HealthImportButton(health: health)
                 if let error = health.lastError {
-                    SettingsNote(text: error, systemImage: "exclamationmark.triangle", color: GravityColor.warning)
+                    PanelNote(text: error, systemImage: "exclamationmark.triangle", color: GravityColor.warning)
                 }
             } else {
-                SettingsNote(text: "Apple Health ist auf diesem Gerät nicht verfügbar.")
+                PanelNote(text: "Apple Health ist auf diesem Gerät nicht verfügbar.")
             }
         }
     }

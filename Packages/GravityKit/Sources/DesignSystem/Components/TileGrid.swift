@@ -37,7 +37,7 @@ public struct TileGrid<Content: View>: View {
             }
         }
         .environment(\.isInTileGrid, true)
-        .background(GravityColor.surface, in: .rect(cornerRadius: GravityRadius.tile, style: .continuous))
+        .panelSurface()
         .clipShape(.rect(cornerRadius: GravityRadius.tile, style: .continuous))
     }
 }

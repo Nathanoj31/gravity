@@ -87,7 +87,7 @@ struct DayBuilderView: View {
             Text("Bisherige Trainings bleiben im Verlauf erhalten.")
         }
         .errorAlert($errorMessage)
-        .gravityTheme()
+        .gravitySheet()
     }
 
     // MARK: Aufbau

@@ -28,16 +28,24 @@ struct GymOccupancyView: View {
         case .idle, .loading:
             ProgressView().frame(maxWidth: .infinity, minHeight: 240)
         case .unavailable(let message):
-            ContentUnavailableView("Nicht verfügbar", systemImage: "wifi.exclamationmark", description: Text(message))
+            PanelEmptyState(
+                "Nicht verfügbar",
+                message: message,
+                systemImage: "wifi.exclamationmark",
+                tint: GravityColor.occupancy,
+                isFramed: false
+            )
         case .loaded(let week):
             header(week)
             WeekdayBar(selection: $day)
             let slots = week.slots(on: day)
             if slots.isEmpty {
-                ContentUnavailableView(
+                PanelEmptyState(
                     "Keine Daten",
+                    message: "Für diesen Tag liefert die Website keine Werte.",
                     systemImage: "calendar.badge.exclamationmark",
-                    description: Text("Für diesen Tag liefert die Website keine Werte.")
+                    tint: GravityColor.occupancy,
+                    isFramed: false
                 )
             } else {
                 OccupancyDayChart(slots: slots, scaleMaximum: week.weekPeak)

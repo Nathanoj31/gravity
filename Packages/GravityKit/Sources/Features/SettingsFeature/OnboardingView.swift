@@ -44,8 +44,7 @@ public struct OnboardingView: View {
     public var body: some View {
         VStack(spacing: GravitySpacing.large) {
             HStack(spacing: GravitySpacing.small) {
-                ProgressView(value: Double(step.rawValue), total: Double(Step.allCases.count - 1))
-                    .tint(GravityColor.accent)
+                progress
                 if isReplay {
                     Button("Schließen", systemImage: "xmark") { onFinish() }
                         .labelStyle(.iconOnly)
@@ -62,7 +61,14 @@ public struct OnboardingView: View {
             buttons
         }
         .padding(GravitySpacing.large)
-        .background(GravityColor.background)
+        .background {
+            // Heller Kopf wie bei den Detailansichten, der weich in den Hintergrund übergeht.
+            VStack(spacing: 0) {
+                HeroBackground().frame(height: 360)
+                GravityColor.background
+            }
+            .ignoresSafeArea()
+        }
         .animation(.default, value: step)
         .gravityTheme()
         .interactiveDismissDisabled()
@@ -79,14 +85,22 @@ public struct OnboardingView: View {
             )
         case .units:
             page("Einheiten", systemImage: "ruler", text: "Du kannst das später in den Einstellungen ändern.")
-            Picker("Gewicht", selection: $weightUnit) {
-                ForEach(WeightUnit.allCases) { Text($0.symbol).tag($0) }
+            GravityPanel {
+                PanelItem("Gewicht", systemImage: "scalemass.fill", tint: GravityColor.strength) {
+                    Picker("Gewicht", selection: $weightUnit) {
+                        ForEach(WeightUnit.allCases) { Text($0.symbol).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                    .fixedSize()
+                }
+                PanelItem("Distanz", systemImage: "point.topleft.down.to.point.bottomright.curvepath.fill", tint: GravityColor.cardio) {
+                    Picker("Distanz", selection: $distanceUnit) {
+                        ForEach(DistanceUnit.allCases) { Text($0.symbol).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                    .fixedSize()
+                }
             }
-            .pickerStyle(.segmented)
-            Picker("Distanz", selection: $distanceUnit) {
-                ForEach(DistanceUnit.allCases) { Text($0.symbol).tag($0) }
-            }
-            .pickerStyle(.segmented)
         case .bodyWeight:
             page("Körpergewicht", systemImage: "scalemass", text: "Für Bodyweight-Übungen und deinen Gewichtsverlauf. Optional.")
             HStack {
@@ -97,7 +111,7 @@ public struct OnboardingView: View {
                 Text(weightUnit.symbol).foregroundStyle(GravityColor.textSecondary)
             }
             .padding(GravitySpacing.medium)
-            .background(GravityColor.surface, in: .rect(cornerRadius: GravityRadius.tile, style: .continuous))
+            .panelSurface()
         case .health:
             page(
                 "Apple Health",
@@ -112,36 +126,44 @@ public struct OnboardingView: View {
         case .done:
             page("Alles bereit", systemImage: "checkmark.seal.fill", text: "Du kannst jetzt dein erstes Training starten.")
             if health.isEnabled {
-                Button("Vergangene Trainings aus Health importieren", systemImage: "square.and.arrow.down") {
-                    runImport()
+                GravityPanel {
+                    PanelButtonRow(
+                        title: String(localized: "Vergangene Trainings aus Health importieren"),
+                        subtitle: importText,
+                        systemImage: "square.and.arrow.down",
+                        tint: Color(hex: 0xFF375F),
+                        isWorking: isWorking
+                    ) {
+                        runImport()
+                    }
+                    .disabled(importText != nil)
                 }
-                .disabled(isWorking || importText != nil)
-            }
-            if let importText {
-                Text(importText).font(.footnote).foregroundStyle(GravityColor.textSecondary)
             }
         }
     }
 
     private var buttons: some View {
         VStack(spacing: GravitySpacing.small) {
-            Button {
+            PrimaryActionButton(primaryTitle, isWorking: isWorking) {
                 Task { await advance() }
-            } label: {
-                HStack {
-                    Text(primaryTitle).frame(maxWidth: .infinity)
-                    if isWorking { ProgressView() }
-                }
-                .padding(.vertical, 6)
             }
-            .buttonStyle(.borderedProminent)
-            .disabled(isWorking)
             if step == .bodyWeight || step == .health || step == .notifications {
-                Button("Überspringen") { next() }
-                    .foregroundStyle(GravityColor.textSecondary)
+                PrimaryActionButton(String(localized: "Überspringen"), isProminent: false) { next() }
             }
         }
-        .font(.headline)
+    }
+
+    /// Fortschritt als Reihe kurzer Balken, erledigte in der Akzentfarbe.
+    private var progress: some View {
+        HStack(spacing: 6) {
+            ForEach(Step.allCases.dropLast(), id: \.rawValue) { item in
+                Capsule()
+                    .fill(item.rawValue < step.rawValue ? AnyShapeStyle(TintShapeStyle.tint) : AnyShapeStyle(GravityColor.surfaceElevated))
+                    .frame(height: 4)
+            }
+        }
+        .accessibilityElement()
+        .accessibilityLabel("Schritt \(step.rawValue + 1) von \(Step.allCases.count)")
     }
 
     private var primaryTitle: String {
@@ -157,10 +179,18 @@ public struct OnboardingView: View {
     private func page(_ title: String, systemImage: String, text: String) -> some View {
         VStack(alignment: .leading, spacing: GravitySpacing.small) {
             Image(systemName: systemImage)
-                .font(.system(size: 44))
-                .foregroundStyle(GravityColor.accent)
-            Text(title).font(.largeTitle.bold())
-            Text(text).foregroundStyle(GravityColor.textSecondary)
+                .font(.system(size: 30, weight: .semibold))
+                .foregroundStyle(GravityColor.textPrimary)
+                .frame(width: 68, height: 68)
+                .background(GravityColor.accent.gradient, in: .rect(cornerRadius: 20, style: .continuous))
+                .padding(.bottom, GravitySpacing.xSmall)
+                .accessibilityHidden(true)
+            Text(title)
+                .font(.largeTitle.bold())
+                .foregroundStyle(GravityColor.textPrimary)
+            Text(text)
+                .font(.body)
+                .foregroundStyle(GravityColor.textSecondary)
         }
     }
 

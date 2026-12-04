@@ -48,7 +48,7 @@ public struct LiveWorkoutView: View {
                 } else if let editor = session.editor {
                     content(editor)
                 } else {
-                    ContentUnavailableView("Kein laufendes Training", systemImage: "dumbbell")
+                    PanelEmptyState("Kein laufendes Training", systemImage: "dumbbell", isFramed: false)
                 }
             }
             .background(GravityColor.background)

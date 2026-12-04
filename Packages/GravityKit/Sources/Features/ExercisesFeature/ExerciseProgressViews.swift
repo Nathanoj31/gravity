@@ -6,24 +6,24 @@ import Persistence
 import StrengthEngine
 import SwiftUI
 
-/// Verlauf, geschätztes 1RM, Bestleistungen und letzte Einheiten einer Übung (EX-09, AN-02, AN-03).
-struct ExerciseProgressSection: View {
+/// Kopfbereich der Übungs-Detailseite (EX-09, AN-02): Wert, Kennzahl-Leiste, Diagramm und Zeitraum.
+struct ExerciseProgressHero: View {
     let exercise: Exercise
-
-    @State private var range = TimeRangeSelection(range: .quarter)
-    @State private var metric = ProgressMetric.oneRepMax.rawValue
+    let history: ExerciseHistory
+    @Binding var range: TimeRangeSelection
+    @Binding var metric: String
 
     var body: some View {
-        let history = ExerciseHistory(exercise: exercise)
         if history.sessions.isEmpty {
-            Section("Verlauf") {
-                Text("Noch keine abgeschlossene Einheit mit dieser Übung.")
-                    .foregroundStyle(GravityColor.textSecondary)
-            }
+            PanelEmptyState(
+                "Noch kein Verlauf",
+                message: "Sobald du die Übung in einem Training abhakst, siehst du hier 1RM und Volumen.",
+                systemImage: "chart.xyaxis.line",
+                tint: GravityColor.strength,
+                isFramed: false
+            )
         } else {
-            chartSection(history)
-            recordsSection(history.records)
-            recentSection(history)
+            chart
         }
     }
 
@@ -53,41 +53,33 @@ struct ExerciseProgressSection: View {
         metric == .oneRepMax ? GravityFormat.weight(value.rounded()) : GravityFormat.volume(value)
     }
 
-    /// Kopf, Kennzahl-Leiste, Diagramm und Zeitraum als ein zusammenhängender Block ohne Listen-Box.
     @ViewBuilder
-    private func chartSection(_ history: ExerciseHistory) -> some View {
+    private var chart: some View {
         let metrics = ProgressMetric.allCases.filter { !series($0, in: history).isEmpty && ($0 == .volume || usesWeight) }
         let selected = metrics.first { $0.rawValue == metric } ?? metrics.first ?? .volume
         let split = range.split(series(selected, in: history))
-        Section {
-            VStack(alignment: .leading, spacing: GravitySpacing.medium) {
-                DetailHeader(
-                    value: series(selected, in: history).last.map { format(selected, $0.value) } ?? "–",
-                    caption: "\(selected.title) · zuletzt",
-                    rating: split.current.isEmpty ? nil : GravityFormat.dateRange(range.interval()),
-                    ratingColor: GravityColor.textSecondary
-                )
-                if metrics.count > 1 {
-                    MetricStrip(items: metrics.map { metricItem($0, history: history) }, selection: $metric)
-                }
-                DetailChart(
-                    points: split.current,
-                    comparison: split.previous,
-                    color: GravityColor.strength,
-                    domain: range.range == .all ? nil : range.interval(),
-                    bucket: range.range.bucket
-                ) { format(selected, $0) }
-                .frame(height: 220)
-                TimeRangeBar(selection: $range)
-                if selected == .oneRepMax {
-                    Text("1RM nach Epley aus Sätzen bis 12 Wiederholungen, umgerechnet auf die Referenz-Variante.")
-                        .font(.footnote)
-                        .foregroundStyle(GravityColor.textTertiary)
-                }
-            }
-            .padding(.vertical, GravitySpacing.xSmall)
-            .listRowBackground(Color.clear)
-            .listRowInsets(EdgeInsets(top: 0, leading: GravitySpacing.medium, bottom: 0, trailing: GravitySpacing.medium))
+        DetailHeader(
+            value: series(selected, in: history).last.map { format(selected, $0.value) } ?? "–",
+            caption: "\(selected.title) · zuletzt",
+            rating: split.current.isEmpty ? nil : GravityFormat.dateRange(range.interval()),
+            ratingColor: GravityColor.textSecondary
+        )
+        if metrics.count > 1 {
+            MetricStrip(items: metrics.map { metricItem($0, history: history) }, selection: $metric)
+        }
+        DetailChart(
+            points: split.current,
+            comparison: split.previous,
+            color: GravityColor.strength,
+            domain: range.range == .all ? nil : range.interval(),
+            bucket: range.range.bucket
+        ) { format(selected, $0) }
+        .frame(height: 220)
+        TimeRangeBar(selection: $range)
+        if selected == .oneRepMax {
+            Text("1RM nach Epley aus Sätzen bis 12 Wiederholungen, umgerechnet auf die Referenz-Variante.")
+                .font(.footnote)
+                .foregroundStyle(GravityColor.textTertiary)
         }
     }
 
@@ -109,21 +101,33 @@ struct ExerciseProgressSection: View {
             note: best == nil ? String(localized: "Keine Einheit") : String(localized: "Bestwert")
         )
     }
+}
 
-    private func recordsSection(_ records: PersonalRecords) -> some View {
-        Section("Bestleistungen") {
-            let items = recordItems(records)
-            if !items.isEmpty {
+/// Bestleistungen und letzte Einheiten einer Übung als Panels (AN-03).
+struct ExerciseHistoryPanels: View {
+    let history: ExerciseHistory
+
+    var body: some View {
+        if !history.sessions.isEmpty {
+            records(history.records)
+            recent
+        }
+    }
+
+    @ViewBuilder
+    private func records(_ records: PersonalRecords) -> some View {
+        let items = recordItems(records)
+        if !items.isEmpty {
+            VStack(alignment: .leading, spacing: GravitySpacing.small) {
+                SectionHeader("Bestleistungen")
                 StatGrid(items, accent: GravityColor.highlight)
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets())
             }
-            let weights = records.mostRepsByWeight.keys.sorted(by: >).prefix(5).map { $0 }
-            if !weights.isEmpty {
-                DisclosureGroup(PersonalRecordKind.mostReps.displayName) {
-                    ForEach(weights, id: \.self) { weight in
-                        LabeledContent(GravityFormat.weight(weight), value: "\(records.mostRepsByWeight[weight] ?? 0) Wdh.")
-                    }
+        }
+        let weights = records.mostRepsByWeight.keys.sorted(by: >).prefix(5).map { $0 }
+        if !weights.isEmpty {
+            GravityPanel(PersonalRecordKind.mostReps.displayName) {
+                ForEach(weights, id: \.self) { weight in
+                    PanelRow(GravityFormat.weight(weight), value: "\(records.mostRepsByWeight[weight] ?? 0) Wdh.")
                 }
             }
         }
@@ -146,12 +150,13 @@ struct ExerciseProgressSection: View {
         return items
     }
 
-    private func recentSection(_ history: ExerciseHistory) -> some View {
-        Section("Letzte Einheiten") {
+    private var recent: some View {
+        GravityPanel("Letzte Einheiten") {
             ForEach(history.recentEntries()) { entry in
                 VStack(alignment: .leading, spacing: 4) {
                     Text(entry.workout.map { GravityFormat.day($0.startedAt) } ?? "")
                         .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(GravityColor.textPrimary)
                     Text(summary(of: entry))
                         .font(.footnote)
                         .foregroundStyle(GravityColor.textSecondary)

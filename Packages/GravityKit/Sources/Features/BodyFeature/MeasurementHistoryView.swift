@@ -32,12 +32,13 @@ struct MeasurementHistoryView: View {
         let split = range.split(points)
         DetailScreen(series.title) {
             if entries.isEmpty {
-                ContentUnavailableView(
+                PanelEmptyState(
                     "Noch keine Werte",
+                    message: "Tippe oben rechts auf +, um den ersten Wert einzutragen.",
                     systemImage: "ruler",
-                    description: Text("Tippe oben rechts auf +, um den ersten Wert einzutragen.")
+                    tint: GravityColor.body,
+                    isFramed: false
                 )
-                .padding(.top, GravitySpacing.xLarge)
             } else {
                 header(points: points, shown: split.current)
                 DetailChart(

@@ -19,7 +19,7 @@ public struct ExerciseListView: View {
     }
 
     public var body: some View {
-        List {
+        GravityList {
             ExerciseSections(exercises: exercises, query: query) { exercise in
                 NavigationLink(value: ExerciseRoute.detail(exercise.id)) {
                     ExerciseRow(exercise: exercise)
@@ -30,13 +30,16 @@ public struct ExerciseListView: View {
             if !archived.isEmpty && query.isEmpty {
                 Section {
                     NavigationLink(value: ExerciseRoute.archive) {
-                        Label("Archiv (\(archived.count))", systemImage: "archivebox")
+                        PanelItem(
+                            String(localized: "Archiv"),
+                            subtitle: String(localized: "\(archived.count) Übungen"),
+                            systemImage: "archivebox.fill",
+                            tint: GravityColor.textSecondary
+                        )
                     }
                 }
             }
         }
-        .scrollContentBackground(.hidden)
-        .background(GravityColor.background)
         .navigationTitle("Übungen")
         .searchable(text: $query, prompt: "Übung suchen")
         .toolbar {
@@ -103,19 +106,19 @@ struct ArchivedExercisesView: View {
     let repository: any ExerciseRepository
 
     var body: some View {
-        List(exercises) { exercise in
-            NavigationLink(value: ExerciseRoute.detail(exercise.id)) {
-                ExerciseRow(exercise: exercise)
-            }
-            .swipeActions {
-                Button("Wiederherstellen", systemImage: "arrow.uturn.backward") {
-                    try? repository.setArchived(false, for: exercise)
+        GravityList {
+            ForEach(exercises) { exercise in
+                NavigationLink(value: ExerciseRoute.detail(exercise.id)) {
+                    ExerciseRow(exercise: exercise)
                 }
-                .tint(GravityColor.recovery)
+                .swipeActions {
+                    Button("Wiederherstellen", systemImage: "arrow.uturn.backward") {
+                        try? repository.setArchived(false, for: exercise)
+                    }
+                    .tint(GravityColor.recovery)
+                }
             }
         }
-        .scrollContentBackground(.hidden)
-        .background(GravityColor.background)
         .navigationTitle("Archiv")
     }
 }

@@ -1,3 +1,4 @@
+import Analytics
 import DesignSystem
 import Domain
 import Persistence
@@ -11,6 +12,8 @@ public struct ExerciseDetailView: View {
 
     @State private var sheet: DetailSheet?
     @State private var errorMessage: String?
+    @State private var range = TimeRangeSelection(range: .quarter)
+    @State private var metric = "oneRepMax"
 
     public init(exercise: Exercise, repository: any ExerciseRepository) {
         self.exercise = exercise
@@ -18,16 +21,16 @@ public struct ExerciseDetailView: View {
     }
 
     public var body: some View {
-        List {
-            infoSection
-            ExerciseProgressSection(exercise: exercise)
+        let history = ExerciseHistory(exercise: exercise)
+        DetailScreen(exercise.name) {
+            ExerciseProgressHero(exercise: exercise, history: history, range: $range, metric: $metric)
+        } content: {
+            infoPanel
+            ExerciseHistoryPanels(history: history)
             VariantsSection(exercise: exercise, repository: repository) { sheet = $0 }
             NotesSection(exercise: exercise, repository: repository) { sheet = $0 }
             AlternativesSection(exercise: exercise, repository: repository, errorMessage: $errorMessage) { sheet = .alternative }
         }
-        .scrollContentBackground(.hidden)
-        .background(GravityColor.background)
-        .navigationTitle(exercise.name)
         .toolbar { toolbar }
         .sheet(item: $sheet) { sheet in
             sheetContent(sheet)
@@ -35,17 +38,27 @@ public struct ExerciseDetailView: View {
         .errorAlert($errorMessage)
     }
 
-    private var infoSection: some View {
-        Section {
-            LabeledContent("Typ", value: exercise.kind.displayName)
-            LabeledContent("Equipment", value: exercise.equipment.displayName)
+    private var infoPanel: some View {
+        GravityPanel("Angaben") {
+            PanelRow("Typ", value: exercise.kind.displayName, systemImage: "square.grid.2x2.fill", color: GravityColor.strength)
+            PanelRow("Equipment", value: exercise.equipment.displayName, systemImage: "dumbbell.fill", color: GravityColor.strength)
             if exercise.isUnilateral {
-                LabeledContent("Ausführung", value: String(localized: "Einseitig (links/rechts)"))
+                PanelRow("Ausführung", value: String(localized: "Einseitig"), systemImage: "arrow.left.and.right", color: GravityColor.cardio)
             }
-            LabeledContent("Primär", value: MuscleSelectionView.summary(exercise.muscles(.primary)))
-            LabeledContent("Sekundär", value: MuscleSelectionView.summary(exercise.muscles(.secondary)))
+            PanelRow(
+                "Primär",
+                value: MuscleSelectionView.summary(exercise.muscles(.primary)),
+                systemImage: "figure.strengthtraining.traditional",
+                color: GravityColor.accent
+            )
+            PanelRow(
+                "Sekundär",
+                value: MuscleSelectionView.summary(exercise.muscles(.secondary)),
+                systemImage: "figure.cooldown",
+                color: GravityColor.textSecondary
+            )
             if let rest = exercise.defaultRestSeconds {
-                LabeledContent("Pause", value: GravityFormat.clock(TimeInterval(rest)))
+                PanelRow("Pause", value: GravityFormat.clock(TimeInterval(rest)), systemImage: "timer", color: GravityColor.warning)
             }
         }
     }
@@ -118,30 +131,26 @@ struct VariantsSection: View {
     let onSheet: @MainActor (DetailSheet) -> Void
 
     var body: some View {
-        Section {
+        GravityPanel(
+            "Geräte",
+            footer: String(localized: "Z. B. zwei Butterfly-Maschinen verschiedener Marken. „Letztes Mal“-Werte gelten pro Gerät.")
+        ) {
             ForEach(exercise.activeVariants) { variant in
                 Button {
                     onSheet(.variant(variant))
                 } label: {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(variant.name)
-                            .foregroundStyle(GravityColor.textPrimary)
-                        Text(variant.summary)
-                            .font(.footnote)
-                            .foregroundStyle(GravityColor.textSecondary)
+                    PanelItem(variant.name, subtitle: variant.summary, systemImage: "gearshape.fill", tint: GravityColor.body) {
+                        PanelChevron()
                     }
                 }
-                .swipeActions {
+                .buttonStyle(.plain)
+                .contextMenu {
                     Button("Archivieren", systemImage: "archivebox") {
                         try? repository.setArchived(true, for: variant)
                     }
                 }
             }
-            Button("Gerät hinzufügen", systemImage: "plus") { onSheet(.variant(nil)) }
-        } header: {
-            Text("Geräte")
-        } footer: {
-            Text("Z. B. zwei Butterfly-Maschinen verschiedener Marken. „Letztes Mal“-Werte gelten pro Gerät.")
+            PanelAddRow(title: String(localized: "Gerät hinzufügen")) { onSheet(.variant(nil)) }
         }
     }
 }
@@ -153,26 +162,28 @@ struct NotesSection: View {
     let onSheet: @MainActor (DetailSheet) -> Void
 
     var body: some View {
-        Section("Notizen") {
+        GravityPanel("Notizen") {
             ForEach((exercise.notes ?? []).sorted { $0.updatedAt > $1.updatedAt }) { note in
                 Button {
                     onSheet(.note(note))
                 } label: {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(note.text)
-                            .foregroundStyle(GravityColor.textPrimary)
-                        Text(note.variant?.name ?? String(localized: "Alle Geräte"))
-                            .font(.footnote)
-                            .foregroundStyle(GravityColor.textSecondary)
+                    PanelItem(
+                        note.text,
+                        subtitle: note.variant?.name ?? String(localized: "Alle Geräte"),
+                        systemImage: "note.text",
+                        tint: GravityColor.warning
+                    ) {
+                        PanelChevron()
                     }
                 }
-                .swipeActions {
+                .buttonStyle(.plain)
+                .contextMenu {
                     Button("Löschen", systemImage: "trash", role: .destructive) {
                         try? repository.delete(note)
                     }
                 }
             }
-            Button("Notiz hinzufügen", systemImage: "plus") { onSheet(.note(nil)) }
+            PanelAddRow(title: String(localized: "Notiz hinzufügen")) { onSheet(.note(nil)) }
         }
     }
 }
@@ -199,24 +210,33 @@ struct AlternativesSection: View {
     let onAdd: @MainActor () -> Void
 
     var body: some View {
-        Section {
+        GravityPanel(
+            "Ersatzübungen",
+            footer: String(localized: """
+            Ist ein Gerät belegt, tauschst du im Training per Tipp. Übungen mit denselben primären Muskeln \
+            schlägt Gravity zusätzlich vor. Gedrückt halten zum Entfernen.
+            """)
+        ) {
             ForEach(exercise.orderedAlternatives) { alternative in
-                Text(alternative.name)
-                    .swipeActions {
-                        Button("Entfernen", systemImage: "trash", role: .destructive) {
-                            do {
-                                try repository.removeAlternative(alternative, from: exercise)
-                            } catch {
-                                errorMessage = error.localizedDescription
-                            }
+                HStack(spacing: GravitySpacing.small) {
+                    ExerciseThumbnail(equipment: alternative.equipment, kind: alternative.kind, region: alternative.primaryRegion, size: 30)
+                    Text(alternative.name)
+                        .foregroundStyle(GravityColor.textPrimary)
+                    Spacer(minLength: 0)
+                }
+                .frame(minHeight: PanelMetrics.rowMinHeight)
+                .contentShape(.rect)
+                .contextMenu {
+                    Button("Entfernen", systemImage: "trash", role: .destructive) {
+                        do {
+                            try repository.removeAlternative(alternative, from: exercise)
+                        } catch {
+                            errorMessage = error.localizedDescription
                         }
                     }
+                }
             }
-            Button("Ersatzübung hinzufügen", systemImage: "plus", action: onAdd)
-        } header: {
-            Text("Ersatzübungen")
-        } footer: {
-            Text("Ist ein Gerät belegt, tauschst du im Training per Tipp. Übungen mit denselben primären Muskeln schlägt Gravity zusätzlich vor.")
+            PanelAddRow(title: String(localized: "Ersatzübung hinzufügen"), action: onAdd)
         }
     }
 }

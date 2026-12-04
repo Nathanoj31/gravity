@@ -26,6 +26,8 @@ public enum GravityColor {
     public static var hero: Color { Color(hex: 0x262931) }
     /// Feine Trennlinien innerhalb eines Panels statt einzelner Boxen.
     public static var hairline: Color { .white.opacity(0.07) }
+    /// Feiner Rand um Panels, damit sie sich vom Hintergrund abheben.
+    public static var panelBorder: Color { .white.opacity(0.06) }
 
     // MARK: Text
 

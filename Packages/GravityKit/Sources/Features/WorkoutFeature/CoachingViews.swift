@@ -41,7 +41,7 @@ struct CoachingHints: View {
             if hasOpenWorkingSets {
                 Button("Eintragen") { editor.applyOverload(suggestion, to: entry) }
                     .font(.subheadline.weight(.semibold))
-                    .buttonStyle(.bordered)
+                    .buttonStyle(.glass)
             }
         }
         .padding(GravitySpacing.small)
@@ -112,31 +112,25 @@ struct ReplacementSheet: View {
 
     var body: some View {
         NavigationStack {
-            List {
+            Group {
                 if candidates.isEmpty {
-                    ContentUnavailableView(
+                    PanelEmptyState(
                         "Keine Ersatzübung",
+                        message: "Hinterlege Alternativen in der Übung oder gib ihr primäre Muskeln.",
                         systemImage: "arrow.triangle.swap",
-                        description: Text("Hinterlege Alternativen in der Übung oder gib ihr primäre Muskeln.")
+                        isFramed: false
                     )
-                }
-                ForEach(candidates) { exercise in
-                    Button {
-                        onPick(exercise)
-                        dismiss()
-                    } label: {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(exercise.name)
-                                .foregroundStyle(GravityColor.textPrimary)
-                            Text(exercise.muscles(.primary).map(\.displayName).sorted().joined(separator: ", "))
-                                .font(.caption)
-                                .foregroundStyle(GravityColor.textSecondary)
+                    .padding(GravitySpacing.screenHorizontal)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(GravityColor.background)
+                } else {
+                    GravityList {
+                        ForEach(candidates) { exercise in
+                            candidateRow(exercise)
                         }
                     }
                 }
             }
-            .scrollContentBackground(.hidden)
-            .background(GravityColor.background)
             .navigationTitle("Ersatz für \(entry.exercise?.name ?? "")")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -145,7 +139,27 @@ struct ReplacementSheet: View {
                 }
             }
         }
-        .gravityTheme()
+        .gravitySheet()
+    }
+
+    private func candidateRow(_ exercise: Exercise) -> some View {
+        Button {
+            onPick(exercise)
+            dismiss()
+        } label: {
+            HStack(spacing: GravitySpacing.small) {
+                ExerciseThumbnail(equipment: exercise.equipment, kind: exercise.kind, region: exercise.primaryRegion, size: 40)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(exercise.name)
+                        .foregroundStyle(GravityColor.textPrimary)
+                    Text(exercise.muscles(.primary).map(\.displayName).sorted().joined(separator: ", "))
+                        .font(.caption)
+                        .foregroundStyle(GravityColor.textSecondary)
+                }
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
     }
 }
 
@@ -203,7 +217,7 @@ struct PlateSheet: View {
             }
         }
         .presentationDetents([.medium, .large])
-        .gravityTheme()
+        .gravitySheet()
     }
 
     private var sideText: String {
@@ -225,7 +239,8 @@ struct PlateSheet: View {
                     }
                     .frame(maxWidth: .infinity, minHeight: 56)
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(.glass)
+                .buttonBorderShape(.roundedRectangle(radius: GravityRadius.quickAccess))
                 .disabled(used >= stock.pairs)
                 .contextMenu {
                     if used > 0 {

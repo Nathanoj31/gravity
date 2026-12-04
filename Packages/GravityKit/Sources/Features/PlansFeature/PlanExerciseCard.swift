@@ -39,7 +39,7 @@ struct PlanExerciseCard: View {
             .foregroundStyle(GravityColor.textPrimary)
         }
         .padding(GravitySpacing.medium)
-        .background(GravityColor.surface, in: .rect(cornerRadius: GravityRadius.tile, style: .continuous))
+        .panelSurface()
         .overlay {
             if entry.supersetGroup != nil {
                 RoundedRectangle(cornerRadius: GravityRadius.tile, style: .continuous)

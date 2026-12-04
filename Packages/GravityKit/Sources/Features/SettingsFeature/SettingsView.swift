@@ -21,8 +21,9 @@ public struct SettingsInfo: Sendable {
 
 /// Einstellungen, erreichbar über den Profil-Button oben rechts (NAV-04).
 ///
-/// Aufbau: Kopf mit Version und Verbindungsstatus, darunter Gruppen auf durchgehenden Flächen
-/// (Darstellung, Training, Pausen, Musik, Apple Health, Gym, Datensicherung, Über Gravity).
+/// Aufbau wie bei Bevel: oben eine Karte mit Version und Verbindungsstatus, darunter Menüpunkte
+/// mit vollen Farbsymbolen, die je eine Unterseite öffnen (Darstellung, Training, Pausen,
+/// Musik, Apple Health, Gym, Datensicherung, Über Gravity).
 public struct SettingsView: View {
     private let info: SettingsInfo
     private let backups: any BackupManaging
@@ -61,32 +62,61 @@ public struct SettingsView: View {
     }
 
     public var body: some View {
-        ScrollView {
-            VStack(spacing: GravitySpacing.large) {
+        GravityScreen("Einstellungen") {
+            NavigationLink {
+                page("Über Gravity") {
+                    AboutSection(info: info) { isShowingIntro = true }
+                }
+            } label: {
                 SettingsHeader(
                     info: info,
                     isHealthEnabled: health.isEnabled,
                     isMusicConnected: music.state.track != nil
                 )
-                PreferencesSection()
-                WorkoutPreferencesSection()
-                TrainingSettingsSection(session: session)
-                MusicSection(music: music)
-                HealthSection(health: health)
-                GymSection(checkIn: checkIn)
-                BackupSection(backups: backups, onRestored: onRestored)
-                AboutSection(info: info) { isShowingIntro = true }
             }
-            .padding(.horizontal, GravitySpacing.screenHorizontal)
-            .padding(.bottom, GravitySpacing.xLarge)
+            .buttonStyle(.plain)
+
+            GravityPanel("Allgemein") {
+                link("Darstellung", systemImage: "circle.lefthalf.filled", tint: GravityColor.occupancy) {
+                    PreferencesSection()
+                }
+                link("Training", systemImage: "dumbbell.fill", tint: GravityColor.accent) {
+                    WorkoutPreferencesSection()
+                }
+                link("Pausen & Hantelscheiben", systemImage: "timer", tint: GravityColor.strength) {
+                    TrainingSettingsSection(session: session)
+                }
+                link("Musik", systemImage: "music.note", tint: GravityColor.recovery) {
+                    MusicSection(music: music)
+                }
+            }
+
+            GravityPanel("Verbindungen") {
+                link("Apple Health", systemImage: "heart.fill", tint: Color(hex: 0xFF375F)) {
+                    HealthSection(health: health)
+                }
+                link("Gym", systemImage: "building.2.fill", tint: GravityColor.cardio) {
+                    GymSection(checkIn: checkIn)
+                }
+            }
+
+            GravityPanel("Daten") {
+                link("Datensicherung", systemImage: "externaldrive.fill", tint: GravityColor.body) {
+                    BackupSection(backups: backups, onRestored: onRestored)
+                }
+                PanelButtonRow(
+                    title: "Intro erneut abspielen",
+                    systemImage: "sparkles",
+                    tint: GravityColor.highlight
+                ) {
+                    isShowingIntro = true
+                }
+            }
         }
-        .scrollIndicators(.hidden)
-        .scrollDismissesKeyboard(.interactively)
-        .background(GravityColor.background)
-        .navigationTitle("Einstellungen")
+        .panelIconStyle(.filled)
         .toolbar {
-            ToolbarItem(placement: .confirmationAction) {
-                Button("Fertig") { dismiss() }
+            ToolbarItem(placement: .cancellationAction) {
+                Button("Schließen", systemImage: "xmark") { dismiss() }
             }
         }
         // Intro erneut abspielen: dieselbe Einführung wie beim ersten Start, jederzeit schließbar.
@@ -100,6 +130,27 @@ public struct SettingsView: View {
                 isShowingIntro = false
             }
         }
+    }
+
+    /// Menüpunkt mit vollem Farbsymbol, der eine Unterseite öffnet (wie bei Bevel).
+    private func link<Page: View>(
+        _ title: String,
+        systemImage: String,
+        tint: Color,
+        @ViewBuilder content: @escaping () -> Page
+    ) -> some View {
+        PanelLinkRow(title: title, systemImage: systemImage, tint: tint) {
+            page(title, content: content)
+        }
+    }
+
+    /// Unterseite: Panels mit kleinem Titel, Symbole wieder getönt statt voll.
+    private func page<Page: View>(_ title: String, @ViewBuilder content: () -> Page) -> some View {
+        DetailScreen(title) {
+            content()
+        }
+        .panelIconStyle(.tinted)
+        .scrollDismissesKeyboard(.interactively)
     }
 }
 
