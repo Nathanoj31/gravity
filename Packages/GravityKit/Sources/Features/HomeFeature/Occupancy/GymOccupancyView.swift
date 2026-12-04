@@ -185,10 +185,12 @@ private struct OccupancyDayChart: View {
         let average = OccupancyDaySummary(slots: slots).average
         Chart {
             ForEach(slots) { slot in
+                // Feste Balkenbreite über Start und Ende: `.ratio` ist auf einer Zahlen-Achse nicht definiert
+                // und ergab ungültige Rahmen (Balken unsichtbar).
                 BarMark(
-                    x: .value("Stunde", slot.hour),
-                    y: .value("Auslastung", Double(slot.percentage)),
-                    width: .ratio(0.7)
+                    xStart: .value("Beginn", Double(slot.hour) - 0.36),
+                    xEnd: .value("Ende", Double(slot.hour) + 0.36),
+                    y: .value("Auslastung", Double(slot.percentage))
                 )
                 .foregroundStyle(fill(for: slot))
                 .cornerRadius(4)
@@ -209,7 +211,7 @@ private struct OccupancyDayChart: View {
             }
         }
         .chartYScale(domain: 0...max(Double(scaleMaximum) * 1.1, 30))
-        .chartXScale(domain: (slots.first?.hour ?? 0) - 1...(slots.last?.hour ?? 23) + 1)
+        .chartXScale(domain: Double((slots.first?.hour ?? 0)) - 0.6...Double((slots.last?.hour ?? 23)) + 0.6)
         .chartYAxis {
             AxisMarks(position: .trailing, values: .automatic(desiredCount: 4)) { value in
                 AxisGridLine().foregroundStyle(GravityColor.hairline)
@@ -222,10 +224,10 @@ private struct OccupancyDayChart: View {
             }
         }
         .chartXAxis {
-            AxisMarks(values: slots.map(\.hour).filter { $0 % 3 == 0 }) { value in
+            AxisMarks(values: slots.map(\.hour).filter { $0 % 3 == 0 }.map { Double($0) }) { value in
                 AxisValueLabel {
-                    if let hour = value.as(Int.self) {
-                        Text("\(hour)")
+                    if let hour = value.as(Double.self) {
+                        Text("\(Int(hour))")
                     }
                 }
                 .foregroundStyle(GravityColor.textTertiary)
