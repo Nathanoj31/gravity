@@ -33,6 +33,28 @@ struct GymOccupancyServiceTests {
         #expect(week.slots(on: .wed).count == 1)
     }
 
+    /// Aufbau der echten Antwort (Stand 04.12.2026): Woche unter `data`, Stunden unter `<tag>.data.items`.
+    @Test func parsesFitnessFirstResponse() throws {
+        let response = Data("""
+        { "data": {
+          "sun": { "data": { "startTime": "09:00:00", "endTime": "20:00:00", "items": [
+            { "startTime": "09:00:00", "endTime": "10:00:00", "percentage": 9, "level": "LOW", "isCurrent": false, "isFuture": false }
+          ]}, "isToday": false },
+          "fri": { "data": { "startTime": "06:00:00", "endTime": "23:00:00", "items": [
+            { "startTime": "10:00:00", "endTime": "11:00:00", "percentage": 18, "level": "LOW", "isCurrent": false, "isFuture": false },
+            { "startTime": "11:00:00", "endTime": "12:00:00", "percentage": 20, "level": "LOW", "isCurrent": true, "isFuture": true },
+            { "startTime": "12:00:00", "endTime": "13:00:00", "percentage": 31, "level": "NORMAL", "isCurrent": false, "isFuture": true }
+          ]}, "isToday": true }
+        }}
+        """.utf8)
+        let week = try OccupancyParser().parse(response)
+        #expect(week.slots(on: .sun).count == 1)
+        #expect(week.slots(on: .fri).count == 3)
+        let current = try #require(week.current)
+        #expect(current.hour == 11)
+        #expect(current.percentage == 20)
+    }
+
     @Test func rejectsUnknownFormat() {
         #expect(throws: GymOccupancyError.unexpectedFormat) {
             try OccupancyParser().parse(Data(#"{ "status": "ok" }"#.utf8))
