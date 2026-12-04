@@ -202,7 +202,8 @@ struct YearHeatmap: View {
     /// Mo, Mi, Fr links neben den Zeilen wie bei GitHub.
     private var weekdayLabels: some View {
         VStack(alignment: .leading, spacing: gap) {
-            Color.clear.frame(height: labelHeight)
+            // Feste Breite: Ein Color.clear ohne Breite würde die halbe Karte belegen und die Heatmap zur Seite drücken.
+            Color.clear.frame(width: 0, height: labelHeight)
             ForEach(0..<7, id: \.self) { row in
                 Text(row.isMultiple(of: 2) && row < 6 ? weekdaySymbols[row] : "")
                     .font(.system(size: 9, weight: .medium))
@@ -210,6 +211,7 @@ struct YearHeatmap: View {
                     .frame(height: cell)
             }
         }
+        .fixedSize(horizontal: true, vertical: false)
         .accessibilityHidden(true)
     }
 
