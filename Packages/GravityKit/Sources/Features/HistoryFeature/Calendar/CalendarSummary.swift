@@ -16,19 +16,19 @@ struct CalendarSummary: View {
             metric(
                 title: "Trainings",
                 value: "\(comparison.current.workouts)",
-                change: difference(comparison.workoutDifference)
+                trend: trend(Double(comparison.current.workouts), Double(comparison.previous.workouts)) { "\(Int($0))" }
             )
             separator
             metric(
                 title: "Zeit",
                 value: GravityFormat.duration(comparison.current.duration),
-                change: percent(comparison.durationChange)
+                trend: trend(comparison.current.duration, comparison.previous.duration)
             )
             separator
             metric(
                 title: "Volumen",
                 value: GravityFormat.volume(comparison.current.volume),
-                change: percent(comparison.volumeChange)
+                trend: trend(comparison.current.volume, comparison.previous.volume)
             )
         }
         .padding(.vertical, GravitySpacing.small)
@@ -36,8 +36,8 @@ struct CalendarSummary: View {
 
     private var separator: some View {
         Rectangle()
-            .fill(GravityColor.textPrimary.opacity(0.08))
-            .frame(width: 1, height: 44)
+            .fill(GravityColor.hairline)
+            .frame(width: 1, height: 52)
     }
 
     private var previousLabel: String {
@@ -48,10 +48,16 @@ struct CalendarSummary: View {
         }
     }
 
-    private func metric(title: String, value: String, change: (text: String, isUp: Bool)?) -> some View {
-        VStack(spacing: 2) {
+    /// Veränderung zum Vorzeitraum; ohne Trainings in beiden Zeiträumen gibt es nichts zu vergleichen.
+    private func trend(_ current: Double, _ previous: Double, formatDifference: ((Double) -> String)? = nil) -> MetricTrend? {
+        guard current > 0 || previous > 0 else { return nil }
+        return MetricTrend(current: current, previous: previous, formatDifference: formatDifference)
+    }
+
+    private func metric(title: String, value: String, trend: MetricTrend?) -> some View {
+        VStack(spacing: GravitySpacing.xxSmall) {
             Text(title)
-                .font(.caption.weight(.medium))
+                .font(GravityFont.metricLabel)
                 .foregroundStyle(GravityColor.textSecondary)
             Text(value)
                 .font(.system(.headline, design: .rounded).weight(.bold))
@@ -59,12 +65,9 @@ struct CalendarSummary: View {
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
-            if let change {
-                Label(change.text, systemImage: change.isUp ? "arrow.up" : "arrow.down")
-                    .labelStyle(.titleAndIcon)
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(change.isUp ? GravityColor.recovery : GravityColor.strength)
-                    .lineLimit(1)
+            if let trend {
+                TrendBadge(trend)
+                    .font(.caption.weight(.semibold))
             } else {
                 Text("– \(previousLabel)")
                     .font(.caption2)
@@ -75,17 +78,6 @@ struct CalendarSummary: View {
         .frame(maxWidth: .infinity)
         .padding(.horizontal, GravitySpacing.xxSmall)
         .accessibilityElement(children: .combine)
-    }
-
-    private func difference(_ value: Int) -> (text: String, isUp: Bool)? {
-        guard value != 0 else { return nil }
-        return ("\(abs(value))", value > 0)
-    }
-
-    private func percent(_ change: Double?) -> (text: String, isUp: Bool)? {
-        guard let change, change.isFinite, abs(change) >= 0.005 else { return nil }
-        let rounded = Int((abs(change) * 100).rounded())
-        return ("\(rounded) %", change > 0)
     }
 }
 

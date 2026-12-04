@@ -162,7 +162,7 @@ struct TrainingCalendarCard: View {
 struct CardDivider: View {
     var body: some View {
         Rectangle()
-            .fill(GravityColor.textPrimary.opacity(0.08))
+            .fill(GravityColor.hairline)
             .frame(height: 1)
     }
 }

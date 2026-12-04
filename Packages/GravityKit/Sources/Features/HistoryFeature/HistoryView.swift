@@ -106,16 +106,13 @@ public enum HistoryRoute: Hashable {
     case workout(UUID)
 }
 
-/// Trainings eines Monats auf einer gemeinsamen Fläche, getrennt durch feine Linien.
+/// Trainings eines Monats in einem gemeinsamen Panel, getrennt durch feine Linien.
 private struct WorkoutGroup: View {
     let workouts: [Workout]
 
     var body: some View {
-        VStack(spacing: 0) {
-            ForEach(Array(workouts.enumerated()), id: \.element.id) { index, workout in
-                if index > 0 {
-                    CardDivider().padding(.leading, GravitySpacing.medium)
-                }
+        GravityPanel {
+            ForEach(workouts) { workout in
                 NavigationLink(value: HistoryRoute.workout(workout.id)) {
                     HStack(spacing: GravitySpacing.small) {
                         WorkoutRow(workout: workout)
@@ -124,14 +121,11 @@ private struct WorkoutGroup: View {
                             .font(.footnote.weight(.semibold))
                             .foregroundStyle(GravityColor.textTertiary)
                     }
-                    .padding(.horizontal, GravitySpacing.medium)
-                    .padding(.vertical, GravitySpacing.small)
                     .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
             }
         }
-        .background(GravityColor.surface, in: .rect(cornerRadius: GravityRadius.tile, style: .continuous))
     }
 }
 
