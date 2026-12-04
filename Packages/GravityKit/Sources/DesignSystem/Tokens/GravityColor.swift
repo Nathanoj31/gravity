@@ -16,12 +16,16 @@ public enum GravityColor {
 
     // MARK: Flächen
 
-    /// Seitenhintergrund, dunkelgrau statt reinem Schwarz.
-    public static var background: Color { Color(hex: 0x111113) }
-    /// Kacheln und Karten, eine Stufe heller als der Hintergrund.
-    public static var surface: Color { Color(hex: 0x1E1E21) }
-    /// Elemente auf Kacheln, z. B. Eingabefelder oder Icon-Hintergründe.
-    public static var surfaceElevated: Color { Color(hex: 0x2A2A2E) }
+    /// Seitenhintergrund: kühles Graphit statt reinem Schwarz.
+    public static var background: Color { Color(hex: 0x15161B) }
+    /// Panels und Karten, eine Stufe heller als der Hintergrund.
+    public static var surface: Color { Color(hex: 0x212329) }
+    /// Elemente auf Panels, z. B. Eingabefelder, Icon-Hintergründe oder die aktive Pille im Umschalter.
+    public static var surfaceElevated: Color { Color(hex: 0x2E3038) }
+    /// Oberer Bereich einer Detailansicht (Kopf, Diagramm, Zeitraum). Geht nahtlos in `background` über.
+    public static var hero: Color { Color(hex: 0x262931) }
+    /// Feine Trennlinien innerhalb eines Panels statt einzelner Boxen.
+    public static var hairline: Color { .white.opacity(0.07) }
 
     // MARK: Text
 
@@ -36,6 +40,17 @@ public enum GravityColor {
     public static var body: Color { Color(hex: 0x0A84FF) }
     public static var recovery: Color { Color(hex: 0x30D158) }
     public static var warning: Color { Color(hex: 0xFFD60A) }
+    /// Gym-Auslastung: eigenes Violett, damit sie sich von Cardio und der Akzentfarbe abhebt.
+    public static var occupancy: Color { Color(hex: 0x9F8CFF) }
+    /// Persönliche Bestleistungen und Highlights.
+    public static var highlight: Color { Color(hex: 0xFFB340) }
+
+    // MARK: Veränderungen
+
+    /// Verbesserung gegenüber dem Vergleichszeitraum.
+    public static var positive: Color { Color(hex: 0x32D74B) }
+    /// Verschlechterung gegenüber dem Vergleichszeitraum.
+    public static var negative: Color { Color(hex: 0xFF6B4A) }
     /// Vergleichslinien und inaktive Segmente in Charts.
     public static var muted: Color { .white.opacity(0.22) }
 
