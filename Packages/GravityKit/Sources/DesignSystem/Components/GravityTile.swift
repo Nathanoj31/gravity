@@ -11,6 +11,8 @@ public struct GravityTile<Chart: View>: View {
     private let showsDisclosure: Bool
     private let chart: Chart
 
+    @Environment(\.isInTileGrid) private var isInTileGrid
+
     /// - Parameters:
     ///   - accent: Farbe des Titels, nach Bedeutung (z. B. `GravityColor.strength`).
     ///   - subtitleColor: Farbe für eine Bewertung wie „Gut“; sonst sekundäre Textfarbe.
@@ -71,7 +73,11 @@ public struct GravityTile<Chart: View>: View {
         }
         .padding(GravitySpacing.medium)
         .frame(maxWidth: .infinity, minHeight: 156, alignment: .topLeading)
-        .background(GravityColor.surface, in: .rect(cornerRadius: GravityRadius.tile, style: .continuous))
+        .background(
+            isInTileGrid ? Color.clear : GravityColor.surface,
+            in: .rect(cornerRadius: GravityRadius.tile, style: .continuous)
+        )
+        .contentShape(.rect)
         .accessibilityElement(children: .combine)
     }
 }
