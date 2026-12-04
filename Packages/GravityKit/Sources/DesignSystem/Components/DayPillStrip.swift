@@ -9,15 +9,15 @@ public struct DayPillStrip: View {
         public let weekday: String
         public let dayOfMonth: Int
         /// Anzahl Trainings an diesem Tag; 0 heißt Ruhetag.
-        public let count: Int
+        public let workouts: Int
         public let isToday: Bool
         public let isFuture: Bool
 
-        public init(date: Date, weekday: String, dayOfMonth: Int, count: Int, isToday: Bool, isFuture: Bool) {
+        public init(date: Date, weekday: String, dayOfMonth: Int, workouts: Int, isToday: Bool, isFuture: Bool) {
             id = date
             self.weekday = weekday
             self.dayOfMonth = dayOfMonth
-            self.count = count
+            self.workouts = workouts
             self.isToday = isToday
             self.isFuture = isFuture
         }
@@ -67,20 +67,20 @@ public struct DayPillStrip: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(day.weekday) \(day.dayOfMonth)")
-        .accessibilityValue(day.count > 0 ? String(localized: "\(day.count) Training") : String(localized: "Ruhetag"))
+        .accessibilityValue(day.workouts > 0 ? String(localized: "\(day.workouts) Training") : String(localized: "Ruhetag"))
     }
 
     @ViewBuilder
     private func marker(_ day: Day) -> some View {
         ZStack(alignment: .topTrailing) {
-            if day.count > 0 {
+            if day.workouts > 0 {
                 Image(systemName: systemImage)
                     .font(.footnote.weight(.bold))
                     .foregroundStyle(color)
                     .frame(width: 34, height: 34)
                     .background(color.opacity(0.22), in: .circle)
-                if day.count > 1 {
-                    Text("\(day.count)")
+                if day.workouts > 1 {
+                    Text("\(day.workouts)")
                         .font(.caption2.weight(.bold))
                         .foregroundStyle(GravityColor.textPrimary)
                         .frame(width: 16, height: 16)
@@ -110,7 +110,7 @@ public struct DayPillStrip: View {
             date: start.addingTimeInterval(Double(offset) * 86_400),
             weekday: ["M", "D", "M", "D", "F", "S", "S"][offset],
             dayOfMonth: offset + 1,
-            count: [0, 1, 0, 2, 0, 0, 0][offset],
+            workouts: [0, 1, 0, 2, 0, 0, 0][offset],
             isToday: offset == 3,
             isFuture: offset > 3
         )

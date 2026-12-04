@@ -91,7 +91,9 @@ public struct ExerciseLibraryView: View {
         if matches.isEmpty, isFiltering {
             PanelEmptyState(
                 "Keine Treffer",
-                message: query.isEmpty ? String(localized: "Kein Treffer für diese Filter.") : String(localized: "Für „\(query)“ gibt es keine Übung."),
+                message: query.isEmpty
+                    ? String(localized: "Kein Treffer für diese Filter.")
+                    : String(localized: "Für „\(query)“ gibt es keine Übung."),
                 systemImage: "magnifyingglass",
                 isFramed: false
             )

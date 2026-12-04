@@ -38,7 +38,7 @@ struct TrainingWeekStrip: View {
                 date: date,
                 weekday: letters[offset],
                 dayOfMonth: calendar.component(.day, from: date),
-                count: counts[date] ?? 0,
+                workouts: counts[date] ?? 0,
                 isToday: date == today,
                 isFuture: date > today
             )
