@@ -60,4 +60,27 @@ public enum GravityFormat {
     public static func month(_ date: Date) -> String {
         date.formatted(.dateTime.month(.wide).year().locale(locale))
     }
+
+    /// Zeitraum wie `5. Nov. – 4. Dez. 2026`. Das Ende des Intervalls zählt nicht mehr mit.
+    /// Ein Intervall ab `Date.distantPast` heißt „Gesamter Zeitraum“.
+    public static func dateRange(_ interval: DateInterval, calendar: Calendar = .current) -> String {
+        guard interval.start > .distantPast else { return String(localized: "Gesamter Zeitraum") }
+        let lastDay = interval.end.addingTimeInterval(-1)
+        let sameYear = calendar.isDate(interval.start, equalTo: lastDay, toGranularity: .year)
+        let startStyle: Date.FormatStyle = sameYear
+            ? .dateTime.day().month(.abbreviated).locale(locale)
+            : .dateTime.day().month(.abbreviated).year().locale(locale)
+        let end = lastDay.formatted(.dateTime.day().month(.abbreviated).year().locale(locale))
+        if calendar.isDate(interval.start, inSameDayAs: lastDay) { return end }
+        return "\(interval.start.formatted(startStyle)) – \(end)"
+    }
+
+    /// Prozentuale Veränderung mit Vorzeichen, z. B. `+12 %` oder `−4 %`. `nil`, wenn kein Vergleich möglich ist.
+    public static func percentChange(from previous: Double, to current: Double) -> String? {
+        guard previous != 0 else { return nil }
+        let change = ((current - previous) / abs(previous) * 100).rounded()
+        if change == 0 { return "±0 %" }
+        let sign = change > 0 ? "+" : "−"
+        return "\(sign)\(number(abs(change), maxFractionDigits: 0)) %"
+    }
 }
