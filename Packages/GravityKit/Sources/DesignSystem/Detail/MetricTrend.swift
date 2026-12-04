@@ -3,9 +3,9 @@ import SwiftUI
 /// Veränderung einer Kennzahl gegenüber dem Vergleichszeitraum, z. B. `+12 %` in Grün.
 public struct MetricTrend: Hashable, Sendable {
     public enum Direction: Hashable, Sendable {
-        case up
-        case down
-        case flat
+        case increase
+        case decrease
+        case unchanged
     }
 
     /// Angezeigter Text, z. B. `+12 %` oder `+2,5 kg`.
@@ -32,13 +32,13 @@ public struct MetricTrend: Hashable, Sendable {
         formatDifference: ((Double) -> String)? = nil
     ) {
         let difference = current - previous
-        let direction: Direction = abs(difference) < 1e-9 ? .flat : (difference > 0 ? .up : .down)
+        let direction: Direction = abs(difference) < 1e-9 ? .unchanged : (difference > 0 ? .increase : .decrease)
         let text: String
         if let formatDifference {
             let sign = switch direction {
-            case .up: "+"
-            case .down: "−"
-            case .flat: "±"
+            case .increase: "+"
+            case .decrease: "−"
+            case .unchanged: "±"
             }
             text = sign + formatDifference(abs(difference))
         } else {
@@ -46,9 +46,9 @@ public struct MetricTrend: Hashable, Sendable {
             text = percent
         }
         let isImprovement: Bool? = switch (direction, higherIsBetter) {
-        case (.flat, _), (_, nil): nil
-        case (.up, let better?): better
-        case (.down, let better?): !better
+        case (.unchanged, _), (_, nil): nil
+        case (.increase, let better?): better
+        case (.decrease, let better?): !better
         }
         self.init(text: text, direction: direction, isImprovement: isImprovement)
     }
@@ -63,9 +63,9 @@ public struct MetricTrend: Hashable, Sendable {
 
     public var systemImage: String {
         switch direction {
-        case .up: "arrow.up.circle.fill"
-        case .down: "arrow.down.circle.fill"
-        case .flat: "equal.circle.fill"
+        case .increase: "arrow.up.circle.fill"
+        case .decrease: "arrow.down.circle.fill"
+        case .unchanged: "equal.circle.fill"
         }
     }
 }

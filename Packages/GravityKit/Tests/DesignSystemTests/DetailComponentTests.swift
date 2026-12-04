@@ -64,14 +64,14 @@ struct TimeRangeTests {
 struct MetricTrendTests {
     @Test func higherIsBetterMarksImprovement() throws {
         let trend = try #require(MetricTrend(current: 110, previous: 100))
-        #expect(trend.direction == .up)
+        #expect(trend.direction == .increase)
         #expect(trend.isImprovement == true)
         #expect(trend.text == "+10 %")
     }
 
     @Test func lowerIsBetterInvertsRating() throws {
         let trend = try #require(MetricTrend(current: 90, previous: 100, higherIsBetter: false))
-        #expect(trend.direction == .down)
+        #expect(trend.direction == .decrease)
         #expect(trend.isImprovement == true)
     }
 
@@ -81,7 +81,7 @@ struct MetricTrendTests {
         #expect(neutral.isImprovement == nil)
         #expect(neutral.text == "+1.0 kg")
         let flat = try #require(MetricTrend(current: 5, previous: 5))
-        #expect(flat.direction == .flat)
+        #expect(flat.direction == .unchanged)
         #expect(flat.isImprovement == nil)
     }
 
