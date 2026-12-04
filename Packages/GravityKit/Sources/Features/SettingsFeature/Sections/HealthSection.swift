@@ -7,7 +7,7 @@ struct HealthSection: View {
     let health: HealthSyncManager
 
     var body: some View {
-        SettingsGroup(
+        GravityPanel(
             "Apple Health",
             footer: """
             Gravity schreibt Trainings, Körpergewicht, Körperfett und Taillenumfang nach Health und liest \

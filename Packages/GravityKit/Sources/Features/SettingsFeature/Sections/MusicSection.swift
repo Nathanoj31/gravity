@@ -8,7 +8,7 @@ struct MusicSection: View {
     let music: any MusicControlling
 
     var body: some View {
-        SettingsGroup(
+        GravityPanel(
             "Musik",
             footer: """
             Gravity steuert die Spotify-App auf diesem iPhone. Spotify muss dafür installiert sein und braucht Premium. \
@@ -72,9 +72,7 @@ struct MusicSection: View {
             .buttonStyle(.plain)
             .foregroundStyle(GravityColor.textPrimary)
         }
-        .padding(.leading, SettingsMetrics.dividerInset)
-        .padding(.trailing, SettingsMetrics.rowHorizontal)
-        .padding(.vertical, SettingsMetrics.rowVertical)
+        .padding(.leading, SettingsMetrics.iconSize + GravitySpacing.small)
     }
 }
 

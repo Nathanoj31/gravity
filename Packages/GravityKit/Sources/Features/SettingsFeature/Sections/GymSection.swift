@@ -15,23 +15,22 @@ struct GymSection: View {
     @State private var errorMessage: String?
 
     var body: some View {
-        SettingsGroup(
+        GravityPanel(
             "Gym",
             footer: """
             Die Auslastung kommt von der Website deines Gyms (Standard: Fitness First Ettlingen). \
             Die Erinnerung fragt nur „Training starten?“, sobald du beim Gym ankommst. Ein Training startet nie von selbst. \
             Speichere den Standort am besten direkt im Gym.
-            """,
-            isBusy: isWorking
+            """
         ) {
             SettingsToggleRow(
                 title: "Auslastung im Home-Tab",
                 systemImage: "chart.bar.fill",
-                tint: GravityColor.cardio,
+                tint: GravityColor.occupancy,
                 isOn: $showsOccupancy
             )
             if showsOccupancy {
-                SettingsRow("Club-ID", systemImage: "number", tint: GravityColor.cardio) {
+                SettingsRow("Club-ID", systemImage: "number", tint: GravityColor.occupancy) {
                     TextField(GymSettings.defaultClubID, text: $clubID)
                         .multilineTextAlignment(.trailing)
                         .keyboardType(.numberPad)

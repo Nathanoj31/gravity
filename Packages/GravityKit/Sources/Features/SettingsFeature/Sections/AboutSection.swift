@@ -56,7 +56,7 @@ struct AboutSection: View {
     let onReplayIntro: () -> Void
 
     var body: some View {
-        SettingsGroup("Über Gravity") {
+        GravityPanel("Über Gravity") {
             SettingsButtonRow(
                 title: "Intro erneut abspielen",
                 subtitle: "Einheiten, Körpergewicht, Health und Mitteilungen",

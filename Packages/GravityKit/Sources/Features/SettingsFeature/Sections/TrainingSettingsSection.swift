@@ -11,7 +11,7 @@ struct WorkoutPreferencesSection: View {
     @AppStorage(GravityHaptic.isEnabledKey) private var isHapticsEnabled = true
 
     var body: some View {
-        SettingsGroup("Training") {
+        GravityPanel("Training") {
             SettingsStepperRow(
                 title: "Wochenziel",
                 systemImage: "target",
@@ -52,13 +52,13 @@ struct TrainingSettingsSection: View {
 
     var body: some View {
         VStack(spacing: GravitySpacing.large) {
-            SettingsGroup("Standard-Pausen", footer: "Gilt, wenn an der Übung oder im Plan keine eigene Pause hinterlegt ist.") {
+            GravityPanel("Standard-Pausen", footer: "Gilt, wenn an der Übung oder im Plan keine eigene Pause hinterlegt ist.") {
                 restRow("Schwere Grundübungen", tint: GravityColor.accent, value: $settings.heavyCompoundRestSeconds)
                 restRow("Grundübungen", tint: GravityColor.strength, value: $settings.compoundRestSeconds)
                 restRow("Isolationsübungen", tint: GravityColor.warning, value: $settings.isolationRestSeconds)
             }
 
-            SettingsGroup("Plattenrechner") {
+            GravityPanel("Plattenrechner") {
                 SettingsStepperRow(
                     title: "Langhantelstange",
                     systemImage: "minus",
@@ -106,7 +106,7 @@ private struct PlatesEditor: View {
 
     var body: some View {
         ScrollView {
-            SettingsGroup(footer: "Ein Paar heißt je eine Scheibe pro Seite.") {
+            GravityPanel(footer: "Ein Paar heißt je eine Scheibe pro Seite.") {
                 ForEach($plates) { $plate in
                     SettingsStepperRow(
                         title: GravityFormat.weight(plate.weight),

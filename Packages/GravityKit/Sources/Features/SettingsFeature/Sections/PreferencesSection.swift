@@ -8,7 +8,7 @@ struct PreferencesSection: View {
     @AppStorage(AccentChoice.storageKey) private var accent = AccentChoice.red
 
     var body: some View {
-        SettingsGroup(
+        GravityPanel(
             "Darstellung",
             footer: "Gespeichert wird immer in kg und km. Die Umrechnung betrifft nur Anzeige und Eingabe."
         ) {
@@ -56,8 +56,7 @@ struct PreferencesSection: View {
                     .accessibilityAddTraits(accent == choice ? .isSelected : [])
                 }
             }
-            .padding(.horizontal, SettingsMetrics.rowHorizontal)
-            .padding(.bottom, GravitySpacing.medium)
+            .padding(.top, GravitySpacing.xSmall)
             .gravityHaptic(.selection, trigger: accent)
         }
     }

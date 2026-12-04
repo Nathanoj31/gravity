@@ -1,70 +1,14 @@
 import DesignSystem
 import SwiftUI
 
-/// Bausteine der Einstellungen: Gruppen auf einer durchgehenden Fläche mit feinen Trennlinien
-/// statt einzelner Boxen, Zeilen mit farbigem Symbol links und Bedienelement rechts.
+// Bausteine der Einstellungen: Zeilen mit farbigem Symbol links und Bedienelement rechts.
+// Gruppiert werden die Zeilen mit `GravityPanel` aus dem DesignSystem; das Panel setzt
+// Innenabstände und Trennlinien, die Zeilen bringen nur ihren Inhalt mit.
 
-/// Maße, die alle Zeilen teilen, damit Symbole und Trennlinien bündig sind.
+/// Maße, die alle Zeilen teilen, damit Symbole bündig stehen (wie `PanelRow`).
 enum SettingsMetrics {
-    static let iconSize: CGFloat = 32
-    static let rowHorizontal: CGFloat = 16
-    static let rowVertical: CGFloat = 12
-    static let rowMinHeight: CGFloat = 56
-    /// Trennlinien beginnen erst nach dem Symbol.
-    static let dividerInset: CGFloat = rowHorizontal + iconSize + GravitySpacing.small
-}
-
-/// Mehrere Zeilen auf einer gemeinsamen Fläche, optional mit Titel darüber und Erklärung darunter.
-/// Zwischen zwei sichtbaren Zeilen setzt die Gruppe selbst eine Trennlinie.
-struct SettingsGroup<Content: View>: View {
-    private let title: String?
-    private let footer: String?
-    private let isBusy: Bool
-    private let content: Content
-
-    init(_ title: String? = nil, footer: String? = nil, isBusy: Bool = false, @ViewBuilder content: () -> Content) {
-        self.title = title
-        self.footer = footer
-        self.isBusy = isBusy
-        self.content = content()
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: GravitySpacing.xSmall) {
-            if let title {
-                HStack(spacing: GravitySpacing.xSmall) {
-                    Text(title)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(GravityColor.textSecondary)
-                        .accessibilityAddTraits(.isHeader)
-                    if isBusy {
-                        ProgressView().controlSize(.mini)
-                    }
-                }
-                .padding(.horizontal, GravitySpacing.xxSmall)
-            }
-            VStack(spacing: 0) {
-                Group(subviews: content) { subviews in
-                    ForEach(subviews) { subview in
-                        subview
-                        if subview.id != subviews.last?.id {
-                            Divider()
-                                .overlay(GravityColor.surfaceElevated)
-                                .padding(.leading, SettingsMetrics.dividerInset)
-                        }
-                    }
-                }
-            }
-            .background(GravityColor.surface, in: .rect(cornerRadius: GravityRadius.tile, style: .continuous))
-            if let footer {
-                Text(footer)
-                    .font(.footnote)
-                    .foregroundStyle(GravityColor.textTertiary)
-                    .padding(.horizontal, GravitySpacing.xxSmall)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-    }
+    static let iconSize: CGFloat = 30
+    static let rowMinHeight: CGFloat = 36
 }
 
 /// Farbiges Symbol auf getönter Fläche.
@@ -74,10 +18,10 @@ struct SettingsIcon: View {
 
     var body: some View {
         Image(systemName: systemImage)
-            .font(.system(size: 15, weight: .semibold))
+            .font(.subheadline.weight(.semibold))
             .foregroundStyle(tint)
             .frame(width: SettingsMetrics.iconSize, height: SettingsMetrics.iconSize)
-            .background(tint.opacity(0.18), in: .rect(cornerRadius: GravityRadius.icon, style: .continuous))
+            .background(tint.opacity(0.16), in: .rect(cornerRadius: GravityRadius.icon, style: .continuous))
             .accessibilityHidden(true)
     }
 }
@@ -120,8 +64,6 @@ struct SettingsRow<Trailing: View>: View {
             Spacer(minLength: GravitySpacing.xSmall)
             trailing
         }
-        .padding(.horizontal, SettingsMetrics.rowHorizontal)
-        .padding(.vertical, SettingsMetrics.rowVertical)
         .frame(minHeight: SettingsMetrics.rowMinHeight)
         .contentShape(.rect)
     }
@@ -226,8 +168,6 @@ struct SettingsNote: View {
         }
         .font(.footnote)
         .foregroundStyle(color)
-        .padding(.horizontal, SettingsMetrics.rowHorizontal)
-        .padding(.vertical, SettingsMetrics.rowVertical)
     }
 }
 

@@ -18,7 +18,7 @@ struct BackupSection: View {
     @State private var errorMessage: String?
 
     var body: some View {
-        SettingsGroup("Datensicherung", footer: footerText, isBusy: isWorking) {
+        GravityPanel("Datensicherung", footer: footerText) {
             SettingsButtonRow(
                 title: "Backup erstellen",
                 subtitle: "Alle Daten als Datei",
