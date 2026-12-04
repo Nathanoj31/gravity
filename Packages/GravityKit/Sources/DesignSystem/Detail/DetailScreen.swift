@@ -7,7 +7,7 @@ import SwiftUI
 /// gleichen das mit `fullBleed()` aus.
 public struct DetailScreen<Hero: View, Content: View>: View {
     private let title: String
-    private let hero: Hero
+    private let hero: Hero?
     private let content: Content
 
     public init(_ title: String, @ViewBuilder hero: () -> Hero, @ViewBuilder content: () -> Content) {
@@ -16,21 +16,30 @@ public struct DetailScreen<Hero: View, Content: View>: View {
         self.content = content()
     }
 
+    private init(title: String, content: Content) {
+        self.title = title
+        hero = nil
+        self.content = content
+    }
+
     public var body: some View {
         ScrollView {
             VStack(spacing: 0) {
-                VStack(alignment: .leading, spacing: GravitySpacing.medium) {
-                    hero
+                if let hero {
+                    VStack(alignment: .leading, spacing: GravitySpacing.medium) {
+                        hero
+                    }
+                    .padding(.horizontal, GravitySpacing.screenHorizontal)
+                    .padding(.top, GravitySpacing.xSmall)
+                    .padding(.bottom, GravitySpacing.xLarge)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background { HeroBackground() }
                 }
-                .padding(.horizontal, GravitySpacing.screenHorizontal)
-                .padding(.top, GravitySpacing.xSmall)
-                .padding(.bottom, GravitySpacing.xLarge)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background { HeroBackground() }
 
                 VStack(alignment: .leading, spacing: GravitySpacing.large) {
                     content
                 }
+                .padding(.top, hero == nil ? GravitySpacing.xSmall : 0)
                 .padding(.horizontal, GravitySpacing.screenHorizontal)
                 .padding(.bottom, GravitySpacing.xLarge)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -47,7 +56,7 @@ public struct DetailScreen<Hero: View, Content: View>: View {
 public extension DetailScreen where Hero == EmptyView {
     /// Detailansicht ohne Kopfbereich, nur mit Panels.
     init(_ title: String, @ViewBuilder content: () -> Content) {
-        self.init(title, hero: { EmptyView() }, content: content)
+        self.init(title: title, content: content())
     }
 }
 

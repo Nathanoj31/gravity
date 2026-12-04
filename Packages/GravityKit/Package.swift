@@ -40,6 +40,8 @@ let coreTargets: [Target] = [
     .target(
         name: "DesignSystem",
         dependencies: ["Domain"],
+        // 3D-Körper aus tools/body-model/generate_body.py
+        resources: [.copy("Resources/BodyModel.bin")],
         swiftSettings: swiftSettings
     ),
     .target(

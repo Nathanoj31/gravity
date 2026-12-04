@@ -1,6 +1,7 @@
 import Analytics
 import DesignSystem
 import Domain
+import InsightsEngine
 import Persistence
 import SwiftData
 import SwiftUI
@@ -14,8 +15,9 @@ public enum WorkoutDetailAction {
     case saveTemplate(Workout, name: String)
 }
 
-/// Ein vergangenes Training mit allen Übungen und Sätzen; bearbeiten, wiederholen, als Vorlage sichern
-/// oder löschen (WO-21, PL-04).
+/// Ein vergangenes Training: Kopf mit Volumen und Score, Vergleich zum letzten passenden Training,
+/// Diagramme zu Übungen und Muskeln, Apple-Health-Werte und alle Sätze.
+/// Bearbeiten, wiederholen, als Vorlage sichern oder löschen (WO-21, PL-04).
 public struct WorkoutDetailView: View {
     private let workout: Workout
     private let repository: any WorkoutRepository
@@ -44,61 +46,31 @@ public struct WorkoutDetailView: View {
     }
 
     public var body: some View {
-        let totals = workout.totals
         let analytics = WorkoutAnalytics(workouts: allWorkouts)
+        let digest = analytics.digest(for: workout.id)
+        let previous = digest?.previousComparable(in: analytics.digests)
         let score = analytics.sessionScore(for: workout.id, weeklyTarget: weeklyTarget)
-        let records = analytics.digest(for: workout.id)?.personalRecords ?? 0
-        List {
-            Section {
-                LabeledContent("Datum", value: "\(GravityFormat.day(workout.startedAt)), \(GravityFormat.time(workout.startedAt))")
-                LabeledContent("Dauer", value: GravityFormat.duration(workout.duration()))
-                LabeledContent("Arbeitssätze", value: "\(totals.workingSets)")
-                LabeledContent("Volumen", value: GravityFormat.volume(totals.volume))
-                if let score {
-                    LabeledContent("Session-Score", value: "\(score) / 100")
-                }
-                if records > 0 {
-                    LabeledContent("Bestleistungen", value: "\(records)")
-                }
-                if let locker = workout.lockerNumber {
-                    LabeledContent("Spind", value: locker)
-                }
+
+        DetailScreen(workout.displayTitle) {
+            WorkoutDetailHeader(workout: workout, score: score)
+            ExerciseVolumeChart(exercises: workout.orderedExercises)
+        } content: {
+            WorkoutStatsGrid(workout: workout, digest: digest, previous: previous)
+            if let score {
+                SessionScorePanel(score: score, records: digest?.personalRecords ?? 0)
+            }
+            if let digest, !digest.setsPerMuscle.isEmpty {
+                MuscleSetsPanel(setsPerMuscle: digest.setsPerMuscle)
             }
             if let healthMetrics {
-                HealthMetricsSection(metrics: healthMetrics)
+                HealthMetricsPanel(metrics: healthMetrics)
             }
             ForEach(workout.orderedExercises) { entry in
-                Section(sectionTitle(entry)) {
-                    ForEach(entry.setGroups) { group in
-                        ForEach(group.sets) { set in
-                            SetSummaryRow(set: set, kind: entry.exercise?.kind ?? .weightReps)
-                        }
-                    }
-                }
+                ExerciseSetsPanel(entry: entry)
             }
         }
-        .scrollContentBackground(.hidden)
-        .background(GravityColor.background)
-        .navigationTitle(workout.displayTitle)
-        .navigationBarTitleDisplayMode(.inline)
         .task(id: workout.id) { healthMetrics = await loadHealthMetrics(workout) }
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Button("Bearbeiten") { onAction(.edit(workout)) }
-            }
-            ToolbarItem(placement: .secondaryAction) {
-                Button("Wiederholen", systemImage: "arrow.clockwise") { onAction(.repeatWorkout(workout)) }
-            }
-            ToolbarItem(placement: .secondaryAction) {
-                Button("Als Vorlage sichern", systemImage: "square.and.arrow.down") {
-                    templateName = workout.displayTitle
-                    isNamingTemplate = true
-                }
-            }
-            ToolbarItem(placement: .secondaryAction) {
-                Button("Löschen", systemImage: "trash", role: .destructive) { isConfirmingDelete = true }
-            }
-        }
+        .toolbar { toolbar }
         .alert("Als Vorlage sichern", isPresented: $isNamingTemplate) {
             TextField("Name", text: $templateName)
             Button("Abbrechen", role: .cancel) {}
@@ -117,10 +89,107 @@ public struct WorkoutDetailView: View {
         }
     }
 
-    private func sectionTitle(_ entry: WorkoutExercise) -> String {
-        let name = entry.exercise?.name ?? String(localized: "Gelöschte Übung")
-        guard let variant = entry.variant else { return name }
-        return "\(name) · \(variant.name)"
+    @ToolbarContentBuilder
+    private var toolbar: some ToolbarContent {
+        ToolbarItem(placement: .primaryAction) {
+            Button("Bearbeiten") { onAction(.edit(workout)) }
+        }
+        ToolbarItem(placement: .secondaryAction) {
+            Button("Wiederholen", systemImage: "arrow.clockwise") { onAction(.repeatWorkout(workout)) }
+        }
+        ToolbarItem(placement: .secondaryAction) {
+            Button("Als Vorlage sichern", systemImage: "square.and.arrow.down") {
+                templateName = workout.displayTitle
+                isNamingTemplate = true
+            }
+        }
+        ToolbarItem(placement: .secondaryAction) {
+            Button("Löschen", systemImage: "trash", role: .destructive) { isConfirmingDelete = true }
+        }
+    }
+}
+
+/// Kopf: Volumen groß, Datum und Uhrzeit, Score als farbige Einordnung.
+private struct WorkoutDetailHeader: View {
+    let workout: Workout
+    let score: Int?
+
+    var body: some View {
+        let totals = workout.totals
+        let unit = GravityUnits.weight
+        let caption = "\(GravityFormat.day(workout.startedAt)) · \(GravityFormat.time(workout.startedAt))"
+        if totals.volume > 0 {
+            DetailHeader(
+                value: GravityFormat.number((totals.volume * unit.perKilogram).rounded(), maxFractionDigits: 0),
+                unit: String(localized: "\(unit.symbol) Volumen"),
+                caption: caption,
+                rating: score.map { String(localized: "Score \($0)") },
+                ratingColor: SessionScoreStyle.color(for: score ?? 0)
+            )
+        } else {
+            DetailHeader(
+                value: GravityFormat.duration(workout.duration()),
+                caption: caption,
+                rating: score.map { String(localized: "Score \($0)") },
+                ratingColor: SessionScoreStyle.color(for: score ?? 0)
+            )
+        }
+    }
+}
+
+/// Kennzahlen mit Vergleich zum letzten passenden Training.
+private struct WorkoutStatsGrid: View {
+    let workout: Workout
+    let digest: WorkoutDigest?
+    let previous: WorkoutDigest?
+
+    var body: some View {
+        let totals = workout.totals
+        VStack(alignment: .leading, spacing: GravitySpacing.small) {
+            StatGrid(items(totals: totals), accent: GravityColor.strength)
+            if let previous {
+                Text("Verglichen mit dem Training vom \(GravityFormat.day(previous.startedAt)).")
+                    .font(.footnote)
+                    .foregroundStyle(GravityColor.textTertiary)
+                    .padding(.horizontal, GravitySpacing.xxSmall)
+            }
+        }
+    }
+
+    private func items(totals: WorkoutTotals) -> [StatItem] {
+        let duration = workout.duration()
+        var items = [
+            StatItem(
+                "Dauer",
+                value: GravityFormat.duration(duration),
+                trend: previous.flatMap { MetricTrend(current: duration, previous: $0.duration, higherIsBetter: nil) }
+            ),
+            StatItem(
+                "Arbeitssätze",
+                value: "\(totals.workingSets)",
+                trend: previous.flatMap { MetricTrend(current: Double(totals.workingSets), previous: Double($0.workingSets)) }
+            ),
+            StatItem(
+                "Volumen",
+                value: GravityFormat.volume(totals.volume),
+                trend: previous.flatMap { MetricTrend(current: totals.volume, previous: $0.volume) }
+            ),
+            StatItem(
+                "Bestleistungen",
+                value: "\(digest?.personalRecords ?? 0)",
+                detail: (digest?.personalRecords ?? 0) > 0 ? String(localized: "Neue Rekorde") : String(localized: "Diesmal keine")
+            ),
+        ]
+        if totals.cardioSeconds > 0 {
+            items.append(StatItem("Cardio", value: GravityFormat.duration(totals.cardioSeconds)))
+        }
+        if totals.cardioMeters > 0 {
+            items.append(StatItem("Distanz", value: GravityFormat.distance(totals.cardioMeters)))
+        }
+        if let locker = workout.lockerNumber {
+            items.append(StatItem("Spind", value: locker))
+        }
+        return items
     }
 }
 
@@ -133,10 +202,11 @@ struct SetSummaryRow: View {
         HStack {
             Text(label)
                 .font(.footnote.weight(.semibold))
-                .foregroundStyle(GravityColor.textSecondary)
+                .foregroundStyle(set.type == .working ? GravityColor.textSecondary : GravityColor.warning)
                 .frame(width: 90, alignment: .leading)
             Text(SetValuesFormat.describe(set.values, kind: kind))
                 .monospacedDigit()
+                .foregroundStyle(GravityColor.textPrimary)
             Spacer()
             if !set.isCompleted {
                 Text("offen")
@@ -149,78 +219,5 @@ struct SetSummaryRow: View {
     private var label: String {
         let side = set.side == .both ? "" : " \(set.side.displayName)"
         return set.type == .working ? String(localized: "Satz\(side)") : "\(set.type.displayName)\(side)"
-    }
-}
-
-/// Neues vergangenes Training anlegen (WO-21). Danach öffnet sich der Editor für Übungen und Sätze.
-public struct AddPastWorkoutView: View {
-    private let repository: any WorkoutRepository
-    private let onCreated: @MainActor (Workout) -> Void
-
-    @Environment(\.dismiss) private var dismiss
-    @State private var start = Calendar.current.date(byAdding: .day, value: -1, to: .now) ?? .now
-    @State private var durationMinutes = 60
-    @State private var errorMessage: String?
-
-    public init(repository: any WorkoutRepository, onCreated: @escaping @MainActor (Workout) -> Void) {
-        self.repository = repository
-        self.onCreated = onCreated
-    }
-
-    public var body: some View {
-        NavigationStack {
-            Form {
-                DatePicker("Beginn", selection: $start, in: ...Date.now)
-                Stepper(value: $durationMinutes, in: 5...600, step: 5) {
-                    LabeledContent("Dauer", value: GravityFormat.duration(TimeInterval(durationMinutes * 60)))
-                }
-            }
-            .scrollContentBackground(.hidden)
-            .background(GravityColor.background)
-            .navigationTitle("Training nachtragen")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Abbrechen") { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Weiter", action: create)
-                }
-            }
-            .errorAlert($errorMessage)
-        }
-        .presentationDetents([.medium])
-        .gravityTheme()
-    }
-
-    private func create() {
-        do {
-            let workout = try repository.createPastWorkout(start: start, end: start.addingTimeInterval(TimeInterval(durationMinutes * 60)))
-            dismiss()
-            onCreated(workout)
-        } catch {
-            errorMessage = error.localizedDescription
-        }
-    }
-}
-
-/// Werte aus Apple Health während des Trainings (DA-03).
-private struct HealthMetricsSection: View {
-    let metrics: WorkoutHealthMetrics
-
-    var body: some View {
-        Section {
-            if let average = metrics.averageHeartRate {
-                LabeledContent("Ø Herzfrequenz", value: "\(Int(average.rounded())) bpm")
-            }
-            if let maximum = metrics.maximumHeartRate {
-                LabeledContent("Max. Herzfrequenz", value: "\(Int(maximum.rounded())) bpm")
-            }
-            if let energy = metrics.activeEnergy {
-                LabeledContent("Aktive Energie", value: "\(Int(energy.rounded())) kcal")
-            }
-        } header: {
-            Label("Apple Health", systemImage: "heart.fill")
-        }
     }
 }
