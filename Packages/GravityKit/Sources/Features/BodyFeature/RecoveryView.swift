@@ -44,6 +44,8 @@ struct RecoveryView: View {
     @Query private var workouts: [Workout]
     @State private var mode: MuscleMapMode
     @State private var period: LoadPeriod = .week
+    @State private var facing: BodyFacing = .front
+    @State private var selectedMuscle: MuscleGroup?
 
     init(mode: MuscleMapMode = .recovery) {
         let start = Calendar.current.date(byAdding: .day, value: -LoadPeriod.month.rawValue, to: .now) ?? .now
@@ -66,27 +68,20 @@ struct RecoveryView: View {
                 .pickerStyle(.segmented)
             }
 
-            HStack(spacing: GravitySpacing.medium) {
-                ForEach(MuscleMapView.Side.allCases) { side in
-                    VStack(spacing: GravitySpacing.xxSmall) {
-                        MuscleMapView(side: side) { color(for: $0, in: snapshot) }
-                        Text(side.title)
-                            .font(.caption)
-                            .foregroundStyle(GravityColor.textSecondary)
-                    }
-                }
-            }
-            .frame(height: 300)
-            .frame(maxWidth: .infinity)
-            .padding(GravitySpacing.medium)
-            .background(GravityColor.surface, in: .rect(cornerRadius: GravityRadius.tile, style: .continuous))
+            bodyModel(snapshot)
 
             legend
 
             VStack(spacing: 0) {
                 let muscles = sortedMuscles(in: snapshot)
                 ForEach(muscles, id: \.self) { muscle in
-                    row(for: muscle, in: snapshot)
+                    Button {
+                        select(muscle)
+                    } label: {
+                        row(for: muscle, in: snapshot)
+                            .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
                     if muscle != muscles.last {
                         Divider().overlay(GravityColor.muted)
                     }
@@ -141,6 +136,43 @@ struct RecoveryView: View {
     }
 
     // MARK: - Ansicht
+
+    /// Drehbarer 3D-Körper; ein getippter Muskel zeigt seine Werte darunter.
+    private func bodyModel(_ snapshot: Snapshot) -> some View {
+        VStack(spacing: GravitySpacing.small) {
+            MuscleBodyView(facing: facing, selection: $selectedMuscle) { color(for: $0, in: snapshot) }
+                .frame(height: 420)
+                .frame(maxWidth: .infinity)
+
+            Picker("Seite", selection: $facing) {
+                ForEach(BodyFacing.allCases) { Text($0.title).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            .frame(maxWidth: 220)
+
+            if let muscle = selectedMuscle {
+                row(for: muscle, in: snapshot)
+                    .padding(.horizontal, GravitySpacing.medium)
+                    .background(GravityColor.surfaceElevated, in: .rect(cornerRadius: GravityRadius.tile, style: .continuous))
+                    .transition(.opacity.combined(with: .move(edge: .bottom)))
+            } else {
+                Text("Wischen zum Drehen, Muskel antippen für Details")
+                    .font(.caption)
+                    .foregroundStyle(GravityColor.textTertiary)
+            }
+        }
+        .padding(GravitySpacing.medium)
+        .background(GravityColor.surface, in: .rect(cornerRadius: GravityRadius.tile, style: .continuous))
+        .animation(.snappy, value: selectedMuscle)
+    }
+
+    /// Wählt einen Muskel aus der Liste und dreht den Körper auf die Seite, auf der er liegt.
+    private func select(_ muscle: MuscleGroup) {
+        selectedMuscle = muscle == selectedMuscle ? nil : muscle
+        if selectedMuscle != nil {
+            facing = muscle.visibleSide
+        }
+    }
 
     @ViewBuilder private var legend: some View {
         switch mode {
@@ -202,6 +234,16 @@ struct RecoveryView: View {
         }
         .padding(.vertical, GravitySpacing.small)
         .accessibilityElement(children: .combine)
+    }
+}
+
+private extension MuscleGroup {
+    /// Seite, auf der die Muskelgruppe am besten zu sehen ist.
+    var visibleSide: BodyFacing {
+        switch self {
+        case .rearDelts, .lats, .upperBack, .lowerBack, .triceps, .glutes, .hamstrings, .calves: .back
+        case .chest, .frontDelts, .sideDelts, .biceps, .forearms, .abs, .quads, .adductors, .abductors: .front
+        }
     }
 }
 
