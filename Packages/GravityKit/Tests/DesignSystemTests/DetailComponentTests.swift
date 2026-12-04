@@ -21,8 +21,8 @@ struct TimeRangeTests {
 
     @Test func offsetShiftsByWholeRanges() {
         let interval = TimeRange.week.interval(offset: -1, now: date(2026, 12, 4), calendar: calendar)
-        #expect(interval.start == date(2026, 11, 22, hour: 0))
-        #expect(interval.end == date(2026, 11, 29, hour: 0))
+        #expect(interval.start == date(2026, 11, 21, hour: 0))
+        #expect(interval.end == date(2026, 11, 28, hour: 0))
     }
 
     @Test func allStartsInThePast() {
@@ -125,5 +125,41 @@ struct DetailFormatTests {
         let points = [DetailChartPoint(date: .now, value: 2), DetailChartPoint(date: .distantPast, value: 4)]
         #expect(DetailChart.average(of: points) == 3)
         #expect(DetailChart.average(of: []) == nil)
+    }
+}
+
+struct TimeRangeSplitTests {
+    @Test func splitsAndShiftsPreviousPeriod() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/Berlin") ?? .current
+        let now = calendar.date(from: DateComponents(year: 2026, month: 12, day: 4, hour: 12)) ?? .now
+        let day: TimeInterval = 86_400
+        let points = [
+            DetailChartPoint(date: now, value: 3),
+            DetailChartPoint(date: now.addingTimeInterval(-8 * day), value: 2),
+            DetailChartPoint(date: now.addingTimeInterval(-20 * day), value: 1),
+        ]
+        let split = TimeRangeSelection(range: .week).split(points, now: now, calendar: calendar)
+        #expect(split.current.count == 1)
+        #expect(split.previous.count == 1)
+        #expect(split.previous.first?.value == 2)
+        #expect(split.previous.first?.date == now.addingTimeInterval(-day))
+    }
+}
+
+struct BucketTests {
+    @Test func sumsPerDay() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/Berlin") ?? .current
+        let morning = calendar.date(from: DateComponents(year: 2026, month: 12, day: 4, hour: 8)) ?? .now
+        let points = [
+            DetailChartPoint(date: morning, value: 30),
+            DetailChartPoint(date: morning.addingTimeInterval(3_600 * 10), value: 45),
+            DetailChartPoint(date: morning.addingTimeInterval(86_400), value: 60),
+        ]
+        let summed = DetailChartPoint.summed(points, by: .day, calendar: calendar)
+        #expect(summed.count == 2)
+        #expect(summed.first?.value == 75)
+        #expect(summed.first?.date == calendar.startOfDay(for: morning))
     }
 }

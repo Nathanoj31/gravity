@@ -18,7 +18,7 @@ struct WeeklyReviewView: View {
         let review = analytics.weeklyReview(containing: date)
         let stats = review.stats
         let comparison = review.comparison
-        GravityScreen("Wochenrückblick") {
+        DetailScreen("Wochenrückblick") {
             weekSwitcher(review.weekStart, calendar: analytics.calendar)
 
             TileGrid {

@@ -8,71 +8,129 @@ import Persistence
 import SwiftData
 import SwiftUI
 
-/// Trainingszeit: Dauer je Training, Summe je Woche und Monat, Verteilung über Wochentage und Tageszeit (AN-07).
+/// Trainingszeit: Summe und Dauer je Zeitraum mit Vergleich zum Zeitraum davor,
+/// Verteilung über Wochentage und Tageszeit (AN-07).
 struct TrainingTimeView: View {
     @Query(GravityQueries.finishedWorkouts) private var workouts: [Workout]
+    @State private var range = TimeRangeSelection(range: .month)
+    @State private var metric = TimeMetric.total.rawValue
+
+    private enum TimeMetric: String, CaseIterable {
+        case total
+        case count
+        case average
+    }
 
     var body: some View {
         let analytics = WorkoutAnalytics(workouts: workouts)
         let distribution = analytics.trainingTime
-        let month = PeriodStats(analytics.digests(in: analytics.month(containing: .now)))
-        let week = PeriodStats(analytics.digests(in: analytics.week(containing: .now)))
-        GravityScreen("Trainingszeit") {
-            TileGrid {
-                GravityTile(
-                    title: "Diese Woche",
-                    value: GravityFormat.duration(week.duration),
-                    subtitle: "\(week.workouts) Trainings",
-                    accent: GravityColor.cardio,
-                    showsDisclosure: false
-                )
-                GravityTile(
-                    title: "Dieser Monat",
-                    value: GravityFormat.duration(month.duration),
-                    subtitle: month.workouts > 0 ? "Ø \(GravityFormat.duration(month.averageDuration)) pro Training" : "Noch kein Training",
-                    accent: GravityColor.cardio,
-                    showsDisclosure: false
-                )
+        let current = PeriodStats(analytics.digests(in: range.interval()))
+        let previous = range.previousInterval().map { PeriodStats(analytics.digests(in: $0)) }
+        let selected = TimeMetric(rawValue: metric) ?? .total
+        let points = chartPoints(analytics.digests, metric: selected)
+        DetailScreen("Trainingszeit") {
+            DetailHeader(
+                value: GravityFormat.duration(current.duration),
+                caption: GravityFormat.dateRange(range.interval()),
+                rating: String(localized: "\(current.workouts) Trainings"),
+                ratingColor: GravityColor.cardio
+            )
+            MetricStrip(items: metricItems(current: current, previous: previous), selection: $metric)
+            DetailChart(
+                points: points,
+                style: selected == .average ? .line : .bar,
+                color: GravityColor.cardio,
+                domain: range.range == .all ? nil : range.interval(),
+                bucket: range.range.bucket
+            ) { value in
+                selected == .count ? GravityFormat.number(value, maxFractionDigits: 1) : GravityFormat.duration(value * 60)
             }
-
-            chartCard("Dauer der letzten Trainings") {
-                Chart(analytics.digests.suffix(20)) { digest in
-                    BarMark(x: .value("Datum", digest.startedAt, unit: .day), y: .value("Minuten", digest.duration / 60))
-                        .foregroundStyle(GravityColor.cardio)
+            .frame(height: 220)
+            TimeRangeBar(selection: $range)
+        } content: {
+            GravityPanel("Wann du trainierst", footer: "Über alle Trainings.") {
+                chartBlock("Wochentage") {
+                    Chart(weekdays(distribution)) { item in
+                        BarMark(x: .value("Tag", item.label), y: .value("Trainings", item.count))
+                            .foregroundStyle(
+                                item.count == weekdays(distribution).map(\.count).max()
+                                    ? AnyShapeStyle(GravityColor.accent)
+                                    : AnyShapeStyle(GravityColor.accent.opacity(0.45))
+                            )
+                            .cornerRadius(4)
+                    }
+                    .chartYAxis(.hidden)
                 }
-                .chartYAxisLabel("min")
-            }
-
-            chartCard("Wochentage") {
-                Chart(weekdays(distribution)) { item in
-                    BarMark(x: .value("Tag", item.label), y: .value("Trainings", item.count))
-                        .foregroundStyle(GravityColor.accent)
-                }
-            }
-
-            chartCard(distribution.favoriteHour.map { "Tageszeit · am liebsten um \($0) Uhr" } ?? "Tageszeit") {
-                Chart(hours(distribution)) { item in
-                    BarMark(x: .value("Uhrzeit", item.hour), y: .value("Trainings", item.count))
-                        .foregroundStyle(GravityColor.strength)
-                }
-                .chartXScale(domain: 0...23)
-                .chartXAxis {
-                    AxisMarks(values: [0, 6, 12, 18, 23]) { value in
-                        AxisGridLine()
-                        AxisValueLabel { Text("\(value.as(Int.self) ?? 0) Uhr") }
+                chartBlock(distribution.favoriteHour.map { "Tageszeit · am liebsten um \($0) Uhr" } ?? "Tageszeit") {
+                    Chart(hours(distribution)) { item in
+                        BarMark(x: .value("Uhrzeit", item.hour), y: .value("Trainings", item.count))
+                            .foregroundStyle(GravityColor.strength.gradient)
+                            .cornerRadius(3)
+                    }
+                    .chartXScale(domain: 0...23)
+                    .chartYAxis(.hidden)
+                    .chartXAxis {
+                        AxisMarks(values: [0, 6, 12, 18, 23]) { value in
+                            AxisValueLabel { Text("\(value.as(Int.self) ?? 0) Uhr") }
+                        }
                     }
                 }
             }
         }
     }
 
-    private func chartCard<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: GravitySpacing.small) {
-            Text(title).font(.headline)
-            content().frame(height: 180)
+    /// Werte je Abschnitt des Zeitraums: Minuten gesamt, Anzahl oder Ø Minuten pro Training.
+    private func chartPoints(_ digests: [WorkoutDigest], metric: TimeMetric) -> [DetailChartPoint] {
+        let interval = range.interval()
+        let shown = digests.filter { interval.contains($0.startedAt) }
+        let minutes = DetailChartPoint.summed(
+            shown.map { DetailChartPoint(date: $0.startedAt, value: $0.duration / 60) },
+            by: range.range.bucket
+        )
+        let counts = DetailChartPoint.summed(shown.map { DetailChartPoint(date: $0.startedAt, value: 1) }, by: range.range.bucket)
+        switch metric {
+        case .total: return minutes
+        case .count: return counts
+        case .average:
+            return zip(minutes, counts).map { DetailChartPoint(date: $0.date, value: $0.value / max($1.value, 1)) }
         }
-        .padding(GravitySpacing.medium)
-        .background(GravityColor.surface, in: .rect(cornerRadius: GravityRadius.tile, style: .continuous))
+    }
+
+    private func metricItems(current: PeriodStats, previous: PeriodStats?) -> [MetricItem] {
+        [
+            MetricItem(
+                id: TimeMetric.total.rawValue,
+                title: String(localized: "Gesamtzeit"),
+                value: GravityFormat.duration(current.duration),
+                trend: previous.flatMap { MetricTrend(current: current.duration, previous: $0.duration) }
+            ),
+            MetricItem(
+                id: TimeMetric.count.rawValue,
+                title: String(localized: "Trainings"),
+                value: "\(current.workouts)",
+                trend: previous.flatMap { MetricTrend(current: Double(current.workouts), previous: Double($0.workouts)) }
+            ),
+            MetricItem(
+                id: TimeMetric.average.rawValue,
+                title: String(localized: "Ø Dauer"),
+                value: current.workouts > 0 ? GravityFormat.duration(current.averageDuration) : "–",
+                trend: previous.flatMap { previous in
+                    current.workouts > 0 && previous.workouts > 0
+                        ? MetricTrend(current: current.averageDuration, previous: previous.averageDuration, higherIsBetter: nil)
+                        : nil
+                }
+            ),
+        ]
+    }
+
+    private func chartBlock<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: GravitySpacing.small) {
+            Text(title)
+                .font(GravityFont.metricLabel)
+                .foregroundStyle(GravityColor.textSecondary)
+            content().frame(height: 150)
+        }
+        .padding(.vertical, GravitySpacing.xxSmall)
     }
 
     /// Wochentage Montag bis Sonntag; `byWeekday` nutzt die Kalender-Nummern (1 = Sonntag).
