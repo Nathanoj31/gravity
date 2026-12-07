@@ -43,13 +43,13 @@ public struct BodyView: View {
         GravityScreen("Körper") {
             weightHero
             ActionChipRow {
-                ActionChip("Gewicht eintragen", systemImage: "scalemass.fill", color: GravityColor.body) {
+                ActionChip("Gewicht eintragen", systemImage: "scalemass.fill", color: GravityColor.Data.body) {
                     newEntry = MeasurementEntry(series: .kind(.bodyWeight), value: latest(.kind(.bodyWeight))?.value)
                 }
-                ActionChip("Körperfett", systemImage: "drop.fill", color: GravityColor.strength) {
+                ActionChip("Körperfett", systemImage: "drop.fill", color: GravityColor.Data.body) {
                     newEntry = MeasurementEntry(series: .kind(.bodyFat), value: latest(.kind(.bodyFat))?.value)
                 }
-                ActionChip("Eigenes Maß", systemImage: "ruler.fill", color: GravityColor.cardio) {
+                ActionChip("Eigenes Maß", systemImage: "ruler.fill", color: GravityColor.Data.body) {
                     newEntry = .newCustom()
                 }
             }
@@ -65,13 +65,6 @@ public struct BodyView: View {
                     ForEach(activeNotes) { note in
                         PainNoteRow(note: note)
                     }
-                }
-            }
-        }
-        .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                Button("Gewicht eintragen", systemImage: "scalemass") {
-                    newEntry = MeasurementEntry(series: .kind(.bodyWeight), value: latest(.kind(.bodyWeight))?.value)
                 }
             }
         }

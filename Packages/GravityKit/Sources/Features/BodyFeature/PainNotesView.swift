@@ -163,15 +163,10 @@ struct PainNoteEditor: View {
             .navigationTitle(isNew ? "Neue Notiz" : "Notiz")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Abbrechen") { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Sichern") {
-                        onSave(draft)
-                        dismiss()
-                    }
-                    .disabled(!draft.isValid)
+                CloseToolbarItem("Abbrechen") { dismiss() }
+                ConfirmToolbarItem("Sichern", isEnabled: draft.isValid) {
+                    onSave(draft)
+                    dismiss()
                 }
             }
         }

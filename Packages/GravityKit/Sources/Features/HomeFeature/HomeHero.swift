@@ -19,7 +19,7 @@ struct HomeWeekHeader: View {
                 unit: WeeklyGoalText.unit(progress),
                 caption: caption(progress),
                 rating: rating(streak: streaks.current, progress: progress),
-                ratingColor: progress.isReached ? GravityColor.positive : GravityColor.highlight
+                ratingColor: progress.isReached ? GravityColor.Status.success : GravityColor.highlight
             )
             WeekDots(days: weekDays)
         }

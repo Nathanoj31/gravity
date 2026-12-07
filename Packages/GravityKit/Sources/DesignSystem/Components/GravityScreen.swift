@@ -43,6 +43,7 @@ public struct GravityScreen<Hero: View, Content: View>: View {
             }
         }
         .scrollIndicators(.hidden)
+        .floatingControlsInset()
         .background(GravityColor.background)
         .navigationTitle(title)
         .toolbarBackground(.hidden, for: .navigationBar)
