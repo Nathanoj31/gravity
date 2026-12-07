@@ -234,15 +234,15 @@ private struct OccupancyDayChart: View {
         zip(slots, phases).map { Bar(slot: $0, phase: $1) }
     }
 
-    /// Start und Ende auf beiden Achsen: Ohne `yStart` legt Swift Charts bei Zahlen-Achsen
-    /// nur einen schmalen Streifen auf Höhe des Werts statt eines Balkens ab dem Boden.
-    /// Eigene Funktion mit festen Typen, damit der Compiler die Überladungen von `BarMark` schnell auflöst.
+    /// Balken als `RectangleMark` mit Start und Ende auf beiden Achsen. `BarMark(xStart:xEnd:y:)` legt bei
+    /// Zahlen-Achsen nur einen schmalen Streifen auf Höhe des Werts ab (die „schwebenden Pillen“), und
+    /// `BarMark` kennt keine Variante mit festen Grenzen auf beiden Achsen.
     private func barMark(_ bar: Bar) -> some ChartContent {
         let xStart: PlottableValue<Double> = .value("Beginn", bar.start)
         let xEnd: PlottableValue<Double> = .value("Ende", bar.end)
         let yStart: PlottableValue<Double> = .value("Boden", bar.floor)
         let yEnd: PlottableValue<Double> = .value("Auslastung", bar.value)
-        return BarMark(xStart: xStart, xEnd: xEnd, yStart: yStart, yEnd: yEnd)
+        return RectangleMark(xStart: xStart, xEnd: xEnd, yStart: yStart, yEnd: yEnd)
             .foregroundStyle(bar.color)
             .cornerRadius(4)
     }
