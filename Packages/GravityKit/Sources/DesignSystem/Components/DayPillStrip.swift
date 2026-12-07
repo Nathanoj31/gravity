@@ -104,7 +104,8 @@ public struct DayPillStrip: View {
 
     private func accessibilityValue(_ day: Day) -> String {
         switch day.workouts {
-        case 0: day.isFuture ? String(localized: "Noch offen") : String(localized: "Kein Training")
+        case 0 where day.isFuture: String(localized: "Noch offen")
+        case 0: String(localized: "Kein Training")
         case 1: String(localized: "1 Training")
         default: String(localized: "\(day.workouts) Trainings")
         }
