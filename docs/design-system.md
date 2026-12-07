@@ -79,6 +79,9 @@ damit laufende Arbeit weiter baut. Neuer Code nimmt die Gruppen; alte Stellen we
 | 2 – Karte | `GravityCard` in `GravityCardStack`, einzelne `GravityTile` | **eigenständige Objekte**, die man öffnet oder startet: Plan, Training, Übung. Einzeln, `GravitySpacing.tileGap` Abstand. |
 | 3 – Element auf Fläche | `GravityColor.surfaceElevated` | Eingabefelder, Symbolhintergründe, aktive Pille |
 
+Ausnahme `StatGrid` (große Kennzahlen in zwei Spalten, z. B. Zusammenfassung, Session-Detail): offen wie bei Bevel,
+eine Fläche ohne Trennlinien und ohne sichtbar leere Zelle.
+
 Alle Panels und Karten haben dieselbe Fläche (`.panelSurface()`: `surface`, Radius `GravityRadius.tile`, feiner Rand).
 Keine selbst gebauten `.background(GravityColor.surface, in: …)` für Panels oder Karten.
 

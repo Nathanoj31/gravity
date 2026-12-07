@@ -9,8 +9,8 @@ import WorkoutSession
 
 /// Live-Workout im Vollbild (requirements.md, Abschnitt 2.2).
 ///
-/// Oben ein großer Kopf mit Dauer und Kennzahlen, darunter die Übungskarten und am Ende „Training beenden“.
-/// Unten schwebt die Leiste mit dem aktuellen Satz bzw. der Pause; sie ist der einzige Haken für diesen Satz.
+/// Aufbau wie bei Bevel: oben groß die Dauer, darunter die Übungskarten und am Ende „Fertigstellen“.
+/// Unten schwebt die Leiste mit dem aktuellen Satz bzw. der Pause und dem Puls; sie ist der einzige Haken für diesen Satz.
 /// Nach dem Beenden folgt die Zusammenfassung (WO-20).
 public struct LiveWorkoutView: View {
     private let session: WorkoutSessionController
@@ -67,7 +67,6 @@ public struct LiveWorkoutView: View {
             VStack(spacing: 0) {
                 LiveWorkoutHeader(
                     editor: editor,
-                    heartRate: heartRate?.latest,
                     onMinimize: onClose,
                     onFinish: { isConfirmingFinish = true }
                 )
@@ -102,15 +101,15 @@ public struct LiveWorkoutView: View {
             .ignoresSafeArea()
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            CurrentSetDock(session: session, editor: editor) { isConfirmingFinish = true }
+            CurrentSetDock(session: session, editor: editor, heartRate: heartRate?.latest) { isConfirmingFinish = true }
                 .padding(.horizontal, GravitySpacing.screenHorizontal)
                 .padding(.bottom, GravitySpacing.xSmall)
         }
         .toolbar(.hidden, for: .navigationBar)
-        .confirmationDialog("Training beenden?", isPresented: $isConfirmingFinish, titleVisibility: .visible) {
+        .confirmationDialog("Training fertigstellen?", isPresented: $isConfirmingFinish, titleVisibility: .visible) {
             // Ohne abgehakten Satz gäbe es nur ein leeres Training, das nirgends mitzählt.
             if !editor.workout.isEmptySession {
-                Button("Beenden und sichern") { finish() }
+                Button("Fertigstellen und sichern") { finish() }
             }
             Button("Training verwerfen", role: .destructive) { discard() }
         } message: {
@@ -144,19 +143,21 @@ public struct LiveWorkoutView: View {
     }
 }
 
-/// „Training beenden“ am Ende der Liste: weit weg von den Knöpfen, die man im Satz oft drückt.
+/// „Fertigstellen“ am Ende der Liste wie Bevels Pille: Akzent nur als Schrift auf getönter Fläche,
+/// weit weg von den Knöpfen, die man im Satz oft drückt.
 private struct FinishWorkoutButton: View {
     let action: @MainActor () -> Void
 
     var body: some View {
         Button(action: action) {
-            Label("Training beenden", systemImage: "flag.checkered")
+            Label("Fertigstellen", systemImage: "flag.checkered")
                 .font(.headline)
-                .foregroundStyle(GravityColor.textPrimary)
+                .foregroundStyle(GravityColor.Action.primary)
                 .frame(maxWidth: .infinity, minHeight: 52)
-                .background(GravityColor.surfaceElevated, in: .capsule)
+                .background(GravityColor.Action.primary.opacity(0.16), in: .capsule)
                 .contentShape(.capsule)
         }
         .buttonStyle(.plain)
+        .accessibilityLabel("Training fertigstellen")
     }
 }

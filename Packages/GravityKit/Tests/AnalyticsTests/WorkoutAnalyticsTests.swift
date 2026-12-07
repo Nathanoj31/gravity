@@ -156,6 +156,16 @@ struct WorkoutAnalyticsTests {
         #expect(analytics.sessionScore(for: UUID(), weeklyTarget: 3) == nil)
     }
 
+    @Test func shortSessionHasNoScore() throws {
+        try workout(dayOffset: 0, sets: [(80, 8)])
+        let short = try workout(dayOffset: 2, sets: [(85, 8)])
+        short.endedAt = short.startedAt.addingTimeInterval(120)
+        try context.save()
+        let analytics = WorkoutAnalytics(workouts: try context.fetch(GravityQueries.finishedWorkouts))
+        #expect(try #require(analytics.digest(for: short.id)).isShortSession)
+        #expect(analytics.sessionScore(for: short.id, weeklyTarget: 3) == nil)
+    }
+
     @Test func plannedDeloadWeekTriggersHint() throws {
         let plans = SwiftDataPlanRepository(context: context)
         let plan = try plans.createPlan(name: "PPL", dayNames: ["Push"])

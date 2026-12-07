@@ -149,9 +149,13 @@ public struct WorkoutAnalytics {
     // MARK: - Session-Score (AN-08)
 
     /// Score 0–100 eines Trainings (requirements.md 4.7).
+    ///
+    /// `nil` für Kurz- und Testeinheiten (`WorkoutDigest.isShortSession`): ein „Starke Einheit“ nach
+    /// zwei Minuten wäre nicht glaubwürdig.
     public func sessionScore(for workoutID: UUID, weeklyTarget: Int) -> Int? {
         guard let index = digests.firstIndex(where: { $0.id == workoutID }) else { return nil }
         let digest = digests[index]
+        guard !digest.isShortSession else { return nil }
         let earlier = digests[..<index]
         // Gleiche Trainingstage: gleicher Plan-Tag, bei freien Trainings die letzten Trainings.
         let comparable = earlier.filter { digest.planDayID == nil || $0.planDayID == digest.planDayID }

@@ -6,6 +6,7 @@ import Persistence
 public struct WorkoutSummary: Hashable, Sendable {
     public let workoutID: UUID
     public let title: String
+    public let startedAt: Date
     public let duration: TimeInterval
     public let exerciseCount: Int
     public let totals: WorkoutTotals
@@ -16,6 +17,7 @@ public struct WorkoutSummary: Hashable, Sendable {
     public init(workout: Workout) {
         workoutID = workout.id
         title = workout.displayTitle
+        startedAt = workout.startedAt
         duration = workout.duration()
         exerciseCount = workout.orderedExercises.count { !$0.loggedSets.isEmpty }
         totals = workout.totals

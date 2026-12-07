@@ -33,6 +33,9 @@ public struct SuggestionChip: View {
 }
 
 /// RIR mit einem Tipp (WO-03): 0, 1, 2, 3, 4+. Erneuter Tipp auf den gewählten Wert leert ihn.
+///
+/// Große, gleich breite Felder über die ganze Zeile, damit sie im Gym auch mit zittrigen Fingern
+/// sicher zu treffen sind. Die Auswahl ist weiß gefüllt und damit auf einen Blick erkennbar.
 public struct RIRPicker: View {
     public static let values = [0, 1, 2, 3, 4]
 
@@ -45,26 +48,35 @@ public struct RIRPicker: View {
     }
 
     public var body: some View {
-        HStack(spacing: GravitySpacing.xxSmall) {
-            Text("RIR")
+        VStack(alignment: .leading, spacing: GravitySpacing.xxSmall) {
+            Text("Wdh. in Reserve (RIR)")
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(GravityColor.textSecondary)
-            ForEach(Self.values, id: \.self) { option in
-                let isSelected = option == value
-                Button {
-                    onSelect(isSelected ? nil : option)
-                } label: {
-                    Text(option == 4 ? "4+" : "\(option)")
-                        .font(.caption.weight(.bold).monospacedDigit())
-                        .frame(minWidth: 30, minHeight: 26)
-                        .background(isSelected ? AnyShapeStyle(TintShapeStyle.tint) : AnyShapeStyle(GravityColor.surfaceElevated), in: .capsule)
-                        .foregroundStyle(isSelected ? GravityColor.textPrimary : GravityColor.textSecondary)
+            HStack(spacing: GravitySpacing.xxSmall) {
+                ForEach(Self.values, id: \.self) { option in
+                    optionButton(option)
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Text("RIR \(option == 4 ? "4 oder mehr" : "\(option)")"))
-                .accessibilityAddTraits(isSelected ? .isSelected : [])
             }
         }
+        .sensoryFeedback(.selection, trigger: value)
+    }
+
+    private func optionButton(_ option: Int) -> some View {
+        let isSelected = option == value
+        return Button {
+            onSelect(isSelected ? nil : option)
+        } label: {
+            Text(option == 4 ? "4+" : "\(option)")
+                .font(.system(.headline, design: .rounded).weight(.bold).monospacedDigit())
+                .foregroundStyle(isSelected ? GravityColor.background : GravityColor.textSecondary)
+                .frame(maxWidth: .infinity, minHeight: 40)
+                .background(isSelected ? GravityColor.textPrimary : GravityColor.surfaceElevated, in: .capsule)
+                .contentShape(.capsule)
+        }
+        .buttonStyle(.plain)
+        .animation(.snappy, value: isSelected)
+        .accessibilityLabel(Text("RIR \(option == 4 ? "4 oder mehr" : "\(option)")"))
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 

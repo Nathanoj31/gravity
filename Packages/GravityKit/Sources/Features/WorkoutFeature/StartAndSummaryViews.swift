@@ -106,8 +106,11 @@ public struct StartWorkoutView: View {
     }
 }
 
-/// Zusammenfassung nach dem Training (WO-20). Bestleistungen und Session-Score folgen mit M2/M5,
-/// das Speichern in Apple Health mit M4.
+/// Zusammenfassung nach dem Training (WO-20), offen wie bei Bevel: mittig ein Kopf mit Name und Dauer,
+/// darunter der Spind, der Session-Score als eigene Karte und die Kennzahlen ohne Trennlinien.
+///
+/// Plausibilität: Kurz- und Testeinheiten (unter 5 Minuten) bekommen keinen Score und feiern keine
+/// Bestleistungen, sondern zeigen einen neutralen Hinweis.
 struct WorkoutSummaryView: View {
     let summary: WorkoutSummary
     let onDone: @MainActor () -> Void
@@ -119,20 +122,33 @@ struct WorkoutSummaryView: View {
         let analytics = WorkoutAnalytics(workouts: workouts)
         let digest = analytics.digest(for: summary.workoutID)
         let score = analytics.sessionScore(for: summary.workoutID, weeklyTarget: weeklyTarget)
-        DetailScreen("Zusammenfassung") {
-            DetailHeader(
-                title: String(localized: "Session abgeschlossen"),
-                value: GravityFormat.duration(summary.duration),
-                caption: summary.title,
-                rating: String(localized: "Gesichert"),
-                ratingColor: GravityColor.positive
-            )
-            if let locker = summary.lockerNumber {
-                LockerReminder(number: locker)
+        let isShort = digest?.isShortSession ?? false
+        let records = isShort ? 0 : digest?.personalRecords ?? 0
+        let items = statItems(records: records)
+        ScrollView {
+            VStack(spacing: GravitySpacing.large) {
+                SummaryHero(summary: summary)
+                VStack(spacing: GravitySpacing.medium) {
+                    if let locker = summary.lockerNumber {
+                        LockerReminder(number: locker)
+                    }
+                    if isShort {
+                        ShortSessionNote()
+                    } else if let score {
+                        SummaryScoreCard(score: score, records: records)
+                    }
+                    if !items.isEmpty {
+                        StatGrid(items)
+                    }
+                }
             }
-        } content: {
-            StatGrid(statItems(score: score, records: digest?.personalRecords ?? 0), accent: GravityColor.strength)
+            .padding(.horizontal, GravitySpacing.screenHorizontal)
+            .padding(.bottom, GravitySpacing.xLarge)
         }
+        .scrollIndicators(.hidden)
+        .background { SummaryBackground() }
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(.hidden, for: .navigationBar)
         .toolbar {
             ConfirmToolbarItem(action: onDone)
         }
@@ -140,52 +156,190 @@ struct WorkoutSummaryView: View {
         .onAppear { didAppear = true }
     }
 
-    private func statItems(score: Int?, records: Int) -> [StatItem] {
+    private func statItems(records: Int) -> [StatItem] {
+        let totals = summary.totals
         var items: [StatItem] = []
-        if let score {
-            items.append(StatItem(String(localized: "Session-Score"), value: "\(score)"))
+        if summary.exerciseCount > 0 {
+            items.append(StatItem(String(localized: "Übungen"), value: "\(summary.exerciseCount)"))
+        }
+        if totals.workingSets > 0 {
+            items.append(StatItem(String(localized: "Arbeitssätze"), value: "\(totals.workingSets)"))
+        }
+        if totals.volume > 0 {
+            items.append(StatItem(String(localized: "Volumen"), value: GravityFormat.volume(totals.volume)))
         }
         if records > 0 {
             items.append(StatItem(String(localized: "Bestleistungen"), value: "\(records)"))
         }
-        items.append(StatItem(String(localized: "Übungen"), value: "\(summary.exerciseCount)"))
-        items.append(StatItem(String(localized: "Arbeitssätze"), value: "\(summary.totals.workingSets)"))
-        items.append(StatItem(String(localized: "Volumen"), value: GravityFormat.volume(summary.totals.volume)))
-        if summary.totals.cardioSeconds > 0 {
-            items.append(StatItem(String(localized: "Cardio"), value: GravityFormat.duration(summary.totals.cardioSeconds)))
+        if totals.cardioSeconds > 0 {
+            items.append(StatItem(String(localized: "Cardio"), value: GravityFormat.duration(totals.cardioSeconds)))
         }
-        if summary.totals.cardioMeters > 0 {
-            items.append(StatItem(String(localized: "Distanz"), value: GravityFormat.distance(summary.totals.cardioMeters)))
+        if totals.cardioMeters > 0 {
+            items.append(StatItem(String(localized: "Distanz"), value: GravityFormat.distance(totals.cardioMeters)))
         }
         return items
     }
 }
 
-/// Erinnerung an den Spind nach dem Training (WO-02): groß, damit sie auf dem Weg zur Umkleide ins Auge fällt.
+/// Mittiger Kopf: Symbol, Name, Datum und groß die Dauer. Darunter dezent „Im Verlauf gesichert“.
+private struct SummaryHero: View {
+    let summary: WorkoutSummary
+
+    var body: some View {
+        VStack(spacing: GravitySpacing.xSmall) {
+            Image(systemName: "hands.clap.fill")
+                .font(.system(size: 52))
+                .foregroundStyle(GravityColor.Data.strength)
+                .padding(.bottom, GravitySpacing.xxSmall)
+                .accessibilityHidden(true)
+            Text(summary.title)
+                .font(.title.bold())
+                .foregroundStyle(GravityColor.textPrimary)
+                .multilineTextAlignment(.center)
+            Text("\(GravityFormat.day(summary.startedAt)) · \(GravityFormat.time(summary.startedAt))")
+                .font(.subheadline)
+                .foregroundStyle(GravityColor.textSecondary)
+            Text(GravityFormat.duration(summary.duration))
+                .font(.system(size: 52, weight: .bold, design: .rounded))
+                .monospacedDigit()
+                .foregroundStyle(GravityColor.textPrimary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .padding(.top, GravitySpacing.xSmall)
+            Label("Im Verlauf gesichert", systemImage: "checkmark.circle.fill")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(GravityColor.textSecondary)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, GravitySpacing.medium)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Session-Score als Karte wie Bevels „Aktivitätsbelastung“: Ring links, Einordnung rechts.
+private struct SummaryScoreCard: View {
+    let score: Int
+    let records: Int
+
+    var body: some View {
+        HStack(spacing: GravitySpacing.medium) {
+            ZStack {
+                Circle().stroke(GravityColor.Data.strength.opacity(0.18), lineWidth: 8)
+                Circle()
+                    .trim(from: 0, to: CGFloat(min(max(score, 0), 100)) / 100)
+                    .stroke(GravityColor.Data.strength, style: StrokeStyle(lineWidth: 8, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                Text("\(score)")
+                    .font(.system(.title2, design: .rounded).weight(.bold))
+                    .monospacedDigit()
+                    .foregroundStyle(GravityColor.textPrimary)
+            }
+            .frame(width: 64, height: 64)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Session-Score")
+                    .font(.headline)
+                    .foregroundStyle(GravityColor.textPrimary)
+                Text(rating)
+                    .font(.subheadline)
+                    .foregroundStyle(GravityColor.textSecondary)
+                if records > 0 {
+                    Label(
+                        records == 1 ? String(localized: "1 neue Bestleistung") : String(localized: "\(records) neue Bestleistungen"),
+                        systemImage: "trophy.fill"
+                    )
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(GravityColor.Data.records)
+                    .padding(.top, 2)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(GravitySpacing.medium)
+        .panelSurface()
+        .accessibilityElement(children: .combine)
+    }
+
+    private var rating: String {
+        switch score {
+        case 80...: String(localized: "Starke Einheit, von 100 Punkten")
+        case 60..<80: String(localized: "Solide Einheit, von 100 Punkten")
+        default: String(localized: "Lockere Einheit, von 100 Punkten")
+        }
+    }
+}
+
+/// Neutraler Hinweis statt Score bei Kurz- und Testeinheiten.
+private struct ShortSessionNote: View {
+    var body: some View {
+        HStack(alignment: .top, spacing: GravitySpacing.small) {
+            Image(systemName: "stopwatch")
+                .font(.title3)
+                .foregroundStyle(GravityColor.textSecondary)
+                .frame(width: 28)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Kurze Einheit")
+                    .font(.headline)
+                    .foregroundStyle(GravityColor.textPrimary)
+                Text(
+                    "Unter 5 Minuten gibt es keinen Session-Score und keine Bestleistungen-Feier. "
+                        + "War es nur ein Test, kannst du das Training im Verlauf löschen."
+                )
+                    .font(.subheadline)
+                    .foregroundStyle(GravityColor.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(GravitySpacing.medium)
+        .panelSurface()
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Weicher Verlauf von oben wie bei Bevels Abschluss-Screen, in der Kraft-Farbe statt Konfetti.
+private struct SummaryBackground: View {
+    var body: some View {
+        ZStack(alignment: .top) {
+            GravityColor.background
+            RadialGradient(
+                colors: [GravityColor.Data.strength.opacity(0.18), .clear],
+                center: .top,
+                startRadius: 0,
+                endRadius: 380
+            )
+            .frame(height: 420)
+        }
+        .ignoresSafeArea()
+    }
+}
+
+/// Erinnerung an den Spind nach dem Training (WO-02): groß, damit sie auf dem Weg zur Umkleide ins Auge fällt,
+/// aber neutral statt rot gefüllt.
 struct LockerReminder: View {
     let number: String
 
     var body: some View {
         HStack(spacing: GravitySpacing.medium) {
             Image(systemName: "lock.open.fill")
-                .font(.system(size: 28, weight: .semibold))
-                .foregroundStyle(.white)
+                .font(.system(size: 26, weight: .semibold))
+                .foregroundStyle(GravityColor.textPrimary)
                 .frame(width: 56, height: 56)
-                .background(.white.opacity(0.18), in: .rect(cornerRadius: GravityRadius.quickAccess, style: .continuous))
+                .background(GravityColor.surfaceElevated, in: .rect(cornerRadius: GravityRadius.quickAccess, style: .continuous))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 0) {
                 Text("Dein Spind")
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.white.opacity(0.8))
+                    .foregroundStyle(GravityColor.textSecondary)
                 Text(number)
                     .font(.system(size: 48, weight: .bold, design: .rounded))
                     .monospacedDigit()
-                    .foregroundStyle(.white)
+                    .foregroundStyle(GravityColor.textPrimary)
             }
             Spacer(minLength: 0)
         }
         .padding(GravitySpacing.medium)
-        .background(GravityColor.accent.gradient, in: .rect(cornerRadius: GravityRadius.tile, style: .continuous))
+        .panelSurface()
         .accessibilityElement(children: .combine)
     }
 }
