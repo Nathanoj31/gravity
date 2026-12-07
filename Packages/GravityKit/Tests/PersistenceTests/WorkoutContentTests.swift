@@ -98,7 +98,8 @@ struct WorkoutContentTests {
         let all = try container.mainContext.fetch(FetchDescriptor<Workout>(sortBy: [SortDescriptor(\.startedAt)]))
 
         #expect(all.map(\.isShortSession) == [true, false])
-        #expect(all.allSatisfy(\.countsAsTraining))
+        let allCount = all.allSatisfy(\.countsAsTraining)
+        #expect(allCount)
     }
 
     @Test func cardioOnlySessionIsCardio() throws {
