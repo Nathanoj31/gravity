@@ -22,8 +22,8 @@ public struct SettingsInfo: Sendable {
 /// Einstellungen, erreichbar über den Profil-Button oben rechts (NAV-04).
 ///
 /// Aufbau wie bei Bevel: oben eine Karte mit Version und Verbindungsstatus, darunter Menüpunkte
-/// mit vollen Farbsymbolen, die je eine Unterseite öffnen (Darstellung, Training, Pausen,
-/// Musik, Apple Health, Gym, Datensicherung, Über Gravity).
+/// mit vollen Farbsymbolen, die je eine Unterseite öffnen. Dienste außerhalb von Gravity
+/// (Apple Health, Spotify, Gym) stehen nur unter „Verbindungen“ und heißen überall gleich.
 public struct SettingsView: View {
     private let info: SettingsInfo
     private let backups: any BackupManaging
@@ -71,6 +71,7 @@ public struct SettingsView: View {
                 SettingsHeader(
                     info: info,
                     isHealthEnabled: health.isEnabled,
+                    musicServiceName: music.serviceName,
                     isMusicConnected: music.state.track != nil
                 )
             }
@@ -83,17 +84,20 @@ public struct SettingsView: View {
                 link("Training", systemImage: "dumbbell.fill", tint: GravityColor.accent) {
                     WorkoutPreferencesSection()
                 }
-                link("Pausen & Hantelscheiben", systemImage: "timer", tint: GravityColor.strength) {
-                    TrainingSettingsSection(session: session)
+                link("Pausen", systemImage: "timer", tint: GravityColor.strength) {
+                    RestSettingsSection(session: session)
                 }
-                link("Musik", systemImage: "music.note", tint: GravityColor.recovery) {
-                    MusicSection(music: music)
+                link("Plattenrechner", systemImage: "circle.circle.fill", tint: GravityColor.body) {
+                    PlateSettingsSection(session: session)
                 }
             }
 
             GravityPanel("Verbindungen") {
                 link("Apple Health", systemImage: "heart.fill", tint: Color(hex: 0xFF375F)) {
                     HealthSection(health: health)
+                }
+                link(music.serviceName, systemImage: "music.note", tint: GravityColor.recovery) {
+                    MusicSection(music: music)
                 }
                 link("Gym", systemImage: "building.2.fill", tint: GravityColor.cardio) {
                     GymSection(checkIn: checkIn)

@@ -32,7 +32,7 @@ struct GymOccupancyView: View {
                 "Nicht verfügbar",
                 message: message,
                 systemImage: "wifi.exclamationmark",
-                tint: GravityColor.occupancy,
+                tint: GravityColor.Data.occupancy,
                 isFramed: false
             )
         case .loaded(let week):
@@ -44,21 +44,29 @@ struct GymOccupancyView: View {
                     "Keine Daten",
                     message: "Für diesen Tag liefert die Website keine Werte.",
                     systemImage: "calendar.badge.exclamationmark",
-                    tint: GravityColor.occupancy,
+                    tint: GravityColor.Data.occupancy,
                     isFramed: false
                 )
             } else {
-                OccupancyDayChart(slots: slots, scaleMaximum: week.weekPeak)
+                let phases = slots.map { week.phase(of: $0, on: day) }
+                OccupancyDayChart(slots: slots, phases: phases, scaleMaximum: week.weekPeak)
                     .frame(height: 220)
-                legend
+                legend(phases: phases, average: OccupancyDaySummary(slots: slots).average)
+                Text(dataNote(week, slots: slots))
+                    .font(.caption)
+                    .foregroundStyle(GravityColor.textTertiary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
     }
 
+    /// Kopf: offen die Auslastung jetzt, sonst ein klar benannter Tagesschnitt.
+    /// Geschlossen färbt die Einordnung neutral, weil sie kein aktueller Zustand ist.
     @ViewBuilder
     private func header(_ week: GymWeekOccupancy) -> some View {
         let isToday = day == GymWeekday(date: .now)
-        if isToday, let current = week.current {
+        let average = OccupancyDaySummary(slots: week.slots(on: day)).average
+        if isToday, case .open(let current) = week.todayStatus() {
             DetailHeader(
                 value: "\(current.percentage)",
                 unit: "%",
@@ -67,24 +75,38 @@ struct GymOccupancyView: View {
                 ratingColor: OccupancyStyle.color(for: current.percentage)
             )
         } else {
-            let average = OccupancyDaySummary(slots: week.slots(on: day)).average
             DetailHeader(
                 value: average.map(String.init) ?? "–",
                 unit: "%",
-                caption: isToday ? "Gerade geschlossen · Ø des Tages" : "Ø \(day.longName)",
+                caption: isToday ? closedCaption(week) : String(localized: "Ø \(day.longName) · typischer Tag"),
                 rating: average.map { Self.levelText($0) },
-                ratingColor: OccupancyStyle.color(for: average ?? 0)
+                ratingColor: GravityColor.textSecondary
             )
         }
     }
 
-    private var legend: some View {
+    /// „Geschlossen · erwarteter Ø ab 9 Uhr“ oder „Geschlossen · Ø heute“.
+    private func closedCaption(_ week: GymWeekOccupancy) -> String {
+        switch week.todayStatus() {
+        case .opensLater(let hour): String(localized: "Geschlossen · erwarteter Ø ab \(hour) Uhr")
+        default: String(localized: "Geschlossen · Ø heute")
+        }
+    }
+
+    /// Legende nur mit dem, was im Diagramm zu sehen ist.
+    private func legend(phases: [OccupancyPhase], average: Int?) -> some View {
         HStack(spacing: GravitySpacing.medium) {
-            legendItem("Vergangen", color: OccupancyStyle.past)
-            legendItem("Jetzt", color: GravityColor.accent)
-            legendItem("Erwartet", color: OccupancyStyle.future)
+            if phases.contains(.typical) {
+                legendItem("Typischer Verlauf", color: OccupancyStyle.expected)
+            } else {
+                if phases.contains(.past) { legendItem("Vorbei", color: OccupancyStyle.past) }
+                if phases.contains(.current) { legendItem("Jetzt", color: OccupancyStyle.current) }
+                if phases.contains(.upcoming) { legendItem("Erwartet", color: OccupancyStyle.expected) }
+            }
             Spacer(minLength: 0)
-            legendItem("Ø Tag", color: GravityColor.textSecondary, isLine: true)
+            if let average {
+                legendItem("Ø \(average) %", color: GravityColor.textSecondary, isLine: true)
+            }
         }
         .font(.caption)
         .foregroundStyle(GravityColor.textSecondary)
@@ -99,6 +121,13 @@ struct GymOccupancyView: View {
             }
             Text(title)
         }
+    }
+
+    /// Metadaten unter dem Diagramm: welche Stunden die Website liefert und wie aktuell sie sind.
+    private func dataNote(_ week: GymWeekOccupancy, slots: [OccupancySlot]) -> String {
+        let stand = week.fetchedAt.formatted(date: .omitted, time: .shortened)
+        guard let first = slots.first, let last = slots.last else { return String(localized: "Stand \(stand)") }
+        return String(localized: "Werte laut Website für \(first.hour)–\(last.hour + 1) Uhr · Stand \(stand)")
     }
 
     // MARK: Inhalt
@@ -119,7 +148,7 @@ struct GymOccupancyView: View {
         }
 
         if !slots.isEmpty {
-            StatGrid(statItems(summary: summary, slots: slots), accent: GravityColor.occupancy)
+            StatGrid(statItems(summary: summary, slots: slots), accent: GravityColor.Data.occupancy)
 
             if !summary.quietest.isEmpty {
                 GravityPanel(
@@ -164,9 +193,8 @@ struct GymOccupancyView: View {
         if let quiet = summary.quietest.first {
             items.append(StatItem("Am ruhigsten", value: "\(quiet.hour):00", detail: "\(quiet.percentage) %"))
         }
-        if let first = slots.first, let last = slots.last {
-            items.append(StatItem("Daten für", value: "\(first.hour)–\(last.hour + 1) Uhr", detail: "\(slots.count) Stunden"))
-        }
+        let calmHours = slots.filter { $0.percentage < 25 }.count
+        items.append(StatItem("Ruhige Stunden", value: "\(calmHours) von \(slots.count)", detail: "unter 25 % · wenig los"))
         return items
     }
 
@@ -185,37 +213,50 @@ struct GymOccupancyView: View {
 }
 
 /// Tagesverlauf als Balken je Stunde, gleicher Maßstab für alle Tage der Woche.
+/// Jeder Balken steht auf der Null-Linie; die Farbe sagt nur, ob die Stunde vorbei, jetzt oder erwartet ist.
 private struct OccupancyDayChart: View {
     let slots: [OccupancySlot]
+    let phases: [OccupancyPhase]
     let scaleMaximum: Int
+
+    private struct Bar: Identifiable {
+        let slot: OccupancySlot
+        let phase: OccupancyPhase
+        var id: Int { slot.hour }
+        let floor: Double = 0
+        var start: Double { Double(slot.hour) - 0.38 }
+        var end: Double { Double(slot.hour) + 0.38 }
+        var value: Double { Double(slot.percentage) }
+        var color: Color { OccupancyStyle.fill(for: phase) }
+    }
+
+    private var bars: [Bar] {
+        zip(slots, phases).map { Bar(slot: $0, phase: $1) }
+    }
+
+    /// Balken als `RectangleMark` mit Start und Ende auf beiden Achsen. `BarMark(xStart:xEnd:y:)` legt bei
+    /// Zahlen-Achsen nur einen schmalen Streifen auf Höhe des Werts ab (die „schwebenden Pillen“), und
+    /// `BarMark` kennt keine Variante mit festen Grenzen auf beiden Achsen.
+    private func barMark(_ bar: Bar) -> some ChartContent {
+        let xStart: PlottableValue<Double> = .value("Beginn", bar.start)
+        let xEnd: PlottableValue<Double> = .value("Ende", bar.end)
+        let yStart: PlottableValue<Double> = .value("Boden", bar.floor)
+        let yEnd: PlottableValue<Double> = .value("Auslastung", bar.value)
+        return RectangleMark(xStart: xStart, xEnd: xEnd, yStart: yStart, yEnd: yEnd)
+            .foregroundStyle(bar.color)
+            .cornerRadius(4)
+    }
 
     var body: some View {
         let average = OccupancyDaySummary(slots: slots).average
         Chart {
-            ForEach(slots) { slot in
-                // Feste Balkenbreite über Start und Ende: `.ratio` ist auf einer Zahlen-Achse nicht definiert
-                // und ergab ungültige Rahmen (Balken unsichtbar).
-                BarMark(
-                    xStart: .value("Beginn", Double(slot.hour) - 0.36),
-                    xEnd: .value("Ende", Double(slot.hour) + 0.36),
-                    y: .value("Auslastung", Double(slot.percentage))
-                )
-                .foregroundStyle(fill(for: slot))
-                .cornerRadius(4)
+            ForEach(bars) { bar in
+                barMark(bar)
             }
             if let average {
                 RuleMark(y: .value("Durchschnitt", Double(average)))
                     .foregroundStyle(GravityColor.textSecondary)
-                    .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [2, 4]))
-                    .annotation(position: .top, alignment: .leading, spacing: 4) {
-                        Text("Ø \(average) %")
-                            .font(.caption.weight(.bold))
-                            .monospacedDigit()
-                            .foregroundStyle(GravityColor.background)
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 3)
-                            .background(GravityColor.textSecondary, in: .capsule)
-                    }
+                    .lineStyle(StrokeStyle(lineWidth: 1, dash: [2, 4]))
             }
         }
         .chartYScale(domain: 0...max(Double(scaleMaximum) * 1.1, 30))
@@ -235,7 +276,7 @@ private struct OccupancyDayChart: View {
             AxisMarks(values: slots.map(\.hour).filter { $0 % 3 == 0 }.map { Double($0) }) { value in
                 AxisValueLabel {
                     if let hour = value.as(Double.self) {
-                        Text("\(Int(hour))")
+                        Text("\(Int(hour)) Uhr")
                     }
                 }
                 .foregroundStyle(GravityColor.textTertiary)
@@ -244,16 +285,6 @@ private struct OccupancyDayChart: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Tagesverlauf der Auslastung")
         .accessibilityValue(slots.map { "\($0.hour) Uhr \($0.percentage) Prozent" }.joined(separator: ", "))
-    }
-
-    private func fill(for slot: OccupancySlot) -> AnyShapeStyle {
-        if slot.isCurrent {
-            AnyShapeStyle(GravityColor.accent)
-        } else if slot.isFuture {
-            AnyShapeStyle(OccupancyStyle.future)
-        } else {
-            AnyShapeStyle(LinearGradient(colors: [GravityColor.occupancy, OccupancyStyle.past], startPoint: .top, endPoint: .bottom))
-        }
     }
 }
 
@@ -271,7 +302,7 @@ private struct WeekdayBar: View {
                 } label: {
                     Text(weekday.shortName)
                         .font(.subheadline.weight(isSelected ? .bold : .medium))
-                        .foregroundStyle(isSelected ? GravityColor.textPrimary : (isToday ? GravityColor.occupancy : GravityColor.textSecondary))
+                        .foregroundStyle(isSelected ? GravityColor.textPrimary : (isToday ? GravityColor.Data.occupancy : GravityColor.textSecondary))
                         .frame(maxWidth: .infinity, minHeight: 34)
                         .background {
                             if isSelected { Capsule().fill(GravityColor.surfaceElevated) }
@@ -302,7 +333,7 @@ private struct WeekOverviewRow: View {
             HStack(spacing: GravitySpacing.small) {
                 Text(weekday.shortName)
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(isSelected ? GravityColor.occupancy : GravityColor.textPrimary)
+                    .foregroundStyle(isSelected ? GravityColor.Data.occupancy : GravityColor.textPrimary)
                     .frame(width: 28, alignment: .leading)
                 HStack(alignment: .bottom, spacing: 1.5) {
                     ForEach(slots) { slot in
