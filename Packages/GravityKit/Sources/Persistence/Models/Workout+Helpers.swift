@@ -26,6 +26,18 @@ public extension Workout {
         GymActivity.isGymSession(source: source, title: title)
     }
 
+    /// Live geloggt oder nachgetragen, aber kein einziger Satz abgehakt: abgebrochen und ohne Inhalt.
+    /// Aus Health übernommene Trainings haben nie Sätze und gelten deshalb nicht als leer.
+    var isEmptySession: Bool {
+        source != .imported && loggedSets.isEmpty
+    }
+
+    /// Zählt in allen Kennzahlen (Wochenziel, Serie, Kalender, Verlauf, Auswertungen):
+    /// ein Gym-Training mit Inhalt. Die eine Regel, auf die sich alle Screens stützen.
+    var countsAsTraining: Bool {
+        isGymSession && !isEmptySession
+    }
+
     /// Anzeigename: eigener Titel oder die ersten Übungen.
     var displayTitle: String {
         if let title, !title.isEmpty { return title }

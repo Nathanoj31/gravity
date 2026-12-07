@@ -9,21 +9,33 @@ import StrengthEngine
 ///
 /// Übersetzt die gespeicherten Modelle einmal in `WorkoutDigest`s und reicht sie an die Engines weiter.
 /// Die Views erzeugen diesen Typ aus einer `@Query` und lesen nur noch fertige Werte.
+///
+/// **Eine Quelle für alle Zahlen:** `workouts` und `digests` enthalten nur, was als Training zählt
+/// (`Workout.countsAsTraining`: Gym-Training mit mindestens einem Satz). Spaziergänge aus Health
+/// und abgebrochene, leere Trainings tauchen in keiner Kennzahl auf.
+///
+/// Begriffe in der App:
+/// - **Training**: eine einzelne Einheit (Session). Mehrere am selben Tag zählen einzeln.
+/// - **Trainingstag**: ein Tag mit mindestens einem Training. Wochenziel und Serie zählen Trainingstage.
 @MainActor
 public struct WorkoutAnalytics {
-    /// Abgeschlossene Trainings, älteste zuerst.
+    /// Gezählte Trainings, älteste zuerst.
     public let workouts: [Workout]
     /// Kennzahlen je Training in derselben Reihenfolge.
     public let digests: [WorkoutDigest]
+    /// Alle abgeschlossenen Trainings, auch Cardio draußen aus Health; nur für Cardio-Summen.
+    public let allWorkouts: [Workout]
     public let calendar: Calendar
 
     public init(workouts: [Workout], calendar: Calendar = .gravity) {
         let finished = workouts
             .filter { $0.endedAt != nil }
             .sorted { $0.startedAt < $1.startedAt }
-        self.workouts = finished
+        let counted = finished.filter(\.countsAsTraining)
+        allWorkouts = finished
+        self.workouts = counted
         self.calendar = calendar
-        digests = Self.makeDigests(finished)
+        digests = Self.makeDigests(counted)
     }
 
     // MARK: - Kennzahlen je Training
@@ -69,6 +81,16 @@ public struct WorkoutAnalytics {
         digests.filter { interval.contains($0.startedAt) }
     }
 
+    /// Kennzahlen eines Zeitraums, inklusive Trainingstagen.
+    public func stats(in interval: DateInterval) -> PeriodStats {
+        PeriodStats(digests(in: interval), calendar: calendar)
+    }
+
+    /// Fortschritt zum Wochenziel in der Woche von `date`.
+    public func weeklyGoal(target: Int, now: Date) -> WeeklyGoalProgress {
+        WeeklyGoalProgress(stats: stats(in: week(containing: now)), target: target)
+    }
+
     public func week(containing date: Date) -> DateInterval {
         calendar.dateInterval(of: .weekOfYear, for: date) ?? DateInterval(start: date, duration: 7 * 86_400)
     }
@@ -96,24 +118,19 @@ public struct WorkoutAnalytics {
 
     // MARK: - Gym-Kalender (AN-05)
 
-    /// Nur Trainings im Gym: ohne Spaziergänge und andere Aktivitäten aus Apple Health.
-    public var gymDigests: [WorkoutDigest] {
-        digests.filter(\.isGymSession)
-    }
-
-    /// Streak über die Gym-Trainings.
+    /// Serie in Wochen mit erreichtem Ziel an Trainingstagen.
     public func streaks(weeklyTarget: Int, now: Date) -> StreakResult {
-        StreakCalculator(weeklyTarget: weeklyTarget, calendar: calendar).streaks(for: gymDigests.map(\.startedAt), now: now)
+        StreakCalculator(weeklyTarget: weeklyTarget, calendar: calendar).streaks(for: digests.map(\.startedAt), now: now)
     }
 
-    /// Gym-Trainings je Tag.
+    /// Trainings je Tag.
     public var heatmap: [Date: Int] {
-        StreakCalculator(calendar: calendar).heatmap(for: gymDigests.map(\.startedAt))
+        StreakCalculator(calendar: calendar).heatmap(for: digests.map(\.startedAt))
     }
 
-    /// Gym-Trainingstage mit Anzahl, Dauer und Volumen für den Trainingskalender.
+    /// Trainingstage mit Anzahl, Dauer und Volumen für den Trainingskalender.
     public var trainingDays: [Date: TrainingDay] {
-        TrainingCalendar(calendar: calendar).days(from: gymDigests)
+        TrainingCalendar(calendar: calendar).days(from: digests)
     }
 
     public var trainingTime: TrainingTimeDistribution {
@@ -121,8 +138,9 @@ public struct WorkoutAnalytics {
     }
 
     /// Cardio-Dauer (s) und -Distanz (m) in einem Zeitraum (AN-10).
+    /// Zählt auch Läufe und Radfahrten draußen aus Apple Health mit.
     public func cardioTotals(in interval: DateInterval) -> (seconds: Double, meters: Double) {
-        workouts.filter { interval.contains($0.startedAt) }.reduce((0.0, 0.0)) { result, workout in
+        allWorkouts.filter { interval.contains($0.startedAt) }.reduce((0.0, 0.0)) { result, workout in
             let totals = workout.totals
             return (result.0 + totals.cardioSeconds, result.1 + totals.cardioMeters)
         }
@@ -209,7 +227,7 @@ public struct WorkoutAnalytics {
 
 /// Einstellungen der Auswertungen, gespeichert in `UserDefaults`.
 public enum AnalyticsSettings {
-    /// Trainings pro Woche für Streak und Wochenziel (AN-05).
+    /// Trainingstage pro Woche für Serie und Wochenziel (AN-05).
     public static let weeklyTargetKey = "analytics.weeklyTarget"
     public static let defaultWeeklyTarget = 3
 }

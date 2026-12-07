@@ -169,10 +169,10 @@ struct MuscleVolumeTile: DashboardTile {
 
 // MARK: - Regelmäßigkeit
 
-/// Trainings diese Woche gegen das Wochenziel (AN-05).
+/// Trainingstage diese Woche gegen das Wochenziel (AN-05). Gleiche Zahl wie im Kopfbereich.
 struct WeeklyGoalTile: DashboardTile {
     let id = "weeklyGoal"
-    let title = "Trainings"
+    let title = "Trainingstage"
     let section = DashboardSection.consistency
     let summary = "Trainings diese Woche im Vergleich zu deinem Wochenziel."
 
@@ -181,17 +181,17 @@ struct WeeklyGoalTile: DashboardTile {
     }
 
     func makeView(_ data: DashboardData) -> AnyView {
-        let count = data.analytics.digests(in: data.thisWeek).count
+        let progress = data.weeklyGoal
         return AnyView(GravityTile(
             title: title,
-            value: "\(count) / \(data.weeklyTarget)",
-            subtitle: count >= data.weeklyTarget ? "Wochenziel erreicht" : "Wochenziel",
-            subtitleColor: count >= data.weeklyTarget ? GravityColor.recovery : nil,
+            value: progress.surplus > 0 ? "\(progress.days)" : "\(progress.days) / \(progress.target)",
+            subtitle: WeeklyGoalText.status(progress),
+            subtitleColor: progress.isReached ? GravityColor.Status.success : nil,
             accent: GravityColor.accent
         ) {
             VStack {
                 Spacer()
-                MiniProgressBar(fraction: Double(count) / Double(max(data.weeklyTarget, 1)), color: GravityColor.accent)
+                MiniProgressBar(fraction: progress.fraction, color: GravityColor.accent)
             }
         })
     }
@@ -210,11 +210,12 @@ struct StreakTile: DashboardTile {
 
     func makeView(_ data: DashboardData) -> AnyView {
         let streak = data.analytics.streaks(weeklyTarget: data.weeklyTarget, now: data.now)
-        let weeks = data.analytics.weeklyValues(weeks: 8, now: data.now) { Double($0.count) }
+        let calendar = data.analytics.calendar
+        let weeks = data.analytics.weeklyValues(weeks: 8, now: data.now) { Double(PeriodStats($0, calendar: calendar).trainingDays) }
         return AnyView(GravityTile(
             title: title,
             value: streak.current == 1 ? "1 Woche" : "\(streak.current) Wochen",
-            subtitle: "Längster: \(streak.longest)",
+            subtitle: streak.longest == 1 ? "Längste: 1 Woche" : "Längste: \(streak.longest) Wochen",
             accent: GravityColor.warning
         ) {
             MiniBarChart(values: weeks, color: GravityColor.warning)
@@ -222,7 +223,7 @@ struct StreakTile: DashboardTile {
     }
 }
 
-/// Durchschnittliche Trainingsdauer im Monat (AN-07).
+/// Durchschnittliche Dauer eines Trainings im Monat (AN-07). Die Summe steht in der Detailansicht und im Verlauf.
 struct TrainingTimeTile: DashboardTile {
     let id = "trainingTime"
     let title = "Trainingszeit"
@@ -234,12 +235,12 @@ struct TrainingTimeTile: DashboardTile {
     }
 
     func makeView(_ data: DashboardData) -> AnyView {
-        let month = PeriodStats(data.analytics.digests(in: data.analytics.month(containing: data.now)))
+        let month = data.analytics.stats(in: data.analytics.month(containing: data.now))
         let durations = data.analytics.digests.suffix(10).map { $0.duration / 60 }
         return AnyView(GravityTile(
             title: title,
             value: month.workouts > 0 ? GravityFormat.duration(month.averageDuration) : "–",
-            subtitle: "Ø diesen Monat, \(GravityFormat.duration(month.duration)) gesamt",
+            subtitle: month.workouts > 0 ? "Ø je Training im Monat" : "Diesen Monat noch keins",
             accent: GravityColor.cardio
         ) {
             MiniBarChart(values: durations, color: GravityColor.cardio)
@@ -265,12 +266,20 @@ struct ComparisonTile: DashboardTile {
         return AnyView(GravityTile(
             title: title,
             value: change.map(DashboardFormat.percentChange) ?? "–",
-            subtitle: "Volumen zum Vormonat",
+            subtitle: change == nil ? emptySubtitle(comparison, data: data) : "Volumen zum Vormonat",
             subtitleColor: change.map(DashboardFormat.changeColor),
             accent: GravityColor.strength
         ) {
             MiniBarChart(values: [comparison.previous.volume, comparison.current.volume], color: GravityColor.strength)
         })
+    }
+
+    /// Warum es noch keinen Vergleich gibt: ohne Volumen im Vormonat ab dem nächsten Monat.
+    private func emptySubtitle(_ comparison: Comparison, data: DashboardData) -> String {
+        guard comparison.current.volume > 0 else { return String(localized: "Noch kein Volumen") }
+        let next = data.analytics.calendar.date(byAdding: .month, value: 1, to: data.now) ?? data.now
+        let name = next.formatted(.dateTime.month(.wide).locale(GravityFormat.locale))
+        return String(localized: "Vergleich ab \(name)")
     }
 }
 

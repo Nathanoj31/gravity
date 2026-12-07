@@ -69,6 +69,12 @@ struct ComparisonView: View {
 
             VStack(spacing: 0) {
                 header
+                row(
+                    "Trainingstage",
+                    current: "\(comparison.current.trainingDays)",
+                    previous: "\(comparison.previous.trainingDays)",
+                    change: nil
+                )
                 row("Trainings", current: "\(comparison.current.workouts)", previous: "\(comparison.previous.workouts)", change: nil)
                 row(
                     "Dauer",
@@ -97,6 +103,16 @@ struct ComparisonView: View {
             }
             .padding(.horizontal, GravitySpacing.medium)
             .panelSurface()
+
+            if comparison.previous.workouts == 0 {
+                Label(
+                    String(localized: "„\(period.labels.previous)“ hat noch keine Trainings. ")
+                        + String(localized: "Veränderungen in Prozent erscheinen, sobald beide Zeiträume Daten haben."),
+                    systemImage: "info.circle"
+                )
+                .font(.footnote)
+                .foregroundStyle(GravityColor.textSecondary)
+            }
 
             MuscleSetsComparison(current: comparison.current.setsPerMuscle, previous: comparison.previous.setsPerMuscle)
         }

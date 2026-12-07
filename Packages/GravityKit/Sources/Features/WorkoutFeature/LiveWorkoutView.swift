@@ -108,7 +108,10 @@ public struct LiveWorkoutView: View {
         }
         .toolbar(.hidden, for: .navigationBar)
         .confirmationDialog("Training beenden?", isPresented: $isConfirmingFinish, titleVisibility: .visible) {
-            Button("Beenden und sichern") { finish() }
+            // Ohne abgehakten Satz gäbe es nur ein leeres Training, das nirgends mitzählt.
+            if !editor.workout.isEmptySession {
+                Button("Beenden und sichern") { finish() }
+            }
             Button("Training verwerfen", role: .destructive) { discard() }
         } message: {
             Text(finishMessage(editor))
@@ -116,7 +119,9 @@ public struct LiveWorkoutView: View {
     }
 
     private func finishMessage(_ editor: WorkoutEditor) -> String {
-        let discardNote = String(localized: "Beim Verwerfen werden alle Sätze dieses Trainings gelöscht.")
+        let discardNote = editor.workout.isEmptySession
+            ? String(localized: "Noch kein Satz abgehakt. Ein leeres Training zählt nicht und wird deshalb nicht gesichert.")
+            : String(localized: "Beim Verwerfen werden alle Sätze dieses Trainings gelöscht.")
         guard let locker = editor.workout.lockerNumber else { return discardNote }
         return String(localized: "Dein Spind: \(locker)") + "\n\n" + discardNote
     }

@@ -148,7 +148,7 @@ Umfang wie hier beschrieben; Jonathan meldet, wenn etwas fehlt. Neue Auswertunge
 | AN-02 | **Geschätztes 1RM** pro Übung mit Verlauf (Epley, siehe 4.1) | P1 |
 | AN-03 | **Bestleistungs-Arten:** schwerstes Gewicht, meiste Wdh. (je Gewicht), bestes Satzvolumen, bestes Einheitsvolumen, bestes geschätztes 1RM | P1 |
 | AN-04 | **Volumen pro Muskelgruppe** und Woche (Arbeitssätze und kg), primäre Muskeln voll, sekundäre halb; zeigt damit auch die **Muskel-Balance** (Push/Pull, Ober-/Unterkörper, links/rechts) | P1 |
-| AN-05 | **Kalender-Heatmap** der Trainingstage mit aktuellem und längstem Streak (Streak in Wochen mit Ziel-Anzahl Trainings) | P1 |
+| AN-05 | **Kalender-Heatmap** der Trainingstage mit aktuellem und längstem Streak (Streak in Wochen mit Ziel-Anzahl **Trainingstage**). Begriffe überall gleich: *Training* = eine Einheit, *Trainingstag* = Tag mit mindestens einem Training. Es zählen nur Gym-Trainings mit mindestens einem abgehakten Satz (`Workout.countsAsTraining`); leere, abgebrochene Trainings und Spaziergänge aus Health zählen nirgends. | P1 |
 | AN-06 | **Wochenrückblick:** Einheiten, Dauer, Volumen, Sätze je Muskelgruppe, Bestleistungen, Vergleich zur Vorwoche | P1 |
 | AN-07 | **Trainingszeit-Statistik:** Dauer je Training, Summe je Woche/Monat, Verteilung über Wochentage und Tageszeit | P1 |
 | AN-08 | **Session-Score** je Training (0–100, siehe 4.7) | P1 |

@@ -1,10 +1,12 @@
 import Foundation
 
-/// Streak in Wochen: Eine Woche zählt, wenn das Ziel an Trainings erreicht ist (AN-05).
+/// Streak in Wochen: Eine Woche zählt, wenn das Ziel an Trainingstagen erreicht ist (AN-05).
+///
+/// Gezählt werden Trainingstage, nicht einzelne Trainings: Zwei Einheiten am selben Tag sind ein Tag.
 public struct StreakResult: Hashable, Sendable {
     public var current: Int
     public var longest: Int
-    /// Trainings in der laufenden Woche.
+    /// Trainingstage in der laufenden Woche.
     public var thisWeek: Int
 }
 
@@ -20,7 +22,8 @@ public struct StreakCalculator: Sendable {
     /// Die laufende Woche bricht den Streak nicht, solange sie noch nicht vorbei ist;
     /// sie zählt mit, sobald das Ziel erreicht ist.
     public func streaks(for dates: [Date], now: Date) -> StreakResult {
-        let counts = Dictionary(grouping: dates.filter { $0 <= now }) { calendar.startOfWeek(for: $0) }
+        let days = Set(dates.filter { $0 <= now }.map { calendar.startOfDay(for: $0) })
+        let counts = Dictionary(grouping: days) { calendar.startOfWeek(for: $0) }
             .mapValues(\.count)
         let currentWeek = calendar.startOfWeek(for: now)
         let thisWeek = counts[currentWeek] ?? 0

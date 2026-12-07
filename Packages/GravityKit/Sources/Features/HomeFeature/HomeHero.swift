@@ -4,28 +4,39 @@ import Foundation
 import InsightsEngine
 import SwiftUI
 
-/// Kopfbereich des Home-Tabs: Wochenziel groß, Wochenleiste Mo–So und Serie.
+/// Kopfbereich des Home-Tabs: Trainingstage gegen das Wochenziel groß, Wochenleiste Mo–So und Serie.
+///
+/// Zahl, Wochenleiste und Kachel „Trainingstage“ lesen alle `WorkoutAnalytics.weeklyGoal`.
 struct HomeWeekHeader: View {
     let data: DashboardData
 
     var body: some View {
         let streaks = data.analytics.streaks(weeklyTarget: data.weeklyTarget, now: data.now)
-        let done = streaks.thisWeek
+        let progress = data.weeklyGoal
         VStack(alignment: .leading, spacing: GravitySpacing.medium) {
             DetailHeader(
-                value: "\(done)",
-                unit: String(localized: "von \(data.weeklyTarget) Trainings"),
-                caption: String(localized: "Diese Woche · KW \(data.analytics.calendar.component(.weekOfYear, from: data.now))"),
-                rating: rating(streak: streaks.current, done: done),
-                ratingColor: done >= data.weeklyTarget ? GravityColor.positive : GravityColor.highlight
+                value: "\(progress.days)",
+                unit: WeeklyGoalText.unit(progress),
+                caption: caption(progress),
+                rating: rating(streak: streaks.current, progress: progress),
+                ratingColor: progress.isReached ? GravityColor.Status.success : GravityColor.highlight
             )
             WeekDots(days: weekDays)
         }
     }
 
-    private func rating(streak: Int, done: Int) -> String? {
+    /// „Diese Woche · KW 49“, bei übertroffenem Ziel z. B. „KW 49 · 1 Tag über dem Ziel“.
+    private func caption(_ progress: WeeklyGoalProgress) -> String {
+        let week = data.analytics.calendar.component(.weekOfYear, from: data.now)
+        if progress.surplus > 0 {
+            return String(localized: "KW \(week) · \(WeeklyGoalText.status(progress))")
+        }
+        return String(localized: "Diese Woche · KW \(week)")
+    }
+
+    private func rating(streak: Int, progress: WeeklyGoalProgress) -> String? {
         if streak > 0 { return String(localized: "\(streak) Wo. Serie") }
-        return done >= data.weeklyTarget ? String(localized: "Ziel erreicht") : nil
+        return progress.isReached ? String(localized: "Ziel erreicht") : nil
     }
 
     /// Montag bis Sonntag der laufenden Woche, trainierte Tage markiert.
@@ -33,7 +44,7 @@ struct HomeWeekHeader: View {
         let calendar = data.analytics.calendar
         let week = data.thisWeek
         let trained = Set(
-            data.analytics.gymDigests
+            data.analytics.digests
                 .filter { week.contains($0.startedAt) }
                 .map { calendar.startOfDay(for: $0.startedAt) }
         )

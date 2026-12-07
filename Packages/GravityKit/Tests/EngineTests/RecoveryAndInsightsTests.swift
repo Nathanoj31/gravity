@@ -72,6 +72,36 @@ struct InsightsEngineTests {
         #expect(reached.current == 3)
     }
 
+    @Test func streakCountsTrainingDaysNotSessions() {
+        let calculator = StreakCalculator(weeklyTarget: 3, calendar: calendar)
+        // Vier Trainings an zwei Tagen erreichen ein Ziel von drei Trainingstagen nicht.
+        // `day` liegt um 18 Uhr; −8 h und +2 h bleiben am selben Tag.
+        let dates = [day(0, hour: -8), day(0, hour: 2), day(1, hour: -8), day(1, hour: 2)]
+        let result = calculator.streaks(for: dates, now: day(2, hour: -9))
+        #expect(result.thisWeek == 2)
+        #expect(result.current == 0)
+        #expect(calculator.streaks(for: dates + [day(2, hour: -8)], now: day(3)).current == 1)
+    }
+
+    @Test func weeklyGoalReportsSurplusAndRemaining() {
+        let open = WeeklyGoalProgress(days: 2, sessions: 4, target: 3)
+        #expect(!open.isReached && open.remaining == 1 && open.surplus == 0)
+        #expect(open.fraction < 1)
+        let exceeded = WeeklyGoalProgress(days: 4, sessions: 4, target: 3)
+        #expect(exceeded.isReached && exceeded.surplus == 1 && exceeded.fraction == 1)
+    }
+
+    @Test func periodStatsCountTrainingDays() {
+        let digests = [
+            WorkoutDigest(startedAt: day(0, hour: -8), duration: 1_800, volume: 1_000, workingSets: 3),
+            WorkoutDigest(startedAt: day(0, hour: 2), duration: 1_800, volume: 1_000, workingSets: 3),
+            WorkoutDigest(startedAt: day(2), duration: 3_600, volume: 2_000, workingSets: 6),
+        ]
+        let stats = PeriodStats(digests, calendar: calendar)
+        #expect(stats.workouts == 3)
+        #expect(stats.trainingDays == 2)
+    }
+
     @Test func weeklyReviewComparesWithPreviousWeek() throws {
         let digests = [
             WorkoutDigest(startedAt: day(0), duration: 3_600, volume: 10_000, workingSets: 20, setsPerMuscle: [.chest: 8]),
