@@ -141,7 +141,7 @@ struct MeasurementHistoryView: View {
                         if measurement.healthKitID != nil {
                             Image(systemName: "heart.fill")
                                 .font(.caption2)
-                                .foregroundStyle(GravityColor.accent)
+                                .foregroundStyle(GravityColor.textSecondary)
                                 .accessibilityLabel("Mit Apple Health abgeglichen")
                         }
                         Spacer()

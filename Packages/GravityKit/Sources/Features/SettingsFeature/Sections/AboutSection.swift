@@ -58,7 +58,7 @@ struct AboutSection: View {
                 title: "Intro erneut abspielen",
                 subtitle: "Einheiten, Körpergewicht, Health und Mitteilungen",
                 systemImage: "sparkles",
-                tint: GravityColor.accent,
+                tint: GravityColor.Data.records,
                 action: onReplayIntro
             )
             PanelItem("Version", systemImage: "info.circle.fill", tint: GravityColor.textSecondary) {

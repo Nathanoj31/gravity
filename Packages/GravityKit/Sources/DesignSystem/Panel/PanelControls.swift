@@ -210,7 +210,7 @@ public struct PanelAddRow: View {
                     .font(.body.weight(.medium))
                 Spacer(minLength: 0)
             }
-            .foregroundStyle(.tint)
+            .foregroundStyle(GravityColor.Action.secondary)
             .frame(minHeight: PanelMetrics.rowMinHeight)
             .contentShape(.rect)
         }

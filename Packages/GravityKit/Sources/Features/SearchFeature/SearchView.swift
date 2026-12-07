@@ -60,7 +60,7 @@ public struct SearchView: View {
                 "Schnellsuche",
                 message: "Übungen und vergangene Trainings finden, nach Name, Übung oder Monat.",
                 systemImage: "magnifyingglass",
-                tint: GravityColor.accent,
+                tint: GravityColor.Status.neutral,
                 isFramed: false
             )
             .padding(.top, GravitySpacing.xLarge)

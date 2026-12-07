@@ -3,12 +3,12 @@ import Foundation
 import InsightsEngine
 import SwiftUI
 
-/// Farbe einer Heatmap-Stufe: leer dunkelgrau, dann immer kräftiger in der Akzentfarbe.
+/// Farbe einer Heatmap-Stufe: leer dunkelgrau, dann immer kräftiger in der Kraft-Farbe (`Data.strength`).
 enum HeatmapColor {
     static func color(level: Int) -> Color {
         let opacities = [0, 0.35, 0.55, 0.78, 1]
         guard level > 0 else { return GravityColor.surfaceElevated }
-        return GravityColor.accent.opacity(opacities[min(level, TrainingDay.maxLevel)])
+        return GravityColor.Data.strength.opacity(opacities[min(level, TrainingDay.maxLevel)])
     }
 }
 
@@ -75,7 +75,7 @@ struct WeekStrip: View {
                     Text("\(calendar.calendar.component(.day, from: day))")
                         .font(.subheadline.weight(isToday ? .bold : .medium))
                         .monospacedDigit()
-                        .foregroundStyle(isToday ? GravityColor.accent : (isFuture ? GravityColor.textTertiary : GravityColor.textPrimary))
+                        .foregroundStyle(isToday ? GravityColor.textPrimary : (isFuture ? GravityColor.textTertiary : GravityColor.textPrimary))
                 }
             }
             .frame(maxWidth: .infinity)
@@ -89,7 +89,7 @@ struct WeekStrip: View {
 
 // MARK: - Monat
 
-/// Monatsraster mit Montag zuerst; Trainingstage in Akzentfarbe nach Stufe.
+/// Monatsraster mit Montag zuerst; Trainingstage in der Kraft-Farbe nach Stufe.
 struct MonthGrid: View {
     let weeks: [[Date?]]
     let trainingDays: [Date: TrainingDay]
