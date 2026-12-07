@@ -202,12 +202,12 @@ struct PlanExerciseCard: View {
 }
 
 extension ExerciseThumbnail {
-    /// Vorschaubild einer Plan-Übung: Gerät der Variante, Region des Hauptmuskels.
+    /// Vorschaubild einer Plan-Übung: Muskelkarte mit Haupt- und Nebenmuskeln.
     init(entry: PlanExercise, size: CGFloat = 48) {
         self.init(
-            equipment: entry.variant?.equipment ?? entry.exercise?.equipment ?? .other,
+            primary: entry.exercise?.muscles(.primary) ?? [],
+            secondary: entry.exercise?.muscles(.secondary) ?? [],
             kind: entry.exercise?.kind ?? .weightReps,
-            region: entry.exercise?.primaryRegion,
             size: size
         )
     }
