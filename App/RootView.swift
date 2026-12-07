@@ -30,8 +30,9 @@ struct RootView: View {
                 tabRoot(.home) {
                     HomeView(
                         occupancy: container.occupancy,
-                        loadFitness: { await container.health.fitnessData(for: $0) }
-                    ) { router.handle($0) }
+                        loadFitness: { await container.health.fitnessData(for: $0) },
+                        onAction: { router.handle($0) }
+                    )
                 }
             }
             Tab("Training", systemImage: "dumbbell.fill", value: AppTab.training) {
