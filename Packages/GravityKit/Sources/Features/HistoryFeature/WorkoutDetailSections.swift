@@ -313,9 +313,9 @@ struct CardioSetRow: View {
 
 /// Tempo als Minuten je Kilometer (bzw. Meile), z. B. „13:15 /km“.
 enum CardioPace {
-    static func text(seconds: Double?, meters: Double?, unit: Domain.DistanceUnit = GravityUnits.distance) -> String? {
+    static func text(seconds: Double?, meters: Double?, unit: DesignSystem.DistanceUnit = GravityUnits.distance) -> String? {
         guard let seconds, let meters, seconds > 0, meters >= 50 else { return nil }
-        let perUnit = seconds / unit.value(fromMeters: meters)
+        let perUnit = seconds / (meters / unit.meters)
         return "\(GravityFormat.clock(perUnit)) /\(unit.symbol)"
     }
 }
