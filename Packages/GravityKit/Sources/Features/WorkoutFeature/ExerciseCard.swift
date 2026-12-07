@@ -8,13 +8,16 @@ import WorkoutSession
 /// Tagesziel, Sätze und „Satz hinzufügen“ (WO-03 bis WO-10, EX-05, EX-08).
 ///
 /// Bewusst schlank, weil sie im Gym unter Belastung bedient wird: Seltenes („Letztes Mal“, Notiz,
-/// Platten) steckt im „…“-Menü, die aktuelle Übung erkennt man am roten Rand statt an einem Label.
+/// Platten) steckt im „…“-Menü, die aktuelle Übung erkennt man an ihrer dunkleren Fläche statt an einem Label oder Rahmen.
 struct ExerciseCard: View {
     let editor: WorkoutEditor
     let entry: WorkoutExercise
     let isCurrent: Bool
     let onAction: @MainActor (ExerciseCardAction) -> Void
     @Environment(\.dockCompletesCurrentSet) private var dockCompletesCurrentSet
+
+    /// Fläche der aktuellen Übung: eine Stufe dunkler als der Seitenhintergrund.
+    static let currentFill = Color(hex: 0x0D0E12)
 
     private var isLiveCurrent: Bool {
         isCurrent && editor.mode == .live
@@ -37,15 +40,10 @@ struct ExerciseCard: View {
             .padding(GravitySpacing.medium)
             footer
         }
-        .panelSurface()
-        .overlay {
-            if isLiveCurrent {
-                RoundedRectangle(cornerRadius: GravityRadius.tile, style: .continuous)
-                    .strokeBorder(GravityColor.Action.primary.opacity(0.55), lineWidth: 1.5)
-                    .allowsHitTesting(false)
-            }
-        }
-        .animation(.snappy, value: isCurrent)
+        // Die aktuelle Übung liegt tiefer als die übrigen Karten (dunklere Fläche), statt rot umrandet zu
+        // sein. Die Eingabefelder heben sich darauf stärker ab.
+        .panelSurface(fill: isLiveCurrent ? Self.currentFill : GravityColor.surface)
+        .animation(.snappy, value: isLiveCurrent)
     }
 
     private var header: some View {

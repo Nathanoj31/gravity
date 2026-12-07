@@ -232,11 +232,15 @@ private struct HeartRateLabel: View {
     var body: some View {
         HStack(spacing: 3) {
             Image(systemName: "heart.fill")
+                .foregroundStyle(ActivityColor.heart)
             Text("\(value)")
                 .monospacedDigit()
+            // Einheit dazu, damit die Zahl allein nicht rätselhaft ist.
+            Text("bpm")
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(.white.opacity(0.6))
         }
-        .foregroundStyle(ActivityColor.heart)
-        .accessibilityLabel(Text("Puls \(value)"))
+        .accessibilityLabel(Text("Puls \(value) Schläge pro Minute"))
     }
 }
 

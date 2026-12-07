@@ -35,7 +35,7 @@ struct SetGroupRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: GravitySpacing.xSmall) {
             HStack(alignment: .top, spacing: GravitySpacing.xSmall) {
-                SetTypeBadge(type: group.type, number: number, isCompleted: group.isCompleted, isNext: isNext) { type in
+                SetTypeBadge(type: group.type, number: number, isCompleted: group.isCompleted, isNext: isNext, isActive: isActive) { type in
                     editor.setType(type, for: group)
                 } onDelete: {
                     editor.delete(group)
@@ -55,14 +55,9 @@ struct SetGroupRow: View {
             }
             details
         }
-        .padding(isActive ? GravitySpacing.xSmall : 0)
-        .background {
-            if isActive {
-                RoundedRectangle(cornerRadius: GravityRadius.icon, style: .continuous)
-                    .fill(GravityColor.surfaceElevated.opacity(0.45))
-            }
-        }
-        .padding(isActive ? -GravitySpacing.xSmall : 0)
+        // Kein Kasten um den aktuellen Satz: Er ist wie die grünen erledigten Sätze an Nummer und Feldern
+        // erkennbar (weiß gefüllte Nummer, weiße Kontur).
+        .animation(.snappy, value: isActive)
         .animation(.snappy, value: group.isCompleted)
         .animation(.snappy, value: isCheckedInDock)
         .animation(.snappy, value: asksForRIR)
@@ -88,7 +83,8 @@ struct SetGroupRow: View {
                 values: set.values,
                 placeholder: editor.placeholder(for: set, in: entry),
                 weightStep: entry.exercise?.weightStep(for: entry.variant) ?? 2.5,
-                isCompleted: group.isCompleted
+                isCompleted: group.isCompleted,
+                isCurrent: isActive
             ) { change in
                 editor.update(set, change)
             }
@@ -173,6 +169,8 @@ struct SetTypeBadge: View {
     let number: Int
     let isCompleted: Bool
     let isNext: Bool
+    /// Aktueller Satz: weiß gefüllt, analog zum grünen „erledigt“.
+    var isActive = false
     let onSelect: @MainActor (SetType) -> Void
     let onDelete: @MainActor () -> Void
 
@@ -192,6 +190,10 @@ struct SetTypeBadge: View {
                         Circle()
                             .fill(GravityColor.Status.success.opacity(0.16))
                             .frame(width: 36, height: 36)
+                    } else if isActive {
+                        Circle()
+                            .fill(GravityColor.textPrimary)
+                            .frame(width: 36, height: 36)
                     } else {
                         Circle()
                             .strokeBorder(isNext ? GravityColor.textSecondary : GravityColor.muted, lineWidth: 1.5)
@@ -205,6 +207,7 @@ struct SetTypeBadge: View {
     private var foreground: Color {
         if type != .working { return type.tint }
         if isCompleted { return GravityColor.Status.success }
+        if isActive { return GravityColor.background }
         return isNext ? GravityColor.textPrimary : GravityColor.textSecondary
     }
 }
