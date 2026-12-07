@@ -10,8 +10,8 @@ struct MusicSection: View {
     var body: some View {
         GravityPanel(
             footer: """
-            Einmal anmelden genügt: Gravity bleibt angemeldet und verbindet sich beim Öffnen von selbst, \
-            solange Spotify im Hintergrund läuft (am sichersten, wenn Musik spielt). Spotify braucht Premium. \
+            Einmal anmelden genügt: Gravity bleibt angemeldet und steuert Spotify, auch wenn es im Hintergrund \
+            schläft. Läuft Spotify gar nicht, öffnet „Abspielen“ es kurz. Spotify braucht Premium. \
             „Abmelden“ löscht die Anmeldung in Gravity.
             """
         ) {
@@ -23,7 +23,7 @@ struct MusicSection: View {
                         .controlSize(.small)
                 case .connecting:
                     ProgressView()
-                case .playing, .paused:
+                case .idle, .playing, .paused:
                     Button("Abmelden") { music.disconnect() }
                         .buttonStyle(.glass)
                         .controlSize(.small)
@@ -39,6 +39,7 @@ struct MusicSection: View {
         switch music.state {
         case .notConnected: String(localized: "Nicht verbunden")
         case .connecting: String(localized: "Verbinde…")
+        case .idle: String(localized: "Verbunden · nichts läuft")
         case .playing: String(localized: "Verbunden · spielt")
         case .paused: String(localized: "Verbunden · pausiert")
         }

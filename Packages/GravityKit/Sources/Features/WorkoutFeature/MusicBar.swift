@@ -25,6 +25,19 @@ struct MusicBar: View {
                     .font(.subheadline.weight(.semibold))
                     .buttonStyle(.glass)
                     .disabled(music.state == .connecting)
+            case .idle:
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(music.serviceName).font(.subheadline.weight(.semibold))
+                    Text("Bereit · nichts läuft")
+                        .font(.caption)
+                        .foregroundStyle(GravityColor.textSecondary)
+                }
+                Spacer()
+                Button("Abspielen", systemImage: "play.fill") { music.togglePlayPause() }
+                    .labelStyle(.iconOnly)
+                    .font(.title3)
+                    .buttonStyle(.plain)
+                    .foregroundStyle(GravityColor.textPrimary)
             case .playing(let track), .paused(let track):
                 VStack(alignment: .leading, spacing: 2) {
                     Text(track.title).font(.subheadline.weight(.semibold)).lineLimit(1)

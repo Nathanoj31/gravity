@@ -16,13 +16,15 @@ public enum MusicPlaybackState: Equatable, Sendable {
     /// Keine Verbindung: Der Musik-Bereich zeigt „nicht verbunden“ (architecture.md, Abschnitt 5).
     case notConnected
     case connecting
+    /// Angemeldet, aber gerade läuft nichts (Spotify pausiert ohne Titel oder auf keinem Gerät aktiv).
+    case idle
     case playing(MusicTrack)
     case paused(MusicTrack)
 
     public var track: MusicTrack? {
         switch self {
         case .playing(let track), .paused(let track): track
-        case .notConnected, .connecting: nil
+        case .notConnected, .connecting, .idle: nil
         }
     }
 
@@ -39,7 +41,7 @@ public protocol MusicControlling: AnyObject, Observable {
     var state: MusicPlaybackState { get }
     /// Name der Musik-App für die Oberfläche.
     var serviceName: String { get }
-    /// Verbindet sich bzw. öffnet die Musik-App.
+    /// Meldet sich an bzw. öffnet die Musik-App.
     func connect()
     /// Trennt die Verbindung und vergisst die Anmeldung. Beim nächsten „Verbinden“ fragt die Musik-App neu.
     func disconnect()
@@ -48,9 +50,9 @@ public protocol MusicControlling: AnyObject, Observable {
     func skipToPrevious()
     /// Rückkehr aus der Musik-App nach der Anmeldung. `true`, wenn die URL zur Musik-App gehörte.
     func handleOpenURL(_ url: URL) -> Bool
-    /// Gravity kommt in den Vordergrund: bestehende Verbindung wieder aufnehmen.
+    /// Gravity kommt in den Vordergrund: Wiedergabe wieder beobachten.
     func appDidBecomeActive()
-    /// Gravity geht in den Hintergrund: Verbindung trennen, wie Spotify es verlangt.
+    /// Gravity geht in den Hintergrund: Beobachten pausieren.
     func appWillResignActive()
 }
 

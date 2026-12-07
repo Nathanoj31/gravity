@@ -2,46 +2,45 @@ import Foundation
 import Observation
 @preconcurrency import SpotifyiOS
 
-/// Spotify-Steuerung über das Spotify iOS SDK („App Remote“, WO-23).
+/// Spotify-Steuerung für Gravity (WO-23).
 ///
-/// Anmeldung: einmalig per PKCE im System-Browserfenster (`SpotifyWebLogin`). Gravity bekommt
-/// dabei ein Refresh-Token, legt es im Schlüsselbund ab und holt sich damit selbst neue
-/// Access-Tokens. Die Anmeldung bleibt so bestehen, bis Spotify sie zurückzieht oder du dich
-/// abmeldest – auch über App-Neustarts und Updates hinweg.
+/// **Anmeldung:** einmalig per PKCE im System-Browserfenster (`SpotifyWebLogin`). Das Refresh-Token
+/// liegt im Schlüsselbund; `SpotifyTokenProvider` holt damit selbst neue Access-Tokens. Gravity bleibt
+/// angemeldet, bis du dich abmeldest oder Spotify die Anmeldung zurückzieht (spätestens nach 6 Monaten).
 ///
-/// Verbindung: App Remote spricht mit der laufenden Spotify-App. Spotify verlangt, die Verbindung
-/// im Hintergrund zu trennen; im Vordergrund baut Gravity sie still wieder auf (mit frischem Token
-/// und mehreren Versuchen). Läuft Spotify gar nicht, kann Gravity es nur aufwecken, indem es
-/// Spotify kurz öffnet – das passiert nur nach einem Tipp auf „Verbinden“.
+/// **Steuerung:** über die Spotify Web API (`SpotifyWebPlayer`), nicht über eine Live-Verbindung zur
+/// Spotify-App. Die frühere App-Remote-Verbindung riss ab, sobald Spotify im Hintergrund schlief
+/// (Spotify trennt sie nach ~30 s Pause), und ließ sich nur durch Öffnen von Spotify wieder aufbauen.
+/// Die Web API funktioniert unabhängig davon, solange Spotify auf einem Gerät aktiv ist.
 ///
-/// Rückrufe des SDK kommen über `nonisolated`-Methoden herein und werden auf den MainActor gelegt.
+/// **Aufwecken:** Ist gar kein Spotify-Gerät aktiv, holt „Abspielen“ die Wiedergabe aufs iPhone; ist
+/// auch das iPhone nicht erreichbar, öffnet Gravity Spotify kurz (SDK `authorizeAndPlayURI`), Spotify
+/// spielt weiter und springt von selbst zurück.
 @MainActor
 @Observable
-public final class SpotifyRemoteController: NSObject, MusicControlling {
+public final class SpotifyRemoteController: MusicControlling {
     public private(set) var state: MusicPlaybackState = .notConnected
     public let serviceName = "Spotify"
 
     private let appRemote: SPTAppRemote
     private let redirectURL: URL
     private let auth: SpotifyAuthClient
-    private let tokenStore: any SpotifyTokenStoring
+    private let tokens: SpotifyTokenProvider
+    private let player: SpotifyWebPlayer
     private let webLogin = SpotifyWebLogin()
-    @ObservationIgnored private var tokens: SpotifyTokens?
-    /// Ob der laufende Verbindungsversuch vom Nutzer kam. Nur dann darf Gravity Spotify öffnen.
-    @ObservationIgnored private var isUserInitiated = false
-    /// Weitere Versuche, bevor ein Verbindungsfehler zählt.
-    @ObservationIgnored private var remainingRetries = 0
-    /// Geplanter (verzögerter) Verbindungsversuch oder Zeitlimit.
-    @ObservationIgnored private var pendingAttempt: Task<Void, Never>?
-    /// Anmeldefenster ist offen.
+    @ObservationIgnored private var isLoggedIn = false
+    @ObservationIgnored private var isAppActive = true
     @ObservationIgnored private var isLoggingIn = false
-    /// Spotify ist zum Aufwecken geöffnet; die Antwort kommt über `handleOpenURL`.
-    @ObservationIgnored private var isWakingSpotify = false
+    @ObservationIgnored private var polling: Task<Void, Never>?
+    /// Bis wann nach einem Tipp keine Abfrage den Zustand überschreibt (Spotify meldet Änderungen verzögert).
+    @ObservationIgnored private var optimisticUntil = Date.distantPast
 
-    /// Pause zwischen zwei Verbindungsversuchen.
-    static let retryDelay: Duration = .milliseconds(1_200)
-    /// Access-Tokens aus dem Aufwecken über die Spotify-App gelten eine Stunde.
-    static let wakeTokenLifetime: TimeInterval = 55 * 60
+    /// Abfrageabstand, während Musik läuft (Titelwechsel zeigen).
+    static let playingPollInterval: Duration = .seconds(5)
+    /// Abfrageabstand, wenn nichts läuft.
+    static let idlePollInterval: Duration = .seconds(20)
+    /// So lange zeigt die Oberfläche nach einem Tipp das erwartete Ergebnis.
+    static let optimisticWindow: TimeInterval = 2
     /// Frühere Ablage des Access-Tokens (vor der dauerhaften Anmeldung); wird beim Start entfernt.
     static let legacyTokenKeys = ["music.spotify.accessToken", "music.spotify.accessTokenExpiry"]
 
@@ -49,147 +48,90 @@ public final class SpotifyRemoteController: NSObject, MusicControlling {
         clientID: String,
         redirectURL: URL,
         tokenStore: any SpotifyTokenStoring = KeychainSpotifyTokenStore(),
+        player: SpotifyWebPlayer = SpotifyWebPlayer(),
         defaults: UserDefaults = .standard
     ) {
         let configuration = SPTConfiguration(clientID: clientID, redirectURL: redirectURL)
         appRemote = SPTAppRemote(configuration: configuration, logLevel: .error)
         self.redirectURL = redirectURL
-        self.tokenStore = tokenStore
-        auth = SpotifyAuthClient(clientID: clientID, redirectURL: redirectURL)
-        super.init()
-        tokens = tokenStore.load()
-        appRemote.connectionParameters.accessToken = tokens?.accessToken
-        appRemote.delegate = self
+        self.player = player
+        let auth = SpotifyAuthClient(clientID: clientID, redirectURL: redirectURL)
+        self.auth = auth
+        tokens = SpotifyTokenProvider(store: tokenStore) { refreshToken in
+            try await auth.refresh(refreshToken)
+        }
+        isLoggedIn = tokenStore.load() != nil
+        state = isLoggedIn ? .idle : .notConnected
         Self.legacyTokenKeys.forEach(defaults.removeObject(forKey:))
+        startPolling()
     }
 
     // MARK: - MusicControlling
 
+    /// Ohne Anmeldung: anmelden. Mit Anmeldung: Zustand sofort neu holen.
     public func connect() {
-        guard !appRemote.isConnected, !isLoggingIn else { return }
-        isUserInitiated = true
-        state = .connecting
-        Task { await connectWithFreshToken(retries: 1) }
+        guard !isLoggingIn else { return }
+        if isLoggedIn {
+            Task { await refreshPlayback() }
+        } else {
+            Task { await logIn() }
+        }
     }
 
+    /// Abmelden: Gravity vergisst die Anmeldung, „Verbinden“ fragt danach wieder.
     public func disconnect() {
-        isUserInitiated = false
-        cancelPendingAttempt()
-        tokenStore.delete()
-        tokens = nil
-        appRemote.connectionParameters.accessToken = nil
-        if appRemote.isConnected {
-            appRemote.disconnect()
-        }
+        stopPolling()
+        isLoggedIn = false
         state = .notConnected
+        Task { await tokens.clear() }
     }
 
     public func togglePlayPause() {
-        guard let track = state.track, let player = appRemote.playerAPI else { return }
         if state.isPlaying {
-            player.pause(nil)
-            state = .paused(track)
+            if let track = state.track { show(.paused(track)) }
+            run(.pause)
         } else {
-            player.resume(nil)
-            state = .playing(track)
+            if let track = state.track { show(.playing(track)) }
+            Task { await resume() }
         }
     }
 
     public func skipToNext() {
-        appRemote.playerAPI?.skip(toNext: nil)
+        run(.next)
     }
 
     public func skipToPrevious() {
-        appRemote.playerAPI?.skip(toPrevious: nil)
+        run(.previous)
     }
 
-    /// Rückweg nach dem Aufwecken über die Spotify-App. Die Anmeldung selbst läuft über das
-    /// Browserfenster und kommt hier nicht an.
+    /// Rückweg aus Spotify nach dem Aufwecken. Die Anmeldung selbst läuft über das Browserfenster
+    /// und kommt hier nicht an.
     public func handleOpenURL(_ url: URL) -> Bool {
         // Gravity nutzt dasselbe Schema für eigene Links; nur der Spotify-Rückweg ist gemeint.
-        guard url.scheme == redirectURL.scheme, url.host() == redirectURL.host(),
-              let parameters = appRemote.authorizationParameters(from: url)
-        else { return false }
-        isWakingSpotify = false
-        isUserInitiated = false
-        if let accessToken = parameters[SPTAppRemoteAccessTokenKey] {
-            if var current = tokens {
-                current.accessToken = accessToken
-                current.expiresAt = Date.now.addingTimeInterval(Self.wakeTokenLifetime)
-                store(current)
-            } else {
-                appRemote.connectionParameters.accessToken = accessToken
-            }
-            state = .connecting
-            // Spotify braucht nach dem Zurückspringen einen Moment, bis es Verbindungen annimmt.
-            attemptConnection(retries: 3, after: .milliseconds(500))
-        } else {
-            state = .notConnected
+        guard url.scheme == redirectURL.scheme, url.host() == redirectURL.host() else { return false }
+        // Spotify braucht nach dem Zurückspringen einen Moment, bis die Web API das Gerät meldet.
+        Task {
+            try? await Task.sleep(for: .seconds(1))
+            await refreshPlayback()
         }
         return true
     }
 
     public func appDidBecomeActive() {
-        if isWakingSpotify {
-            // Ohne Antwort aus Spotify zurückgekommen (z. B. über „◀ Spotify“): nicht ewig „Verbinde …“ zeigen.
-            pendingAttempt = Task { [weak self] in
-                try? await Task.sleep(for: .seconds(2))
-                guard !Task.isCancelled, let self, self.isWakingSpotify else { return }
-                self.pendingAttempt = nil
-                self.isWakingSpotify = false
-                self.state = .notConnected
-            }
-            return
-        }
-        guard tokens != nil, !appRemote.isConnected, !isLoggingIn, pendingAttempt == nil, state != .connecting else { return }
-        state = .connecting
-        Task { await connectWithFreshToken(retries: 2, after: .milliseconds(300)) }
+        isAppActive = true
+        startPolling()
     }
 
     public func appWillResignActive() {
-        guard !isLoggingIn else { return }
-        cancelPendingAttempt()
-        guard appRemote.isConnected else { return }
-        appRemote.disconnect()
+        isAppActive = false
+        stopPolling()
     }
 
-    // MARK: - Anmeldung und Tokens
-
-    /// Erneuert das Access-Token bei Bedarf und verbindet dann. Ohne Anmeldung startet sie,
-    /// sofern der Nutzer „Verbinden“ getippt hat.
-    private func connectWithFreshToken(retries: Int, after delay: Duration = .zero) async {
-        guard let current = tokens else {
-            if isUserInitiated {
-                await logIn()
-            } else {
-                state = .notConnected
-            }
-            return
-        }
-        if current.needsRefresh() {
-            do {
-                let renewed = try await auth.refresh(current.refreshToken)
-                store(renewed)
-            } catch SpotifyAuthError.revoked {
-                forgetTokens()
-                if isUserInitiated {
-                    await logIn()
-                } else {
-                    state = .notConnected
-                }
-                return
-            } catch {
-                // Kein Netz o. Ä.: Das alte Token ist ohnehin abgelaufen, also später erneut.
-                isUserInitiated = false
-                state = .notConnected
-                return
-            }
-        }
-        attemptConnection(retries: retries, after: delay)
-    }
+    // MARK: - Anmeldung
 
     private func logIn() async {
         isLoggingIn = true
+        state = .connecting
         defer { isLoggingIn = false }
         let pkce = PKCEPair.make()
         let loginState = UUID().uuidString
@@ -200,102 +142,126 @@ public final class SpotifyRemoteController: NSObject, MusicControlling {
             let callback = try await webLogin.authorize(url: url, callbackScheme: redirectURL.scheme ?? "gravity")
             let code = try SpotifyAuthClient.code(from: callback, expectedState: loginState)
             let newTokens = try await auth.exchange(code: code, verifier: pkce.verifier)
-            store(newTokens)
-            attemptConnection(retries: 3)
+            await tokens.save(newTokens)
+            isLoggedIn = true
+            state = .idle
+            startPolling()
         } catch {
-            isUserInitiated = false
             state = .notConnected
         }
     }
 
-    private func store(_ newTokens: SpotifyTokens) {
-        tokens = newTokens
-        tokenStore.save(newTokens)
-        appRemote.connectionParameters.accessToken = newTokens.accessToken
+    /// Spotify hat die Anmeldung zurückgezogen: „Verbinden“ zeigen.
+    private func loginExpired() {
+        stopPolling()
+        isLoggedIn = false
+        state = .notConnected
     }
 
-    private func forgetTokens() {
-        tokens = nil
-        tokenStore.delete()
-        appRemote.connectionParameters.accessToken = nil
-    }
+    // MARK: - Zustand abfragen
 
-    // MARK: - Verbindung
-
-    /// Verbindet nach `delay`; schlägt es fehl, folgen bis zu `retries` weitere Versuche.
-    private func attemptConnection(retries: Int, after delay: Duration = .zero) {
-        cancelPendingAttempt()
-        remainingRetries = retries
-        scheduleAttempt(after: delay)
-    }
-
-    private func scheduleAttempt(after delay: Duration) {
-        pendingAttempt = Task { [weak self] in
-            if delay > .zero {
+    private func startPolling() {
+        guard isLoggedIn, isAppActive, polling == nil else { return }
+        polling = Task { [weak self] in
+            while !Task.isCancelled {
+                guard let delay = await self?.pollOnce() else { return }
                 try? await Task.sleep(for: delay)
             }
-            guard !Task.isCancelled, let self else { return }
-            self.pendingAttempt = nil
-            self.appRemote.connect()
         }
     }
 
-    private func cancelPendingAttempt() {
-        pendingAttempt?.cancel()
-        pendingAttempt = nil
-        remainingRetries = 0
+    private func stopPolling() {
+        polling?.cancel()
+        polling = nil
     }
 
-    /// Spotify läuft nicht (oder schläft): kurz öffnen und zurückspringen lassen.
-    /// Spielt dabei den zuletzt gehörten Titel weiter.
-    private func wakeSpotify() {
-        isUserInitiated = false
-        isWakingSpotify = true
-        appRemote.authorizeAndPlayURI("", completionHandler: Self.authorizationHandler { @Sendable [weak self] isAvailable in
-            guard !isAvailable else { return }
-            Task { @MainActor in
-                self?.isWakingSpotify = false
-                self?.state = .notConnected
+    /// Eine Abfrage; liefert die Pause bis zur nächsten.
+    private func pollOnce() async -> Duration {
+        do {
+            try await fetchPlayback()
+        } catch SpotifyPlayerError.rateLimited(let retryAfter) {
+            return .seconds(max(retryAfter, 5))
+        } catch {
+            // Kein Netz o. Ä.: letzten Stand stehen lassen und später erneut fragen.
+        }
+        return state.isPlaying ? Self.playingPollInterval : Self.idlePollInterval
+    }
+
+    private func refreshPlayback() async {
+        try? await fetchPlayback()
+    }
+
+    private func fetchPlayback() async throws {
+        guard isLoggedIn else { return }
+        let playback = try await authorized { [player] token in try await player.playback(accessToken: token) }
+        guard Date.now >= optimisticUntil else { return }
+        state = playback?.musicState ?? .idle
+    }
+
+    // MARK: - Steuern
+
+    private func run(_ command: SpotifyWebPlayer.Command) {
+        Task {
+            try? await authorized { [player] token in try await player.send(command, accessToken: token) }
+            await refreshSoon()
+        }
+    }
+
+    /// Weiterspielen. Ist kein Gerät aktiv, auf dem iPhone fortsetzen oder Spotify wecken.
+    private func resume() async {
+        do {
+            try await authorized { [player] token in try await player.send(.play, accessToken: token) }
+        } catch SpotifyPlayerError.noActiveDevice {
+            await resumeOnThisPhone()
+        } catch {
+            // Kein Netz o. Ä.: Die nächste Abfrage zeigt den echten Zustand.
+        }
+        await refreshSoon()
+    }
+
+    private func resumeOnThisPhone() async {
+        let devices = (try? await authorized { [player] token in try await player.devices(accessToken: token) }) ?? []
+        if let phone = devices.first(where: { $0.type == "Smartphone" }) {
+            do {
+                try await authorized { [player] token in try await player.transfer(to: phone.id, accessToken: token) }
+                return
+            } catch {
+                // iPhone nicht erreichbar: Spotify wecken.
             }
-        })
-    }
-
-    private func didConnect() {
-        isUserInitiated = false
-        remainingRetries = 0
-        guard let player = appRemote.playerAPI else { return }
-        player.delegate = self
-        player.subscribe(toPlayerState: Self.stateCallback { [weak self] newState in
-            guard let newState else { return }
-            Task { @MainActor in self?.state = newState }
-        })
-    }
-
-    private func didFailToConnect() {
-        if remainingRetries > 0 {
-            remainingRetries -= 1
-            scheduleAttempt(after: Self.retryDelay)
-            return
         }
-        if isUserInitiated {
-            wakeSpotify()
-        } else {
-            state = .notConnected
-        }
+        wakeSpotify()
     }
 
-    // MARK: - Übersetzung (ohne Actor, weil das SDK sie von beliebigen Threads ruft)
-
-    nonisolated static func playbackState(from playerState: any SPTAppRemotePlayerState) -> MusicPlaybackState {
-        let track = MusicTrack(title: playerState.track.name, artist: playerState.track.artist.name)
-        return playerState.isPaused ? .paused(track) : .playing(track)
+    /// Spotify läuft nicht: kurz öffnen; es spielt den letzten Titel weiter und springt zurück.
+    private func wakeSpotify() {
+        optimisticUntil = .distantPast
+        appRemote.authorizeAndPlayURI("", completionHandler: Self.authorizationHandler { _ in })
     }
 
-    nonisolated private static func stateCallback(
-        _ handler: @escaping @Sendable (MusicPlaybackState?) -> Void
-    ) -> SPTAppRemoteCallback {
-        { result, _ in
-            handler((result as? any SPTAppRemotePlayerState).map(playbackState(from:)))
+    private func show(_ expected: MusicPlaybackState) {
+        state = expected
+        optimisticUntil = Date.now.addingTimeInterval(Self.optimisticWindow)
+    }
+
+    private func refreshSoon() async {
+        try? await Task.sleep(for: .milliseconds(700))
+        optimisticUntil = .distantPast
+        await refreshPlayback()
+    }
+
+    /// Führt eine Anfrage mit gültigem Token aus. Lehnt Spotify das Token ab, einmal mit neuem versuchen.
+    private func authorized<T: Sendable>(_ request: @Sendable (String) async throws -> T) async throws -> T {
+        do {
+            do {
+                let token = try await tokens.accessToken()
+                return try await request(token)
+            } catch SpotifyPlayerError.unauthorized {
+                let token = try await tokens.accessToken(forceRefresh: true)
+                return try await request(token)
+            }
+        } catch SpotifyAuthError.revoked {
+            loginExpired()
+            throw SpotifyAuthError.revoked
         }
     }
 
@@ -303,26 +269,5 @@ public final class SpotifyRemoteController: NSObject, MusicControlling {
         _ handler: @escaping @Sendable (Bool) -> Void
     ) -> (Bool) -> Void {
         { isAvailable in handler(isAvailable) }
-    }
-}
-
-// MARK: - SDK-Delegates
-
-extension SpotifyRemoteController: SPTAppRemoteDelegate, SPTAppRemotePlayerStateDelegate {
-    nonisolated public func appRemoteDidEstablishConnection(_ appRemote: SPTAppRemote) {
-        Task { @MainActor in self.didConnect() }
-    }
-
-    nonisolated public func appRemote(_ appRemote: SPTAppRemote, didFailConnectionAttemptWithError error: (any Error)?) {
-        Task { @MainActor in self.didFailToConnect() }
-    }
-
-    nonisolated public func appRemote(_ appRemote: SPTAppRemote, didDisconnectWithError error: (any Error)?) {
-        Task { @MainActor in self.state = .notConnected }
-    }
-
-    nonisolated public func playerStateDidChange(_ playerState: any SPTAppRemotePlayerState) {
-        let newState = Self.playbackState(from: playerState)
-        Task { @MainActor in self.state = newState }
     }
 }
