@@ -119,7 +119,7 @@ public struct StatItem: Identifiable, Hashable, Sendable {
     }
 }
 
-/// Kennzahlen in zwei Spalten innerhalb eines einzigen Panels, getrennt durch feine Linien.
+/// Kennzahlen in zwei Spalten innerhalb eines einzigen Panels, offen ohne Trennlinien (Bevel-Stil).
 public struct StatGrid: View {
     private let items: [StatItem]
     private let accent: Color
@@ -130,17 +130,13 @@ public struct StatGrid: View {
     }
 
     public var body: some View {
+        // Offen wie bei Bevel: eine Fläche, zwei Spalten, keine Linien. Bei ungerader Anzahl bleibt
+        // rechts unten einfach Platz statt einer sichtbar leeren Zelle.
         let rows = stride(from: 0, to: items.count, by: 2).map { Array(items[$0..<min($0 + 2, items.count)]) }
-        Grid(horizontalSpacing: 0, verticalSpacing: 0) {
+        Grid(alignment: .topLeading, horizontalSpacing: GravitySpacing.medium, verticalSpacing: GravitySpacing.large) {
             ForEach(rows.indices, id: \.self) { index in
-                if index > 0 {
-                    Rectangle().fill(GravityColor.hairline).frame(height: 1)
-                        .gridCellUnsizedAxes(.horizontal)
-                }
                 GridRow {
                     cell(rows[index][0])
-                    Rectangle().fill(GravityColor.hairline).frame(width: 1)
-                        .gridCellUnsizedAxes(.vertical)
                     if rows[index].count > 1 {
                         cell(rows[index][1])
                     } else {
@@ -149,6 +145,7 @@ public struct StatGrid: View {
                 }
             }
         }
+        .padding(GravitySpacing.medium)
         .frame(maxWidth: .infinity)
         .panelSurface()
     }
@@ -173,7 +170,6 @@ public struct StatGrid: View {
             }
         }
         .lineLimit(1)
-        .padding(GravitySpacing.medium)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
     }

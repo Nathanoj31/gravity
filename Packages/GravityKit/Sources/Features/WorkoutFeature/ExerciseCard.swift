@@ -111,7 +111,9 @@ struct ExerciseCard: View {
                     group: group,
                     number: groups[...index].count { $0.type != .warmup },
                     isNext: group.order == nextOrder,
-                    asksForRIR: group.order == lastCompletedOrder && group.sets.first?.rir == nil,
+                    // Der zuletzt abgehakte Satz zeigt die große RIR-Auswahl, solange er ohne RIR ist oder
+                    // seine Übung noch läuft (dann sieht man in der Pause die gewählte Zahl).
+                    asksForRIR: group.order == lastCompletedOrder && (group.sets.first?.rir == nil || isLiveCurrent),
                     isActive: isLiveCurrent && group.order == nextOrder,
                     isCheckedInDock: dockCompletesCurrentSet && isLiveCurrent && group.order == nextOrder
                 )

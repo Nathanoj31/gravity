@@ -22,7 +22,7 @@ enum PlanRoute: Hashable {
 }
 
 /// Training-Tab im Bevel-Stil: oben die Woche als Tages-Pillen und die Karte „Als Nächstes“ mit
-/// dem einzigen Start-Knopf und leisen Nebenwegen (frei, nachtragen). Darunter Pläne mit
+/// dem einzigen Start-Knopf, leisen Nebenwegen (frei, nachtragen) und dem Wochenstand als Fußzeile. Darunter Pläne mit
 /// Fortschritt und Menü, Vorlagen und die Bibliothek mit dem Übungskatalog
 /// (requirements.md, Abschnitt 2.2; PL-01 bis PL-05).
 public struct TrainingView: View {
@@ -56,9 +56,10 @@ public struct TrainingView: View {
     }
 
     public var body: some View {
-        GravityScreen("Training") {
-            TrainingWeekStrip(workouts: recentWorkouts)
-            NextWorkoutCard(next: nextWorkout, canStart: !hasActiveWorkout, onAction: onAction)
+        let week = TrainingWeek(workouts: recentWorkouts)
+        return GravityScreen("Training") {
+            DayPillStrip(days: week.days)
+            NextWorkoutCard(next: nextWorkout, canStart: !hasActiveWorkout, weekSummary: week.summary, onAction: onAction)
         } content: {
             plansSection
             if !templates.isEmpty {

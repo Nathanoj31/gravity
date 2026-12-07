@@ -82,6 +82,7 @@ damit laufende Arbeit weiter baut. Neuer Code nimmt die Gruppen; alte Stellen we
 - Mehr als eine Nebenaktion → alle ins …-Menü. Löschen steht immer im …-Menü, als letzte Zeile.
 - `ConfirmToolbarItem` zeigt ein Häkchen. Text nur, wenn der Titel Information trägt („Weiter“, „Hinzufügen (3)“).
 - Eingabe-Sheets: `CloseToolbarItem("Abbrechen")` (VoiceOver sagt „Abbrechen“, sichtbar ist das X).
+- Eingabe-Sheets öffnen in voller Höhe (`.gravityFormSheet()`), damit oben kein unruhiger Screen durchscheint. Halbhohe Sheets nur für reine Infos oder Zahlenfelder.
 
 ## 4. Flächen: Panel oder Karte
 
@@ -91,6 +92,9 @@ damit laufende Arbeit weiter baut. Neuer Code nimmt die Gruppen; alte Stellen we
 | 1 – Panel | `GravityPanel`, `TileGrid`, `GravityList`/`GravityForm` | **mehrere Werte gleicher Art**: Kennzahlen, Einstellungen, Listen. Ein Container, getrennt durch feine Linien (`GravityColor.hairline`). |
 | 2 – Karte | `GravityCard` in `GravityCardStack`, einzelne `GravityTile` | **eigenständige Objekte**, die man öffnet oder startet: Plan, Training, Übung. Einzeln, `GravitySpacing.tileGap` Abstand. |
 | 3 – Element auf Fläche | `GravityColor.surfaceElevated` | Eingabefelder, Symbolhintergründe, aktive Pille |
+
+Ausnahme `StatGrid` (große Kennzahlen in zwei Spalten, z. B. Zusammenfassung, Session-Detail): offen wie bei Bevel,
+eine Fläche ohne Trennlinien und ohne sichtbar leere Zelle.
 
 Alle Panels und Karten haben dieselbe Fläche (`.panelSurface()`: `surface`, Radius `GravityRadius.tile`, feiner Rand).
 Keine selbst gebauten `.background(GravityColor.surface, in: …)` für Panels oder Karten.

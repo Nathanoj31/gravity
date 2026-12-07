@@ -25,7 +25,7 @@ struct SetInputs: View {
         case .duration:
             field(.seconds, \.durationSeconds)
         case .cardio:
-            CardioInputs(values: values, placeholder: placeholder, onChange: onChange)
+            CardioInputs(values: values, placeholder: placeholder, isCompleted: isCompleted, onChange: onChange)
         }
     }
 
@@ -42,7 +42,7 @@ struct SetInputs: View {
             value: values[keyPath: keyPath],
             placeholder: placeholder?[keyPath: keyPath],
             prefix: prefix,
-            isDimmed: isCompleted
+            isCompleted: isCompleted
         ) { newValue in
             onChange { $0[keyPath: keyPath] = newValue }
         }
@@ -53,7 +53,7 @@ struct SetInputs: View {
             metric,
             value: values[keyPath: keyPath].map { Double($0) },
             placeholder: placeholder?[keyPath: keyPath].map { Double($0) },
-            isDimmed: isCompleted
+            isCompleted: isCompleted
         ) { newValue in
             onChange { $0[keyPath: keyPath] = newValue.map { Int($0.rounded()) } }
         }
@@ -64,6 +64,7 @@ struct SetInputs: View {
 struct CardioInputs: View {
     let values: SetValues
     let placeholder: SetValues?
+    var isCompleted = false
     let onChange: @MainActor (_ change: (inout SetValues) -> Void) -> Void
     @State private var showsDetails = false
 
@@ -96,7 +97,7 @@ struct CardioInputs: View {
             Text(metric.unit.isEmpty ? metric.title : "\(metric.title) (\(metric.unit))")
                 .font(.caption2)
                 .foregroundStyle(GravityColor.textTertiary)
-            ValueField(metric, value: values[keyPath: keyPath], placeholder: placeholder?[keyPath: keyPath]) { newValue in
+            ValueField(metric, value: values[keyPath: keyPath], placeholder: placeholder?[keyPath: keyPath], isCompleted: isCompleted) { newValue in
                 onChange { $0[keyPath: keyPath] = newValue }
             }
         }
@@ -107,7 +108,12 @@ struct CardioInputs: View {
             Text(MetricKind.level.title)
                 .font(.caption2)
                 .foregroundStyle(GravityColor.textTertiary)
-            ValueField(.level, value: values.level.map { Double($0) }, placeholder: placeholder?.level.map { Double($0) }) { newValue in
+            ValueField(
+                .level,
+                value: values.level.map { Double($0) },
+                placeholder: placeholder?.level.map { Double($0) },
+                isCompleted: isCompleted
+            ) { newValue in
                 onChange { $0.level = newValue.map { Int($0.rounded()) } }
             }
         }

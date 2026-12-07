@@ -4,31 +4,32 @@ import SwiftUI
 ///
 /// Zeigt Wert und Einheit groß in einer Kapsel. Ein Tipp öffnet Scroll-Rad und Zahlentastatur.
 /// Ein leerer Wert zeigt den Platzhalter (z. B. letztes Mal) grau an und wird beim Abhaken übernommen.
+/// Abgehakte Sätze färben Fläche und Wert grün (`GravityColor.Status.success`), wie bei Bevel.
 public struct ValueField: View {
     private let kind: MetricKind
     private let value: Double?
     private let placeholder: Double?
     private let prefix: String?
-    private let isDimmed: Bool
+    private let isCompleted: Bool
     private let onChange: @MainActor (Double?) -> Void
     @State private var isEditing = false
 
     /// - Parameters:
     ///   - prefix: Kurzes Zeichen vor dem Wert, z. B. „+“ für Zusatzgewicht.
-    ///   - isDimmed: Abgehakte Sätze zeigen ihre Werte ohne Rahmen.
+    ///   - isCompleted: Abgehakter Satz: grüne Fläche und grüner Wert.
     public init(
         _ kind: MetricKind,
         value: Double?,
         placeholder: Double? = nil,
         prefix: String? = nil,
-        isDimmed: Bool = false,
+        isCompleted: Bool = false,
         onChange: @escaping @MainActor (Double?) -> Void
     ) {
         self.kind = kind
         self.value = value
         self.placeholder = placeholder
         self.prefix = prefix
-        self.isDimmed = isDimmed
+        self.isCompleted = isCompleted
         self.onChange = onChange
     }
 
@@ -45,27 +46,27 @@ public struct ValueField: View {
                 Text(valueText)
                     .font(.system(.title3, design: .rounded).weight(.semibold))
                     .monospacedDigit()
-                    .foregroundStyle(value == nil ? GravityColor.textTertiary : GravityColor.textPrimary)
+                    .foregroundStyle(valueColor)
                     .contentTransition(.numericText())
                 if !kind.unit.isEmpty {
                     Text(kind.unit)
                         .font(.subheadline.weight(.medium))
-                        .foregroundStyle(GravityColor.textTertiary)
+                        .foregroundStyle(isCompleted ? GravityColor.Status.success.opacity(0.7) : GravityColor.textTertiary)
                 }
             }
             .lineLimit(1)
             .minimumScaleFactor(0.6)
             .frame(maxWidth: .infinity, minHeight: 44)
             .padding(.horizontal, GravitySpacing.xSmall)
-            .background(isDimmed ? Color.clear : GravityColor.surfaceElevated, in: .rect(cornerRadius: 14, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .strokeBorder(GravityColor.hairline, lineWidth: isDimmed ? 1 : 0)
-            }
+            .background(
+                isCompleted ? GravityColor.Status.success.opacity(0.16) : GravityColor.surfaceElevated,
+                in: .rect(cornerRadius: 14, style: .continuous)
+            )
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .animation(.snappy, value: value)
+        .animation(.snappy, value: isCompleted)
         .accessibilityLabel(kind.title)
         .accessibilityValue(valueText)
         .accessibilityHint(Text("Öffnet die Eingabe"))
@@ -74,6 +75,11 @@ public struct ValueField: View {
                 .presentationDetents([.height(360)])
                 .gravityTheme()
         }
+    }
+
+    private var valueColor: Color {
+        if isCompleted { return GravityColor.Status.success }
+        return value == nil ? GravityColor.textTertiary : GravityColor.textPrimary
     }
 
     private var valueText: String {
@@ -86,6 +92,7 @@ public struct ValueField: View {
     HStack {
         ValueField(.weight(step: 2.5), value: 82.5) { _ in }
         ValueField(.reps, value: nil, placeholder: 8) { _ in }
+        ValueField(.reps, value: 8, isCompleted: true) { _ in }
     }
     .padding()
     .background(GravityColor.surface)

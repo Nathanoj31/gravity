@@ -17,7 +17,7 @@ struct SetGroupRow: View {
     let number: Int
     /// Der nächste offene Satz bekommt Vorschläge.
     let isNext: Bool
-    /// Der zuletzt abgehakte Satz ohne RIR fragt danach.
+    /// Der zuletzt abgehakte Satz zeigt die große RIR-Auswahl, die übrigen nur eine kleine Kapsel.
     let asksForRIR: Bool
     /// Der Satz, an dem das Training gerade steht (aktuelle Übung, nächster offener Satz).
     var isActive = false
@@ -65,6 +65,7 @@ struct SetGroupRow: View {
         .padding(isActive ? -GravitySpacing.xSmall : 0)
         .animation(.snappy, value: group.isCompleted)
         .animation(.snappy, value: isCheckedInDock)
+        .animation(.snappy, value: asksForRIR)
     }
 
     private func sideInputs(for set: SetEntry) -> some View {
@@ -103,6 +104,7 @@ struct SetGroupRow: View {
                 .foregroundStyle(checkForeground)
                 .frame(width: 44, height: 44)
                 .background {
+                    // Erledigt = grün wie bei Bevel; die Akzentfarbe bleibt dem Haken in der Satzleiste.
                     Circle().fill(group.isCompleted ? GravityColor.Status.success : Color.clear)
                 }
                 .overlay {
@@ -127,15 +129,21 @@ struct SetGroupRow: View {
             suggestionChips
         }
         if group.isCompleted && tracksRIR {
-            if asksForRIR || group.sets.first?.rir != nil {
-                RIRPicker(value: group.sets.first?.rir) { rir in
-                    for set in group.sets {
-                        editor.update(set) { $0.rir = rir }
-                    }
-                }
-                .padding(.leading, 44)
-                .opacity(asksForRIR ? 1 : 0.7)
+            if asksForRIR {
+                // Direkt nach dem Abhaken groß fragen; ältere Sätze zeigen die RIR nur als kleine Kapsel.
+                RIRPicker(value: group.sets.first?.rir, onSelect: setRIR)
+                    .padding(.leading, 44)
+                    .transition(.opacity)
+            } else if let rir = group.sets.first?.rir {
+                RIRChip(value: rir, onSelect: setRIR)
+                    .padding(.leading, 44)
             }
+        }
+    }
+
+    private func setRIR(_ rir: Int?) {
+        for set in group.sets {
+            editor.update(set) { $0.rir = rir }
         }
     }
 
@@ -177,15 +185,51 @@ struct SetTypeBadge: View {
         } label: {
             Text(type.badge ?? "\(number)")
                 .font(.subheadline.weight(.bold).monospacedDigit())
-                .foregroundStyle(type == .working ? (isNext ? GravityColor.textPrimary : GravityColor.textSecondary) : type.tint)
+                .foregroundStyle(foreground)
                 .frame(width: 36, height: 44)
                 .background {
-                    Circle()
-                        .strokeBorder(isNext ? GravityColor.textSecondary : GravityColor.muted, lineWidth: 1.5)
-                        .frame(width: 36, height: 36)
-                        .opacity(isCompleted ? 0 : 1)
+                    if isCompleted {
+                        Circle()
+                            .fill(GravityColor.Status.success.opacity(0.16))
+                            .frame(width: 36, height: 36)
+                    } else {
+                        Circle()
+                            .strokeBorder(isNext ? GravityColor.textSecondary : GravityColor.muted, lineWidth: 1.5)
+                            .frame(width: 36, height: 36)
+                    }
                 }
         }
         .accessibilityLabel(Text("\(type.displayName) \(number)"))
+    }
+
+    private var foreground: Color {
+        if type != .working { return type.tint }
+        if isCompleted { return GravityColor.Status.success }
+        return isNext ? GravityColor.textPrimary : GravityColor.textSecondary
+    }
+}
+
+/// Bereits eingetragene RIR eines abgehakten Satzes als kleine Kapsel; ein Tipp ändert sie.
+struct RIRChip: View {
+    let value: Int
+    let onSelect: @MainActor (Int?) -> Void
+
+    var body: some View {
+        Menu {
+            Picker("RIR", selection: Binding { value } set: { onSelect($0) }) {
+                ForEach(RIRPicker.values, id: \.self) { option in
+                    Text(option == 4 ? "4+" : "\(option)").tag(option)
+                }
+            }
+            Button("RIR entfernen", systemImage: "xmark") { onSelect(nil) }
+        } label: {
+            Text("RIR \(value == 4 ? "4+" : "\(value)")")
+                .font(.footnote.weight(.semibold).monospacedDigit())
+                .foregroundStyle(GravityColor.textSecondary)
+                .padding(.horizontal, GravitySpacing.small)
+                .padding(.vertical, 5)
+                .background(GravityColor.surfaceElevated, in: .capsule)
+        }
+        .accessibilityLabel(Text("RIR \(value), ändern"))
     }
 }
