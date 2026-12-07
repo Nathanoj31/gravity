@@ -12,7 +12,7 @@ enum ActivityColor {
     static let tertiary = Color.white.opacity(0.38)
     static let muted = Color.white.opacity(0.18)
     static let button = Color.white.opacity(0.14)
-    static let background = Color(red: 21 / 255, green: 22 / 255, blue: 27 / 255)
+    static let background = Color(red: 31 / 255, green: 32 / 255, blue: 36 / 255)
 }
 
 /// Live Activity auf dem Sperrbildschirm und in der Dynamic Island (SY-01, SY-02).

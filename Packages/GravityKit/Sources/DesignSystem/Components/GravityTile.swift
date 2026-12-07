@@ -1,7 +1,10 @@
 import SwiftUI
 
-/// Dashboard-Kachel nach Referenz 2 (design.md, Abschnitt 3.2):
-/// Titel mit Pfeil, großer Wert, Untertitel bzw. Bewertung und Mini-Chart unten.
+/// Dashboard-Kachel im Bevel-Stil (docs/design-system.md, Abschnitt 4):
+/// weißer Titel mit Pfeil, großer Wert, Unterzeile (Beschriftung weiß, Bewertung farbig) und Mini-Chart unten.
+///
+/// Liniendiagramme (`MiniLineChart`) laufen bis an den linken und unteren Kachelrand,
+/// Balken und Fortschrittsbalken bleiben im Innenabstand.
 public struct GravityTile<Chart: View>: View {
     private let title: String
     private let value: String
@@ -11,11 +14,11 @@ public struct GravityTile<Chart: View>: View {
     private let showsDisclosure: Bool
     private let chart: Chart
 
-    @Environment(\.isInTileGrid) private var isInTileGrid
-
     /// - Parameters:
     ///   - accent: Datenkategorie der Kachel (`GravityColor.Data`, z. B. `.strength`), nie Status oder Aktionsfarbe.
-    ///   - subtitleColor: Statusfarbe (`GravityColor.Status`) nur für eine echte Bewertung; sonst sekundäre Textfarbe.
+    ///     Färbt bei Bevel nicht den Titel, sondern nur das Diagramm; bleibt hier als Kennzeichnung für Barrierefreiheit und Vorschau.
+    ///   - subtitleColor: Statusfarbe (`GravityColor.Status`) oder Datenfarbe für eine Einordnung wie „Gut“;
+    ///     ohne Farbe ist die Unterzeile eine weiße Beschriftung („Aktive Dauer“).
     ///   - showsDisclosure: Pfeil oben rechts, wenn die Kachel zu einer Detailansicht führt.
     public init(
         title: String,
@@ -36,17 +39,36 @@ public struct GravityTile<Chart: View>: View {
     }
 
     public var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            header
+
+            Spacer(minLength: GravitySpacing.small)
+
+            chart
+                .frame(height: GravityTileMetrics.chartHeight)
+                .environment(\.tileContentInset, GravitySpacing.medium)
+                .accessibilityHidden(true)
+        }
+        .padding(GravitySpacing.medium)
+        .frame(maxWidth: .infinity, minHeight: GravityTileMetrics.minHeight, alignment: .topLeading)
+        .panelSurface()
+        .clipShape(.rect(cornerRadius: GravityRadius.tile, style: .continuous))
+        .contentShape(.rect)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var header: some View {
         VStack(alignment: .leading, spacing: GravitySpacing.xxSmall) {
             HStack(alignment: .firstTextBaseline) {
                 Text(title)
                     .font(GravityFont.tileTitle)
-                    .foregroundStyle(accent)
+                    .foregroundStyle(GravityColor.textPrimary)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: GravitySpacing.xxSmall)
                 if showsDisclosure {
-                    Image(systemName: "chevron.right")
-                        .font(.footnote.weight(.semibold))
+                    Image(systemName: "arrow.right")
+                        .font(.subheadline.weight(.medium))
                         .foregroundStyle(GravityColor.textTertiary)
                         .accessibilityHidden(true)
                 }
@@ -62,22 +84,24 @@ public struct GravityTile<Chart: View>: View {
             if let subtitle {
                 Text(subtitle)
                     .font(GravityFont.tileSubtitle)
-                    .foregroundStyle(subtitleColor ?? GravityColor.textSecondary)
+                    .foregroundStyle(subtitleColor ?? GravityColor.textPrimary)
                     .lineLimit(2)
             }
-
-            Spacer(minLength: GravitySpacing.xSmall)
-
-            chart
-                .frame(height: 44)
-                .accessibilityHidden(true)
         }
-        .padding(GravitySpacing.medium)
-        .frame(maxWidth: .infinity, minHeight: 156, alignment: .topLeading)
-        .modifier(StandaloneTileSurface(isInTileGrid: isInTileGrid))
-        .contentShape(.rect)
-        .accessibilityElement(children: .combine)
     }
+}
+
+/// Maße der Dashboard-Kachel.
+enum GravityTileMetrics {
+    static let minHeight: CGFloat = 156
+    /// Höhe des Diagrammbereichs im Innenabstand. Liniendiagramme wachsen zusätzlich um den Innenabstand nach unten.
+    static let chartHeight: CGFloat = 44
+}
+
+public extension EnvironmentValues {
+    /// Innenabstand der umgebenden Kachel. `MiniLineChart` hebt ihn auf und läuft so bis an den Kachelrand;
+    /// außerhalb einer Kachel ist er 0.
+    @Entry var tileContentInset: CGFloat = 0
 }
 
 public extension GravityTile where Chart == EmptyView {
@@ -99,19 +123,6 @@ public extension GravityTile where Chart == EmptyView {
             showsDisclosure: showsDisclosure
         ) {
             EmptyView()
-        }
-    }
-}
-
-/// Im `TileGrid` liefert das Raster die Fläche; allein steht eine Kachel als Karte (Ebene 2) mit Rand.
-private struct StandaloneTileSurface: ViewModifier {
-    let isInTileGrid: Bool
-
-    func body(content: Content) -> some View {
-        if isInTileGrid {
-            content
-        } else {
-            content.panelSurface()
         }
     }
 }

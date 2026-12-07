@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Farbpalette von Gravity. Nur Dark Mode (RA-06): dunkelgrauer Hintergrund,
-/// Kacheln eine Stufe heller, Akzente nach Bedeutung (design.md, Abschnitt 4).
+/// Farbpalette von Gravity. Nur Dark Mode (RA-06), angelehnt an Bevel: warmes Anthrazit als Grund,
+/// deutlich hellere Kacheln und gedämpfte Pastell-Akzente nach Bedeutung (docs/design-system.md, Abschnitt 1).
 ///
 /// Die Primärfarbe kommt über `.tint` aus der Umgebung, damit sie in den
 /// Einstellungen änderbar bleibt (SE-02). Standard ist `accentDefault`.
@@ -16,24 +16,25 @@ public enum GravityColor {
 
     // MARK: Flächen
 
-    /// Seitenhintergrund: kühles Graphit statt reinem Schwarz.
-    public static var background: Color { Color(hex: 0x15161B) }
-    /// Panels und Karten, eine Stufe heller als der Hintergrund.
-    public static var surface: Color { Color(hex: 0x212329) }
-    /// Elemente auf Panels, z. B. Eingabefelder, Icon-Hintergründe oder die aktive Pille im Umschalter.
-    public static var surfaceElevated: Color { Color(hex: 0x2E3038) }
+    /// Seitenhintergrund: neutrales Anthrazit statt reinem Schwarz.
+    public static var background: Color { Color(hex: 0x1F2024) }
+    /// Kacheln, Panels und Karten: klar heller als der Hintergrund, damit jede Kachel für sich steht.
+    public static var surface: Color { Color(hex: 0x33353C) }
+    /// Elemente auf Kacheln, z. B. Eingabefelder, Icon-Hintergründe, Balken-Spuren oder die aktive Pille.
+    public static var surfaceElevated: Color { Color(hex: 0x3E4048) }
     /// Oberer Bereich einer Detailansicht (Kopf, Diagramm, Zeitraum). Geht nahtlos in `background` über.
-    public static var hero: Color { Color(hex: 0x262931) }
-    /// Feine Trennlinien innerhalb eines Panels statt einzelner Boxen.
+    public static var hero: Color { Color(hex: 0x292A30) }
+    /// Feine Trennlinien innerhalb eines Panels.
     public static var hairline: Color { .white.opacity(0.07) }
-    /// Feiner Rand um Panels, damit sie sich vom Hintergrund abheben.
-    public static var panelBorder: Color { .white.opacity(0.06) }
+    /// Sehr feiner heller Rand um Kacheln; die Helligkeit der Fläche trägt die Kante, der Rand glättet sie nur.
+    public static var panelBorder: Color { .white.opacity(0.035) }
 
     // MARK: Text
 
     public static var textPrimary: Color { .white }
     public static var textSecondary: Color { .white.opacity(0.62) }
-    public static var textTertiary: Color { .white.opacity(0.38) }
+    /// Pfeile in Kacheln, Hinweise, Platzhalter.
+    public static var textTertiary: Color { .white.opacity(0.45) }
 
     // MARK: Farbsemantik
     //
@@ -51,17 +52,17 @@ public enum GravityColor {
         /// Alle anderen Aktionen: Textlinks wie „Bearbeiten“, runde Symbol-Knöpfe, Chips.
         public static var secondary: Color { GravityColor.textSecondary }
         /// Löschen und andere Aktionen, die etwas zerstören.
-        public static var destructive: Color { Color(hex: 0xFF453A) }
+        public static var destructive: Color { Color(hex: 0xEA4B46) }
     }
 
     /// Bewertung eines Zustands. Nur dort, wo etwas wirklich gut, kritisch oder schlecht ist.
     public enum Status {
         /// Ziel erreicht, voll erholt, Verbesserung.
-        public static var success: Color { Color(hex: 0x32D74B) }
+        public static var success: Color { Color(hex: 0x7BC290) }
         /// Achtung, Zwischenzustand: erholt sich, Aufwärmsatz, offene Schmerznotiz. Gedämpftes Amber statt Neon-Gelb.
-        public static var warning: Color { Color(hex: 0xF2B84B) }
+        public static var warning: Color { Color(hex: 0xF2A842) }
         /// Kritisch oder schlechter: frisch belastet, Verschlechterung, Fehler.
-        public static var alert: Color { Color(hex: 0xFF6B4A) }
+        public static var alert: Color { Color(hex: 0xEA4B46) }
         /// Kein Befund, Ausgangszustand (z. B. „Keine Schmerznotizen“). Bewusst ohne Farbe.
         public static var neutral: Color { GravityColor.textSecondary }
     }
@@ -69,17 +70,17 @@ public enum GravityColor {
     /// Kategorien von Messwerten: Titel von Kacheln, Linien und Balken in Diagrammen, Symbole.
     public enum Data {
         /// Krafttraining: Volumen, Gewichte, Sätze, Session-Score, Trainingstage im Kalender.
-        public static var strength: Color { Color(hex: 0xFF9F0A) }
+        public static var strength: Color { Color(hex: 0xEA794D) }
         /// Cardio und Puls.
-        public static var cardio: Color { Color(hex: 0x40C8E0) }
+        public static var cardio: Color { Color(hex: 0x6DBAC6) }
         /// Körperwerte: Gewicht, Körperfett, Maße.
-        public static var body: Color { Color(hex: 0x0A84FF) }
+        public static var body: Color { Color(hex: 0x6686F3) }
         /// Gym-Auslastung.
-        public static var occupancy: Color { Color(hex: 0x9F8CFF) }
+        public static var occupancy: Color { Color(hex: 0xA08CF0) }
         /// Bestleistungen und Rekorde.
-        public static var records: Color { Color(hex: 0xFF7AB6) }
+        public static var records: Color { Color(hex: 0xF08FB8) }
         /// Vergleichslinien und inaktive Segmente in Diagrammen.
-        public static var comparison: Color { .white.opacity(0.22) }
+        public static var comparison: Color { .white.opacity(0.18) }
     }
 
     // MARK: Ältere Namen

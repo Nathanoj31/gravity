@@ -4,8 +4,8 @@ import SwiftUI
 /// das man öffnet oder startet, z. B. ein Plan, ein Training im Verlauf oder eine Übung im Training.
 ///
 /// Mehrere Karten stehen mit `GravitySpacing.tileGap` Abstand untereinander (`GravityCardStack`).
-/// Zusammengehörige Werte gleicher Art (Kennzahlen, Einstellungen, Listen) gehören dagegen in
-/// ein Panel mit feinen Linien (Ebene 1: `GravityPanel`, `TileGrid`), nicht in einzelne Karten.
+/// Zusammengehörige Werte gleicher Art (Einstellungen, Listen) gehören dagegen in ein Panel mit
+/// feinen Linien (Ebene 1: `GravityPanel`); Kennzahlen mit Diagramm in einzelne Kacheln (`TileGrid`).
 public struct GravityCard<Content: View>: View {
     private let content: Content
 

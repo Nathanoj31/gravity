@@ -1,12 +1,17 @@
 import Charts
 import SwiftUI
 
-/// Mini-Liniendiagramm für Kacheln: Linie mit hervorgehobenem Endpunkt
-/// und optionaler grauer Vergleichslinie (design.md, Abschnitt 3.2).
+/// Mini-Liniendiagramm für Kacheln im Bevel-Stil: Linie mit weicher Fläche darunter,
+/// leuchtendem Endpunkt und optionaler grauer Vergleichslinie (docs/design-system.md, Abschnitt 4).
+///
+/// In einer `GravityTile` läuft das Diagramm bis an den linken, rechten und unteren Rand der Kachel;
+/// rechts bleibt Platz für den Endpunkt.
 public struct MiniLineChart: View {
     private let points: [ChartPoint]
     private let comparison: [ChartPoint]
     private let color: Color
+
+    @Environment(\.tileContentInset) private var tileInset
 
     public init(values: [Double], comparison: [Double] = [], color: Color) {
         self.points = ChartPoint.indexed(values)
@@ -15,6 +20,7 @@ public struct MiniLineChart: View {
     }
 
     public var body: some View {
+        let domain = ChartPoint.paddedDomain(points + comparison, paddingFraction: 0.2, bottomFraction: 0.7)
         Chart {
             ForEach(comparison) { point in
                 LineMark(
@@ -22,11 +28,21 @@ public struct MiniLineChart: View {
                     y: .value("Vergleich", point.value),
                     series: .value("Reihe", "Vergleich")
                 )
-                .foregroundStyle(GravityColor.muted)
-                .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
+                .foregroundStyle(GravityColor.Data.comparison)
+                .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
             }
 
             ForEach(points) { point in
+                AreaMark(
+                    x: .value("Index", point.index),
+                    yStart: .value("Basis", domain.lowerBound),
+                    yEnd: .value("Wert", point.value)
+                )
+                .foregroundStyle(
+                    LinearGradient(colors: [color.opacity(0.22), color.opacity(0)], startPoint: .top, endPoint: .bottom)
+                )
+                .interpolationMethod(.catmullRom)
+
                 LineMark(
                     x: .value("Index", point.index),
                     y: .value("Wert", point.value),
@@ -39,20 +55,49 @@ public struct MiniLineChart: View {
 
             if let last = points.last {
                 PointMark(x: .value("Index", last.index), y: .value("Wert", last.value))
-                    .foregroundStyle(color)
-                    .symbolSize(60)
+                    .symbol { GlowingEndpoint(color: color) }
             }
         }
         .chartXAxis(.hidden)
         .chartYAxis(.hidden)
         .chartLegend(.hidden)
-        .chartYScale(domain: ChartPoint.paddedDomain(points + comparison))
+        .chartYScale(domain: domain)
+        .chartXScale(range: .plotDimension(startPadding: 0, endPadding: tileInset + GlowingEndpoint.radius))
+        .padding(EdgeInsets(top: 0, leading: -tileInset, bottom: -tileInset, trailing: -tileInset))
+    }
+}
+
+/// Endpunkt einer Linie wie bei Bevel: gefüllter Punkt mit dunklem Ring und weichem Schein in der Linienfarbe.
+/// Für alle Liniendiagramme (Kacheln und `DetailChart`), damit der aktuelle Wert überall gleich aussieht.
+public struct GlowingEndpoint: View {
+    static let radius: CGFloat = 11
+
+    private let color: Color
+
+    public init(color: Color) {
+        self.color = color
+    }
+
+    public var body: some View {
+        ZStack {
+            Circle()
+                .fill(color.opacity(0.35))
+                .frame(width: Self.radius * 2, height: Self.radius * 2)
+                .blur(radius: 4)
+            Circle()
+                .fill(color)
+                .frame(width: 11, height: 11)
+                .overlay(Circle().strokeBorder(.black.opacity(0.3), lineWidth: 2.5))
+        }
+        .accessibilityHidden(true)
     }
 }
 
 #Preview {
-    MiniLineChart(values: [3, 4, 3.5, 5, 4.6, 6], comparison: [4, 4, 4, 4, 4, 4], color: GravityColor.strength)
-        .frame(width: 160, height: 44)
-        .padding()
-        .background(GravityColor.surface)
+    GravityTile(title: "Gewicht", value: "81,6 kg", subtitle: "Ø 30 T", accent: GravityColor.Data.body) {
+        MiniLineChart(values: [3, 4, 3.5, 5, 4.6, 6], comparison: [4, 4.2, 4.4, 4.8, 5.2, 5.5], color: GravityColor.Data.body)
+    }
+    .frame(width: 180)
+    .padding()
+    .background(GravityColor.background)
 }
