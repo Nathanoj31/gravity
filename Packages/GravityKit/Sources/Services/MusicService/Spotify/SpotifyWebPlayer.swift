@@ -122,7 +122,7 @@ public struct SpotifyWebPlayer: Sendable {
             throw SpotifyPlayerError.rateLimited(retryAfter: retryAfter.flatMap(TimeInterval.init) ?? 30)
         case 403:
             // „Restriction violated“ (z. B. Pause, obwohl schon pausiert) ist kein echter Fehler.
-            if String(bytes: data, encoding: .utf8)?.contains("RESTRICTION") == true { return }
+            if String(bytes: data, encoding: .utf8)?.localizedCaseInsensitiveContains("restriction") == true { return }
             throw SpotifyPlayerError.forbidden
         default:
             throw SpotifyPlayerError.unexpectedStatus(status)
