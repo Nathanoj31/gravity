@@ -14,7 +14,7 @@ enum NextWorkout {
 }
 
 /// Woche als Tages-Pillen wie bei Bevel: trainierte Tage mit Hantel, Ruhetage mit „Zz“.
-/// Es zählen nur Gym-Trainings, wie im Kalender und bei der Serie.
+/// Es zählen dieselben Trainings wie in Kalender, Serie und Home (`countsAsTraining`): Gym-Trainings mit mindestens einem Satz.
 struct TrainingWeekStrip: View {
     let workouts: [Workout]
     var now = Date.now
@@ -29,7 +29,7 @@ struct TrainingWeekStrip: View {
         calendar.firstWeekday = 2
         let today = calendar.startOfDay(for: now)
         let start = calendar.dateInterval(of: .weekOfYear, for: now)?.start ?? today
-        let counts = Dictionary(grouping: workouts.filter(\.isGymSession)) { calendar.startOfDay(for: $0.startedAt) }
+        let counts = Dictionary(grouping: workouts.filter(\.countsAsTraining)) { calendar.startOfDay(for: $0.startedAt) }
             .mapValues(\.count)
         let letters = ["M", "D", "M", "D", "F", "S", "S"]
         return (0..<7).map { offset in

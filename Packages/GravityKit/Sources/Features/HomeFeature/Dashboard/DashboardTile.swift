@@ -56,6 +56,11 @@ struct DashboardData {
         analytics.week(containing: now)
     }
 
+    /// Trainingstage dieser Woche gegen das Wochenziel.
+    var weeklyGoal: WeeklyGoalProgress {
+        analytics.weeklyGoal(target: weeklyTarget, now: now)
+    }
+
     var lastWeek: DateInterval {
         analytics.week(containing: thisWeek.start.addingTimeInterval(-86_400))
     }

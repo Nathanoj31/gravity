@@ -3,15 +3,19 @@ import Foundation
 
 /// Zusammenfassung eines Zeitraums (AN-06, AN-07, AN-09).
 public struct PeriodStats: Hashable, Sendable {
+    /// Einzelne Trainings (Einheiten). Mehrere am selben Tag zählen einzeln.
     public var workouts: Int
+    /// Tage mit mindestens einem Training. Grundlage für Wochenziel und Serie.
+    public var trainingDays: Int
     public var duration: TimeInterval
     public var volume: Double
     public var workingSets: Int
     public var setsPerMuscle: [MuscleGroup: Double]
     public var personalRecords: Int
 
-    public init(_ digests: [WorkoutDigest]) {
+    public init(_ digests: [WorkoutDigest], calendar: Calendar = .gravity) {
         workouts = digests.count
+        trainingDays = Set(digests.map { calendar.startOfDay(for: $0.startedAt) }).count
         duration = digests.reduce(0) { $0 + $1.duration }
         volume = digests.reduce(0) { $0 + $1.volume }
         workingSets = digests.reduce(0) { $0 + $1.workingSets }

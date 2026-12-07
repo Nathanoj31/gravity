@@ -4,16 +4,16 @@ import InsightsEngine
 import Persistence
 import SwiftUI
 
-/// Trainingskalender im Verlauf (AN-05): Woche, Monat oder Jahr als Heatmap der Gym-Trainingstage,
+/// Trainingskalender im Verlauf (AN-05): Woche, Monat oder Jahr als Heatmap der Trainingstage,
 /// darunter Kennzahlen im Vergleich zum Vorzeitraum und die Trainings des gewählten Tages.
 ///
 /// Alles liegt auf einer durchgehenden Fläche, getrennt nur durch feine Linien.
 struct TrainingCalendarCard: View {
-    /// Gym-Trainingstage, Schlüssel ist der Tagesbeginn.
+    /// Trainingstage, Schlüssel ist der Tagesbeginn.
     let days: [Date: TrainingDay]
-    /// Kennzahlen der Gym-Trainings für die Zusammenfassung.
+    /// Kennzahlen der gezählten Trainings für die Zusammenfassung.
     let digests: [WorkoutDigest]
-    /// Gym-Trainings, neueste zuerst, für die Liste unter dem Kalender.
+    /// Gezählte Trainings, neueste zuerst, für die Liste unter dem Kalender.
     let workouts: [Workout]
     let calendar: TrainingCalendar
     var now: Date = .now
@@ -102,20 +102,22 @@ struct TrainingCalendarCard: View {
         }
     }
 
+    /// Zeitraum, darunter wie viele Trainings es waren. Die Trainingstage stehen in der Zusammenfassung,
+    /// hier nur die Einheiten, damit „3 Trainings“ und „2 Trainingstage“ nicht gegeneinander stehen.
     private var periodSubtitle: String {
         let start = interval.start
         let last = interval.end.addingTimeInterval(-1)
-        let trainingDays = calendar.days(in: interval).filter { (days[$0]?.sessions ?? 0) > 0 }.count
-        let daysText = trainingDays == 1 ? "1 Trainingstag" : "\(trainingDays) Trainingstage"
+        let sessions = calendar.days(in: interval).reduce(0) { $0 + (days[$1]?.sessions ?? 0) }
+        let sessionsText = sessions == 1 ? "1 Training" : "\(sessions) Trainings"
         switch scope {
         case .week:
             let range = "\(start.formatted(.dateTime.day().month(.abbreviated).locale(GravityFormat.locale))) – "
                 + last.formatted(.dateTime.day().month(.abbreviated).locale(GravityFormat.locale))
-            return "\(range) · \(daysText)"
+            return "\(range) · \(sessionsText)"
         case .month:
-            return "\(calendar.calendar.component(.year, from: start)) · \(daysText)"
+            return "\(calendar.calendar.component(.year, from: start)) · \(sessionsText)"
         case .year:
-            return daysText
+            return sessionsText
         }
     }
 

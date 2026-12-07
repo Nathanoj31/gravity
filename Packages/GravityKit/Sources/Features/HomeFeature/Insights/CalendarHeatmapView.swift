@@ -24,20 +24,20 @@ struct CalendarHeatmapView: View {
                 GravityTile(
                     title: "Aktueller Streak",
                     value: streak.current == 1 ? "1 Woche" : "\(streak.current) Wochen",
-                    subtitle: "\(streak.thisWeek) von \(weeklyTarget) diese Woche",
+                    subtitle: "\(streak.thisWeek) von \(weeklyTarget) Tagen diese Woche",
                     accent: GravityColor.warning,
                     showsDisclosure: false
                 )
                 GravityTile(
                     title: "Längster Streak",
                     value: streak.longest == 1 ? "1 Woche" : "\(streak.longest) Wochen",
-                    subtitle: "\(analytics.gymDigests.count) Gym-Trainings gesamt",
+                    subtitle: "\(WeeklyGoalText.dayCount(analytics.trainingDays.count)) gesamt",
                     accent: GravityColor.warning,
                     showsDisclosure: false
                 )
             }
 
-            Stepper("Wochenziel: \(weeklyTarget) Trainings", value: $weeklyTarget, in: 1...7)
+            Stepper("Wochenziel: \(WeeklyGoalText.dayCount(weeklyTarget))", value: $weeklyTarget, in: 1...7)
                 .padding(GravitySpacing.medium)
                 .panelSurface()
 

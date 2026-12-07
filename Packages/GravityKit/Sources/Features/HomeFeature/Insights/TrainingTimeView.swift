@@ -32,7 +32,7 @@ struct TrainingTimeView: View {
             DetailHeader(
                 value: GravityFormat.duration(current.duration),
                 caption: GravityFormat.dateRange(range.interval()),
-                rating: String(localized: "\(current.workouts) Trainings"),
+                rating: WeeklyGoalText.sessionCount(current.workouts),
                 ratingColor: GravityColor.cardio
             )
             MetricStrip(items: metricItems(current: current, previous: previous), selection: $metric)

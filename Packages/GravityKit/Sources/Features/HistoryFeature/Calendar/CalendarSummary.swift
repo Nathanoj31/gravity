@@ -14,9 +14,9 @@ struct CalendarSummary: View {
         let comparison = Comparison(current: current, previous: previous)
         HStack(spacing: 0) {
             metric(
-                title: "Trainings",
-                value: "\(comparison.current.workouts)",
-                trend: trend(Double(comparison.current.workouts), Double(comparison.previous.workouts)) { "\(Int($0))" }
+                title: "Trainingstage",
+                value: "\(comparison.current.trainingDays)",
+                trend: trend(Double(comparison.current.trainingDays), Double(comparison.previous.trainingDays)) { "\(Int($0))" }
             )
             separator
             metric(
@@ -59,6 +59,8 @@ struct CalendarSummary: View {
             Text(title)
                 .font(GravityFont.metricLabel)
                 .foregroundStyle(GravityColor.textSecondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
             Text(value)
                 .font(.system(.headline, design: .rounded).weight(.bold))
                 .foregroundStyle(GravityColor.textPrimary)

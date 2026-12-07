@@ -19,7 +19,7 @@ struct WorkoutPreferencesSection: View {
                 value: $weeklyTarget,
                 range: 1...7,
                 step: 1
-            ) { "\($0) Trainings pro Woche" }
+            ) { $0 == 1 ? "1 Trainingstag pro Woche" : "\($0) Trainingstage pro Woche" }
             PanelToggleRow(
                 title: "Spindnummer abfragen",
                 subtitle: "Beim Start im Vollbild, beim Beenden als Erinnerung",

@@ -92,11 +92,59 @@ struct WorkoutAnalyticsTests {
         try context.save()
 
         let analytics = WorkoutAnalytics(workouts: try context.fetch(GravityQueries.finishedWorkouts))
-        #expect(analytics.digests.count == 3)
-        #expect(analytics.gymDigests.count == 2)
+        #expect(analytics.digests.count == 2)
+        #expect(analytics.allWorkouts.count == 3)
         #expect(analytics.heatmap.values.reduce(0, +) == 2)
         #expect(analytics.trainingDays[analytics.calendar.startOfDay(for: walk.startedAt)] == nil)
         #expect(analytics.trainingDays[analytics.calendar.startOfDay(for: strength.startedAt)]?.sessions == 1)
+    }
+
+    /// Jonathans Fall aus KW 49: viele kurz gestartete, leere Trainings an zwei Tagen.
+    /// Home, Kachel und Kalender müssen dieselben Zahlen zeigen.
+    @Test func emptySessionsAndSameDayTrainingsCountConsistently() throws {
+        try workout(dayOffset: 3, sets: [(80, 8)])
+        try workout(dayOffset: 3, sets: [(60, 10)])
+        try workout(dayOffset: 4, sets: [(85, 6)])
+        for offset in [3.0, 3.0, 4.0, 4.0, 4.0] {
+            let empty = Workout(startedAt: monday.addingTimeInterval(offset * 86_400 + 600))
+            empty.endedAt = empty.startedAt.addingTimeInterval(5)
+            context.insert(empty)
+        }
+        let walk = Workout(startedAt: monday.addingTimeInterval(86_400), source: .imported)
+        walk.title = "Gehen"
+        walk.endedAt = walk.startedAt.addingTimeInterval(1_800)
+        context.insert(walk)
+        try context.save()
+
+        let analytics = WorkoutAnalytics(workouts: try context.fetch(GravityQueries.finishedWorkouts))
+        let now = monday.addingTimeInterval(5 * 86_400)
+        let goal = analytics.weeklyGoal(target: 3, now: now)
+        #expect(goal.sessions == 3)
+        #expect(goal.days == 2)
+        #expect(!goal.isReached)
+        #expect(goal.remaining == 1)
+
+        let week = analytics.stats(in: analytics.week(containing: now))
+        #expect(week.workouts == 3)
+        #expect(week.trainingDays == 2)
+        #expect(analytics.streaks(weeklyTarget: 3, now: now).thisWeek == 2)
+        #expect(analytics.trainingDays.count == 2)
+        #expect(analytics.trainingDays.values.map(\.sessions).reduce(0, +) == 3)
+        #expect(analytics.allWorkouts.count == 9)
+    }
+
+    @Test func emptySessionIsDetected() throws {
+        let filled = try workout(dayOffset: 0, sets: [(80, 8)])
+        let empty = Workout(startedAt: monday)
+        empty.endedAt = monday.addingTimeInterval(10)
+        context.insert(empty)
+        let imported = Workout(startedAt: monday, source: .imported)
+        imported.title = GymActivity.strengthTraining
+        context.insert(imported)
+
+        #expect(!filled.isEmptySession && filled.countsAsTraining)
+        #expect(empty.isEmptySession && !empty.countsAsTraining)
+        #expect(!imported.isEmptySession && imported.countsAsTraining)
     }
 
     @Test func sessionScoreIsInRange() throws {
