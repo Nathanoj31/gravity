@@ -16,6 +16,10 @@ struct TrainingCalendarCard: View {
     /// Gezählte Trainings, neueste zuerst, für die Liste unter dem Kalender.
     let workouts: [Workout]
     let calendar: TrainingCalendar
+    /// Jahre mit Trainings, für die es einen Rückblick gibt.
+    var reviewYears: Set<Int> = []
+    /// Öffnet Gravity Wrapped für ein Jahr; in der Jahresansicht als Zeile unter den Kennzahlen.
+    var onOpenWrapped: @MainActor (Int) -> Void = { _ in }
     var now: Date = .now
 
     @AppStorage("history.calendarScope") private var scope: CalendarScope = .month
@@ -49,6 +53,11 @@ struct TrainingCalendarCard: View {
             if let listDay = listedDays {
                 CardDivider()
                 CalendarDayList(title: listDay.title, workouts: listDay.workouts)
+            }
+
+            if scope == .year, selectedDay == nil, reviewYears.contains(displayedYear) {
+                CardDivider()
+                wrappedRow
             }
         }
         .panelSurface()
@@ -88,6 +97,38 @@ struct TrainingCalendarCard: View {
             .disabled(!canGoForward)
             .opacity(canGoForward ? 1 : 0.35)
         }
+    }
+
+    private var displayedYear: Int {
+        calendar.calendar.component(.year, from: interval.start)
+    }
+
+    /// Jahresrückblick passend zum angezeigten Jahr.
+    private var wrappedRow: some View {
+        Button {
+            onOpenWrapped(displayedYear)
+        } label: {
+            HStack(spacing: GravitySpacing.small) {
+                Image(systemName: "sparkles")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(GravityColor.Data.records)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Gravity Wrapped \(String(displayedYear))")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(GravityColor.textPrimary)
+                    Text("Dein Jahresrückblick")
+                        .font(.caption)
+                        .foregroundStyle(GravityColor.textSecondary)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(GravityColor.textTertiary)
+            }
+            .padding(GravitySpacing.medium)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
     }
 
     private var periodTitle: String {

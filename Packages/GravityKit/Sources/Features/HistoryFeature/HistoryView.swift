@@ -20,7 +20,8 @@ public struct HistoryView: View {
     private let onAction: @MainActor (HistoryAction) -> Void
 
     @Query(GravityQueries.finishedWorkouts) private var workouts: [Workout]
-    @State private var isShowingWrapped = false
+    @AppStorage("history.hidesShortSessions") private var hidesShortSessions = false
+    @State private var wrappedYear: WrappedYear?
     @State private var isConfirmingCleanup = false
     @State private var errorMessage: String?
 
@@ -60,8 +61,8 @@ public struct HistoryView: View {
             Text("Trainings ohne abgehakten Satz zählen nirgends mit. Löschen räumt nur den Verlauf auf.")
         }
         .errorAlert($errorMessage)
-        .fullScreenCover(isPresented: $isShowingWrapped) {
-            WrappedView().gravityTheme()
+        .fullScreenCover(item: $wrappedYear) { item in
+            WrappedView(year: item.year).gravityTheme()
         }
         .navigationDestination(for: HistoryRoute.self) { route in
             if case .workout(let id) = route, let workout = workouts.first(where: { $0.id == id }) {
@@ -77,19 +78,28 @@ public struct HistoryView: View {
                 days: analytics.trainingDays,
                 digests: analytics.digests,
                 workouts: analytics.workouts.reversed(),
-                calendar: TrainingCalendar(calendar: analytics.calendar)
+                calendar: TrainingCalendar(calendar: analytics.calendar),
+                reviewYears: Set(analytics.reviewYears),
+                onOpenWrapped: { wrappedYear = WrappedYear(year: $0) }
             )
             // Aktionen einer Tab-Startseite stehen im Inhalt, nicht in der Navigationsleiste (Kopfbereich-System).
             ActionChipRow {
                 ActionChip("Nachtragen", systemImage: "clock.arrow.circlepath", color: GravityColor.Data.strength) { onAction(.addPastWorkout) }
-                ActionChip("Gravity Wrapped", systemImage: "sparkles", color: GravityColor.Data.records) { isShowingWrapped = true }
             }
         } content: {
-            if !emptySessions.isEmpty {
-                EmptySessionsHint(count: emptySessions.count) { isConfirmingCleanup = true }
+            // Wrapped nur dort, wo ein Jahresrückblick Sinn ergibt: im Dezember und Januar.
+            if let year = WrappedYear.seasonalYear(available: analytics.reviewYears) {
+                WrappedTeaser(year: year) { wrappedYear = WrappedYear(year: year) }
             }
-            ForEach(monthSections, id: \.month) { section in
-                VStack(alignment: .leading, spacing: GravitySpacing.xSmall) {
+            if !emptySessions.isEmpty || !shortSessions.isEmpty {
+                HistoryCleanupPanel(
+                    emptyCount: emptySessions.count,
+                    shortCount: shortSessions.count,
+                    hidesShortSessions: $hidesShortSessions
+                ) { isConfirmingCleanup = true }
+            }
+            ForEach(monthSections.filter { !visible($0.workouts).isEmpty }, id: \.month) { section in
+                VStack(alignment: .leading, spacing: GravitySpacing.small) {
                     HStack(alignment: .firstTextBaseline) {
                         Text(GravityFormat.month(section.month))
                             .font(GravityFont.sectionTitle)
@@ -101,10 +111,22 @@ public struct HistoryView: View {
                             .foregroundStyle(GravityColor.textTertiary)
                     }
                     .padding(.horizontal, GravitySpacing.xxSmall)
-                    WorkoutGroup(workouts: section.workouts)
+                    ForEach(HistoryDay.group(visible(section.workouts))) { day in
+                        HistoryDaySection(day: day)
+                    }
                 }
             }
         }
+    }
+
+    /// Trainings, die in der Liste stehen: Kurzeinheiten nur, wenn sie nicht ausgeblendet sind.
+    private func visible(_ workouts: [Workout]) -> [Workout] {
+        hidesShortSessions ? workouts.filter { !$0.isShortSession } : workouts
+    }
+
+    /// Live geloggte Trainings unter 5 Minuten.
+    private var shortSessions: [Workout] {
+        workouts.filter(\.isShortSession)
     }
 
     /// Kurzfassung eines Monats mit denselben Regeln wie Kalender und Home, z. B. „8 Trainingstage · 6 h 40 min“.
@@ -148,146 +170,28 @@ public struct HistoryView: View {
     }
 }
 
+/// Jahr, für das Gravity Wrapped geöffnet wird.
+struct WrappedYear: Identifiable {
+    let year: Int
+
+    var id: Int { year }
+
+    /// Im Dezember das laufende Jahr, im Januar das Vorjahr, sonst keins – sofern es dafür Trainings gibt.
+    static func seasonalYear(available: [Int], now: Date = .now, calendar: Calendar = .gravity) -> Int? {
+        let month = calendar.component(.month, from: now)
+        let year = calendar.component(.year, from: now)
+        let candidate: Int? = switch month {
+        case 12: year
+        case 1: year - 1
+        default: nil
+        }
+        return candidate.flatMap { available.contains($0) ? $0 : nil }
+    }
+}
+
 /// Navigationsziele im Verlauf.
 public enum HistoryRoute: Hashable {
     case workout(UUID)
-}
-
-/// Trainings eines Monats in einem gemeinsamen Panel, getrennt durch feine Linien.
-///
-/// Mehrere Trainings am selben Tag stehen direkt untereinander und zeigen zusätzlich die Uhrzeit.
-private struct WorkoutGroup: View {
-    let workouts: [Workout]
-
-    var body: some View {
-        let sharedDays = Self.daysWithSeveralSessions(workouts)
-        GravityPanel {
-            ForEach(workouts) { workout in
-                NavigationLink(value: HistoryRoute.workout(workout.id)) {
-                    HStack(spacing: GravitySpacing.small) {
-                        WorkoutBadge(workout: workout)
-                        WorkoutRow(workout: workout, showsTime: sharedDays.contains(Calendar.gravity.startOfDay(for: workout.startedAt)))
-                        Spacer(minLength: 0)
-                        Image(systemName: "chevron.right")
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(GravityColor.textTertiary)
-                    }
-                    .contentShape(.rect)
-                }
-                .buttonStyle(.plain)
-            }
-        }
-    }
-}
-
-private extension WorkoutGroup {
-    static func daysWithSeveralSessions(_ workouts: [Workout]) -> Set<Date> {
-        let counts = Dictionary(grouping: workouts) { Calendar.gravity.startOfDay(for: $0.startedAt) }
-        return Set(counts.filter { $0.value.count > 1 }.keys)
-    }
-}
-
-/// Hinweis über der Liste, wenn es abgebrochene Trainings ohne Sätze gibt.
-private struct EmptySessionsHint: View {
-    let count: Int
-    let onCleanUp: () -> Void
-
-    var body: some View {
-        GravityPanel {
-            HStack(spacing: GravitySpacing.small) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(count == 1 ? "1 abgebrochenes Training" : "\(count) abgebrochene Trainings")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(GravityColor.textPrimary)
-                    Text("Ohne abgehakten Satz, zählen nicht mit")
-                        .font(.footnote)
-                        .foregroundStyle(GravityColor.textSecondary)
-                }
-                Spacer(minLength: GravitySpacing.small)
-                Button("Aufräumen", action: onCleanUp)
-                    .font(.subheadline.weight(.semibold))
-                    .buttonStyle(.plain)
-                    .foregroundStyle(GravityColor.accent)
-            }
-        }
-    }
-}
-
-/// Farbiges Symbol links in einer Trainingszeile: Kraft orange, Cardio türkis, Tag des Monats darunter.
-private struct WorkoutBadge: View {
-    let workout: Workout
-
-    var body: some View {
-        let isCardio = workout.totals.volume == 0 && workout.totals.cardioSeconds > 0
-        let color = isCardio ? GravityColor.cardio : GravityColor.strength
-        VStack(spacing: 2) {
-            Image(systemName: isCardio ? "figure.run" : "dumbbell.fill")
-                .font(.subheadline.weight(.bold))
-                .foregroundStyle(color)
-            Text(workout.startedAt.formatted(.dateTime.day()))
-                .font(.caption2.weight(.bold))
-                .monospacedDigit()
-                .foregroundStyle(GravityColor.textSecondary)
-        }
-        .frame(width: 42, height: 46)
-        .background(color.opacity(0.15), in: .rect(cornerRadius: GravityRadius.icon, style: .continuous))
-        .accessibilityHidden(true)
-    }
-}
-
-/// Zeile mit Datum, Titel und Kennzahlen.
-///
-/// Abgebrochene Trainings ohne Satz sind als solche markiert und abgeblendet.
-struct WorkoutRow: View {
-    let workout: Workout
-    /// Uhrzeit zeigen, z. B. wenn am selben Tag mehrere Trainings waren.
-    var showsTime = false
-
-    var body: some View {
-        let totals = workout.totals
-        let isEmpty = workout.isEmptySession
-        VStack(alignment: .leading, spacing: 4) {
-            HStack {
-                Text(dateText)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.tint)
-                if isEmpty {
-                    Text("abgebrochen")
-                        .font(.caption)
-                        .foregroundStyle(GravityColor.textTertiary)
-                } else if workout.source == .manual {
-                    Text("nachgetragen")
-                        .font(.caption)
-                        .foregroundStyle(GravityColor.textTertiary)
-                }
-            }
-            Text(workout.displayTitle)
-                .font(.body.weight(.medium))
-                .foregroundStyle(GravityColor.textPrimary)
-                .lineLimit(2)
-            Text(isEmpty ? String(localized: "Kein Satz abgehakt · zählt nicht mit") : detailText(totals))
-                .font(.footnote)
-                .foregroundStyle(GravityColor.textSecondary)
-        }
-        .padding(.vertical, 2)
-        .opacity(isEmpty ? 0.6 : 1)
-    }
-
-    private var dateText: String {
-        let day = GravityFormat.day(workout.startedAt)
-        return showsTime ? "\(day) · \(GravityFormat.time(workout.startedAt))" : day
-    }
-
-    private func detailText(_ totals: WorkoutTotals) -> String {
-        var parts = [GravityFormat.duration(workout.duration())]
-        if totals.workingSets > 0 {
-            parts.append(totals.workingSets == 1 ? String(localized: "1 Satz") : String(localized: "\(totals.workingSets) Sätze"))
-        }
-        if totals.volume > 0 {
-            parts.append(GravityFormat.volume(totals.volume))
-        }
-        return parts.joined(separator: " · ")
-    }
 }
 
 #Preview {
