@@ -70,10 +70,9 @@ public struct BodyView: View {
         .sheet(isPresented: $isEnteringAll) {
             MeasurementBatchSheet(
                 series: [.kind(.bodyWeight), .kind(.bodyFat)] + MeasurementSeries.circumferences + customSeries,
-                latestValue: { latest($0)?.value }
-            ) { values, date in
-                saveAll(values, at: date)
-            }
+                latestValue: { latest($0)?.value },
+                onSave: { values, date in saveAll(values, at: date) }
+            )
         }
         .errorAlert($errorMessage)
     }
@@ -283,8 +282,45 @@ public struct BodyView: View {
         }
     }
 
-    // MARK: - Maße
+    // MARK: - Navigation und Aktionen
 
+    @ViewBuilder
+    private func destination(for route: BodyRoute) -> some View {
+        switch route {
+        case .series(let series):
+            MeasurementHistoryView(series: series, repository: measurements, onChange: onDataChanged)
+        case .muscles(let mode):
+            RecoveryView(mode: mode)
+        case .painNotes:
+            PainNotesView(repository: painNotes)
+        }
+    }
+
+    private func saveAll(_ values: [MeasurementSeries: Double], at date: Date) {
+        do {
+            for (series, value) in values {
+                try measurements.add(series.kind, value: value, at: date, customName: series.customName, healthKitID: nil)
+            }
+            onDataChanged()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func save(_ entry: MeasurementEntry) {
+        guard let series = entry.series, let value = entry.value else { return }
+        do {
+            try measurements.add(series.kind, value: value, at: entry.date, customName: series.customName, healthKitID: nil)
+            onDataChanged()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+}
+
+// MARK: - Maße
+
+extension BodyView {
     private var customSeries: [MeasurementSeries] {
         let names = Set(all.filter { $0.kind == .custom }.compactMap(\.customName).filter { !$0.isEmpty })
         return names.sorted { $0.localizedStandardCompare($1) == .orderedAscending }.map { .custom($0) }
@@ -338,41 +374,6 @@ public struct BodyView: View {
                 .monospacedDigit()
                 .foregroundStyle(GravityColor.textSecondary)
             PanelChevron()
-        }
-    }
-
-    // MARK: - Navigation und Aktionen
-
-    @ViewBuilder
-    private func destination(for route: BodyRoute) -> some View {
-        switch route {
-        case .series(let series):
-            MeasurementHistoryView(series: series, repository: measurements, onChange: onDataChanged)
-        case .muscles(let mode):
-            RecoveryView(mode: mode)
-        case .painNotes:
-            PainNotesView(repository: painNotes)
-        }
-    }
-
-    private func saveAll(_ values: [MeasurementSeries: Double], at date: Date) {
-        do {
-            for (series, value) in values {
-                try measurements.add(series.kind, value: value, at: date, customName: series.customName, healthKitID: nil)
-            }
-            onDataChanged()
-        } catch {
-            errorMessage = error.localizedDescription
-        }
-    }
-
-    private func save(_ entry: MeasurementEntry) {
-        guard let series = entry.series, let value = entry.value else { return }
-        do {
-            try measurements.add(series.kind, value: value, at: entry.date, customName: series.customName, healthKitID: nil)
-            onDataChanged()
-        } catch {
-            errorMessage = error.localizedDescription
         }
     }
 }
