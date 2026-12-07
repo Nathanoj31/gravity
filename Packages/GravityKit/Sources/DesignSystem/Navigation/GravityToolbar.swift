@@ -27,11 +27,13 @@ public struct CloseToolbarItem: ToolbarContent {
         ToolbarItem(placement: .cancellationAction) {
             Button(title, systemImage: "xmark", action: action)
                 .labelStyle(.iconOnly)
+                .tint(GravityColor.textPrimary)
         }
     }
 }
 
-/// Bestätigen-Knopf oben rechts in einem Sheet, hervorgehoben in der Akzentfarbe.
+/// Bestätigen-Knopf oben rechts in einem Sheet. Neutral weiß wie das X links: Die Akzentfarbe
+/// bleibt der einen Hauptaktion im Inhalt vorbehalten (docs/design-system.md, Abschnitt „Farben“).
 ///
 /// Standard ist ein Häkchen; wenn der Titel etwas Wichtiges sagt (z. B. „Weiter“ oder „Hinzufügen (3)“),
 /// mit `systemImage: nil` als Text zeigen.
@@ -63,7 +65,8 @@ public struct ConfirmToolbarItem: ToolbarContent {
                     Button(title, action: action)
                 }
             }
-            .buttonStyle(.glassProminent)
+            .fontWeight(.semibold)
+            .tint(GravityColor.textPrimary)
             .disabled(!isEnabled)
         }
     }
@@ -83,6 +86,7 @@ public struct MoreMenuToolbarItem<Content: View>: ToolbarContent {
             Menu(String(localized: "Mehr"), systemImage: "ellipsis") {
                 content
             }
+            .tint(GravityColor.textPrimary)
         }
     }
 }
@@ -104,6 +108,7 @@ public struct ScreenActionToolbarItem: ToolbarContent {
         ToolbarItem(placement: .primaryAction) {
             Button(title, systemImage: systemImage, action: action)
                 .labelStyle(.iconOnly)
+                .tint(GravityColor.textPrimary)
         }
     }
 }

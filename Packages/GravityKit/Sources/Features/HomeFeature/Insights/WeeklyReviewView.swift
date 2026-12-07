@@ -47,7 +47,7 @@ struct WeeklyReviewView: View {
                 GravityTile(
                     title: "Bestleistungen",
                     value: "\(stats.personalRecords)",
-                    subtitle: "\(stats.workingSets) Arbeitssätze",
+                    subtitle: GravityFormat.count(stats.workingSets, "Arbeitssatz", "Arbeitssätze"),
                     accent: GravityColor.warning,
                     showsDisclosure: false
                 )

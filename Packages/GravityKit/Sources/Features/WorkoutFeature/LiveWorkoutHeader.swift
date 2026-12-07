@@ -95,7 +95,7 @@ struct LiveWorkoutHeader: View {
                     }
                 }
                 Section {
-                    Button("Training beenden …", systemImage: "flag.checkered") { onFinish() }
+                    Button("Training beenden…", systemImage: "flag.checkered") { onFinish() }
                 }
             } label: {
                 CircleIconLabel(systemImage: "ellipsis")
@@ -236,6 +236,6 @@ struct WorkoutProgress: View {
         .animation(.snappy, value: done)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Fortschritt")
-        .accessibilityValue(Text("\(done) von \(total) Sätzen erledigt"))
+        .accessibilityValue(Text("\(done) von \(GravityFormat.count(total, "Satz", "Sätzen")) erledigt"))
     }
 }

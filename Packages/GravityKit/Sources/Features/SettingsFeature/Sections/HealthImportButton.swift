@@ -56,6 +56,8 @@ struct HealthImportButton: View {
         if result.workouts == 0 && result.bodyWeights == 0 {
             return String(localized: "Nichts Neues gefunden.")
         }
-        return String(localized: "\(result.workouts) Trainings und \(result.bodyWeights) Gewichtswerte übernommen.")
+        let workouts = GravityFormat.count(result.workouts, String(localized: "Training"), String(localized: "Trainings"))
+        let weights = GravityFormat.count(result.bodyWeights, String(localized: "Gewichtswert"), String(localized: "Gewichtswerte"))
+        return String(localized: "\(workouts) und \(weights) übernommen.")
     }
 }

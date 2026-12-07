@@ -24,7 +24,7 @@ struct CalendarHeatmapView: View {
                 GravityTile(
                     title: "Aktueller Streak",
                     value: streak.current == 1 ? "1 Woche" : "\(streak.current) Wochen",
-                    subtitle: "\(streak.thisWeek) von \(weeklyTarget) Tagen diese Woche",
+                    subtitle: "\(streak.thisWeek) von \(GravityFormat.count(weeklyTarget, "Tag", "Tagen")) diese Woche",
                     accent: GravityColor.warning,
                     showsDisclosure: false
                 )
@@ -79,7 +79,7 @@ private struct MonthHeatmap: View {
         .padding(GravitySpacing.medium)
         .panelSurface()
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(GravityFormat.month(month)): \(trainingDays) Trainingstage")
+        .accessibilityLabel("\(GravityFormat.month(month)): \(GravityFormat.count(trainingDays, "Trainingstag", "Trainingstage"))")
     }
 
     private var weekdaySymbols: [String] {
@@ -111,7 +111,7 @@ private struct MonthHeatmap: View {
                 .frame(maxWidth: .infinity, minHeight: 30)
                 .foregroundStyle(count > 0 ? GravityColor.textPrimary : GravityColor.textSecondary)
                 .background(
-                    count > 0 ? GravityColor.accent.opacity(count > 1 ? 1 : 0.75) : GravityColor.surfaceElevated,
+                    count > 0 ? GravityColor.Data.strength.opacity(count > 1 ? 1 : 0.75) : GravityColor.surfaceElevated,
                     in: .rect(cornerRadius: 8, style: .continuous)
                 )
                 .overlay {

@@ -53,7 +53,7 @@ public struct DayPillStrip: View {
         VStack(spacing: 6) {
             Text(day.weekday)
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(day.isToday ? AnyShapeStyle(TintShapeStyle.tint) : AnyShapeStyle(GravityColor.textTertiary))
+                .foregroundStyle(day.isToday ? GravityColor.textPrimary : GravityColor.textTertiary)
             Text("\(day.dayOfMonth)")
                 .font(.headline)
                 .monospacedDigit()
@@ -66,7 +66,7 @@ public struct DayPillStrip: View {
         .panelSurface(cornerRadius: 40, fill: GravityColor.surfaceElevated.opacity(day.isFuture ? 0.45 : 0.8))
         .overlay {
             if day.isToday {
-                Capsule().strokeBorder(.tint, lineWidth: 2)
+                Capsule().strokeBorder(GravityColor.textPrimary.opacity(0.85), lineWidth: 1.5)
             }
         }
         .accessibilityElement(children: .ignore)

@@ -175,8 +175,10 @@ private struct PendingRestore {
 private extension BackupSummary {
     var confirmationText: String {
         "Backup vom \(GravityFormat.day(createdAt)), \(GravityFormat.time(createdAt)) "
-            + "mit \(workoutCount) Trainings, \(setCount) Sätzen, \(exerciseCount) Übungen und "
-            + "\(bodyMeasurementCount) Körperwerten.\n\n"
+            + "mit \(GravityFormat.count(workoutCount, "Training", "Trainings")), "
+            + "\(GravityFormat.count(setCount, "Satz", "Sätzen")), "
+            + "\(GravityFormat.count(exerciseCount, "Übung", "Übungen")) und "
+            + "\(GravityFormat.count(bodyMeasurementCount, "Körperwert", "Körperwerten")).\n\n"
             + "Alle aktuellen Daten in Gravity werden dadurch ersetzt. "
             + "Dein jetziger Stand wird vorher automatisch gesichert."
     }

@@ -15,7 +15,7 @@ struct WorkoutPreferencesSection: View {
             PanelStepperRow(
                 title: "Wochenziel",
                 systemImage: "target",
-                tint: GravityColor.accent,
+                tint: GravityColor.Data.strength,
                 value: $weeklyTarget,
                 range: 1...7,
                 step: 1

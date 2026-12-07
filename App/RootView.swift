@@ -161,6 +161,7 @@ struct RootView: View {
                         } label: {
                             Image(systemName: "person.crop.circle")
                         }
+                        .tint(GravityColor.textPrimary)
                         .accessibilityLabel("Einstellungen")
                     }
                 }
