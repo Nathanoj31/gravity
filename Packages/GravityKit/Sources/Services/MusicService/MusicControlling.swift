@@ -28,6 +28,14 @@ public enum MusicPlaybackState: Equatable, Sendable {
         }
     }
 
+    /// Angemeldet bzw. mit der Musik-App verbunden, auch wenn gerade nichts läuft.
+    public var isConnected: Bool {
+        switch self {
+        case .idle, .playing, .paused: true
+        case .notConnected, .connecting: false
+        }
+    }
+
     public var isPlaying: Bool {
         if case .playing = self { return true }
         return false

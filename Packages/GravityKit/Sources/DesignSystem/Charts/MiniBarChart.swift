@@ -18,8 +18,8 @@ public struct MiniBarChart: View {
                 y: .value("Wert", point.value),
                 width: .ratio(0.6)
             )
-            .foregroundStyle(point.index == points.last?.index ? color : color.opacity(0.35))
-            .cornerRadius(3)
+            .foregroundStyle(point.index == points.last?.index ? color : color.opacity(0.4))
+            .cornerRadius(4)
         }
         .chartXAxis(.hidden)
         .chartYAxis(.hidden)

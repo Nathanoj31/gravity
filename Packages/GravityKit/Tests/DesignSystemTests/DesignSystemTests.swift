@@ -36,4 +36,10 @@ struct ChartPointTests {
         #expect(flat.lowerBound < 5 && flat.upperBound > 5)
         #expect(ChartPoint.paddedDomain([]) == 0...1)
     }
+
+    @Test func paddedDomainLeavesExtraRoomBelowForAreaFill() {
+        let domain = ChartPoint.paddedDomain(ChartPoint.indexed([10, 20]), paddingFraction: 0.2, bottomFraction: 0.7)
+        #expect(abs(domain.lowerBound - 3) < 0.0001)
+        #expect(abs(domain.upperBound - 22) < 0.0001)
+    }
 }

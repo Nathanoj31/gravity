@@ -145,7 +145,12 @@ struct ReplacementSheet: View {
             dismiss()
         } label: {
             HStack(spacing: GravitySpacing.small) {
-                ExerciseThumbnail(equipment: exercise.equipment, kind: exercise.kind, region: exercise.primaryRegion, size: 40)
+                ExerciseThumbnail(
+                    primary: exercise.muscles(.primary),
+                    secondary: exercise.muscles(.secondary),
+                    kind: exercise.kind,
+                    size: 40
+                )
                 VStack(alignment: .leading, spacing: 2) {
                     Text(exercise.name)
                         .foregroundStyle(GravityColor.textPrimary)

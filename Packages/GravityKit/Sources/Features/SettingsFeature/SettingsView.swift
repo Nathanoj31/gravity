@@ -72,7 +72,7 @@ public struct SettingsView: View {
                     info: info,
                     isHealthEnabled: health.isEnabled,
                     musicServiceName: music.serviceName,
-                    isMusicConnected: music.state.track != nil
+                    isMusicConnected: music.state.isConnected
                 )
             }
             .buttonStyle(.plain)

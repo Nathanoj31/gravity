@@ -10,6 +10,8 @@ struct SetInputs: View {
     let placeholder: SetValues?
     let weightStep: Double
     var isCompleted = false
+    /// Satz, an dem das Training gerade steht: Felder mit weißer Kontur.
+    var isCurrent = false
     let onChange: @MainActor (_ change: (inout SetValues) -> Void) -> Void
 
     var body: some View {
@@ -25,7 +27,7 @@ struct SetInputs: View {
         case .duration:
             field(.seconds, \.durationSeconds)
         case .cardio:
-            CardioInputs(values: values, placeholder: placeholder, isCompleted: isCompleted, onChange: onChange)
+            CardioInputs(values: values, placeholder: placeholder, isCompleted: isCompleted, isCurrent: isCurrent, onChange: onChange)
         }
     }
 
@@ -42,7 +44,8 @@ struct SetInputs: View {
             value: values[keyPath: keyPath],
             placeholder: placeholder?[keyPath: keyPath],
             prefix: prefix,
-            isCompleted: isCompleted
+            isCompleted: isCompleted,
+            isCurrent: isCurrent
         ) { newValue in
             onChange { $0[keyPath: keyPath] = newValue }
         }
@@ -53,7 +56,8 @@ struct SetInputs: View {
             metric,
             value: values[keyPath: keyPath].map { Double($0) },
             placeholder: placeholder?[keyPath: keyPath].map { Double($0) },
-            isCompleted: isCompleted
+            isCompleted: isCompleted,
+            isCurrent: isCurrent
         ) { newValue in
             onChange { $0[keyPath: keyPath] = newValue.map { Int($0.rounded()) } }
         }
@@ -65,6 +69,7 @@ struct CardioInputs: View {
     let values: SetValues
     let placeholder: SetValues?
     var isCompleted = false
+    var isCurrent = false
     let onChange: @MainActor (_ change: (inout SetValues) -> Void) -> Void
     @State private var showsDetails = false
 
@@ -97,7 +102,13 @@ struct CardioInputs: View {
             Text(metric.unit.isEmpty ? metric.title : "\(metric.title) (\(metric.unit))")
                 .font(.caption2)
                 .foregroundStyle(GravityColor.textTertiary)
-            ValueField(metric, value: values[keyPath: keyPath], placeholder: placeholder?[keyPath: keyPath], isCompleted: isCompleted) { newValue in
+            ValueField(
+                metric,
+                value: values[keyPath: keyPath],
+                placeholder: placeholder?[keyPath: keyPath],
+                isCompleted: isCompleted,
+                isCurrent: isCurrent
+            ) { newValue in
                 onChange { $0[keyPath: keyPath] = newValue }
             }
         }
@@ -112,7 +123,8 @@ struct CardioInputs: View {
                 .level,
                 value: values.level.map { Double($0) },
                 placeholder: placeholder?.level.map { Double($0) },
-                isCompleted: isCompleted
+                isCompleted: isCompleted,
+                isCurrent: isCurrent
             ) { newValue in
                 onChange { $0.level = newValue.map { Int($0.rounded()) } }
             }

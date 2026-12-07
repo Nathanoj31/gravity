@@ -150,13 +150,7 @@ public struct DetailChart: View {
                 }
                 if let last = points.last {
                     PointMark(x: .value("Datum", last.date), y: .value("Wert", last.value))
-                        .symbol {
-                            Circle()
-                                .fill(color)
-                                .frame(width: 12, height: 12)
-                                .overlay(Circle().stroke(GravityColor.textPrimary.opacity(0.9), lineWidth: 2))
-                                .shadow(color: color.opacity(0.8), radius: 8)
-                        }
+                        .symbol { GlowingEndpoint(color: color) }
                 }
             case .bar:
                 ForEach(points) { point in

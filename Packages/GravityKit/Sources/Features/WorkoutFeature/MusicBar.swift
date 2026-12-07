@@ -21,10 +21,7 @@ struct MusicBar: View {
                         .foregroundStyle(GravityColor.textSecondary)
                 }
                 Spacer()
-                Button("Verbinden") { music.connect() }
-                    .font(.subheadline.weight(.semibold))
-                    .buttonStyle(.glass)
-                    .disabled(music.state == .connecting)
+                connectButton
             case .idle:
                 VStack(alignment: .leading, spacing: 2) {
                     Text(music.serviceName).font(.subheadline.weight(.semibold))
@@ -49,6 +46,28 @@ struct MusicBar: View {
         }
         .padding(GravitySpacing.small)
         .panelSurface()
+    }
+
+    /// Schlichte Kapsel wie die übrigen Knöpfe im Training; kein Glas-Knopf, der auf der Karte hell absteht.
+    @ViewBuilder private var connectButton: some View {
+        if music.state == .connecting {
+            ProgressView()
+                .tint(GravityColor.textSecondary)
+                .frame(width: 44, height: 36)
+        } else {
+            Button {
+                music.connect()
+            } label: {
+                Text("Verbinden")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(GravityColor.textPrimary)
+                    .padding(.horizontal, GravitySpacing.small)
+                    .frame(height: 36)
+                    .background(GravityColor.surfaceElevated, in: .capsule)
+                    .contentShape(.capsule)
+            }
+            .buttonStyle(.plain)
+        }
     }
 
     private var controls: some View {

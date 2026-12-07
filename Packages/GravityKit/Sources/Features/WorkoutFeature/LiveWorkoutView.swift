@@ -92,37 +92,25 @@ public struct LiveWorkoutView: View {
         .scrollIndicators(.hidden)
         .scrollDismissesKeyboard(.interactively)
         .floatingControlsInset()
-        // Unter der Statusleiste dieselbe Farbe wie der Kopf, damit er nahtlos bis nach oben reicht.
-        .background {
-            VStack(spacing: 0) {
-                GravityColor.hero.frame(height: 240)
-                GravityColor.background
-            }
-            .ignoresSafeArea()
-        }
+        // Nur der Hintergrund der Seite: Den Kopf färbt `HeroBackground`, der mitscrollt und nach oben
+        // bis unter die Statusleiste reicht. Ein fester heller Streifen hier lag sonst als Kasten hinter
+        // der Musikleiste.
+        .background(GravityColor.background.ignoresSafeArea())
         .safeAreaInset(edge: .bottom, spacing: 0) {
             CurrentSetDock(session: session, editor: editor, heartRate: heartRate?.latest) { isConfirmingFinish = true }
                 .padding(.horizontal, GravitySpacing.screenHorizontal)
                 .padding(.bottom, GravitySpacing.xSmall)
         }
         .toolbar(.hidden, for: .navigationBar)
-        .confirmationDialog("Training fertigstellen?", isPresented: $isConfirmingFinish, titleVisibility: .visible) {
-            // Ohne abgehakten Satz gäbe es nur ein leeres Training, das nirgends mitzählt.
-            if !editor.workout.isEmptySession {
-                Button("Fertigstellen und sichern") { finish() }
+        .sheet(isPresented: $isConfirmingFinish) {
+            FinishWorkoutSheet(editor: editor) {
+                isConfirmingFinish = false
+                finish()
+            } onDiscard: {
+                isConfirmingFinish = false
+                discard()
             }
-            Button("Training verwerfen", role: .destructive) { discard() }
-        } message: {
-            Text(finishMessage(editor))
         }
-    }
-
-    private func finishMessage(_ editor: WorkoutEditor) -> String {
-        let discardNote = editor.workout.isEmptySession
-            ? String(localized: "Noch kein Satz abgehakt. Ein leeres Training zählt nicht und wird deshalb nicht gesichert.")
-            : String(localized: "Beim Verwerfen werden alle Sätze dieses Trainings gelöscht.")
-        guard let locker = editor.workout.lockerNumber else { return discardNote }
-        return String(localized: "Dein Spind: \(locker)") + "\n\n" + discardNote
     }
 
     private func finish() {

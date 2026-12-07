@@ -5,6 +5,18 @@ Stand 07.12.2026. Gilt für alle Screens. Neue Screens werden nur aus diesen Bau
 
 ## 1. Farben
 
+Palette eng an Bevel angelehnt (07.12.2026): neutrales Anthrazit als Grund, deutlich hellere Kacheln,
+gedämpfte Pastell-Akzente statt greller Systemfarben. Nur die Hauptaktion bleibt im kräftigen Gravity-Rot.
+
+| Token | Wert | Wofür |
+|---|---|---|
+| `background` | `#1F2024` | Seitenhintergrund |
+| `hero` | `#292A30` | Kopf von Detailseiten, läuft in `background` aus |
+| `surface` | `#33353C` | Kacheln, Panels, Karten |
+| `surfaceElevated` | `#3E4048` | Elemente auf Kacheln: Eingabefelder, Symbolflächen, Balken-Spuren, aktive Pille |
+| `panelBorder` | Weiß 3,5 % | feiner Rand um Kacheln |
+| `textPrimary` / `textSecondary` / `textTertiary` | Weiß 100 / 62 / 45 % | Titel und Werte / Nebentext / Pfeile, Links, Hinweise |
+
 Jede Farbe hat genau **eine** Aufgabe. Die drei Gruppen werden nie vermischt.
 
 ### Aktion – `GravityColor.Action`
@@ -34,9 +46,9 @@ Wo Rot ausdrücklich **nicht** hingehört (Jonathans Feedback 07.12.2026):
 
 | Token | Bedeutung | Beispiele |
 |---|---|---|
-| `Status.success` (Grün) | gut, Ziel erreicht | voll erholt, Wochenziel geschafft, Verbesserung (+) |
-| `Status.warning` (gedämpftes Amber) | Achtung, Zwischenzustand | erholt sich, Aufwärmsatz, aktive Schmerznotiz |
-| `Status.alert` (Koralle) | kritisch, schlechter | frisch belastet, Verschlechterung (−), Fehler |
+| `Status.success` (Salbeigrün `#7BC290`) | gut, Ziel erreicht | voll erholt, Wochenziel geschafft, Verbesserung (+) |
+| `Status.warning` (Amber `#F2A842`) | Achtung, Zwischenzustand | erholt sich, Aufwärmsatz, aktive Schmerznotiz |
+| `Status.alert` (Rot `#EA4B46`) | kritisch, schlechter | frisch belastet, Verschlechterung (−), Fehler |
 | `Status.neutral` (Grau) | kein Befund, Ausgangszustand | „Keine Schmerznotizen“, „Noch kein Wert“ |
 
 Statusfarben nur, wenn wirklich etwas bewertet wird. Ein leerer oder normaler Zustand ist `neutral`, kein Grün.
@@ -46,14 +58,14 @@ Regeneration: `GravityColor.recovery(percent:)` liefert die passende Statusfarbe
 
 | Token | Kategorie |
 |---|---|
-| `Data.strength` (Orange) | Krafttraining: Volumen, Gewichte, Sätze, Score, Trainingstage |
-| `Data.cardio` (Türkis) | Cardio, Puls |
-| `Data.body` (Blau) | Körperwerte: Gewicht, Körperfett, Maße |
-| `Data.occupancy` (Violett) | Gym-Auslastung |
-| `Data.records` (Pink) | Bestleistungen, Rekorde, Wrapped |
+| `Data.strength` (Koralle `#EA794D`) | Krafttraining: Volumen, Gewichte, Sätze, Score, Trainingstage |
+| `Data.cardio` (Petrol `#6DBAC6`) | Cardio, Puls |
+| `Data.body` (Blau `#6686F3`) | Körperwerte: Gewicht, Körperfett, Maße |
+| `Data.occupancy` (Violett `#A08CF0`) | Gym-Auslastung |
+| `Data.records` (Rosa `#F08FB8`) | Bestleistungen, Rekorde, Wrapped |
 | `Data.comparison` (Grau transparent) | Vergleichslinien, inaktive Segmente |
 
-Datenfarben färben Kacheltitel, Diagramme und Symbole. Sie bewerten nie etwas: „Wenig los“ in der Auslastung ist
+Datenfarben färben Diagramme, Symbole und eine Einordnung in der Unterzeile, **nicht** Kacheltitel (die sind weiß). Sie bewerten nie etwas: „Wenig los“ in der Auslastung ist
 `Data.occupancy`, nicht Grün. Schnellaktionen bekommen die Farbe der Kategorie, die sie anlegen
 (Gewicht, Körperfett und eigenes Maß alle `Data.body`).
 
@@ -89,8 +101,8 @@ damit laufende Arbeit weiter baut. Neuer Code nimmt die Gruppen; alte Stellen we
 | Ebene | Baustein | Wann |
 |---|---|---|
 | 0 – Seite | `GravityColor.background`, Kopf `HeroBackground` | – |
-| 1 – Panel | `GravityPanel`, `TileGrid`, `GravityList`/`GravityForm` | **mehrere Werte gleicher Art**: Kennzahlen, Einstellungen, Listen. Ein Container, getrennt durch feine Linien (`GravityColor.hairline`). |
-| 2 – Karte | `GravityCard` in `GravityCardStack`, einzelne `GravityTile` | **eigenständige Objekte**, die man öffnet oder startet: Plan, Training, Übung. Einzeln, `GravitySpacing.tileGap` Abstand. |
+| 1 – Panel | `GravityPanel`, `GravityList`/`GravityForm` | **mehrere Zeilen gleicher Art**: Einstellungen, Listen, Kennzahlen ohne Diagramm. Ein Container, getrennt durch feine Linien (`GravityColor.hairline`). |
+| 2 – Kachel / Karte | `GravityTile` in `TileGrid`, `GravityCard` in `GravityCardStack` | **Kennzahlen mit Diagramm** (Kachel, zwei Spalten) und **eigenständige Objekte**, die man öffnet oder startet (Karte): Plan, Training, Übung. Immer einzeln mit `GravitySpacing.tileGap` (12 pt) Abstand. |
 | 3 – Element auf Fläche | `GravityColor.surfaceElevated` | Eingabefelder, Symbolhintergründe, aktive Pille |
 
 Ausnahme `StatGrid` (große Kennzahlen in zwei Spalten, z. B. Zusammenfassung, Session-Detail): offen wie bei Bevel,
@@ -98,6 +110,26 @@ eine Fläche ohne Trennlinien und ohne sichtbar leere Zelle.
 
 Alle Panels und Karten haben dieselbe Fläche (`.panelSurface()`: `surface`, Radius `GravityRadius.tile`, feiner Rand).
 Keine selbst gebauten `.background(GravityColor.surface, in: …)` für Panels oder Karten.
+
+### Kacheln im Bevel-Stil (`GravityTile`, `TileGrid`)
+
+Vorbild ist Bevels Fitness-Übersicht. Nachgebaut wird nur der Stil; keine Bevel-Logos, -Namen oder -Grafiken.
+
+- **Raster:** `TileGrid` stellt Kacheln in zwei Spalten, jede einzeln mit eigener Fläche, 12 pt Abstand
+  waagerecht und senkrecht. Kacheln einer Zeile sind gleich hoch. Keine Trennlinien zwischen Kacheln.
+- **Aufbau einer Kachel:** Titel weiß (`tileTitle`, 16 pt halbfett) mit grauem Pfeil `→` rechts, darunter der
+  Wert (`tileValue`, 22 pt halbfett, SF Pro, nicht Rounded), darunter die Unterzeile (`tileSubtitle`).
+- **Unterzeile:** ohne `subtitleColor` eine weiße Beschriftung („Letztes Training“, „Diese Woche“); mit Farbe eine
+  Einordnung („Gut“, „+8 % zur Vorwoche“, „Neuer Bestwert“), Status- oder Datenfarbe.
+- **Liniendiagramm** (`MiniLineChart`): läuft bis an den linken, rechten und unteren Kachelrand, weiche Fläche in der
+  Linienfarbe darunter, rechts endet die Linie mit dem leuchtenden Endpunkt (`GlowingEndpoint`). Vergleichsreihe als
+  durchgezogene graue Linie (`Data.comparison`), nicht gestrichelt.
+- **Balken und Fortschritt** (`MiniBarChart`, `MiniProgressBar`) bleiben im Innenabstand. Balken-Spur = `surfaceElevated`.
+- Derselbe `GlowingEndpoint` markiert den aktuellen Wert in `DetailChart`.
+- **Abschnittsüberschrift** (`SectionHeader`): Titel groß und weiß; eine Textaktion wie „Bearbeiten“ ist ein dezenter,
+  unterstrichener grauer Link (`textTertiary`), kein farbiger Knopf.
+- Große Zahlen in Kacheln, Kopf (`heroValue`) und Kennzahlen (`metricValue`) sind schlichtes SF Pro halbfett.
+  Die Rounded-Schrift bleibt nur noch bei Eingaben und Timern im Training, bis diese Screens angefasst werden.
 
 ## 5. Beschriftungen und Pillen
 
@@ -128,3 +160,10 @@ Keine selbst gebauten `.background(GravityColor.surface, in: …)` für Panels o
   („Verbinde…“, „Training beenden…“). Ein Leerzeichen davor nur, wenn Wörter weggelassen werden
   („Push, Pull, Beine …“).
 - Immer das echte Zeichen `…`, nie drei Punkte `...`.
+
+## 8. Übungs-Vorschaubilder (Muskelkarte)
+
+- Jede Übung zeigt `ExerciseThumbnail(primary:secondary:kind:size:)` (DesignSystem/Components/MuscleMap): Ausschnitt einer flachen Mini-Figur, Hauptmuskeln in `Data.strength`, Nebenmuskeln blass, Rest neutral grau. Keine SF-Symbole für Geräte als Übungsbild.
+- Ansicht (vorn/hinten) und Ausschnitt (Ober-, Rumpf-, Unterkörper) wählt `MuscleMapLayout` aus den Muskeln; Hauptmuskeln zählen doppelt.
+- Cardio-Übungen zeigen das Lauf-Symbol in `Data.cardio`.
+- Form der Figur ändern: Koordinaten in `MuscleMapFigure` (Raster 24 × 48) anpassen.
