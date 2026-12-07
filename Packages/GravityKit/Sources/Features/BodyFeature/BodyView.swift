@@ -43,11 +43,7 @@ public struct BodyView: View {
     public var body: some View {
         GravityScreen("Körper") {
             weightHero
-            // Passen die Pillen nicht in eine Zeile (z. B. große Schrift), scrollen sie waagerecht.
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: GravitySpacing.xSmall) { quickActions }
-                ActionChipRow { quickActions }
-            }
+            ActionChipRow { quickActions }
         } content: {
             TileGrid {
                 bodyFatTile
@@ -96,12 +92,12 @@ public struct BodyView: View {
                     value: smoothed.last.map { series.format($0.value) } ?? "–",
                     caption: points.isEmpty ? String(localized: "Noch kein Gewicht eingetragen") : String(localized: "Gewicht · letzte 30 Tage"),
                     rating: trend.change(points, overDays: 30).map { series.formatChange($0) },
-                    ratingColor: GravityColor.body
+                    ratingColor: GravityColor.Data.body
                 )
                 if !shown.isEmpty {
                     DetailChart(
                         points: shown,
-                        color: GravityColor.body,
+                        color: GravityColor.Data.body,
                         domain: interval,
                         bucket: .day,
                         averageTitle: String(localized: "Ø 30 T")
@@ -122,14 +118,14 @@ public struct BodyView: View {
             Label {
                 Text("Trend (Ø 7 Tage), Punkt = heute")
             } icon: {
-                Capsule().fill(GravityColor.body).frame(width: 14, height: 3)
+                Capsule().fill(GravityColor.Data.body).frame(width: 14, height: 3)
             }
             Label {
                 Text("Ø 30 Tage")
             } icon: {
                 HStack(spacing: 2) {
                     ForEach(0..<3, id: \.self) { _ in
-                        Circle().fill(GravityColor.body.opacity(0.7)).frame(width: 3, height: 3)
+                        Circle().fill(GravityColor.Data.body.opacity(0.7)).frame(width: 3, height: 3)
                     }
                 }
             }
@@ -145,13 +141,13 @@ public struct BodyView: View {
     /// Einheitliche Schnellaktionen: alle in der Farbe des Körper-Bereichs, kurze Titel.
     @ViewBuilder
     private var quickActions: some View {
-        ActionChip("Gewicht", systemImage: "scalemass.fill", color: GravityColor.body) {
+        ActionChip("Gewicht", systemImage: "scalemass.fill", color: GravityColor.Data.body) {
             newEntry = MeasurementEntry(series: .kind(.bodyWeight), value: latest(.kind(.bodyWeight))?.value)
         }
-        ActionChip("Körperfett", systemImage: "percent", color: GravityColor.body) {
+        ActionChip("Körperfett", systemImage: "percent", color: GravityColor.Data.body) {
             newEntry = MeasurementEntry(series: .kind(.bodyFat), value: latest(.kind(.bodyFat))?.value)
         }
-        ActionChip("Alle Maße", systemImage: "ruler.fill", color: GravityColor.body) {
+        ActionChip("Alle Maße", systemImage: "ruler.fill", color: GravityColor.Data.body) {
             isEnteringAll = true
         }
     }
@@ -164,8 +160,8 @@ public struct BodyView: View {
                 title: String(localized: "Schmerznotizen"),
                 value: activeNotes.isEmpty ? String(localized: "Keine") : "\(activeNotes.count)",
                 subtitle: activeNotes.isEmpty ? String(localized: "Keine aktiven Notizen") : String(localized: "aktiv"),
-                subtitleColor: activeNotes.isEmpty ? GravityColor.textSecondary : GravityColor.warning,
-                accent: activeNotes.isEmpty ? GravityColor.textSecondary : GravityColor.negative
+                subtitleColor: activeNotes.isEmpty ? GravityColor.Status.neutral : GravityColor.Status.warning,
+                accent: activeNotes.isEmpty ? GravityColor.Status.neutral : GravityColor.Status.alert
             )
         }
         .buttonStyle(.plain)
@@ -192,9 +188,9 @@ public struct BodyView: View {
                     title: series.title,
                     value: series.format(last.value),
                     subtitle: change ?? last.date.formatted(.relative(presentation: .named)),
-                    accent: GravityColor.body
+                    accent: GravityColor.Data.body
                 ) {
-                    MiniLineChart(values: points.suffix(20).map(\.value), color: GravityColor.body)
+                    MiniLineChart(values: points.suffix(20).map(\.value), color: GravityColor.Data.body)
                 }
             }
             .buttonStyle(.plain)
@@ -206,16 +202,16 @@ public struct BodyView: View {
                     title: series.title,
                     value: "–",
                     subtitle: String(localized: "Noch kein Wert"),
-                    accent: GravityColor.body,
+                    accent: GravityColor.Data.body,
                     showsDisclosure: false
                 ) {
                     HStack {
                         Label("Eintragen", systemImage: "plus")
                             .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(GravityColor.body)
+                            .foregroundStyle(GravityColor.Data.body)
                             .padding(.horizontal, GravitySpacing.small)
                             .frame(minHeight: 32)
-                            .background(GravityColor.body.opacity(0.16), in: .capsule)
+                            .background(GravityColor.Data.body.opacity(0.16), in: .capsule)
                         Spacer(minLength: 0)
                     }
                     .frame(maxHeight: .infinity, alignment: .bottom)
@@ -343,7 +339,7 @@ extension BodyView {
                     "Noch keine Maße",
                     message: "Brust, Taille, Arme und mehr auf einmal eintragen.",
                     systemImage: "ruler",
-                    tint: GravityColor.body,
+                    tint: GravityColor.Data.body,
                     isFramed: false,
                     buttonTitle: "Alle Maße eintragen"
                 ) {
@@ -368,7 +364,7 @@ extension BodyView {
             series.title,
             subtitle: last.map { $0.date.formatted(.relative(presentation: .named)) },
             systemImage: nil,
-            tint: GravityColor.body
+            tint: GravityColor.Data.body
         ) {
             Text(last.map { series.format($0.value) } ?? "–")
                 .monospacedDigit()

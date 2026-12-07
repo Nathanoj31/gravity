@@ -34,15 +34,10 @@ struct MeasurementBatchSheet: View {
             .navigationTitle("Alle Maße eintragen")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Abbrechen") { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Sichern") {
-                        onSave(values.filter { $0.value > 0 }, date)
-                        dismiss()
-                    }
-                    .disabled(!values.values.contains { $0 > 0 })
+                CloseToolbarItem("Abbrechen") { dismiss() }
+                ConfirmToolbarItem("Sichern", isEnabled: values.values.contains { $0 > 0 }) {
+                    onSave(values.filter { $0.value > 0 }, date)
+                    dismiss()
                 }
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()

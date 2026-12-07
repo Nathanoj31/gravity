@@ -72,12 +72,10 @@ public struct ExerciseDetailView: View {
             }
             .accessibilityLabel(exercise.isFavorite ? "Favorit entfernen" : "Als Favorit markieren")
         }
-        ToolbarItem(placement: .secondaryAction) {
-            Menu("Mehr", systemImage: "ellipsis") {
-                Button("Bearbeiten", systemImage: "pencil") { sheet = .edit }
-                Button(exercise.isArchived ? "Wiederherstellen" : "Archivieren", systemImage: "archivebox") {
-                    perform { try repository.setArchived(!exercise.isArchived, for: exercise) }
-                }
+        MoreMenuToolbarItem {
+            Button("Bearbeiten", systemImage: "pencil") { sheet = .edit }
+            Button(exercise.isArchived ? "Wiederherstellen" : "Archivieren", systemImage: "archivebox") {
+                perform { try repository.setArchived(!exercise.isArchived, for: exercise) }
             }
         }
     }

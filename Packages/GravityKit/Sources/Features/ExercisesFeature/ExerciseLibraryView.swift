@@ -175,9 +175,7 @@ public struct ExerciseLibraryView: View {
     }
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
-        ToolbarItem(placement: .cancellationAction) {
-            Button("Abbrechen") { dismiss() }
-        }
+        CloseToolbarItem("Abbrechen") { dismiss() }
         if mode == .multiple {
             ToolbarItem(placement: .confirmationAction) {
                 Button(selection.isEmpty ? String(localized: "Hinzufügen") : String(localized: "Hinzufügen (\(selection.count))")) {

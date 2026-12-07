@@ -37,9 +37,7 @@ public struct PastWorkoutEditorView: View {
             .navigationTitle(editor.workout.source == .manual ? "Nachgetragen" : "Training bearbeiten")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Fertig") { dismiss() }
-                }
+                ConfirmToolbarItem { dismiss() }
             }
         }
         .gravitySheet()

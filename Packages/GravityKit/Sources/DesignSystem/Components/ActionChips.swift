@@ -1,6 +1,10 @@
 import SwiftUI
 
 /// Eine Schnellaktion als Pille: farbiges Symbol und kurzer Titel.
+///
+/// Die Symbolfarbe zeigt die Datenkategorie dessen, was die Aktion anlegt oder öffnet
+/// (`GravityColor.Data`, z. B. alles rund um Körperwerte in `Data.body`), nie einen Status.
+/// Der Titel wird nie abgeschnitten: lieber kurz formulieren (ein bis zwei Wörter).
 public struct ActionChip: View {
     private let title: String
     private let systemImage: String
@@ -26,6 +30,7 @@ public struct ActionChip: View {
                     .foregroundStyle(GravityColor.textPrimary)
                     .lineLimit(1)
             }
+            .fixedSize()
             .padding(.horizontal, GravitySpacing.medium)
             .frame(minHeight: 40)
             .background(GravityColor.surface.opacity(0.85), in: .capsule)
@@ -36,27 +41,60 @@ public struct ActionChip: View {
     }
 }
 
-/// Waagerecht scrollende Reihe von `ActionChip`s, bis an den Bildschirmrand.
+/// Reihe von `ActionChip`s bis an den Bildschirmrand.
+///
+/// Passen alle Pillen in die Breite, stehen sie fest nebeneinander. Sonst scrollt die Reihe waagerecht,
+/// und rechts blendet ein Verlauf aus, solange noch mehr kommt. So ist nie unklar, ob eine Pille
+/// abgeschnitten ist oder ob man weiterwischen kann.
 public struct ActionChipRow<Content: View>: View {
     private let content: Content
+    @State private var hasMoreTrailing = true
 
     public init(@ViewBuilder content: () -> Content) {
         self.content = content()
     }
 
     public var body: some View {
-        ScrollView(.horizontal) {
+        ViewThatFits(in: .horizontal) {
             HStack(spacing: GravitySpacing.xSmall) {
                 content
             }
+            .padding(.horizontal, GravitySpacing.screenHorizontal)
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            ScrollView(.horizontal) {
+                HStack(spacing: GravitySpacing.xSmall) {
+                    content
+                }
+            }
+            .contentMargins(.horizontal, GravitySpacing.screenHorizontal, for: .scrollContent)
+            .scrollIndicators(.hidden)
+            .onScrollGeometryChange(for: Bool.self) { geometry in
+                geometry.contentOffset.x + geometry.containerSize.width < geometry.contentSize.width - 1
+            } action: { _, hasMore in
+                hasMoreTrailing = hasMore
+            }
+            .mask { TrailingFadeMask(isFading: hasMoreTrailing) }
         }
-        .contentMargins(.horizontal, GravitySpacing.screenHorizontal, for: .scrollContent)
-        .scrollIndicators(.hidden)
         .fullBleed()
     }
 }
 
-/// Wochenleiste Mo–So: trainierte Tage gefüllt, heute umrandet.
+/// Maske, die den rechten Rand ausblendet, solange es dort noch Inhalt gibt.
+struct TrailingFadeMask: View {
+    let isFading: Bool
+
+    var body: some View {
+        HStack(spacing: 0) {
+            Color.black
+            LinearGradient(colors: [.black, isFading ? .clear : .black], startPoint: .leading, endPoint: .trailing)
+                .frame(width: 48)
+        }
+        .animation(.easeOut(duration: 0.2), value: isFading)
+    }
+}
+
+/// Wochenleiste Mo–So: trainierte Tage gefüllt (Datenfarbe Kraft, nicht die Aktionsfarbe), heute umrandet.
 public struct WeekDots: View {
     private let days: [Day]
 
@@ -76,7 +114,7 @@ public struct WeekDots: View {
 
     private let color: Color
 
-    public init(days: [Day], color: Color = GravityColor.accent) {
+    public init(days: [Day], color: Color = GravityColor.Data.strength) {
         self.days = days
         self.color = color
     }
