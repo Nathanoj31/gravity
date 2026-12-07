@@ -42,6 +42,7 @@ public struct GravityList<Content: View>: View {
         }
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
+        .floatingControlsInset()
         .background(GravityColor.background)
         .listSectionSpacing(GravitySpacing.large)
     }

@@ -50,13 +50,8 @@ struct VariantEditorView: View {
             .navigationTitle(variant == nil ? "Neues Gerät" : "Gerät bearbeiten")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Abbrechen") { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Sichern", action: save)
-                        .disabled(!draft.isValid)
-                }
+                CloseToolbarItem("Abbrechen") { dismiss() }
+                ConfirmToolbarItem("Sichern", isEnabled: draft.isValid, action: save)
             }
             .errorAlert($errorMessage)
         }
@@ -109,13 +104,8 @@ struct NoteEditorView: View {
             .navigationTitle(note == nil ? "Neue Notiz" : "Notiz bearbeiten")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Abbrechen") { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Sichern", action: save)
-                        .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                }
+                CloseToolbarItem("Abbrechen") { dismiss() }
+                ConfirmToolbarItem("Sichern", isEnabled: !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, action: save)
             }
             .errorAlert($errorMessage)
         }

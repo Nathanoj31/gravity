@@ -169,13 +169,8 @@ struct WorkoutNoteSheet: View {
             .navigationTitle("Notiz")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Abbrechen") { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Sichern", action: save)
-                        .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                }
+                CloseToolbarItem("Abbrechen") { dismiss() }
+                ConfirmToolbarItem("Sichern", isEnabled: !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, action: save)
             }
         }
         .presentationDetents([.medium])
