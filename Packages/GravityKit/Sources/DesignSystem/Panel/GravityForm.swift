@@ -56,4 +56,12 @@ public extension View {
             .presentationCornerRadius(GravityRadius.tile + 10)
             .gravityTheme()
     }
+
+    /// Sheet mit Eingaben (Name, Wert, Datum …): immer in voller Höhe. Halbhohe Sheets lassen oben
+    /// den Screen dahinter durchscheinen, was neben Textfeldern unruhig wirkt.
+    func gravityFormSheet() -> some View {
+        self
+            .presentationDetents([.large])
+            .gravitySheet()
+    }
 }

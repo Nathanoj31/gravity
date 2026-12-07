@@ -13,38 +13,12 @@ enum NextWorkout {
     case free
 }
 
-/// Woche als Tages-Pillen: trainierte Tage mit Hantel bzw. Anzahl, heute umrandet.
+/// Die laufende Woche für den Training-Tab: Tages-Pillen und eine kurze Zusammenfassung.
 /// Es zählen dieselben Trainings wie in Kalender, Serie und Home (`countsAsTraining`): Gym-Trainings mit mindestens einem Satz.
-struct TrainingWeekStrip: View {
-    let workouts: [Workout]
-    var now = Date.now
+struct TrainingWeek {
+    let days: [DayPillStrip.Day]
 
-    var body: some View {
-        let days = weekDays
-        VStack(alignment: .leading, spacing: GravitySpacing.xSmall) {
-            DayPillStrip(days: days)
-            Text(summary(days))
-                .font(.footnote)
-                .foregroundStyle(GravityColor.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
-    /// Zusammenfassung unter den Pillen; trennt Trainingstage von Trainings, damit „2×“ im Kreis verständlich ist.
-    private func summary(_ days: [DayPillStrip.Day]) -> String {
-        let trainingDays = days.count { $0.workouts > 0 }
-        let sessions = days.reduce(0) { $0 + $1.workouts }
-        if trainingDays == 0 {
-            return String(localized: "Diese Woche noch kein Training.")
-        }
-        let dayText = trainingDays == 1
-            ? String(localized: "1 Trainingstag diese Woche")
-            : String(localized: "\(trainingDays) Trainingstage diese Woche")
-        guard sessions > trainingDays else { return dayText }
-        return String(localized: "\(dayText) · \(sessions) Trainings")
-    }
-
-    private var weekDays: [DayPillStrip.Day] {
+    init(workouts: [Workout], now: Date = .now) {
         var calendar = Calendar(identifier: .gregorian)
         calendar.locale = GravityFormat.locale
         calendar.firstWeekday = 2
@@ -53,7 +27,7 @@ struct TrainingWeekStrip: View {
         let counts = Dictionary(grouping: workouts.filter(\.countsAsTraining)) { calendar.startOfDay(for: $0.startedAt) }
             .mapValues(\.count)
         let letters = ["M", "D", "M", "D", "F", "S", "S"]
-        return (0..<7).map { offset in
+        days = (0..<7).map { offset in
             let date = calendar.date(byAdding: .day, value: offset, to: start) ?? start
             return DayPillStrip.Day(
                 date: date,
@@ -65,6 +39,20 @@ struct TrainingWeekStrip: View {
             )
         }
     }
+
+    /// Kurzfassung für die Karte „Als Nächstes“; trennt Trainingstage von Trainings, damit „2×“ in der Pille verständlich ist.
+    var summary: String {
+        let trainingDays = days.count { $0.workouts > 0 }
+        let sessions = days.reduce(0) { $0 + $1.workouts }
+        if trainingDays == 0 {
+            return String(localized: "Diese Woche noch kein Training")
+        }
+        let dayText = trainingDays == 1
+            ? String(localized: "1 Trainingstag diese Woche")
+            : String(localized: "\(trainingDays) Trainingstage diese Woche")
+        guard sessions > trainingDays else { return dayText }
+        return String(localized: "\(dayText) · \(sessions) Trainings")
+    }
 }
 
 /// Große Karte „Als Nächstes“: nächster Plan-Tag mit Übungen und Start-Knopf,
@@ -72,6 +60,8 @@ struct TrainingWeekStrip: View {
 struct NextWorkoutCard: View {
     let next: NextWorkout
     let canStart: Bool
+    /// Stand der Woche, z. B. „1 Trainingstag diese Woche“; steht als Fußzeile in der Karte statt lose unter den Pillen.
+    let weekSummary: String
     let onAction: @MainActor (TrainingAction) -> Void
 
     var body: some View {
@@ -94,10 +84,26 @@ struct NextWorkoutCard: View {
                 .disabled(!isStartable)
                 .padding(.top, GravitySpacing.xxSmall)
             secondaryActions
+            weekFooter
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(GravitySpacing.medium)
         .panelSurface()
+    }
+
+    /// Fußzeile mit dem Wochenstand, durch eine feine Linie von den Knöpfen getrennt.
+    private var weekFooter: some View {
+        VStack(alignment: .leading, spacing: GravitySpacing.small) {
+            Rectangle()
+                .fill(GravityColor.hairline)
+                .frame(height: 1)
+            Label(weekSummary, systemImage: "calendar")
+                .font(.footnote)
+                .foregroundStyle(GravityColor.textSecondary)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.top, GravitySpacing.xxSmall)
     }
 
     /// Weitere Wege zu einem Training, bewusst leiser als der Start-Knopf und ohne Scrollen.

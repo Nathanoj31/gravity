@@ -34,8 +34,7 @@ public struct AddPastWorkoutView: View {
             }
             .errorAlert($errorMessage)
         }
-        .presentationDetents([.medium])
-        .gravitySheet()
+        .gravityFormSheet()
     }
 
     private func create() {

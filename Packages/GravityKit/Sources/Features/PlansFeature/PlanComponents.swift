@@ -255,8 +255,7 @@ struct NewPlanSheet: View {
             }
             .errorAlert($errorMessage)
         }
-        .presentationDetents([.medium, .large])
-        .gravitySheet()
+        .gravityFormSheet()
     }
 
     private func create() {
