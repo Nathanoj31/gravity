@@ -15,7 +15,7 @@ public struct MiniProgressBar: View {
     public var body: some View {
         GeometryReader { proxy in
             ZStack(alignment: .leading) {
-                Capsule().fill(GravityColor.Data.comparison)
+                Capsule().fill(GravityColor.surfaceElevated)
                 Capsule()
                     .fill(color)
                     .frame(width: proxy.size.width * fraction)

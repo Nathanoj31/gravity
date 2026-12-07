@@ -217,7 +217,12 @@ struct AlternativesSection: View {
         ) {
             ForEach(exercise.orderedAlternatives) { alternative in
                 HStack(spacing: GravitySpacing.small) {
-                    ExerciseThumbnail(equipment: alternative.equipment, kind: alternative.kind, region: alternative.primaryRegion, size: 30)
+                    ExerciseThumbnail(
+                        primary: alternative.muscles(.primary),
+                        secondary: alternative.muscles(.secondary),
+                        kind: alternative.kind,
+                        size: 30
+                    )
                     Text(alternative.name)
                         .foregroundStyle(GravityColor.textPrimary)
                     Spacer(minLength: 0)

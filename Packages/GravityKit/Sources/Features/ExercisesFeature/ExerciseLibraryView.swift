@@ -246,7 +246,11 @@ struct LibraryRow: View {
         HStack(spacing: GravitySpacing.small) {
             Button(action: onSelect) {
                 HStack(spacing: GravitySpacing.small) {
-                    ExerciseThumbnail(equipment: exercise.equipment, kind: exercise.kind, region: exercise.primaryRegion)
+                    ExerciseThumbnail(
+                        primary: exercise.muscles(.primary),
+                        secondary: exercise.muscles(.secondary),
+                        kind: exercise.kind
+                    )
                     VStack(alignment: .leading, spacing: 2) {
                         Text(exercise.name)
                             .font(.body.weight(.medium))

@@ -164,24 +164,35 @@ private struct DockButton: View {
     }
 }
 
-/// Aktueller Puls mit Herz, wie bei Bevel. Ohne frischen Wert bleibt er weg.
+/// Aktueller Puls, klar beschriftet: Herz, Zahl und „bpm“ darunter, damit die Zahl nicht für sich steht.
+/// Ohne frischen Wert bleibt er weg.
 private struct HeartRateBadge: View {
+    /// Herzrot wie in der Live Activity, bewusst nicht die Akzentfarbe.
+    private static let heartColor = Color(hex: 0xFF375F)
+
     let reading: HeartRateReading?
 
     var body: some View {
         if let reading, reading.isFresh() {
-            HStack(spacing: 3) {
-                Text("\(reading.beatsPerMinute)")
-                    .font(.system(.headline, design: .rounded).weight(.semibold))
-                    .monospacedDigit()
-                    .foregroundStyle(GravityColor.textPrimary)
-                    .contentTransition(.numericText())
-                Image(systemName: "heart.fill")
-                    .font(.subheadline)
-                    .foregroundStyle(GravityColor.Data.cardio)
+            VStack(alignment: .trailing, spacing: 0) {
+                HStack(spacing: 4) {
+                    Image(systemName: "heart.fill")
+                        .font(.caption)
+                        .foregroundStyle(Self.heartColor)
+                        .symbolEffect(.pulse, options: .repeating)
+                    Text("\(reading.beatsPerMinute)")
+                        .font(.system(.headline, design: .rounded).weight(.semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(GravityColor.textPrimary)
+                        .contentTransition(.numericText())
+                }
+                Text("bpm")
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(GravityColor.textSecondary)
             }
+            .fixedSize()
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text("Puls \(reading.beatsPerMinute)"))
+            .accessibilityLabel(Text("Puls \(reading.beatsPerMinute) Schläge pro Minute"))
         }
     }
 }

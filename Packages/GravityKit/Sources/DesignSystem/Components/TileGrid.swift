@@ -1,9 +1,8 @@
 import SwiftUI
 
-/// 2-spaltiges Kachel-Raster (design.md, Abschnitt 4).
-///
-/// Die Kacheln bilden ein zusammenhängendes Panel: ein gemeinsamer Hintergrund, getrennt nur durch
-/// feine Linien statt einzelner Boxen. Kacheln im Raster lassen deshalb ihren eigenen Hintergrund weg.
+/// 2-spaltiges Kachel-Raster wie bei Bevel (docs/design-system.md, Abschnitt 4):
+/// jede Kachel steht einzeln mit eigener Fläche, `GravitySpacing.tileGap` Abstand in beide Richtungen.
+/// Kacheln einer Zeile sind gleich hoch; eine einzelne letzte Kachel nimmt eine halbe Breite ein.
 public struct TileGrid<Content: View>: View {
     private let content: Content
 
@@ -16,15 +15,11 @@ public struct TileGrid<Content: View>: View {
             let rows = stride(from: 0, to: subviews.count, by: 2).map { start in
                 Array(subviews[start..<min(start + 2, subviews.count)])
             }
-            VStack(spacing: 0) {
+            VStack(spacing: GravitySpacing.tileGap) {
                 ForEach(rows.indices, id: \.self) { index in
-                    if index > 0 {
-                        Rectangle().fill(GravityColor.hairline).frame(height: 1)
-                    }
-                    HStack(spacing: 0) {
+                    HStack(spacing: GravitySpacing.tileGap) {
                         rows[index][0]
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                        Rectangle().fill(GravityColor.hairline).frame(width: 1)
                         if rows[index].count > 1 {
                             rows[index][1]
                                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -36,13 +31,5 @@ public struct TileGrid<Content: View>: View {
                 }
             }
         }
-        .environment(\.isInTileGrid, true)
-        .panelSurface()
-        .clipShape(.rect(cornerRadius: GravityRadius.tile, style: .continuous))
     }
-}
-
-public extension EnvironmentValues {
-    /// `true` innerhalb eines `TileGrid`: Kacheln zeichnen dann keinen eigenen Hintergrund.
-    @Entry var isInTileGrid = false
 }

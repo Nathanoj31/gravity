@@ -10,11 +10,17 @@ struct ChartPoint: Identifiable, Equatable {
     }
 
     /// Wertebereich mit etwas Luft oben und unten, damit Linien nicht am Rand kleben.
-    static func paddedDomain(_ points: [ChartPoint], paddingFraction: Double = 0.15) -> ClosedRange<Double> {
+    /// - Parameter bottomFraction: eigene Luft unten, z. B. damit die Fläche unter einer Linie sichtbar bleibt;
+    ///   ohne Angabe wie oben.
+    static func paddedDomain(
+        _ points: [ChartPoint],
+        paddingFraction: Double = 0.15,
+        bottomFraction: Double? = nil
+    ) -> ClosedRange<Double> {
         let values = points.map(\.value)
         guard let minimum = values.min(), let maximum = values.max() else { return 0...1 }
         let span = maximum - minimum
-        let padding = span > 0 ? span * paddingFraction : max(abs(maximum) * 0.05, 1)
-        return (minimum - padding)...(maximum + padding)
+        let unit = span > 0 ? span : max(abs(maximum) * 0.05, 1) / paddingFraction
+        return (minimum - unit * (bottomFraction ?? paddingFraction))...(maximum + unit * paddingFraction)
     }
 }
