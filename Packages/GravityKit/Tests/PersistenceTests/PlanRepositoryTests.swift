@@ -112,6 +112,42 @@ struct PlanRepositoryTests {
         #expect(plan.activeMesocycle?.id == next.id)
     }
 
+    @Test func currentWeekCanBeChanged() throws {
+        let plan = try plans.createPlan(name: "Block", dayNames: ["A"])
+        let mesocycle = try plans.startMesocycle(for: plan, weeks: 4, weeklyIncreasePercent: nil, deloadLastWeek: false, start: start)
+        let now = start.addingTimeInterval(3 * 86_400)
+        #expect(mesocycle.weekIndex(at: now) == 0)
+
+        try plans.setCurrentWeek(2, of: mesocycle, now: now)
+        #expect(mesocycle.weekIndex(at: now) == 2)
+        try plans.setCurrentWeek(9, of: mesocycle, now: now)
+        #expect(mesocycle.weekIndex(at: now) == 3)
+    }
+
+    @Test func duplicateCopiesDaysExercisesAndSupersets() throws {
+        let plan = try plans.createPlan(name: "PPL", dayNames: ["Push", "Pull"])
+        let push = try #require(plan.orderedDays.first)
+        let bench = try plans.addExercise(try exercises.save(ExerciseDraft(name: "Bank"), to: nil), variant: nil, to: push)
+        _ = try plans.addExercise(try exercises.save(ExerciseDraft(name: "Dips"), to: nil), variant: nil, to: push)
+        try plans.toggleSuperset(bench)
+        let firstSet = try #require(bench.orderedSets.first)
+        firstSet.targetWeight = 80
+        try plans.save()
+        _ = try plans.startMesocycle(for: plan, weeks: 4, weeklyIncreasePercent: nil, deloadLastWeek: false, start: start)
+
+        let copy = try plans.duplicate(plan)
+        #expect(copy.id != plan.id)
+        #expect(copy.name == "PPL (Kopie)")
+        #expect(copy.orderedDays.map(\.name) == ["Push", "Pull"])
+        let copied = try #require(copy.orderedDays.first).orderedExercises
+        #expect(copied.map { $0.exercise?.name } == ["Bank", "Dips"])
+        #expect(copied.map(\.supersetGroup) == [1, 1])
+        #expect(copied.first?.orderedSets.count == 3)
+        #expect(copied.first?.orderedSets.first?.targetWeight == 80)
+        #expect(copy.activeMesocycle == nil)
+        #expect(plan.orderedDays.first?.orderedExercises.count == 2)
+    }
+
     @Test func replacementCandidatesPreferStoredAlternatives() throws {
         let bench = try exercises.save(ExerciseDraft(name: "Bankdrücken", primaryMuscles: [.chest, .triceps]), to: nil)
         let flies = try exercises.save(ExerciseDraft(name: "Butterfly", primaryMuscles: [.chest]), to: nil)
