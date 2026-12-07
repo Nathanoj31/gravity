@@ -69,6 +69,24 @@ public final class PreviewHealthStore: HealthStoring, @unchecked Sendable {
         lock.withLock { storedMetrics }
     }
 
+    /// Tageswerte für VO₂max und Ruhepuls; in Tests frei setzbar.
+    public var trends: [HealthTrendKind: [HealthReading]] = [:]
+    /// Pulswerte für Pulszonen; in Tests frei setzbar.
+    public var heartRates: [HealthReading] = []
+    public var profile = FitnessProfile()
+
+    public func dailyAverages(of kind: HealthTrendKind, since start: Date) async throws -> [HealthReading] {
+        lock.withLock { (trends[kind] ?? []).filter { $0.date >= start } }
+    }
+
+    public func heartRateSamples(from start: Date, to end: Date) async throws -> [HealthReading] {
+        lock.withLock { heartRates.filter { $0.date >= start && $0.date <= end } }
+    }
+
+    public func fitnessProfile() -> FitnessProfile {
+        lock.withLock { profile }
+    }
+
     /// Fügt eine Probe hinzu, als käme sie aus einer anderen App (z. B. einer Waage).
     public func addExternalSample(_ sample: HealthQuantitySample) {
         lock.withLock { storedSamples.append(sample) }

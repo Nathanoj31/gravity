@@ -1,0 +1,164 @@
+import Analytics
+import DesignSystem
+import Domain
+import Foundation
+import InsightsEngine
+import SwiftUI
+
+// Kacheln im Stil von Bevels Wochenvergleich: aufsummierte Linie dieser Woche gegen die gestrichelte Vorwoche.
+
+/// Aufsummierte Wochenwerte und der Vergleich zum gleichen Wochentag der Vorwoche.
+@MainActor
+struct WeekProgress {
+    let current: [Double]
+    let previous: [Double]
+
+    init(_ data: DashboardData, entries: [DatedValue]) {
+        let weeks = data.cumulativeWeeks(entries)
+        current = weeks.current
+        previous = weeks.previous
+    }
+
+    var total: Double {
+        current.last ?? 0
+    }
+
+    /// Veränderung gegenüber der Vorwoche bis zum selben Wochentag; `nil` ohne Wert in der Vorwoche.
+    var change: Double? {
+        guard !current.isEmpty, current.count <= previous.count else { return nil }
+        return Comparison.change(total, from: previous[current.count - 1])
+    }
+
+    /// Untertitel „+12 % zur Vorwoche“ bzw. Ersatztext.
+    func subtitle(fallback: String) -> String {
+        change.map { "\(DashboardFormat.percentChange($0)) zur Vorwoche" } ?? fallback
+    }
+
+    @ViewBuilder
+    func chart(color: Color) -> some View {
+        if total == 0, (previous.last ?? 0) == 0 {
+            TileChartHint("Diese Woche noch nichts")
+        } else {
+            MiniLineChart(values: current, comparison: previous, color: color)
+        }
+    }
+}
+
+// MARK: - Kraft
+
+/// Arbeitssätze dieser Woche gegen die Vorwoche.
+struct TotalSetsTile: DashboardTile {
+    let id = "totalSets"
+    let title = "Gesamt-Sätze"
+    let section = DashboardSection.strength
+    let summary = "Alle Arbeitssätze dieser Woche, Tag für Tag aufsummiert. Die gestrichelte Linie ist die Vorwoche."
+
+    func destination(_ data: DashboardData) -> DashboardDestination? {
+        .route(.muscleVolume)
+    }
+
+    func makeView(_ data: DashboardData) -> AnyView {
+        let progress = WeekProgress(data, entries: data.analytics.digests.map {
+            DatedValue(date: $0.startedAt, value: Double($0.workingSets))
+        })
+        return AnyView(GravityTile(
+            title: title,
+            value: GravityFormat.count(Int(progress.total), "Satz", "Sätze"),
+            subtitle: progress.subtitle(fallback: "Diese Woche"),
+            subtitleColor: progress.change.map(DashboardFormat.changeColor),
+            accent: GravityColor.Data.strength
+        ) {
+            progress.chart(color: GravityColor.Data.strength)
+        })
+    }
+}
+
+/// Neue Bestleistungen dieses Monats (AN-02).
+struct RecordsTile: DashboardTile {
+    let id = "records"
+    let title = "Bestleistungen"
+    let section = DashboardSection.strength
+    let summary = "Neue Rekorde bei Gewicht, Wiederholungen oder geschätztem 1RM in diesem Monat. "
+        + "Die Balken zeigen die letzten 8 Wochen."
+
+    func makeView(_ data: DashboardData) -> AnyView {
+        let month = data.analytics.stats(in: data.analytics.month(containing: data.now))
+        let weeks = data.analytics.weeklyValues(weeks: 8, now: data.now) { Double(PeriodStats($0).personalRecords) }
+        return AnyView(GravityTile(
+            title: title,
+            value: "\(month.personalRecords)",
+            subtitle: month.personalRecords > 0 ? "Neu in diesem Monat" : "Diesen Monat noch keine",
+            accent: GravityColor.Data.records,
+            showsDisclosure: false
+        ) {
+            if weeks.allSatisfy({ $0 == 0 }) {
+                TileChartHint("Rekorde erscheinen nach dem Training")
+            } else {
+                MiniBarChart(values: weeks, color: GravityColor.Data.records)
+            }
+        })
+    }
+}
+
+/// Verteilung der Sätze auf Push, Pull und Beine in den letzten vier Wochen.
+struct SplitBalanceTile: DashboardTile {
+    let id = "splitBalance"
+    let title = "Muskel-Balance"
+    let section = DashboardSection.strength
+    let summary = "Wie sich deine Arbeitssätze der letzten 4 Wochen auf Push (Brust, Schulter, Trizeps), "
+        + "Pull (Rücken, Bizeps) und Beine verteilen. Hauptmuskel zählt 1, Hilfsmuskel 0,5."
+
+    func destination(_ data: DashboardData) -> DashboardDestination? {
+        .route(.muscleVolume)
+    }
+
+    func makeView(_ data: DashboardData) -> AnyView {
+        let interval = DateInterval(start: data.now.addingTimeInterval(-28 * 86_400), end: data.now)
+        let balance = SplitBalance(setsPerMuscle: data.analytics.stats(in: interval).setsPerMuscle)
+        let patterns: [(MovementPattern, Color)] = [
+            (.push, GravityColor.Data.strength),
+            (.pull, GravityColor.Data.cardio),
+            (.legs, GravityColor.Data.body),
+        ]
+        let value = balance.pushPullRatio.map { "\(GravityFormat.number($0, maxFractionDigits: 1)) : 1" } ?? "–"
+        return AnyView(GravityTile(
+            title: title,
+            value: value,
+            subtitle: balance.total > 0 ? "Push zu Pull · 4 Wochen" : "Noch keine Sätze",
+            accent: GravityColor.Data.strength
+        ) {
+            MiniShareBars(patterns.map { pattern, color in
+                MiniShareBars.Share(title: pattern.title, fraction: balance.share(of: pattern), color: color)
+            })
+        })
+    }
+}
+
+// MARK: - Regelmäßigkeit
+
+/// Trainingszeit dieser Woche gegen die Vorwoche (Bevel „Aktive Dauer“).
+struct ActiveDurationTile: DashboardTile {
+    let id = "activeDuration"
+    let title = "Aktive Dauer"
+    let section = DashboardSection.consistency
+    let summary = "Summe deiner Trainingszeit in dieser Woche, Tag für Tag aufsummiert. Die gestrichelte Linie ist die Vorwoche."
+
+    func destination(_ data: DashboardData) -> DashboardDestination? {
+        .route(.trainingTime)
+    }
+
+    func makeView(_ data: DashboardData) -> AnyView {
+        let progress = WeekProgress(data, entries: data.analytics.digests.map {
+            DatedValue(date: $0.startedAt, value: $0.duration)
+        })
+        return AnyView(GravityTile(
+            title: title,
+            value: progress.total > 0 ? GravityFormat.duration(progress.total) : "–",
+            subtitle: progress.subtitle(fallback: "Diese Woche"),
+            subtitleColor: progress.change.map(DashboardFormat.changeColor),
+            accent: GravityColor.Data.cardio
+        ) {
+            progress.chart(color: GravityColor.Data.cardio)
+        })
+    }
+}

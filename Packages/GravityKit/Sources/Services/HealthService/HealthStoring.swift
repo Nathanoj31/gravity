@@ -116,4 +116,18 @@ public protocol HealthStoring: Sendable {
     func workouts(since start: Date) async throws -> [HealthWorkoutSample]
     /// Herzfrequenz und aktive Energie im Zeitraum.
     func metrics(from start: Date, to end: Date) async throws -> WorkoutHealthMetrics
+    /// Ein Durchschnittswert je Tag ab `start`, älteste zuerst; Tage ohne Messung fehlen.
+    func dailyAverages(of kind: HealthTrendKind, since start: Date) async throws -> [HealthReading]
+    /// Alle Pulswerte im Zeitraum, älteste zuerst (für Pulszonen).
+    func heartRateSamples(from start: Date, to end: Date) async throws -> [HealthReading]
+    /// Geburtsdatum und Geschlecht aus dem Health-Profil; leer, wenn nicht freigegeben.
+    func fitnessProfile() -> FitnessProfile
+}
+
+/// Fitnesswerte, die Apple Health täglich misst (Herz & Fitness).
+public enum HealthTrendKind: String, CaseIterable, Sendable {
+    /// VO₂max in ml/(kg·min).
+    case vo2Max
+    /// Ruhepuls in Schlägen pro Minute.
+    case restingHeartRate
 }

@@ -12,6 +12,7 @@ public enum DashboardSection: String, CaseIterable, Codable, Identifiable, Senda
     case consistency
     case body
     case cardio
+    case fitness
 
     public var id: Self { self }
 
@@ -21,6 +22,7 @@ public enum DashboardSection: String, CaseIterable, Codable, Identifiable, Senda
         case .consistency: "Regelmäßigkeit"
         case .body: "Körper"
         case .cardio: "Cardio"
+        case .fitness: "Herz & Fitness"
         }
     }
 }
@@ -50,6 +52,8 @@ struct DashboardData {
     /// Körpergewicht, älteste zuerst.
     let bodyWeights: [DatedValue]
     let weeklyTarget: Int
+    /// Werte aus Apple Health für „Herz & Fitness“; `nil` ohne Health-Abgleich oder solange sie laden.
+    var fitness: FitnessHealthData?
     let now: Date
 
     var thisWeek: DateInterval {
@@ -63,6 +67,15 @@ struct DashboardData {
 
     var lastWeek: DateInterval {
         analytics.week(containing: thisWeek.start.addingTimeInterval(-86_400))
+    }
+
+    /// Diese Woche bis heute und die ganze Vorwoche, jeweils aufsummiert je Tag (Bevel-Linie „gegen Vorwoche“).
+    func cumulativeWeeks(_ entries: [DatedValue]) -> (current: [Double], previous: [Double]) {
+        let calendar = analytics.calendar
+        return (
+            CumulativeWeek.values(entries, week: thisWeek, until: now, calendar: calendar),
+            CumulativeWeek.values(entries, week: lastWeek, calendar: calendar)
+        )
     }
 }
 

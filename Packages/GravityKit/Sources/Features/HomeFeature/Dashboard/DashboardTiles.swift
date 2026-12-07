@@ -13,45 +13,51 @@ import SwiftUI
 enum DashboardTiles {
     static let all: [any DashboardTile] = [
         VolumeTile(),
+        TotalSetsTile(),
         OneRepMaxTile(),
+        RecordsTile(),
         SessionScoreTile(),
         MuscleVolumeTile(),
+        SplitBalanceTile(),
         WeeklyGoalTile(),
         StreakTile(),
+        ActiveDurationTile(),
         TrainingTimeTile(),
         ComparisonTile(),
         BodyWeightTile(),
         RecoveryTile(),
         CardioTile(),
+        ActiveEnergyTile(),
+        VO2MaxTile(),
+        RestingHeartRateTile(),
+        HeartRateZonesTile(),
     ]
 }
 
 // MARK: - Kraft
 
-/// Wochenvolumen mit Vergleich zur Vorwoche (AN-06).
+/// Wochenvolumen, Tag für Tag aufsummiert, gegen die Vorwoche (AN-06, Bevel „Gesamtvolumen“).
 struct VolumeTile: DashboardTile {
     let id = "volume"
     let title = "Volumen"
     let section = DashboardSection.strength
-    let summary = "Summe aus Gewicht × Wiederholungen aller Arbeitssätze dieser Woche, verglichen mit der Vorwoche."
+    let summary = "Summe aus Gewicht × Wiederholungen aller Arbeitssätze dieser Woche, Tag für Tag aufsummiert. "
+        + "Die gestrichelte Linie ist die Vorwoche."
 
     func destination(_ data: DashboardData) -> DashboardDestination? {
         .route(.weeklyReview)
     }
 
     func makeView(_ data: DashboardData) -> AnyView {
-        let weeks = data.analytics.weeklyVolumes(weeks: 8, now: data.now)
-        let current = weeks.last ?? 0
-        let previous = weeks.dropLast().last ?? 0
-        let change = Comparison.change(current, from: previous)
+        let progress = WeekProgress(data, entries: data.analytics.digests.map { DatedValue(date: $0.startedAt, value: $0.volume) })
         return AnyView(GravityTile(
             title: title,
-            value: GravityFormat.volume(current),
-            subtitle: change.map { "\(DashboardFormat.percentChange($0)) zur Vorwoche" } ?? "Diese Woche",
-            subtitleColor: change.map(DashboardFormat.changeColor),
-            accent: GravityColor.strength
+            value: GravityFormat.volume(progress.total),
+            subtitle: progress.subtitle(fallback: "Diese Woche"),
+            subtitleColor: progress.change.map(DashboardFormat.changeColor),
+            accent: GravityColor.Data.strength
         ) {
-            MiniBarChart(values: weeks, color: GravityColor.strength)
+            progress.chart(color: GravityColor.Data.strength)
         })
     }
 }
