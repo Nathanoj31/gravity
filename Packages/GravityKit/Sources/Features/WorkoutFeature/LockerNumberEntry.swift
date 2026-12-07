@@ -139,14 +139,10 @@ struct LockerEditSheet: View {
             .navigationTitle("Spind")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Abbrechen") { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Sichern") {
-                        editor.updateLockerNumber(number)
-                        dismiss()
-                    }
+                CloseToolbarItem("Abbrechen") { dismiss() }
+                ConfirmToolbarItem("Sichern") {
+                    editor.updateLockerNumber(number)
+                    dismiss()
                 }
             }
         }

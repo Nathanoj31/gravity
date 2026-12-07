@@ -142,17 +142,13 @@ struct DayBuilderView: View {
     }
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
-        ToolbarItem(placement: .cancellationAction) {
-            Button("Schließen", systemImage: "xmark") { dismiss() }
-        }
-        ToolbarItem(placement: .primaryAction) {
-            Menu("Mehr", systemImage: "ellipsis") {
-                Button("Umbenennen", systemImage: "pencil") {
-                    newName = day.name
-                    isRenaming = true
-                }
-                Button("Trainingstag löschen", systemImage: "trash", role: .destructive) { isConfirmingDelete = true }
+        CloseToolbarItem { dismiss() }
+        MoreMenuToolbarItem {
+            Button("Umbenennen", systemImage: "pencil") {
+                newName = day.name
+                isRenaming = true
             }
+            Button("Trainingstag löschen", systemImage: "trash", role: .destructive) { isConfirmingDelete = true }
         }
         ToolbarItemGroup(placement: .keyboard) {
             Spacer()

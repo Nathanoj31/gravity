@@ -149,13 +149,8 @@ struct NewPlanSheet: View {
             .navigationTitle("Neuer Plan")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Abbrechen") { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Anlegen", action: create)
-                        .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
-                }
+                CloseToolbarItem("Abbrechen") { dismiss() }
+                ConfirmToolbarItem("Anlegen", isEnabled: !name.trimmingCharacters(in: .whitespaces).isEmpty, action: create)
             }
             .errorAlert($errorMessage)
         }

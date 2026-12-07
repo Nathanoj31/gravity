@@ -11,8 +11,14 @@ public enum GravitySpacing {
 
     /// Seitlicher Rand von Bildschirminhalten.
     public static let screenHorizontal: CGFloat = 16
-    /// Abstand zwischen Kacheln im 2-spaltigen Raster.
+    /// Abstand zwischen Kacheln im 2-spaltigen Raster und zwischen einzelnen Karten (`GravityCard`).
     public static let tileGap: CGFloat = 12
+
+    /// Zusätzlicher Puffer unter dem letzten Inhalt eines scrollenden Screens, über dem Safe Area
+    /// der Tab-Leiste. Damit lässt sich auch die letzte Zeile ganz über die schwebenden Knöpfe schieben.
+    public static let scrollEndPadding: CGFloat = 24
+    /// Höhe des weichen Übergangs über der Tab-Leiste bzw. über schwebenden Knöpfen (`floatingControlsInset()`).
+    public static let bottomFadeHeight: CGFloat = 32
 }
 
 /// Eckenradien: groß bei Kacheln, Pill-Form bei Buttons und Leisten (design.md, Abschnitt 4).

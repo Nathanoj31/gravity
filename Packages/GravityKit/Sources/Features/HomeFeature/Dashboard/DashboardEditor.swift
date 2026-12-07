@@ -44,9 +44,7 @@ struct DashboardEditor: View {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("Zurücksetzen") { layout = DashboardLayout() }
                 }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Fertig") { dismiss() }
-                }
+                ConfirmToolbarItem { dismiss() }
             }
         }
         .gravitySheet()
