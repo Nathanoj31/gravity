@@ -9,8 +9,9 @@ import WorkoutSession
 
 /// Live-Workout im Vollbild (requirements.md, Abschnitt 2.2).
 ///
-/// Oben ein großer Kopf mit Dauer und Kennzahlen, darunter die Übungskarten. Unten schwebt die Leiste
-/// mit dem aktuellen Satz bzw. der Pause. Nach dem Beenden folgt die Zusammenfassung (WO-20).
+/// Oben ein großer Kopf mit Dauer und Kennzahlen, darunter die Übungskarten und am Ende „Training beenden“.
+/// Unten schwebt die Leiste mit dem aktuellen Satz bzw. der Pause; sie ist der einzige Haken für diesen Satz.
+/// Nach dem Beenden folgt die Zusammenfassung (WO-20).
 public struct LiveWorkoutView: View {
     private let session: WorkoutSessionController
     private let picker: ExercisePickerProvider
@@ -79,6 +80,11 @@ public struct LiveWorkoutView: View {
                         MusicBar(music: music)
                     }
                     WorkoutExerciseList(editor: editor, picker: picker, exerciseRepository: exerciseRepository)
+                        .environment(\.dockCompletesCurrentSet, session.restTimer == nil)
+                    if !editor.exercises.isEmpty {
+                        FinishWorkoutButton { isConfirmingFinish = true }
+                            .padding(.top, GravitySpacing.large)
+                    }
                 }
                 .padding(.horizontal, GravitySpacing.screenHorizontal)
                 .padding(.bottom, GravitySpacing.xLarge)
@@ -95,7 +101,7 @@ public struct LiveWorkoutView: View {
             .ignoresSafeArea()
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            CurrentSetDock(session: session, editor: editor)
+            CurrentSetDock(session: session, editor: editor) { isConfirmingFinish = true }
                 .padding(.horizontal, GravitySpacing.screenHorizontal)
                 .padding(.bottom, GravitySpacing.xSmall)
         }
@@ -129,5 +135,22 @@ public struct LiveWorkoutView: View {
         } catch {
             errorMessage = error.localizedDescription
         }
+    }
+}
+
+/// „Training beenden“ am Ende der Liste: weit weg von den Knöpfen, die man im Satz oft drückt.
+private struct FinishWorkoutButton: View {
+    let action: @MainActor () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Label("Training beenden", systemImage: "flag.checkered")
+                .font(.headline)
+                .foregroundStyle(GravityColor.textPrimary)
+                .frame(maxWidth: .infinity, minHeight: 52)
+                .background(GravityColor.surfaceElevated, in: .capsule)
+                .contentShape(.capsule)
+        }
+        .buttonStyle(.plain)
     }
 }

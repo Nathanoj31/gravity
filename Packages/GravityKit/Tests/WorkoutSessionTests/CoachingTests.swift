@@ -86,6 +86,26 @@ struct CoachingTests {
         #expect(!live.needsCalibration(entry))
     }
 
+    @Test func overloadTargetIsPlaceholderOfFirstOpenSet() throws {
+        let bench = try exercises.save(ExerciseDraft(name: "Bankdrücken"), to: nil)
+        bench.repRange = RepRange(lower: 8, upper: 12)
+        bench.targetRIR = 1
+        try logPrevious(bench, weight: 80, reps: [12, 12], rir: 2)
+
+        let live = try liveWorkout()
+        live.add(bench)
+        let entry = try #require(live.exercises.first)
+        let first = try #require(entry.setGroups.first)
+        let set = try #require(first.sets.first)
+        #expect(live.placeholder(for: set, in: entry) == SetValues(weight: 82.5, reps: 8))
+
+        // Abhaken ohne Eingabe übernimmt das Tagesziel, der nächste Satz folgt dem vorherigen.
+        live.toggleCompletion(of: first, in: entry)
+        #expect(set.values.weight == 82.5)
+        let second = try #require(entry.setGroups[1].sets.first)
+        #expect(live.placeholder(for: second, in: entry)?.weight == 82.5)
+    }
+
     @Test func warmupsGoBeforeWorkingSets() throws {
         let squat = try exercises.save(ExerciseDraft(name: "Kniebeuge", equipment: .barbell), to: nil)
         let live = try liveWorkout()

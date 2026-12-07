@@ -5,8 +5,11 @@ import Persistence
 import SwiftUI
 import WorkoutSession
 
-/// Kopf des Live-Workouts: Leiste mit Minimieren, Aktionen und „Beenden“, darunter die große Dauer,
-/// der Trainingsname, ein Fortschrittsbalken und eine Zeile Kennzahlen (Sätze, Volumen, Puls, Spind).
+/// Kopf des Live-Workouts: Leiste mit Minimieren, Spind und Aktionen, darunter die große Dauer,
+/// der Trainingsname, der Satz-Fortschritt und eine Zeile Kennzahlen (Volumen, Übung, Puls).
+///
+/// „Beenden“ liegt bewusst nicht oben rechts neben „…“, wo man es mit verschwitzten Fingern leicht
+/// erwischt, sondern im „…“-Menü, am Ende der Liste und in der Satzleiste, sobald alles erledigt ist.
 struct LiveWorkoutHeader: View {
     let editor: WorkoutEditor
     let heartRate: HeartRateReading?
@@ -35,7 +38,7 @@ struct LiveWorkoutHeader: View {
                     .lineLimit(1)
             }
             if !groups.isEmpty {
-                progress(done: done, total: groups.count)
+                WorkoutProgress(done: done, total: groups.count)
             }
             stats
         }
@@ -66,65 +69,67 @@ struct LiveWorkoutHeader: View {
         HStack(spacing: GravitySpacing.xSmall) {
             CircleIconButton("Minimieren", systemImage: "chevron.down", action: onMinimize)
             Spacer()
-            Menu {
-                Button(editor.partnerName == nil ? "Trainingspartner hinzufügen" : "Trainingspartner ändern", systemImage: "person.2") {
-                    partnerText = editor.partnerName ?? ""
-                    isEditingPartner = true
-                }
-                Button(editor.workout.lockerNumber == nil ? "Spindnummer eintragen" : "Spindnummer ändern", systemImage: "lock") {
+            if let locker = editor.workout.lockerNumber {
+                Button {
                     isEditingLocker = true
+                } label: {
+                    Label(locker, systemImage: "lock.fill")
+                        .font(.subheadline.weight(.semibold).monospacedDigit())
+                        .foregroundStyle(GravityColor.textSecondary)
+                        .padding(.horizontal, GravitySpacing.small)
+                        .frame(height: 40)
+                        .background(GravityColor.surfaceElevated, in: .capsule)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("Spind \(locker)"))
+                .accessibilityHint(Text("Spindnummer ändern"))
+            }
+            Menu {
+                Section {
+                    Button(editor.partnerName == nil ? "Trainingspartner hinzufügen" : "Trainingspartner ändern", systemImage: "person.2") {
+                        partnerText = editor.partnerName ?? ""
+                        isEditingPartner = true
+                    }
+                    Button(editor.workout.lockerNumber == nil ? "Spindnummer eintragen" : "Spindnummer ändern", systemImage: "lock") {
+                        isEditingLocker = true
+                    }
+                }
+                Section {
+                    Button("Training beenden …", systemImage: "flag.checkered") { onFinish() }
                 }
             } label: {
                 CircleIconLabel(systemImage: "ellipsis")
             }
             .accessibilityLabel("Weitere Aktionen")
-            Button(action: onFinish) {
-                Text("Beenden")
-                    .font(.headline)
-                    .foregroundStyle(.tint)
-                    .padding(.horizontal, GravitySpacing.medium)
-                    .frame(height: 40)
-                    .background(GravityColor.accent.opacity(0.16), in: .capsule)
-            }
-            .buttonStyle(.plain)
         }
         .padding(.top, GravitySpacing.xSmall)
     }
 
     // MARK: Fortschritt und Kennzahlen
 
-    private func progress(done: Int, total: Int) -> some View {
-        VStack(alignment: .leading, spacing: GravitySpacing.xxSmall) {
-            MiniProgressBar(fraction: Double(done) / Double(total), color: GravityColor.accent)
-                .animation(.snappy, value: done)
-            Text("\(done) von \(total) Sätzen erledigt")
-                .font(.footnote.weight(.medium))
-                .foregroundStyle(GravityColor.textTertiary)
-        }
-    }
-
     private var stats: some View {
         let totals = editor.workout.totals
         return HStack(spacing: 0) {
             stat("Volumen", value: GravityFormat.volume(totals.volume))
-            divider
-            stat("Sätze", value: "\(totals.workingSets)")
+            if let exercise = exerciseProgress {
+                divider
+                stat("Übung", value: exercise)
+            }
             if let heartRate, heartRate.isFresh() {
                 divider
                 stat("Puls", value: "\(heartRate.beatsPerMinute)", systemImage: "heart.fill", color: .pink)
             }
-            divider
-            Button {
-                isEditingLocker = true
-            } label: {
-                stat("Spind", value: editor.workout.lockerNumber ?? "–", systemImage: "lock.fill", color: GravityColor.textSecondary)
-                    .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            .accessibilityHint(Text("Spindnummer ändern"))
         }
         .padding(.vertical, GravitySpacing.small)
         .background(GravityColor.surface.opacity(0.7), in: .rect(cornerRadius: GravityRadius.tile, style: .continuous))
+    }
+
+    /// „2 / 5“: Position der aktuellen Übung.
+    private var exerciseProgress: String? {
+        let exercises = editor.exercises
+        guard !exercises.isEmpty, let current = editor.currentExercise,
+              let index = exercises.firstIndex(where: { $0.id == current.id }) else { return nil }
+        return "\(index + 1) / \(exercises.count)"
     }
 
     private var divider: some View {
@@ -191,5 +196,45 @@ struct CircleIconLabel: View {
             .frame(width: size, height: size)
             .background(GravityColor.surfaceElevated, in: .circle)
             .contentShape(.circle)
+    }
+}
+
+/// Satz-Fortschritt mit Beschriftung über dem Balken. Der Balken beginnt mit einem Punkt in der
+/// Akzentfarbe, damit er auch bei 0 % als Fortschritt und nicht als Trennlinie gelesen wird.
+struct WorkoutProgress: View {
+    let done: Int
+    let total: Int
+
+    private var fraction: Double {
+        total > 0 ? Double(done) / Double(total) : 0
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: GravitySpacing.xxSmall) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Sätze")
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(GravityColor.textSecondary)
+                Spacer()
+                Text("\(done) von \(total)")
+                    .font(.system(.subheadline, design: .rounded).weight(.bold))
+                    .monospacedDigit()
+                    .foregroundStyle(GravityColor.textPrimary)
+                    .contentTransition(.numericText())
+            }
+            GeometryReader { proxy in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(GravityColor.surfaceElevated)
+                    Capsule()
+                        .fill(done == total ? GravityColor.positive : GravityColor.accent)
+                        .frame(width: max(proxy.size.height, proxy.size.width * fraction))
+                }
+            }
+            .frame(height: 8)
+        }
+        .animation(.snappy, value: done)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Fortschritt")
+        .accessibilityValue(Text("\(done) von \(total) Sätzen erledigt"))
     }
 }

@@ -22,30 +22,29 @@ struct CoachingHints: View {
             }
             if editor.needsCalibration(entry) {
                 calibration
-            } else if let suggestion = editor.overloadSuggestion(for: entry) {
+            } else if hasOpenWorkingSets, let suggestion = editor.overloadSuggestion(for: entry) {
                 overload(suggestion)
             }
         }
     }
 
+    /// Tagesziel als ruhige Zeile. Die Werte stehen schon grau im nächsten Satz, Abhaken übernimmt sie.
     private func overload(_ suggestion: OverloadSuggestion) -> some View {
-        HStack(alignment: .center, spacing: GravitySpacing.small) {
-            VStack(alignment: .leading, spacing: 2) {
+        HStack(alignment: .firstTextBaseline, spacing: GravitySpacing.xSmall) {
+            Image(systemName: "scope")
+                .foregroundStyle(GravityColor.textSecondary)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 1) {
                 Text("Ziel heute: \(GravityFormat.weight(suggestion.weight)) × \(suggestion.reps)")
                     .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(GravityColor.textPrimary)
                 Text(suggestion.explanation)
                     .font(.caption)
                     .foregroundStyle(GravityColor.textSecondary)
             }
-            Spacer()
-            if hasOpenWorkingSets {
-                Button("Eintragen") { editor.applyOverload(suggestion, to: entry) }
-                    .font(.subheadline.weight(.semibold))
-                    .buttonStyle(.glass)
-            }
         }
-        .padding(GravitySpacing.small)
-        .background(GravityColor.surfaceElevated, in: .rect(cornerRadius: GravityRadius.icon, style: .continuous))
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
 
     @ViewBuilder private var calibration: some View {

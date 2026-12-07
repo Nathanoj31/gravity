@@ -4,31 +4,6 @@ import Persistence
 import SwiftUI
 import WorkoutSession
 
-/// Knopf in der Fußleiste einer Übungskarte: öffnet die Sätze vom letzten Mal.
-struct LastTimeButton: View {
-    let editor: WorkoutEditor
-    let entry: WorkoutExercise
-    @State private var isShowing = false
-
-    var body: some View {
-        Button {
-            isShowing = true
-        } label: {
-            Label("Letztes Mal", systemImage: "clock.arrow.circlepath")
-                .frame(maxWidth: .infinity, minHeight: 48)
-                .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .sheet(isPresented: $isShowing) {
-            LastTimeSheet(
-                name: entry.exercise?.name ?? String(localized: "Übung"),
-                kind: entry.exercise?.kind ?? .weightReps,
-                performance: editor.lastPerformance(for: entry)
-            )
-        }
-    }
-}
-
 /// Sätze der letzten Ausführung auf demselben Gerät, als ruhiges Panel.
 struct LastTimeSheet: View {
     let name: String

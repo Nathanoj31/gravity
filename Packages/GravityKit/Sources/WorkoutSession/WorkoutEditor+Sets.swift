@@ -109,19 +109,37 @@ public extension WorkoutEditor {
         }
     }
 
-    /// Grauer Platzhalter für leere Felder: vorheriger Satz in diesem Training, sonst das letzte Mal,
-    /// sonst die Zielwerte aus dem Plan-Tag.
+    /// Grauer Platzhalter für leere Felder: vorheriger Satz in diesem Training, sonst das Tagesziel
+    /// (Overload), sonst das letzte Mal, sonst die Zielwerte aus dem Plan-Tag.
     func placeholder(for set: SetEntry, in entry: WorkoutExercise) -> SetValues? {
         let groups = entry.setGroups
         guard let index = groups.firstIndex(where: { $0.order == set.order }) else { return nil }
         let kind = entry.exercise?.kind ?? .weightReps
-        if index > 0, let previous = groups[index - 1].set(for: set.side, participant: set.participant),
+        // Ein Aufwärmsatz taugt nicht als Vorlage für den ersten Arbeitssatz.
+        let followsWarmup = index > 0 && groups[index - 1].type == .warmup && groups[index].type != .warmup
+        if index > 0, !followsWarmup, let previous = groups[index - 1].set(for: set.side, participant: set.participant),
            !previous.values.isEmpty(for: kind) {
             return previous.values
         }
         // „Letztes Mal“ gibt es nur für Jonathan; der Partner übernimmt nur Werte aus diesem Training.
         guard set.participant == .user else { return nil }
+        // Das Tagesziel (Overload) steht direkt im ersten offenen Arbeitssatz. Abhaken übernimmt es.
+        if groups[index].type != .warmup, let target = targetValues(for: entry) {
+            return target
+        }
         return lastPerformance(for: entry).values(at: index, side: set.side) ?? plannedValues(at: index, in: entry)
+    }
+
+    /// Tagesziel aus dem Overload-Vorschlag als Satzwerte.
+    func targetValues(for entry: WorkoutExercise) -> SetValues? {
+        guard mode == .live, let suggestion = overloadSuggestion(for: entry) else { return nil }
+        return SetValues(weight: suggestion.weight, reps: suggestion.reps)
+    }
+
+    /// Kurz- und Kettlebells gibt es nur in festen Stufen, dort bleibt der Gerätschritt.
+    private func allowsFinerWeightSteps(_ entry: WorkoutExercise) -> Bool {
+        let equipment = entry.variant?.equipment ?? entry.exercise?.equipment ?? .other
+        return equipment != .dumbbell && equipment != .kettlebell
     }
 
     /// Zielwerte des passenden Satzes im Plan-Tag (Satz-Tabelle im Plan-Builder).
@@ -141,7 +159,9 @@ public extension WorkoutEditor {
             current: set.values,
             previousSet: previous,
             lastTime: lastPerformance(for: entry).values(at: index, side: set.side),
-            weightStep: exercise.weightStep(for: entry.variant)
+            weightStep: exercise.weightStep(for: entry.variant),
+            allowsFinerSteps: allowsFinerWeightSteps(entry),
+            placeholder: placeholder(for: set, in: entry)
         )
     }
 

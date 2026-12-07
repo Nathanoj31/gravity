@@ -12,8 +12,8 @@ enum SetText {
     /// Titel eines Vorschlags-Chips (WO-04).
     static func chipTitle(_ suggestion: SetSuggestion, kind: ExerciseKind) -> String {
         switch suggestion.kind {
-        case .lastTime: String(localized: "Wie letztes Mal")
-        case .previousSet: String(localized: "Wie vorher")
+        case .lastTime: String(localized: "Letztes Mal \(SetValuesFormat.describe(suggestion.values, kind: kind, includesRIR: false))")
+        case .previousSet: String(localized: "Wie vorher \(SetValuesFormat.describe(suggestion.values, kind: kind, includesRIR: false))")
         case .addWeight(let step):
             kind == .assistedBodyweight
                 ? String(localized: "−\(GravityFormat.weight(step)) Hilfe")
