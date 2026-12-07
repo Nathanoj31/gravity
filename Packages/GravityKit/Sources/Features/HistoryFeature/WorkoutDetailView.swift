@@ -91,19 +91,13 @@ public struct WorkoutDetailView: View {
 
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
-        ToolbarItem(placement: .primaryAction) {
-            Button("Bearbeiten") { onAction(.edit(workout)) }
-        }
-        ToolbarItem(placement: .secondaryAction) {
+        ScreenActionToolbarItem("Bearbeiten", systemImage: "pencil") { onAction(.edit(workout)) }
+        MoreMenuToolbarItem {
             Button("Wiederholen", systemImage: "arrow.clockwise") { onAction(.repeatWorkout(workout)) }
-        }
-        ToolbarItem(placement: .secondaryAction) {
             Button("Als Vorlage sichern", systemImage: "square.and.arrow.down") {
                 templateName = workout.displayTitle
                 isNamingTemplate = true
             }
-        }
-        ToolbarItem(placement: .secondaryAction) {
             Button("Löschen", systemImage: "trash", role: .destructive) { isConfirmingDelete = true }
         }
     }

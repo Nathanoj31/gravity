@@ -152,7 +152,7 @@ public struct StatusChip: View {
     private let isActive: Bool
     private let color: Color
 
-    public init(title: String, systemImage: String, isActive: Bool, color: Color = GravityColor.recovery) {
+    public init(title: String, systemImage: String, isActive: Bool, color: Color = GravityColor.Status.success) {
         self.title = title
         self.systemImage = systemImage
         self.isActive = isActive

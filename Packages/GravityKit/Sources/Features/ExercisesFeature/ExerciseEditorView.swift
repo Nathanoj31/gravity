@@ -48,13 +48,8 @@ public struct ExerciseEditorView: View {
             .navigationTitle(exercise == nil ? "Neue Übung" : "Übung bearbeiten")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Abbrechen") { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Sichern", action: save)
-                        .disabled(!draft.isValid)
-                }
+                CloseToolbarItem("Abbrechen") { dismiss() }
+                ConfirmToolbarItem("Sichern", isEnabled: draft.isValid, action: save)
             }
             .errorAlert($errorMessage)
         }

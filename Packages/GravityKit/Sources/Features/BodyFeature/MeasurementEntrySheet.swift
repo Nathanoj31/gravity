@@ -83,16 +83,11 @@ struct MeasurementEntrySheet: View {
             .navigationTitle(entry.resolvedSeries?.title ?? "Eigenes Maß")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Abbrechen") { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Sichern") {
-                        entry.series = entry.resolvedSeries
-                        onSave(entry)
-                        dismiss()
-                    }
-                    .disabled(!entry.isValid)
+                CloseToolbarItem("Abbrechen") { dismiss() }
+                ConfirmToolbarItem("Sichern", isEnabled: entry.isValid) {
+                    entry.series = entry.resolvedSeries
+                    onSave(entry)
+                    dismiss()
                 }
             }
             .onAppear { isValueFocused = entry.series != nil }

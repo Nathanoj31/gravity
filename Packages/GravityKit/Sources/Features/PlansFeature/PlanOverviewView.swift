@@ -65,14 +65,12 @@ struct PlanOverviewView: View {
         }
         .id(revision)
         .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Menu("Mehr", systemImage: "ellipsis") {
-                    Button("Plan umbenennen", systemImage: "pencil") {
-                        newName = plan.name
-                        isRenaming = true
-                    }
-                    Button("Plan löschen", systemImage: "trash", role: .destructive) { isConfirmingDelete = true }
+            MoreMenuToolbarItem {
+                Button("Plan umbenennen", systemImage: "pencil") {
+                    newName = plan.name
+                    isRenaming = true
                 }
+                Button("Plan löschen", systemImage: "trash", role: .destructive) { isConfirmingDelete = true }
             }
         }
         .sheet(item: $editingDay, onDismiss: refresh, content: builder)
