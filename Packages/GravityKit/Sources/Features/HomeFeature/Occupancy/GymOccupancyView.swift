@@ -234,20 +234,24 @@ private struct OccupancyDayChart: View {
         zip(slots, phases).map { Bar(slot: $0, phase: $1) }
     }
 
+    /// Start und Ende auf beiden Achsen: Ohne `yStart` legt Swift Charts bei Zahlen-Achsen
+    /// nur einen schmalen Streifen auf Höhe des Werts statt eines Balkens ab dem Boden.
+    /// Eigene Funktion mit festen Typen, damit der Compiler die Überladungen von `BarMark` schnell auflöst.
+    private func barMark(_ bar: Bar) -> some ChartContent {
+        let xStart: PlottableValue<Double> = .value("Beginn", bar.start)
+        let xEnd: PlottableValue<Double> = .value("Ende", bar.end)
+        let yStart: PlottableValue<Double> = .value("Boden", bar.floor)
+        let yEnd: PlottableValue<Double> = .value("Auslastung", bar.value)
+        return BarMark(xStart: xStart, xEnd: xEnd, yStart: yStart, yEnd: yEnd)
+            .foregroundStyle(bar.color)
+            .cornerRadius(4)
+    }
+
     var body: some View {
         let average = OccupancyDaySummary(slots: slots).average
         Chart {
             ForEach(bars) { bar in
-                // Start und Ende auf beiden Achsen: Ohne `yStart` legt Swift Charts bei Zahlen-Achsen
-                // nur einen schmalen Streifen auf Höhe des Werts statt eines Balkens ab dem Boden.
-                BarMark(
-                    xStart: .value("Beginn", bar.start),
-                    xEnd: .value("Ende", bar.end),
-                    yStart: .value("Boden", bar.floor),
-                    yEnd: .value("Auslastung", bar.value)
-                )
-                .foregroundStyle(bar.color)
-                .cornerRadius(4)
+                barMark(bar)
             }
             if let average {
                 RuleMark(y: .value("Durchschnitt", Double(average)))
