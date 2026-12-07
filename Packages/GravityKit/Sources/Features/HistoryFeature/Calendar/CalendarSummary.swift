@@ -112,22 +112,28 @@ struct CalendarDayList: View {
     }
 }
 
-/// Kompakte Zeile mit Farbmarke, Titel, Uhrzeit und Dauer.
+/// Kompakte Zeile mit Farbmarke (Kraft oder Cardio), Titel und Kennzahlen wie in der Liste darunter.
 private struct CalendarWorkoutRow: View {
     let workout: Workout
 
     var body: some View {
         HStack(spacing: GravitySpacing.small) {
             RoundedRectangle(cornerRadius: 3, style: .continuous)
-                .fill(GravityColor.Data.strength)
+                .fill(workout.isCardioSession ? GravityColor.Data.cardio : GravityColor.Data.strength)
                 .frame(width: 4, height: 34)
             VStack(alignment: .leading, spacing: 2) {
-                Text(workout.displayTitle)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(GravityColor.textPrimary)
-                    .lineLimit(1)
-                Text("\(GravityFormat.time(workout.startedAt)) · \(GravityFormat.duration(workout.duration()))")
+                HStack(spacing: GravitySpacing.xSmall) {
+                    Text(workout.displayTitle)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(GravityColor.textPrimary)
+                        .lineLimit(1)
+                    if workout.isShortSession {
+                        WorkoutTag(title: String(localized: "kurz"))
+                    }
+                }
+                Text(WorkoutRowText.details(for: workout))
                     .font(.caption)
+                    .monospacedDigit()
                     .foregroundStyle(GravityColor.textSecondary)
             }
             Spacer(minLength: 0)

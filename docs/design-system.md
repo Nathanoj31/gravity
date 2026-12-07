@@ -108,8 +108,19 @@ Keine selbst gebauten `.background(GravityColor.surface, in: …)` für Panels o
 - `PanelRow`: Wert rechts bleibt ganz, der Titel bricht um.
 - Zahlenwerte (große Werte) dürfen mit `minimumScaleFactor` schrumpfen, Text-Labels nicht.
 - Wenn ein Label trotzdem nicht passt: kürzer formulieren, nicht abschneiden.
+- Balken mit Beschriftung (z. B. Muskeln, Volumen je Übung): `LabeledBarList` im Verlauf – Name und Wert mit Einheit
+  („3 Sätze“, „1.240 kg“) stehen über dem Balken, nie als gequetschte Achsenbeschriftung daneben.
 
-## 6. Texte: Zählwörter und Zeichen
+## 6. Listen von Trainings (Verlauf)
+
+- Gruppiert nach Tag: Tagesüberschrift einmal (grau, nie rot), darunter die Einheiten in einem Panel mit Uhrzeit.
+- Kennzahlen je Art immer gleich: Kraft „Uhrzeit · Dauer · Sätze · Volumen“ (auch 0 kg), Cardio „Uhrzeit · Dauer · Distanz“.
+- Kennzeichen hinter dem Titel als graue Kapsel (`WorkoutTag`): „abgebrochen“, „kurz“ (live, unter 5 min, `Workout.isShortSession`),
+  „nachgetragen“. Kurzeinheiten lassen sich ausblenden; sie zählen trotzdem in den Kennzahlen.
+- Cardio-Einheiten (`Workout.isCardioSession`) zeigen Dauer, Distanz und Tempo statt Arbeitssätzen, Volumen und „Satz“-Zeilen.
+- Kacheln mit 0 (z. B. „0 Bestleistungen“) werden weggelassen, nicht mit „Diesmal keine“ gefüllt.
+
+## 7. Texte: Zählwörter und Zeichen
 
 - Jede Anzahl mit Zählwort läuft über `GravityFormat.count(n, "Einzahl", "Mehrzahl")`: „1 Trainingstag“,
   „3 Trainingstage“, „1 Übung“, „0 Sätze“. Nie `"\(n) Übungen"` direkt schreiben.

@@ -10,7 +10,12 @@ struct WrappedView: View {
     @Query(GravityQueries.finishedWorkouts) private var workouts: [Workout]
     @AppStorage(AnalyticsSettings.weeklyTargetKey) private var weeklyTarget = AnalyticsSettings.defaultWeeklyTarget
     @Environment(\.dismiss) private var dismiss
-    @State private var year = Calendar.gravity.component(.year, from: .now)
+    @State private var year: Int
+
+    /// - Parameter year: Jahr, mit dem der Rückblick startet; ohne Angabe das laufende Jahr.
+    init(year: Int? = nil) {
+        _year = State(initialValue: year ?? Calendar.gravity.component(.year, from: .now))
+    }
 
     var body: some View {
         let analytics = WorkoutAnalytics(workouts: workouts)

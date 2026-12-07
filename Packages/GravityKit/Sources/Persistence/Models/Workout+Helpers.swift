@@ -38,6 +38,23 @@ public extension Workout {
         isGymSession && !isEmptySession
     }
 
+    /// Unter dieser Dauer gilt ein live geloggtes Training als Kurz- oder Testeinheit.
+    static let shortSessionThreshold: TimeInterval = 5 * 60
+
+    /// Live geloggt, mit Inhalt, aber kürzer als `shortSessionThreshold` – meist ein Test oder versehentlich gestartet.
+    /// Zählt weiter in den Kennzahlen; Verlauf und Detailansicht kennzeichnen es nur.
+    var isShortSession: Bool {
+        source == .live && !isEmptySession && endedAt != nil && duration() < Self.shortSessionThreshold
+    }
+
+    /// Reine Cardio-Einheit (z. B. Gehen, Laufband): alle abgehakten Sätze sind Cardio,
+    /// oder ein aus Health übernommenes Nicht-Gym-Training. Zeigt Dauer, Distanz und Tempo statt Sätzen und Volumen.
+    var isCardioSession: Bool {
+        let sets = loggedSets
+        if sets.isEmpty { return source == .imported && !isGymSession }
+        return sets.allSatisfy { $0.kind == .cardio }
+    }
+
     /// Anzeigename: eigener Titel oder die ersten Übungen.
     var displayTitle: String {
         if let title, !title.isEmpty { return title }

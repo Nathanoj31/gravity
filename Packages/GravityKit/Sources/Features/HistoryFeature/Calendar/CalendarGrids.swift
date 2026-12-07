@@ -3,7 +3,8 @@ import Foundation
 import InsightsEngine
 import SwiftUI
 
-/// Farbe einer Heatmap-Stufe: leer dunkelgrau, dann immer kräftiger in der Kraft-Farbe (`Data.strength`).
+/// Farbe einer Heatmap-Stufe: leer dunkelgrau, dann immer kräftiger in der Kraft-Farbe.
+/// Trainingstage sind Daten, keine Aktion – deshalb nicht die Akzentfarbe (docs/design-system.md, „Farben“).
 enum HeatmapColor {
     static func color(level: Int) -> Color {
         let opacities = [0, 0.35, 0.55, 0.78, 1]
@@ -24,7 +25,9 @@ private let weekdaySymbols = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
 
 // MARK: - Woche
 
-/// Sieben Säulen wie in Bevel: Höhe nach Trainingszeit, leere Tage als dunkle Spur.
+/// Sieben schmale Säulen: Höhe nach Trainingszeit, darüber die Minuten. Leere Tage sind eine flache Spur.
+///
+/// Spur und Füllung haben denselben festen Eckenradius, damit der Balken sauber in der Spur sitzt.
 struct WeekStrip: View {
     let days: [Date]
     let trainingDays: [Date: TrainingDay]
@@ -34,7 +37,8 @@ struct WeekStrip: View {
 
     /// Ab dieser Trainingszeit ist die Säule voll.
     private let fullDuration: TimeInterval = 120 * 60
-    private let barHeight: CGFloat = 110
+    private let barHeight: CGFloat = 64
+    private let cornerRadius: CGFloat = 7
 
     var body: some View {
         HStack(alignment: .bottom, spacing: GravitySpacing.xSmall) {
@@ -45,37 +49,49 @@ struct WeekStrip: View {
     }
 
     private func column(for day: Date) -> some View {
-        let trainingDay = trainingDays[day]
+        let trainingDay = trainingDays[day].flatMap { $0.sessions > 0 ? $0 : nil }
         let isSelected = selection == day
         let isToday = calendar.calendar.isDate(day, inSameDayAs: now)
         let isFuture = day > now
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         return Button {
             selection = isSelected ? nil : day
         } label: {
-            VStack(spacing: GravitySpacing.xSmall) {
+            VStack(spacing: GravitySpacing.xxSmall) {
+                Text(trainingDay.map { Self.minutes($0.duration) } ?? " ")
+                    .font(.caption2.weight(.semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(GravityColor.textSecondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+
                 ZStack(alignment: .bottom) {
-                    Capsule().fill(GravityColor.surfaceElevated)
-                    if let trainingDay, trainingDay.sessions > 0 {
-                        Capsule()
-                            .fill(HeatmapColor.color(level: trainingDay.level).gradient)
-                            .frame(height: max(barHeight * min(trainingDay.duration / fullDuration, 1), 18))
+                    shape.fill(GravityColor.surfaceElevated.opacity(isFuture ? 0.4 : 1))
+                    if let trainingDay {
+                        shape
+                            .fill(HeatmapColor.color(level: trainingDay.level))
+                            .frame(height: max(barHeight * min(trainingDay.duration / fullDuration, 1), cornerRadius * 2))
                     }
                 }
                 .frame(height: barHeight)
                 .overlay {
                     if isSelected {
-                        Capsule().stroke(GravityColor.textPrimary, lineWidth: 2)
+                        shape.stroke(GravityColor.textPrimary, lineWidth: 2)
                     }
                 }
 
-                VStack(spacing: 2) {
+                VStack(spacing: 1) {
                     Text(weekdaySymbols[calendar.weekdayIndex(of: day)])
                         .font(.caption2.weight(.medium))
                         .foregroundStyle(GravityColor.textTertiary)
                     Text("\(calendar.calendar.component(.day, from: day))")
-                        .font(.subheadline.weight(isToday ? .bold : .medium))
+                        .font(.footnote.weight(isToday ? .bold : .medium))
                         .monospacedDigit()
-                        .foregroundStyle(isToday ? GravityColor.textPrimary : (isFuture ? GravityColor.textTertiary : GravityColor.textPrimary))
+                        .foregroundStyle(isFuture ? GravityColor.textTertiary : GravityColor.textPrimary)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 1)
+                        // Heute: helle Kapsel statt roter Zahl.
+                        .background(isToday ? GravityColor.textPrimary.opacity(0.16) : .clear, in: .capsule)
                 }
             }
             .frame(maxWidth: .infinity)
@@ -84,6 +100,12 @@ struct WeekStrip: View {
         .buttonStyle(.plain)
         .accessibilityLabel(accessibilityText(for: day, trainingDay: trainingDay))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    /// Kurz für die Beschriftung über der Säule, z. B. „45 min“ oder „1:20 h“.
+    static func minutes(_ duration: TimeInterval) -> String {
+        let total = max(Int((duration / 60).rounded()), 1)
+        return total < 60 ? "\(total) min" : String(format: "%d:%02d h", total / 60, total % 60)
     }
 }
 

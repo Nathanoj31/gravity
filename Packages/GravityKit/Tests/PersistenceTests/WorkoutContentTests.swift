@@ -91,13 +91,50 @@ struct WorkoutContentTests {
         #expect(set.durationSeconds == 1_200)
     }
 
-    private func logFinished(_ exercise: Exercise, variant: ExerciseVariant?, weight: Double, at date: Date) throws {
+    @Test func shortLiveSessionIsFlaggedButStillCounts() throws {
+        let bench = try exercises.save(ExerciseDraft(name: "Bankdrücken"), to: nil)
+        try logFinished(bench, variant: nil, weight: 60, at: start, duration: 120)
+        try logFinished(bench, variant: nil, weight: 60, at: start.addingTimeInterval(86_400), duration: 3_600)
+        let all = try container.mainContext.fetch(FetchDescriptor<Workout>(sortBy: [SortDescriptor(\.startedAt)]))
+
+        #expect(all.map(\.isShortSession) == [true, false])
+        let allCount = all.allSatisfy(\.countsAsTraining)
+        #expect(allCount)
+    }
+
+    @Test func cardioOnlySessionIsCardio() throws {
+        let walk = try exercises.save(ExerciseDraft(name: "Gehen", kind: .cardio), to: nil)
+        let bench = try exercises.save(ExerciseDraft(name: "Bankdrücken"), to: nil)
+        let workout = try workouts.startWorkout(at: start, source: .live, lockerNumber: nil)
+        let entry = try workouts.addExercise(walk, variant: nil, to: workout)
+        let set = try #require(try workouts.addSet(to: entry, type: .working, sides: [.both]).first)
+        set.durationSeconds = 900
+        set.distanceMeters = 1_150
+        set.completedAt = start
+        try workouts.finish(workout, at: start.addingTimeInterval(900))
+        #expect(workout.isCardioSession)
+
+        let benchEntry = try workouts.addExercise(bench, variant: nil, to: workout)
+        let benchSet = try #require(try workouts.addSet(to: benchEntry, type: .working, sides: [.both]).first)
+        benchSet.weight = 60
+        benchSet.reps = 8
+        benchSet.completedAt = start
+        #expect(!workout.isCardioSession)
+    }
+
+    private func logFinished(
+        _ exercise: Exercise,
+        variant: ExerciseVariant?,
+        weight: Double,
+        at date: Date,
+        duration: TimeInterval = 3_600
+    ) throws {
         let workout = try workouts.startWorkout(at: date, source: .live, lockerNumber: nil)
         let entry = try workouts.addExercise(exercise, variant: variant, to: workout)
         let set = try #require(try workouts.addSet(to: entry, type: .working, sides: [.both]).first)
         set.weight = weight
         set.reps = 10
         set.completedAt = date
-        try workouts.finish(workout, at: date.addingTimeInterval(3_600))
+        try workouts.finish(workout, at: date.addingTimeInterval(duration))
     }
 }

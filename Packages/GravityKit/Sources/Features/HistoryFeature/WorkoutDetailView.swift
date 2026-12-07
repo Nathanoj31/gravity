@@ -56,7 +56,15 @@ public struct WorkoutDetailView: View {
             ExerciseVolumeChart(exercises: workout.orderedExercises)
         } content: {
             WorkoutStatsGrid(workout: workout, digest: digest, previous: previous)
-            if let score {
+            if workout.isShortSession {
+                GravityPanel {
+                    PanelNote(
+                        text: String(localized: "Kurzeinheit unter 5 Minuten, wahrscheinlich ein Test. Dafür gibt es keinen Session-Score."),
+                        systemImage: "info.circle"
+                    )
+                }
+            }
+            if let score, !workout.isShortSession {
                 SessionScorePanel(score: score, records: digest?.personalRecords ?? 0)
             }
             if let digest, !digest.setsPerMuscle.isEmpty {
@@ -103,7 +111,7 @@ public struct WorkoutDetailView: View {
     }
 }
 
-/// Kopf: Volumen groß, Datum und Uhrzeit, Score als farbige Einordnung.
+/// Kopf: Volumen groß (Cardio: Dauer), Datum, Uhrzeit und Spind, Score als farbige Einordnung.
 private struct WorkoutDetailHeader: View {
     let workout: Workout
     let score: Int?
@@ -111,8 +119,7 @@ private struct WorkoutDetailHeader: View {
     var body: some View {
         let totals = workout.totals
         let unit = GravityUnits.weight
-        let caption = "\(GravityFormat.day(workout.startedAt)) · \(GravityFormat.time(workout.startedAt))"
-        if totals.volume > 0 {
+        if totals.volume > 0 && !workout.isCardioSession {
             DetailHeader(
                 value: GravityFormat.number((totals.volume * unit.perKilogram).rounded(), maxFractionDigits: 0),
                 unit: String(localized: "\(unit.symbol) Volumen"),
@@ -124,10 +131,19 @@ private struct WorkoutDetailHeader: View {
             DetailHeader(
                 value: GravityFormat.duration(workout.duration()),
                 caption: caption,
-                rating: score.map { String(localized: "Score \($0)") },
+                rating: workout.isCardioSession ? nil : score.map { String(localized: "Score \($0)") },
                 ratingColor: SessionScoreStyle.color(for: score ?? 0)
             )
         }
+    }
+
+    /// Datum und Uhrzeit; die Spindnummer ist eine Notiz, keine Kennzahl, und steht deshalb hier statt im Raster.
+    private var caption: String {
+        var parts = [GravityFormat.day(workout.startedAt), GravityFormat.time(workout.startedAt)]
+        if let locker = workout.lockerNumber {
+            parts.append(String(localized: "Spind \(locker)"))
+        }
+        return parts.joined(separator: " · ")
     }
 }
 
@@ -140,8 +156,8 @@ private struct WorkoutStatsGrid: View {
     var body: some View {
         let totals = workout.totals
         VStack(alignment: .leading, spacing: GravitySpacing.small) {
-            StatGrid(items(totals: totals), accent: GravityColor.strength)
-            if let previous {
+            StatGrid(items(totals: totals), accent: workout.isCardioSession ? GravityColor.Data.cardio : GravityColor.Data.strength)
+            if let previous, !workout.isCardioSession {
                 Text("Verglichen mit dem Training vom \(GravityFormat.day(previous.startedAt)).")
                     .font(.footnote)
                     .foregroundStyle(GravityColor.textTertiary)
@@ -151,6 +167,11 @@ private struct WorkoutStatsGrid: View {
     }
 
     private func items(totals: WorkoutTotals) -> [StatItem] {
+        workout.isCardioSession ? cardioItems(totals: totals) : strengthItems(totals: totals)
+    }
+
+    /// Kraft: Dauer, Arbeitssätze, Volumen; Bestleistungen nur, wenn es welche gab; Cardio-Anteil, falls vorhanden.
+    private func strengthItems(totals: WorkoutTotals) -> [StatItem] {
         let duration = workout.duration()
         var items = [
             StatItem(
@@ -168,20 +189,32 @@ private struct WorkoutStatsGrid: View {
                 value: GravityFormat.volume(totals.volume),
                 trend: previous.flatMap { MetricTrend(current: totals.volume, previous: $0.volume) }
             ),
-            StatItem(
-                "Bestleistungen",
-                value: "\(digest?.personalRecords ?? 0)",
-                detail: (digest?.personalRecords ?? 0) > 0 ? String(localized: "Neue Rekorde") : String(localized: "Diesmal keine")
-            ),
         ]
+        if let records = digest?.personalRecords, records > 0 {
+            items.append(StatItem("Bestleistungen", value: "\(records)", detail: String(localized: "Neue Rekorde")))
+        }
         if totals.cardioSeconds > 0 {
             items.append(StatItem("Cardio", value: GravityFormat.duration(totals.cardioSeconds)))
         }
         if totals.cardioMeters > 0 {
             items.append(StatItem("Distanz", value: GravityFormat.distance(totals.cardioMeters)))
         }
-        if let locker = workout.lockerNumber {
-            items.append(StatItem("Spind", value: locker))
+        return items
+    }
+
+    /// Cardio (z. B. Gehen): Dauer, Distanz und Tempo statt Sätzen und Volumen.
+    private func cardioItems(totals: WorkoutTotals) -> [StatItem] {
+        let active = totals.cardioSeconds > 0 ? totals.cardioSeconds : workout.duration()
+        var items = [StatItem("Dauer", value: GravityFormat.duration(active))]
+        if totals.cardioMeters > 0 {
+            items.append(StatItem("Distanz", value: GravityFormat.distance(totals.cardioMeters)))
+        }
+        if let pace = CardioPace.text(seconds: active, meters: totals.cardioMeters) {
+            items.append(StatItem("Ø Tempo", value: pace))
+        }
+        let elapsed = workout.duration()
+        if elapsed - active >= 60 {
+            items.append(StatItem("Gesamtzeit", value: GravityFormat.duration(elapsed)))
         }
         return items
     }
