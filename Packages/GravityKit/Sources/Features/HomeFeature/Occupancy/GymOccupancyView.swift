@@ -223,6 +223,7 @@ private struct OccupancyDayChart: View {
         let slot: OccupancySlot
         let phase: OccupancyPhase
         var id: Int { slot.hour }
+        let floor: Double = 0
         var start: Double { Double(slot.hour) - 0.38 }
         var end: Double { Double(slot.hour) + 0.38 }
         var value: Double { Double(slot.percentage) }
@@ -239,11 +240,10 @@ private struct OccupancyDayChart: View {
             ForEach(bars) { bar in
                 // Start und Ende auf beiden Achsen: Ohne `yStart` legt Swift Charts bei Zahlen-Achsen
                 // nur einen schmalen Streifen auf Höhe des Werts statt eines Balkens ab dem Boden.
-                let zero: Double = 0
                 BarMark(
                     xStart: .value("Beginn", bar.start),
                     xEnd: .value("Ende", bar.end),
-                    yStart: .value("Boden", zero),
+                    yStart: .value("Boden", bar.floor),
                     yEnd: .value("Auslastung", bar.value)
                 )
                 .foregroundStyle(bar.color)
