@@ -25,6 +25,9 @@ public enum DetailChartStyle: Sendable {
 /// Großes Diagramm für Detailansichten: Achse rechts, feine Rasterlinien, Durchschnitt als
 /// gepunktete Linie mit Beschriftung und optional der vorherige Zeitraum als graue Vergleichslinie.
 /// Antippen oder Ziehen zeigt den Wert eines Punkts.
+///
+/// Linien-Diagramme beginnen nicht bei 0, sondern passen die Y-Achse eng an die Werte an,
+/// damit kleine Veränderungen wie beim Körpergewicht sichtbar werden. Balken beginnen immer bei 0.
 public struct DetailChart: View {
     private let points: [DetailChartPoint]
     private let comparison: [DetailChartPoint]
@@ -33,6 +36,7 @@ public struct DetailChart: View {
     private let domain: DateInterval?
     private let bucket: Calendar.Component
     private let showsAverage: Bool
+    private let averageTitle: String
     private let format: (Double) -> String
 
     @State private var selectedDate: Date?
@@ -41,6 +45,7 @@ public struct DetailChart: View {
     ///   - comparison: Werte des vorherigen Zeitraums, bereits auf die Daten des aktuellen verschoben.
     ///   - domain: Sichtbarer Zeitraum; ohne Angabe passt er sich den Punkten an.
     ///   - bucket: Breite eines Balkens und Format der Achsenbeschriftung (Tag, Woche, Monat).
+    ///   - averageTitle: Beschriftung vor dem Durchschnitt, z. B. `Ø 30 T`, damit klar ist, worüber gemittelt wird.
     ///   - format: Formatiert Werte für Durchschnitt und Auswahl, z. B. `{ GravityFormat.weight($0) }`.
     public init(
         points: [DetailChartPoint],
@@ -50,6 +55,7 @@ public struct DetailChart: View {
         domain: DateInterval? = nil,
         bucket: Calendar.Component = .day,
         showsAverage: Bool = true,
+        averageTitle: String = "Ø",
         format: @escaping (Double) -> String = { GravityFormat.number($0, maxFractionDigits: 1) }
     ) {
         self.points = points.sorted { $0.date < $1.date }
@@ -59,6 +65,7 @@ public struct DetailChart: View {
         self.domain = domain
         self.bucket = bucket
         self.showsAverage = showsAverage
+        self.averageTitle = averageTitle
         self.format = format
     }
 
@@ -81,6 +88,7 @@ public struct DetailChart: View {
             .chartLegend(.hidden)
             .chartXSelection(value: $selectedDate)
             .modifier(DomainModifier(domain: domain))
+            .modifier(ValueDomainModifier(domain: valueDomain))
             .overlay {
                 if points.isEmpty {
                     Text("Keine Daten in diesem Zeitraum")
@@ -98,7 +106,7 @@ public struct DetailChart: View {
                     .foregroundStyle(color.opacity(0.7))
                     .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [2, 4]))
                     .annotation(position: .top, alignment: .leading, spacing: 4) {
-                        Text("Ø \(format(average))")
+                        Text("\(averageTitle) \(format(average))")
                             .font(.caption.weight(.bold))
                             .monospacedDigit()
                             .foregroundStyle(GravityColor.background)
@@ -122,7 +130,11 @@ public struct DetailChart: View {
             switch style {
             case .line:
                 ForEach(points) { point in
-                    AreaMark(x: .value("Datum", point.date), y: .value("Wert", point.value))
+                    AreaMark(
+                        x: .value("Datum", point.date),
+                        yStart: .value("Basis", valueDomain?.lowerBound ?? 0),
+                        yEnd: .value("Wert", point.value)
+                    )
                         .foregroundStyle(
                             LinearGradient(colors: [color.opacity(0.32), color.opacity(0)], startPoint: .top, endPoint: .bottom)
                         )
@@ -200,6 +212,22 @@ public struct DetailChart: View {
         }
     }
 
+    /// Enger Wertebereich der Y-Achse für Linien; `nil` für Balken oder ohne Punkte (dann ab 0).
+    private var valueDomain: ClosedRange<Double>? {
+        guard style == .line else { return nil }
+        return Self.valueDomain(for: (points + comparison).map(\.value))
+    }
+
+    /// Wertebereich mit etwas Luft über und unter den Werten, z. B. 61,8…64,2 für Gewichte um 63 kg.
+    /// Bleibt nicht negativ, wenn alle Werte es nicht sind.
+    nonisolated public static func valueDomain(for values: [Double]) -> ClosedRange<Double>? {
+        guard let low = values.min(), let high = values.max() else { return nil }
+        let span = high - low
+        let padding = span > 0 ? span * 0.25 : max(abs(high) * 0.02, 1)
+        let lower = low >= 0 ? max(low - padding, 0) : low - padding
+        return lower...(high + padding)
+    }
+
     /// Durchschnitt der Werte oder `nil` ohne Punkte.
     nonisolated public static func average(of points: [DetailChartPoint]) -> Double? {
         guard !points.isEmpty else { return nil }
@@ -214,6 +242,19 @@ private struct DomainModifier: ViewModifier {
     func body(content: Content) -> some View {
         if let domain {
             content.chartXScale(domain: domain.start...domain.end)
+        } else {
+            content
+        }
+    }
+}
+
+/// Setzt den Wertebereich der Y-Achse nur, wenn einer angegeben ist.
+private struct ValueDomainModifier: ViewModifier {
+    let domain: ClosedRange<Double>?
+
+    func body(content: Content) -> some View {
+        if let domain {
+            content.chartYScale(domain: domain)
         } else {
             content
         }

@@ -32,10 +32,6 @@ struct MeasurementEntry: Identifiable {
         return entry
     }
 
-    var unit: BodyMeasurementUnit {
-        series?.kind.unit ?? .centimeters
-    }
-
     var resolvedSeries: MeasurementSeries? {
         if let series { return series }
         let name = newCustomName.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -103,7 +99,7 @@ struct MeasurementEntrySheet: View {
 
     /// Gewicht wird in der gewählten Einheit eingegeben und in kg gespeichert (SE-01).
     private var displayFactor: Double {
-        entry.unit == .kilograms ? GravityUnits.weight.perKilogram : 1
+        (entry.series ?? .custom("")).displayFactor
     }
 
     private var displayValue: Binding<Double?> {
@@ -116,10 +112,6 @@ struct MeasurementEntrySheet: View {
     }
 
     private var unitLabel: String {
-        switch entry.unit {
-        case .kilograms: GravityUnits.weight.symbol
-        case .percent: "%"
-        case .centimeters: "cm"
-        }
+        (entry.series ?? .custom("")).unitSymbol
     }
 }
