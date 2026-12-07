@@ -13,8 +13,14 @@ final class MuscleBodyScene {
 
     private var materials: [MuscleGroup: SCNMaterial] = [:]
 
-    /// Farbe von Haut, Kopf, Händen und Füßen.
-    static let skinColor = UIColor(red: 0.20, green: 0.21, blue: 0.24, alpha: 1)
+    /// Farbe von Haut, Kopf, Händen und Füßen: neutrales Grau, damit Gelenke und Hände
+    /// nicht wie dunkle Lücken wirken.
+    static let skinColor = UIColor(red: 0.345, green: 0.361, blue: 0.404, alpha: 1)
+
+    /// Anteil Hautfarbe, der in jede Muskelfarbe gemischt wird: dämpft grelle Statusfarben.
+    private static let skinBlend: CGFloat = 0.3
+    /// Bei einer Auswahl treten die übrigen Muskeln stärker zurück.
+    private static let unselectedBlend: CGFloat = 0.7
 
     init(model: BodyModel) {
         scene.background.contents = UIColor.clear
@@ -36,14 +42,19 @@ final class MuscleBodyScene {
         addLights()
     }
 
-    /// Färbt die Muskelgruppen; die ausgewählte leuchtet leicht auf.
+    /// Färbt die Muskelgruppen. Ist eine ausgewählt, leuchtet sie leicht auf und die übrigen
+    /// treten zurück; der Wechsel wird kurz überblendet.
     func apply(colors: [MuscleGroup: UIColor], selection: MuscleGroup?) {
+        SCNTransaction.begin()
+        SCNTransaction.animationDuration = 0.25
         for (muscle, material) in materials {
-            let color = colors[muscle] ?? .gray
+            let isDimmed = selection != nil && muscle != selection
+            let color = (colors[muscle] ?? .gray).mixed(with: Self.skinColor, by: isDimmed ? Self.unselectedBlend : Self.skinBlend)
             material.diffuse.contents = color
             material.emission.contents = color
-            material.emission.intensity = muscle == selection ? 0.4 : 0
+            material.emission.intensity = muscle == selection ? 0.35 : 0
         }
+        SCNTransaction.commit()
     }
 
     /// Muskelgruppe unter einem Treffer, `nil` für Haut.
@@ -108,5 +119,23 @@ final class MuscleBodyScene {
         node.position = position
         node.look(at: SCNVector3(0, 0, 0))
         scene.rootNode.addChildNode(node)
+    }
+}
+
+private extension UIColor {
+    /// Mischt linear in Richtung `other`; `amount` 0 = unverändert, 1 = `other`.
+    func mixed(with other: UIColor, by amount: CGFloat) -> UIColor {
+        let share = min(max(amount, 0), 1)
+        let mixed = zip(rgba, other.rgba).map { start, end in start + (end - start) * share }
+        return UIColor(red: mixed[0], green: mixed[1], blue: mixed[2], alpha: mixed[3])
+    }
+
+    private var rgba: [CGFloat] {
+        var red: CGFloat = 0
+        var green: CGFloat = 0
+        var blue: CGFloat = 0
+        var alpha: CGFloat = 0
+        getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+        return [red, green, blue, alpha]
     }
 }

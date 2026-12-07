@@ -56,6 +56,11 @@ class Ellipsoid:
         e = self.r.max()
         return self.c - e, self.c + e
 
+    def scaled(self, f):
+        e = Ellipsoid(self.c, self.r * f)
+        e.m = self.m
+        return e
+
     def mirrored(self):
         e = Ellipsoid((-self.c[0], *self.c[1:]), self.r)
         flip = np.diag([-1.0, 1, 1])
@@ -79,6 +84,9 @@ class Cone:
     def bounds(self):
         r = max(self.ra, self.rb)
         return np.minimum(self.a, self.b) - r, np.maximum(self.a, self.b) + r
+
+    def scaled(self, f):
+        return Cone(self.a, self.b, self.ra * f, self.rb * f)
 
     def mirrored(self):
         return Cone((-self.a[0], *self.a[1:]), (-self.b[0], *self.b[1:]), self.ra, self.rb)
@@ -145,12 +153,13 @@ def body_parts():
         ("quads", Ellipsoid((0.132, 0.700, 0.012), (0.042, 0.170, 0.050), (0, 0, 4)), 0.008),  # außen
         ("quads", Ellipsoid((0.097, 0.730, 0.050), (0.040, 0.165, 0.038), (0, 0, 4)), 0.008),  # gerade
         ("quads", Ellipsoid((0.080, 0.590, 0.038), (0.036, 0.075, 0.040), (0, 0, -10)), 0.008),  # innen (Träne)
+        ("quads", Ellipsoid((0.110, 0.515, 0.034), (0.042, 0.060, 0.032)), 0.012),  # Ansatz über dem Knie
         ("adductors", Ellipsoid((0.050, 0.775, 0.004), (0.032, 0.125, 0.048), (0, 0, -8)), 0.010),
         ("hamstrings", Ellipsoid((0.118, 0.700, -0.040), (0.036, 0.160, 0.040), (0, 0, 3)), 0.008),
         ("hamstrings", Ellipsoid((0.078, 0.705, -0.042), (0.034, 0.160, 0.040), (0, 0, -3)), 0.008),
         ("calves", Ellipsoid((0.128, 0.375, -0.030), (0.030, 0.095, 0.040)), 0.008),
         ("calves", Ellipsoid((0.098, 0.360, -0.030), (0.032, 0.105, 0.040)), 0.008),
-        (SKIN, Cone((0.108, 0.320, 0.020), (0.118, 0.110, 0.012), 0.020, 0.014), 0.010),  # Schienbeinmuskel
+        ("calves", Cone((0.108, 0.320, 0.020), (0.118, 0.110, 0.012), 0.020, 0.014), 0.010),  # Schienbeinmuskel (zählt zum Unterschenkel)
     ]
     mirrored = [(g, s.mirrored(), k) for g, s, k in side]
     return center + side + mirrored
@@ -177,14 +186,23 @@ class Grid:
         return np.stack(np.meshgrid(*(a[w] for a, w in zip(self.axes, window)), indexing="ij"), axis=-1)
 
 
-def ordered(parts):
-    # Haut zuerst, dann Muskeln obendrauf: so entstehen Rillen zwischen den Muskeln.
-    return [p for p in parts if p[0] == SKIN] + [p for p in parts if p[0] != SKIN]
+# Muskeln formen die Oberfläche nur dezent: Für die Form werden sie verkleinert und
+# weich eingeblendet, damit sie nicht wie aufgesetzte Polster wirken. Für die Zuordnung
+# der Flächen zu Muskelgruppen (region_fields) zählen die vollen Formen.
+MUSCLE_RELIEF = 0.9
+MUSCLE_SMOOTHING = 3.0
+
+
+def surface_parts(parts):
+    """Formen für die Körperoberfläche: Haut zuerst, dann die abgeflachten Muskeln."""
+    skin = [p for p in parts if p[0] == SKIN]
+    muscles = [(g, s.scaled(MUSCLE_RELIEF), k * MUSCLE_SMOOTHING) for g, s, k in parts if g != SKIN]
+    return skin + muscles
 
 
 def body_field(grid, parts):
     field = np.full(grid.shape, 1.0, dtype=np.float32)
-    for _, shape, k in ordered(parts):
+    for _, shape, k in surface_parts(parts):
         bmin, bmax = shape.bounds()
         w = grid.window(bmin - k - 0.02, bmax + k + 0.02)
         field[w] = smin(field[w], shape.sdf(grid.points(w)).astype(np.float32), k)
@@ -201,9 +219,9 @@ def group_distance(grid, shapes):
     return d
 
 
-LABEL_DISTANCE = 0.014
+LABEL_DISTANCE = 0.026
 # Breite der dunklen Rille zwischen zwei Muskelgruppen (als Abstandsdifferenz).
-GROOVE = 0.005
+GROOVE = 0.003
 
 
 def region_fields(grid, parts):
@@ -230,7 +248,7 @@ def region_fields(grid, parts):
 
 def field_at(points, parts):
     f = np.full(len(points), 1.0)
-    for _, shape, k in ordered(parts):
+    for _, shape, k in surface_parts(parts):
         f = smin(f, shape.sdf(points), k)
     return f
 
