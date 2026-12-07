@@ -13,12 +13,7 @@ struct SettingsHeader: View {
     var body: some View {
         VStack(alignment: .leading, spacing: GravitySpacing.small) {
             HStack(spacing: GravitySpacing.small) {
-                Image(systemName: "circle.hexagongrid.fill")
-                    .font(.system(size: 22, weight: .semibold))
-                    .foregroundStyle(GravityColor.textPrimary)
-                    .frame(width: 44, height: 44)
-                    .background(GravityColor.accent.gradient, in: .rect(cornerRadius: 12, style: .continuous))
-                    .accessibilityHidden(true)
+                GravityAppIcon(size: 44)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Gravity")
                         .font(.headline)
