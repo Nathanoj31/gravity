@@ -6,11 +6,13 @@ import WorkoutSession
 
 /// Schwebende Leiste am unteren Rand des Live-Workouts.
 ///
-/// Ohne Pause zeigt sie den nächsten Satz mit seinen Werten und einen großen Knopf zum Abhaken.
-/// Während der Pause zeigt sie den Countdown mit ±15 s und „Überspringen“ (WO-11, WO-12).
+/// Ohne Pause zeigt sie den nächsten Satz mit seinen Werten und einen großen Knopf zum Abhaken; das ist der
+/// einzige Haken für diesen Satz (die Zeile in der Karte zeigt dann keinen). Während der Pause zeigt sie den
+/// Countdown mit ±15 s und „Überspringen“ (WO-11, WO-12). Ist alles erledigt, bietet sie „Beenden“ an.
 struct CurrentSetDock: View {
     let session: WorkoutSessionController
     let editor: WorkoutEditor
+    let onFinish: @MainActor () -> Void
 
     var body: some View {
         let entry = editor.currentExercise
@@ -52,19 +54,36 @@ struct CurrentSetDock: View {
                         .font(.title3.weight(.bold))
                         .foregroundStyle(.white)
                         .frame(width: 52, height: 52)
-                        .background(GravityColor.accent, in: .circle)
+                        .background(GravityColor.Action.primary, in: .circle)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Satz abhaken")
+            } else if isWorkoutDone {
+                Button(action: onFinish) {
+                    Text("Beenden")
+                        .font(.headline)
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, GravitySpacing.medium)
+                        .frame(height: 52)
+                        .background(GravityColor.Action.primary, in: .capsule)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Training beenden")
             } else {
                 Image(systemName: "checkmark.circle.fill")
                     .font(.title)
-                    .foregroundStyle(GravityColor.positive)
+                    .foregroundStyle(GravityColor.Status.success)
                     .padding(.trailing, GravitySpacing.xxSmall)
                     .accessibilityHidden(true)
             }
         }
         .accessibilityElement(children: .contain)
+    }
+
+    /// Alle Sätze aller Übungen abgehakt.
+    private var isWorkoutDone: Bool {
+        let groups = editor.exercises.flatMap(\.setGroups)
+        return !groups.isEmpty && groups.allSatisfy(\.isCompleted)
     }
 
     private func detail(for entry: WorkoutExercise, position: SetPosition) -> String {

@@ -45,47 +45,35 @@ struct WorkoutPreferencesSection: View {
     }
 }
 
-/// Standard-Pausen, Stange und verfügbare Hantelscheiben (SE-03).
-struct TrainingSettingsSection: View {
+/// Lädt die gemeinsamen `TrainingSettings`, speichert jede Änderung und gibt sie an das laufende Training weiter.
+/// Pausen und Plattenrechner sind eigene Seiten, teilen sich aber diesen Speicher (SE-03).
+private struct TrainingSettingsEditor<Content: View>: View {
     let session: WorkoutSessionController
+    @ViewBuilder let content: (Binding<TrainingSettings>) -> Content
     @State private var settings = TrainingSettings.load()
 
     var body: some View {
-        VStack(spacing: GravitySpacing.large) {
+        content($settings)
+            .onAppear { settings = TrainingSettings.load() }
+            .onChange(of: settings) { _, newValue in
+                newValue.save()
+                session.apply(newValue)
+            }
+    }
+}
+
+/// Standard-Pausen je Übungsart (SE-03).
+struct RestSettingsSection: View {
+    let session: WorkoutSessionController
+
+    var body: some View {
+        TrainingSettingsEditor(session: session) { $settings in
             GravityPanel("Standard-Pausen", footer: "Gilt, wenn an der Übung oder im Plan keine eigene Pause hinterlegt ist.") {
                 restRow("Schwere Grundübungen", tint: GravityColor.accent, value: $settings.heavyCompoundRestSeconds)
                 restRow("Grundübungen", tint: GravityColor.strength, value: $settings.compoundRestSeconds)
                 restRow("Isolationsübungen", tint: GravityColor.warning, value: $settings.isolationRestSeconds)
             }
-
-            GravityPanel("Plattenrechner") {
-                PanelStepperRow(
-                    title: "Langhantelstange",
-                    systemImage: "minus",
-                    tint: GravityColor.textSecondary,
-                    value: $settings.barWeight,
-                    range: 5...30,
-                    step: 2.5
-                ) { GravityFormat.weight($0) }
-                PanelLinkRow(
-                    title: "Hantelscheiben",
-                    subtitle: platesSummary,
-                    systemImage: "circle.circle.fill",
-                    tint: GravityColor.body
-                ) {
-                    PlatesEditor(plates: $settings.plates)
-                }
-            }
         }
-        .onChange(of: settings) { _, newValue in
-            newValue.save()
-            session.apply(newValue)
-        }
-    }
-
-    private var platesSummary: String {
-        let available = settings.plates.filter { $0.pairs > 0 }.count
-        return "\(available) von \(settings.plates.count) Größen verfügbar"
     }
 
     private func restRow(_ title: String, tint: Color, value: Binding<Int>) -> some View {
@@ -97,6 +85,39 @@ struct TrainingSettingsSection: View {
             range: 15...600,
             step: 15
         ) { GravityFormat.clock(TimeInterval($0)) }
+    }
+}
+
+/// Stange und verfügbare Hantelscheiben für den Plattenrechner (SE-03).
+struct PlateSettingsSection: View {
+    let session: WorkoutSessionController
+
+    var body: some View {
+        TrainingSettingsEditor(session: session) { $settings in
+            GravityPanel(footer: "Der Plattenrechner im Training rechnet nur mit Scheiben, die du hier als vorhanden markierst.") {
+                PanelStepperRow(
+                    title: "Langhantelstange",
+                    systemImage: "minus",
+                    tint: GravityColor.textSecondary,
+                    value: $settings.barWeight,
+                    range: 5...30,
+                    step: 2.5
+                ) { GravityFormat.weight($0) }
+                PanelLinkRow(
+                    title: "Hantelscheiben",
+                    subtitle: Self.platesSummary(settings.plates),
+                    systemImage: "circle.circle.fill",
+                    tint: GravityColor.body
+                ) {
+                    PlatesEditor(plates: $settings.plates)
+                }
+            }
+        }
+    }
+
+    private static func platesSummary(_ plates: [TrainingSettings.Plate]) -> String {
+        let available = plates.filter { $0.pairs > 0 }.count
+        return "\(available) von \(plates.count) Größen verfügbar"
     }
 }
 

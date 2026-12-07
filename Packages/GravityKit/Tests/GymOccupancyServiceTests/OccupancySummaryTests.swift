@@ -43,3 +43,48 @@ struct OccupancySummaryTests {
         #expect(week.averages()[.sun] == nil)
     }
 }
+
+struct OccupancyPhaseTests {
+    private var calendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/Berlin") ?? .current
+        return calendar
+    }
+
+    /// Samstag, 5. Dezember 2026, zur angegebenen Stunde.
+    private func saturday(hour: Int) -> Date {
+        calendar.date(from: DateComponents(year: 2026, month: 12, day: 5, hour: hour, minute: 44)) ?? .now
+    }
+
+    private let day = (9...19).map { OccupancySlot(hour: $0, percentage: 20) }
+
+    @Test func otherDaysAreTypical() {
+        let week = GymWeekOccupancy(fetchedAt: .now, days: [.mon: day, .sat: day])
+        let phase = week.phase(of: day[0], on: .mon, now: saturday(hour: 12), calendar: calendar)
+        #expect(phase == .typical)
+    }
+
+    @Test func todaySplitsIntoPastAndUpcoming() {
+        let week = GymWeekOccupancy(fetchedAt: .now, days: [.sat: day])
+        let now = saturday(hour: 12)
+        #expect(week.phase(of: day[0], on: .sat, now: now, calendar: calendar) == .past)
+        #expect(week.phase(of: day[5], on: .sat, now: now, calendar: calendar) == .upcoming)
+    }
+
+    @Test func closedAtNightOpensLater() {
+        let week = GymWeekOccupancy(fetchedAt: .now, days: [.sat: day])
+        #expect(week.todayStatus(now: saturday(hour: 0), calendar: calendar) == .opensLater(hour: 9))
+    }
+
+    @Test func closedInTheEveningPointsToNextDay() {
+        let week = GymWeekOccupancy(fetchedAt: .now, days: [.sat: day, .mon: day])
+        #expect(week.todayStatus(now: saturday(hour: 22), calendar: calendar) == .closedForToday(nextDay: .mon, hour: 9))
+    }
+
+    @Test func currentSlotMeansOpen() {
+        var slots = day
+        slots[3].isCurrent = true
+        let week = GymWeekOccupancy(fetchedAt: .now, days: [.sat: slots])
+        #expect(week.todayStatus(now: saturday(hour: 12), calendar: calendar) == .open(slots[3]))
+    }
+}

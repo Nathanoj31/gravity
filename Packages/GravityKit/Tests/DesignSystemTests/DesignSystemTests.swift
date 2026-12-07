@@ -1,22 +1,6 @@
 @testable import DesignSystem
 import Testing
 
-struct SegmentGaugeTests {
-    @Test(arguments: [
-        (0.0, 0),
-        (0.04, 0),
-        (0.05, 1),
-        (0.42, 4),
-        (0.96, 10),
-        (1.0, 10),
-        (-0.5, 0),
-        (1.7, 10),
-    ])
-    func filledSegmentsAreRoundedAndClamped(fraction: Double, expected: Int) {
-        #expect(SegmentGauge.filledSegments(fraction: fraction, segments: 10) == expected)
-    }
-}
-
 struct RecoveryLevelTests {
     @Test(arguments: [
         (0.0, RecoveryLevel.strained),

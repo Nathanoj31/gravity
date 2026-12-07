@@ -96,6 +96,50 @@ struct RestTimerTests {
     }
 }
 
+struct WeightIncrementTests {
+    @Test func lightWeightsGetFinerSteps() {
+        #expect(WeightIncrement.suggested(for: 5, deviceStep: 5) == 1.25)
+        #expect(WeightIncrement.suggested(for: 20, deviceStep: 5) == 1.25)
+        #expect(WeightIncrement.suggested(for: 40, deviceStep: 5) == 2.5)
+    }
+
+    @Test func heavyWeightsKeepDeviceStep() {
+        #expect(WeightIncrement.suggested(for: 50, deviceStep: 5) == 5)
+        #expect(WeightIncrement.suggested(for: 80, deviceStep: 2.5) == 2.5)
+        #expect(WeightIncrement.suggested(for: nil, deviceStep: 5) == 5)
+    }
+
+    @Test func fixedWeightsKeepDeviceStep() {
+        #expect(WeightIncrement.suggested(for: 10, deviceStep: 2, allowsFinerSteps: false) == 2)
+    }
+
+    @Test func quickInputUsesDynamicStepFromPlaceholder() {
+        let suggestions = QuickInputSuggestions.make(
+            kind: .weightReps,
+            current: .empty,
+            previousSet: nil,
+            lastTime: SetValues(weight: 5, reps: 6),
+            weightStep: 5,
+            placeholder: SetValues(weight: 5, reps: 8)
+        )
+        #expect(suggestions.map(\.kind) == [.lastTime, .addWeight(1.25), .addRep])
+        #expect(suggestions[1].values == SetValues(weight: 6.25, reps: 8))
+    }
+
+    @Test func lastTimeChipIsHiddenWhenPlaceholderMatches() {
+        let lastTime = SetValues(weight: 80, reps: 8)
+        let suggestions = QuickInputSuggestions.make(
+            kind: .weightReps,
+            current: .empty,
+            previousSet: nil,
+            lastTime: lastTime,
+            weightStep: 2.5,
+            placeholder: lastTime
+        )
+        #expect(!suggestions.contains { $0.kind == .lastTime })
+    }
+}
+
 struct QuickInputTests {
     @Test func suggestsLastTimeAndIncreases() {
         let lastTime = SetValues(weight: 80, reps: 8)

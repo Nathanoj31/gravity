@@ -3,8 +3,8 @@ import Domain
 import Persistence
 import SwiftUI
 
-/// Übersicht eines Plans (PL-01 bis PL-03): nächster Tag mit Start, Trainingstage als Karten,
-/// Mesozyklus. Ein Tag öffnet den Plan-Builder.
+/// Übersicht eines Plans (PL-01 bis PL-03): Umfang als beschriftete Kennzahlen, Mesozyklus-Woche
+/// mit Wechsel, nächster Tag mit Start, Trainingstage als Karten. Ein Tag öffnet den Plan-Builder.
 struct PlanOverviewView: View {
     let plan: Plan
     let repository: any PlanRepository
@@ -70,6 +70,9 @@ struct PlanOverviewView: View {
                     newName = plan.name
                     isRenaming = true
                 }
+                Button("Plan duplizieren", systemImage: "plus.square.on.square") {
+                    run { _ = try repository.duplicate(plan) }
+                }
                 Button("Plan löschen", systemImage: "trash", role: .destructive) { isConfirmingDelete = true }
             }
         }
@@ -121,14 +124,14 @@ struct PlanOverviewView: View {
 
     @ViewBuilder
     private func hero(days: [PlanDay], nextDay: PlanDay?) -> some View {
-        let exercises = days.reduce(0) { $0 + $1.orderedExercises.count }
-        DetailHeader(
-            value: "\(days.count)",
-            unit: days.count == 1 ? String(localized: "Tag") : String(localized: "Tage"),
-            caption: String(localized: "\(exercises) Übungen"),
-            rating: mesocycleLabel,
-            ratingColor: GravityColor.strength
-        )
+        PlanStats(days: days)
+        if let mesocycle = plan.activeMesocycle, let index = mesocycle.weekIndex(at: .now) {
+            MesocycleWeekCard(mesocycle: mesocycle, currentIndex: index) { newIndex in
+                run { try repository.setCurrentWeek(newIndex, of: mesocycle, now: .now) }
+            } onEnd: {
+                run { try repository.end(mesocycle) }
+            }
+        }
         if let nextDay {
             Button {
                 onStart(nextDay)
@@ -141,13 +144,6 @@ struct PlanOverviewView: View {
             .buttonBorderShape(.capsule)
             .disabled(!canStart || nextDay.orderedExercises.isEmpty)
         }
-    }
-
-    private var mesocycleLabel: String? {
-        guard let mesocycle = plan.activeMesocycle, let index = mesocycle.weekIndex(at: .now) else { return nil }
-        return mesocycle.orderedWeeks[index].isDeload
-            ? String(localized: "Deload")
-            : String(localized: "Woche \(index + 1)/\(mesocycle.orderedWeeks.count)")
     }
 
     @ViewBuilder
@@ -216,9 +212,13 @@ struct PlanDayCard: View {
                         .font(.subheadline)
                         .foregroundStyle(GravityColor.textTertiary)
                 } else {
-                    VStack(spacing: 0) {
-                        ForEach(entries.prefix(6)) { entry in
-                            ExercisePreviewRow(entry: entry)
+                    VStack(spacing: GravitySpacing.xxSmall) {
+                        ForEach(SupersetBlock.blocks(Array(entries.prefix(6)))) { block in
+                            if block.isSuperset {
+                                SupersetBlockView(block: block)
+                            } else {
+                                ForEach(block.entries) { ExercisePreviewRow(entry: $0) }
+                            }
                         }
                     }
                     if entries.count > 6 {
@@ -247,12 +247,6 @@ struct ExercisePreviewRow: View {
             Text(entry.exercise?.name ?? String(localized: "Gelöschte Übung"))
                 .font(.subheadline.weight(.medium))
                 .foregroundStyle(GravityColor.textPrimary)
-            if entry.supersetGroup != nil {
-                Image(systemName: "link")
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(GravityColor.strength)
-                    .accessibilityLabel("Supersatz")
-            }
             Spacer(minLength: GravitySpacing.xSmall)
             Text(summary)
                 .font(.subheadline)

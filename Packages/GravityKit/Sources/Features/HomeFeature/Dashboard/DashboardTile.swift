@@ -76,6 +76,8 @@ protocol DashboardTile {
     var id: String { get }
     var title: String { get }
     var section: DashboardSection { get }
+    /// Ein bis zwei Sätze, was die Kachel zeigt und woraus sie berechnet wird. Steht im Bearbeiten-Modus.
+    var summary: String { get }
     func destination(_ data: DashboardData) -> DashboardDestination?
     func makeView(_ data: DashboardData) -> AnyView
 }

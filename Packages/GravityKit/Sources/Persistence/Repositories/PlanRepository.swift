@@ -13,6 +13,9 @@ public protocol PlanRepository: AnyObject {
     func createPlan(name: String, dayNames: [String]) throws -> Plan
     func rename(_ plan: Plan, to name: String) throws
     func delete(_ plan: Plan) throws
+    /// Kopiert einen Plan mit Tagen, Übungen, Sätzen und Supersätzen, ohne Mesozyklus und Verlauf.
+    @discardableResult
+    func duplicate(_ plan: Plan) throws -> Plan
 
     @discardableResult
     func addDay(named name: String, to plan: Plan) throws -> PlanDay
@@ -60,6 +63,8 @@ public protocol PlanRepository: AnyObject {
         start: Date
     ) throws -> Mesocycle
     func end(_ mesocycle: Mesocycle) throws
+    /// Macht eine Woche des Mesozyklus zur aktuellen, z. B. nach einer Pause oder einem Vorgriff (PL-03).
+    func setCurrentWeek(_ index: Int, of mesocycle: Mesocycle, now: Date) throws
 }
 
 public enum PlanRepositoryError: Error, Equatable {
@@ -118,6 +123,33 @@ public final class SwiftDataPlanRepository: PlanRepository {
         }
         context.delete(plan)
         try context.save()
+    }
+
+    public func duplicate(_ plan: Plan) throws -> Plan {
+        let copy = Plan(name: String(localized: "\(plan.name) (Kopie)"))
+        context.insert(copy)
+        for source in plan.orderedDays {
+            let day = PlanDay(name: source.name, order: source.order)
+            context.insert(day)
+            day.plan = copy
+            for entry in source.orderedExercises {
+                let clone = makeEntry(exercise: entry.exercise, variant: entry.variant, order: entry.order)
+                clone.planDay = day
+                clone.supersetGroup = entry.supersetGroup
+                clone.restSeconds = entry.restSeconds
+                clone.repRange = entry.repRange
+                clone.targetRIR = entry.targetRIR
+                for set in entry.orderedSets {
+                    let planned = PlannedSet(order: set.order, type: set.type)
+                    context.insert(planned)
+                    planned.targetReps = set.targetReps
+                    planned.targetWeight = set.targetWeight
+                    planned.planExercise = clone
+                }
+            }
+        }
+        try context.save()
+        return copy
     }
 
     public func save() throws {
@@ -363,6 +395,13 @@ extension SwiftDataPlanRepository {
 
     public func end(_ mesocycle: Mesocycle) throws {
         mesocycle.isArchived = true
+        try context.save()
+    }
+
+    public func setCurrentWeek(_ index: Int, of mesocycle: Mesocycle, now: Date) throws {
+        let clamped = min(max(index, 0), max(mesocycle.orderedWeeks.count - 1, 0))
+        let today = Calendar.current.startOfDay(for: now)
+        mesocycle.startDate = Calendar.current.date(byAdding: .day, value: -7 * clamped, to: today) ?? today
         try context.save()
     }
 }

@@ -1,7 +1,12 @@
 import SwiftUI
 
-/// Woche als Reihe senkrechter Pillen wie bei Bevel: Wochentag, Datum und darunter ein Kreis
-/// mit Symbol für trainierte Tage bzw. „Zz“ für Ruhetage. Heute ist mit einem Pfeil markiert.
+/// Woche als Reihe senkrechter Pillen: Wochentag, Datum und darunter ein Kreis für den Tag.
+///
+/// - Trainierte Tage: gefüllter Kreis mit Symbol; bei mehreren Trainings steht statt des Symbols
+///   die Anzahl („2×“), damit die Zahl ohne Legende lesbar ist.
+/// - Vergangene Ruhetage: nur ein kleiner Punkt, damit nichts nach Schlaf-Tracking aussieht.
+/// - Kommende Tage: gestrichelter Kreis.
+/// - Heute: die ganze Pille ist in der Akzentfarbe umrandet.
 public struct DayPillStrip: View {
     /// Ein Tag in der Leiste.
     public struct Day: Identifiable, Hashable, Sendable {
@@ -30,7 +35,7 @@ public struct DayPillStrip: View {
     /// - Parameters:
     ///   - systemImage: Symbol für trainierte Tage, z. B. eine Hantel.
     ///   - color: Farbe trainierter Tage.
-    public init(days: [Day], systemImage: String = "dumbbell.fill", color: Color = GravityColor.strength) {
+    public init(days: [Day], systemImage: String = "dumbbell.fill", color: Color = GravityColor.Data.strength) {
         self.days = days
         self.systemImage = systemImage
         self.color = color
@@ -45,64 +50,67 @@ public struct DayPillStrip: View {
     }
 
     private func pill(_ day: Day) -> some View {
-        VStack(spacing: GravitySpacing.xxSmall) {
-            Image(systemName: "arrowtriangle.down.fill")
-                .font(.system(size: 9))
-                .foregroundStyle(day.isToday ? AnyShapeStyle(TintShapeStyle.tint) : AnyShapeStyle(Color.clear))
-                .accessibilityHidden(true)
-            VStack(spacing: 6) {
-                Text(day.weekday)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(GravityColor.textTertiary)
-                Text("\(day.dayOfMonth)")
-                    .font(.headline)
-                    .monospacedDigit()
-                    .foregroundStyle(day.isToday ? AnyShapeStyle(TintShapeStyle.tint) : AnyShapeStyle(GravityColor.textPrimary))
-                marker(day)
+        VStack(spacing: 6) {
+            Text(day.weekday)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(day.isToday ? AnyShapeStyle(TintShapeStyle.tint) : AnyShapeStyle(GravityColor.textTertiary))
+            Text("\(day.dayOfMonth)")
+                .font(.headline)
+                .monospacedDigit()
+                .foregroundStyle(GravityColor.textPrimary)
+            marker(day)
+        }
+        .padding(.top, GravitySpacing.xSmall)
+        .padding(.bottom, 5)
+        .frame(maxWidth: .infinity)
+        .panelSurface(cornerRadius: 40, fill: GravityColor.surfaceElevated.opacity(day.isFuture ? 0.45 : 0.8))
+        .overlay {
+            if day.isToday {
+                Capsule().strokeBorder(.tint, lineWidth: 2)
             }
-            .padding(.top, GravitySpacing.xSmall)
-            .padding(.bottom, 5)
-            .frame(maxWidth: .infinity)
-            .panelSurface(cornerRadius: 40, fill: GravityColor.surfaceElevated.opacity(day.isFuture ? 0.45 : 0.8))
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(day.weekday) \(day.dayOfMonth)")
-        .accessibilityValue(day.workouts > 0 ? String(localized: "\(day.workouts) Training") : String(localized: "Ruhetag"))
+        .accessibilityLabel(day.isToday ? String(localized: "Heute, \(day.weekday) \(day.dayOfMonth)") : "\(day.weekday) \(day.dayOfMonth)")
+        .accessibilityValue(accessibilityValue(day))
     }
 
-    @ViewBuilder
     private func marker(_ day: Day) -> some View {
-        ZStack(alignment: .topTrailing) {
-            if day.workouts > 0 {
+        Group {
+            if day.workouts > 1 {
+                Text("\(day.workouts)×")
+                    .font(.footnote.weight(.heavy))
+                    .monospacedDigit()
+                    .foregroundStyle(color)
+            } else if day.workouts == 1 {
                 Image(systemName: systemImage)
                     .font(.footnote.weight(.bold))
                     .foregroundStyle(color)
-                    .frame(width: 34, height: 34)
-                    .background(color.opacity(0.22), in: .circle)
-                if day.workouts > 1 {
-                    Text("\(day.workouts)")
-                        .font(.caption2.weight(.bold))
-                        .foregroundStyle(GravityColor.textPrimary)
-                        .frame(width: 16, height: 16)
-                        .background(color, in: .circle)
-                        .offset(x: 4, y: -4)
-                }
+            } else if day.isFuture || day.isToday {
+                Circle()
+                    .strokeBorder(GravityColor.hairline, style: StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
             } else {
-                Text("Zz")
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(GravityColor.textTertiary)
-                    .frame(width: 34, height: 34)
-                    .overlay {
-                        Circle().strokeBorder(
-                            GravityColor.hairline,
-                            style: StrokeStyle(lineWidth: 1.5, dash: day.isFuture ? [3, 3] : [])
-                        )
-                    }
+                Circle()
+                    .fill(GravityColor.textTertiary)
+                    .frame(width: 5, height: 5)
+            }
+        }
+        .frame(width: 34, height: 34)
+        .background {
+            if day.workouts > 0 {
+                Circle().fill(color.opacity(0.22))
             }
         }
     }
-}
 
+    private func accessibilityValue(_ day: Day) -> String {
+        switch day.workouts {
+        case 0 where day.isFuture: String(localized: "Noch offen")
+        case 0: String(localized: "Kein Training")
+        case 1: String(localized: "1 Training")
+        default: String(localized: "\(day.workouts) Trainings")
+        }
+    }
+}
 #Preview {
     let start = Calendar.current.startOfDay(for: .now)
     DayPillStrip(days: (0..<7).map { offset in

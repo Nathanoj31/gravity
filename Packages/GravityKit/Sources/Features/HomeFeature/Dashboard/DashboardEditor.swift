@@ -1,7 +1,8 @@
 import DesignSystem
 import SwiftUI
 
-/// „Bearbeiten“ des Dashboards: Abschnitte und Kacheln ein- und ausblenden und sortieren (AN-01).
+/// Zentraler Bearbeiten-Modus des Dashboards: Abschnitte und Kacheln ein- und ausblenden, sortieren
+/// und nachlesen, was jede Kachel bedeutet (AN-01).
 struct DashboardEditor: View {
     @Binding var layout: DashboardLayout
     @Environment(\.dismiss) private var dismiss
@@ -17,13 +18,20 @@ struct DashboardEditor: View {
                 } header: {
                     Text("Abschnitte")
                 } footer: {
-                    Text("Zum Sortieren gedrückt halten und ziehen.")
+                    Text("Zum Sortieren gedrückt halten und ziehen. Unter jeder Kachel steht, was sie zeigt.")
                 }
 
                 ForEach(layout.orderedSections) { section in
                     Section(section.title) {
                         ForEach(layout.tiles(in: section, from: DashboardTiles.all, includeHidden: true), id: \.id) { tile in
-                            Toggle(tile.title, isOn: tileBinding(tile.id))
+                            Toggle(isOn: tileBinding(tile.id)) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(tile.title)
+                                    Text(tile.summary)
+                                        .font(.caption)
+                                        .foregroundStyle(GravityColor.textSecondary)
+                                }
+                            }
                         }
                         .onMove { layout.moveTiles(in: section, from: DashboardTiles.all, offsets: $0, to: $1) }
                     }
@@ -33,8 +41,8 @@ struct DashboardEditor: View {
             .navigationTitle("Dashboard bearbeiten")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button("Zurücksetzen") { layout = DashboardLayout() }
+                MoreMenuToolbarItem {
+                    Button("Zurücksetzen", systemImage: "arrow.counterclockwise") { layout = DashboardLayout() }
                 }
                 ConfirmToolbarItem { dismiss() }
             }

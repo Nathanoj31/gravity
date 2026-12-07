@@ -203,4 +203,21 @@ struct WorkoutAnalyticsTests {
         #expect(history.oneRepMaxSeries.count == 2)
         #expect(history.recentEntries(limit: 1).count == 1)
     }
+
+    @Test func lastSessionsNameTheLatestWorkoutPerMuscle() throws {
+        try workout(dayOffset: 0, sets: [(80, 8), (80, 8)])
+        let latest = try workout(dayOffset: 2, sets: [(85, 8), (85, 6), (85, 5)])
+        latest.title = "Push"
+        try context.save()
+
+        let sessions = MuscleStatus.lastSessions(from: try context.fetch(GravityQueries.finishedWorkouts))
+        let chest = try #require(sessions[.chest])
+        #expect(chest.workoutID == latest.id)
+        #expect(chest.workoutTitle == "Push")
+        #expect(chest.exercises == [.init(name: "Bankdrücken", sets: 3, role: .primary)])
+        #expect(chest.exerciseSummary == "Bankdrücken")
+        #expect(chest.date == latest.startedAt.addingTimeInterval(240))
+        #expect(sessions[.triceps]?.exercises.first?.role == .secondary)
+        #expect(sessions[.quads] == nil)
+    }
 }

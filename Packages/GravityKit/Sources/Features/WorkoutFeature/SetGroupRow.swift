@@ -6,7 +6,9 @@ import WorkoutSession
 
 /// Ein Satz im Training: Nummer bzw. Satztyp, Werte, Abhaken (WO-03 bis WO-08).
 ///
-/// Der nächste offene Satz bekommt „Letztes Mal“ und Vorschläge, der gerade abgehakte die RIR-Auswahl.
+/// Der nächste offene Satz bekommt Vorschläge, der gerade abgehakte die RIR-Auswahl.
+/// Ist er der Satz, den die schwebende Leiste unten abhakt, fehlt der Haken in der Zeile, damit es
+/// für denselben Satz nur einen Knopf gibt.
 struct SetGroupRow: View {
     let editor: WorkoutEditor
     let entry: WorkoutExercise
@@ -17,6 +19,10 @@ struct SetGroupRow: View {
     let isNext: Bool
     /// Der zuletzt abgehakte Satz ohne RIR fragt danach.
     let asksForRIR: Bool
+    /// Der Satz, an dem das Training gerade steht (aktuelle Übung, nächster offener Satz).
+    var isActive = false
+    /// Die schwebende Leiste hakt diesen Satz ab; die Zeile zeigt dann keinen eigenen Haken.
+    var isCheckedInDock = false
 
     private var kind: ExerciseKind {
         entry.exercise?.kind ?? .weightReps
@@ -39,11 +45,26 @@ struct SetGroupRow: View {
                         sideInputs(for: set)
                     }
                 }
-                checkButton
+                if isCheckedInDock {
+                    Color.clear
+                        .frame(width: 44, height: 44)
+                        .accessibilityHidden(true)
+                } else {
+                    checkButton
+                }
             }
             details
         }
+        .padding(isActive ? GravitySpacing.xSmall : 0)
+        .background {
+            if isActive {
+                RoundedRectangle(cornerRadius: GravityRadius.icon, style: .continuous)
+                    .fill(GravityColor.surfaceElevated.opacity(0.45))
+            }
+        }
+        .padding(isActive ? -GravitySpacing.xSmall : 0)
         .animation(.snappy, value: group.isCompleted)
+        .animation(.snappy, value: isCheckedInDock)
     }
 
     private func sideInputs(for set: SetEntry) -> some View {
@@ -82,11 +103,11 @@ struct SetGroupRow: View {
                 .foregroundStyle(checkForeground)
                 .frame(width: 44, height: 44)
                 .background {
-                    Circle().fill(group.isCompleted ? AnyShapeStyle(TintShapeStyle.tint) : AnyShapeStyle(Color.clear))
+                    Circle().fill(group.isCompleted ? GravityColor.Data.strength : Color.clear)
                 }
                 .overlay {
                     Circle().strokeBorder(
-                        isNext ? AnyShapeStyle(TintShapeStyle.tint) : AnyShapeStyle(GravityColor.muted),
+                        isNext ? GravityColor.Action.secondary : GravityColor.Data.comparison,
                         lineWidth: group.isCompleted ? 0 : 1.5
                     )
                 }
@@ -98,17 +119,11 @@ struct SetGroupRow: View {
 
     private var checkForeground: AnyShapeStyle {
         if group.isCompleted { return AnyShapeStyle(Color.white) }
-        return isNext ? AnyShapeStyle(TintShapeStyle.tint) : AnyShapeStyle(GravityColor.textTertiary)
+        return isNext ? AnyShapeStyle(GravityColor.textPrimary) : AnyShapeStyle(GravityColor.textTertiary)
     }
 
     @ViewBuilder private var details: some View {
         if isNext {
-            if let last = lastTimeValues {
-                Text("Letztes Mal: \(SetText.describe(last, kind: kind))")
-                    .font(.caption)
-                    .foregroundStyle(GravityColor.textTertiary)
-                    .padding(.leading, 44)
-            }
             suggestionChips
         }
         if group.isCompleted && tracksRIR {
@@ -122,11 +137,6 @@ struct SetGroupRow: View {
                 .opacity(asksForRIR ? 1 : 0.7)
             }
         }
-    }
-
-    private var lastTimeValues: SetValues? {
-        let index = entry.setGroups.firstIndex { $0.order == group.order } ?? 0
-        return editor.lastPerformance(for: entry).values(at: index, side: group.sets.first?.side ?? .both)
     }
 
     @ViewBuilder private var suggestionChips: some View {
@@ -143,6 +153,8 @@ struct SetGroupRow: View {
             }
             .scrollIndicators(.hidden)
             .contentMargins(.leading, 44, for: .scrollContent)
+            // Vorschläge sind Eingabehilfen, keine Hauptaktion: neutral statt in der Akzentfarbe.
+            .tint(GravityColor.textPrimary)
         }
     }
 }
