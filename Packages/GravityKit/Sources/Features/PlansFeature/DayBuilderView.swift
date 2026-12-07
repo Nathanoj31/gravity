@@ -142,17 +142,13 @@ struct DayBuilderView: View {
     }
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
-        ToolbarItem(placement: .cancellationAction) {
-            Button("Schließen", systemImage: "xmark") { dismiss() }
-        }
-        ToolbarItem(placement: .primaryAction) {
-            Menu("Mehr", systemImage: "ellipsis") {
-                Button("Umbenennen", systemImage: "pencil") {
-                    newName = day.name
-                    isRenaming = true
-                }
-                Button("Trainingstag löschen", systemImage: "trash", role: .destructive) { isConfirmingDelete = true }
+        CloseToolbarItem { dismiss() }
+        MoreMenuToolbarItem {
+            Button("Umbenennen", systemImage: "pencil") {
+                newName = day.name
+                isRenaming = true
             }
+            Button("Trainingstag löschen", systemImage: "trash", role: .destructive) { isConfirmingDelete = true }
         }
         ToolbarItemGroup(placement: .keyboard) {
             Spacer()
@@ -273,12 +269,12 @@ struct SupersetLink: View {
             Button(action: action) {
                 Label(isLinked ? "Supersatz" : "Supersatz bilden", systemImage: isLinked ? "link" : "plus")
                     .font(.footnote.weight(.semibold))
-                    .foregroundStyle(isLinked ? AnyShapeStyle(GravityColor.strength) : AnyShapeStyle(GravityColor.textSecondary))
+                    .foregroundStyle(isLinked ? AnyShapeStyle(GravityColor.Data.strength) : AnyShapeStyle(GravityColor.textSecondary))
                     .lineLimit(1)
                     .padding(.horizontal, GravitySpacing.small)
                     .frame(minHeight: 34)
                     .background(
-                        isLinked ? AnyShapeStyle(GravityColor.strength.opacity(0.18)) : AnyShapeStyle(GravityColor.surface),
+                        isLinked ? AnyShapeStyle(GravityColor.Data.strength.opacity(0.18)) : AnyShapeStyle(GravityColor.surface),
                         in: .capsule
                     )
                     .contentShape(.capsule)
@@ -292,7 +288,7 @@ struct SupersetLink: View {
 
     private var line: some View {
         Rectangle()
-            .fill(isLinked ? GravityColor.strength.opacity(0.5) : GravityColor.hairline)
+            .fill(isLinked ? GravityColor.Data.strength.opacity(0.5) : GravityColor.hairline)
             .frame(height: 1)
     }
 }

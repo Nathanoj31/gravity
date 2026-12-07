@@ -144,11 +144,11 @@ struct SupersetBlockView: View {
         VStack(alignment: .leading, spacing: 2) {
             Label("Supersatz · im Wechsel, Pause erst danach", systemImage: "arrow.triangle.2.circlepath")
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(GravityColor.strength)
+                .foregroundStyle(GravityColor.Data.strength)
                 .padding(.leading, GravitySpacing.small)
             HStack(spacing: GravitySpacing.xSmall) {
                 Capsule()
-                    .fill(GravityColor.strength)
+                    .fill(GravityColor.Data.strength)
                     .frame(width: 3)
                 VStack(spacing: 0) {
                     ForEach(block.entries) { ExercisePreviewRow(entry: $0) }

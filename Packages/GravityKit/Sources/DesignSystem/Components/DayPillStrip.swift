@@ -35,7 +35,7 @@ public struct DayPillStrip: View {
     /// - Parameters:
     ///   - systemImage: Symbol für trainierte Tage, z. B. eine Hantel.
     ///   - color: Farbe trainierter Tage.
-    public init(days: [Day], systemImage: String = "dumbbell.fill", color: Color = GravityColor.strength) {
+    public init(days: [Day], systemImage: String = "dumbbell.fill", color: Color = GravityColor.Data.strength) {
         self.days = days
         self.systemImage = systemImage
         self.color = color

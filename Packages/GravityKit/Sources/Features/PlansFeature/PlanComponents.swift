@@ -34,7 +34,7 @@ struct PlanRow: View {
 
     private var content: some View {
         HStack(alignment: .top, spacing: GravitySpacing.small) {
-            PanelIcon(systemImage: "list.bullet.rectangle.fill", tint: GravityColor.strength, size: 40)
+            PanelIcon(systemImage: "list.bullet.rectangle.fill", tint: GravityColor.Data.strength, size: 40)
             VStack(alignment: .leading, spacing: GravitySpacing.xxSmall) {
                 Text(plan.name)
                     .font(.headline)
@@ -112,8 +112,8 @@ struct MesocycleProgress: View {
     }
 
     private func fill(index: Int) -> Color {
-        if index < currentIndex { return GravityColor.strength.opacity(0.45) }
-        if index == currentIndex { return GravityColor.strength }
+        if index < currentIndex { return GravityColor.Data.strength.opacity(0.45) }
+        if index == currentIndex { return GravityColor.Data.strength }
         return GravityColor.surfaceElevated
     }
 
@@ -250,13 +250,8 @@ struct NewPlanSheet: View {
             .navigationTitle("Neuer Plan")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Abbrechen") { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Anlegen", action: create)
-                        .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
-                }
+                CloseToolbarItem("Abbrechen") { dismiss() }
+                ConfirmToolbarItem("Anlegen", isEnabled: !name.trimmingCharacters(in: .whitespaces).isEmpty, action: create)
             }
             .errorAlert($errorMessage)
         }
@@ -319,14 +314,14 @@ struct MesocyclePanel: View {
     /// Eckdaten eines laufenden Blocks; Woche und Wechsel stehen oben im Kopf des Plans.
     private func running(_ mesocycle: Mesocycle) -> some View {
         GravityPanel("Mesozyklus") {
-            PanelRow("Gestartet", value: GravityFormat.day(mesocycle.startDate), systemImage: "calendar", color: GravityColor.strength)
-            PanelRow("Wochen", value: "\(mesocycle.orderedWeeks.count)", systemImage: "chart.bar.fill", color: GravityColor.strength)
+            PanelRow("Gestartet", value: GravityFormat.day(mesocycle.startDate), systemImage: "calendar", color: GravityColor.Data.strength)
+            PanelRow("Wochen", value: "\(mesocycle.orderedWeeks.count)", systemImage: "chart.bar.fill", color: GravityColor.Data.strength)
             if let increase = mesocycle.weeklyIncreasePercent, increase > 0 {
                 PanelRow(
                     "Steigerung je Woche",
                     value: "+\(GravityFormat.number(increase)) %",
                     systemImage: "arrow.up.right",
-                    color: GravityColor.positive
+                    color: GravityColor.Data.strength
                 )
             }
             Button("Mesozyklus beenden", role: .destructive) {

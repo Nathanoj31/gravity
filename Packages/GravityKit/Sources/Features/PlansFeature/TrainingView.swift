@@ -118,22 +118,27 @@ public struct TrainingView: View {
                     "Noch keine Pläne",
                     message: "Lege einen Plan mit Trainingstagen an, z. B. Push/Pull/Beine.",
                     systemImage: "list.bullet.rectangle",
-                    tint: GravityColor.strength,
+                    tint: GravityColor.Data.strength,
                     buttonTitle: String(localized: "Plan anlegen")
                 ) {
                     isCreatingPlan = true
                 }
             } else {
-                GravityPanel {
+                // Pläne sind eigenständige Objekte → je eine Karte (design-system.md, Abschnitt 4).
+                GravityCardStack {
                     ForEach(sortedPlans) { plan in
-                        PlanRow(
-                            plan: plan,
-                            nextDay: repository.nextDay(of: plan),
-                            onOpen: { openedPlan = plan },
-                            onDuplicate: { duplicate(plan) },
-                            onDelete: { planToDelete = plan }
-                        )
+                        GravityCard {
+                            PlanRow(
+                                plan: plan,
+                                nextDay: repository.nextDay(of: plan),
+                                onOpen: { openedPlan = plan },
+                                onDuplicate: { duplicate(plan) },
+                                onDelete: { planToDelete = plan }
+                            )
+                        }
                     }
+                }
+                GravityPanel {
                     PanelButtonRow(
                         title: String(localized: "Neuer Plan aus Vorlage"),
                         subtitle: String(localized: "Push/Pull/Beine, Oberkörper/Unterkörper, Ganzkörper …"),
@@ -175,7 +180,7 @@ public struct TrainingView: View {
                     title: String(localized: "Übungen"),
                     subtitle: String(localized: "Katalog, eigene Übungen und Verlauf je Übung"),
                     systemImage: "list.bullet",
-                    tint: GravityColor.strength
+                    tint: GravityColor.Data.strength
                 ) {
                     onAction(.openExercises)
                 }

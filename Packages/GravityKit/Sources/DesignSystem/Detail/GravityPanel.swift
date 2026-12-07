@@ -94,8 +94,10 @@ public struct PanelRow: View {
                 .font(.body.weight(.semibold))
                 .monospacedDigit()
                 .foregroundStyle(GravityColor.textPrimary)
+                .lineLimit(1)
+                .fixedSize()
         }
-        .lineLimit(1)
+        .lineLimit(2)
         .accessibilityElement(children: .combine)
     }
 }
@@ -167,6 +169,7 @@ public struct StatGrid: View {
                 Text(detail)
                     .font(.footnote)
                     .foregroundStyle(GravityColor.textTertiary)
+                    .lineLimit(2)
             }
         }
         .lineLimit(1)

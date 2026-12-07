@@ -115,9 +115,7 @@ public struct SettingsView: View {
         }
         .panelIconStyle(.filled)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
-                Button("Schließen", systemImage: "xmark") { dismiss() }
-            }
+            CloseToolbarItem { dismiss() }
         }
         // Intro erneut abspielen: dieselbe Einführung wie beim ersten Start, jederzeit schließbar.
         .fullScreenCover(isPresented: $isShowingIntro) {

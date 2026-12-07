@@ -33,6 +33,7 @@ public struct SectionHeader: View {
                 } else {
                     Button(actionTitle, action: action)
                         .font(.subheadline.weight(.medium))
+                        .foregroundStyle(GravityColor.Action.secondary)
                 }
             }
         }

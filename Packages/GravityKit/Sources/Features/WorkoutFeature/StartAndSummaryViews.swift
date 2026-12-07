@@ -65,9 +65,7 @@ public struct StartWorkoutView: View {
             .navigationTitle(blueprint?.title ?? String(localized: "Freies Training"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Abbrechen", systemImage: "xmark") { dismiss() }
-                }
+                CloseToolbarItem("Abbrechen") { dismiss() }
             }
             .errorAlert($errorMessage)
         }
@@ -136,9 +134,7 @@ struct WorkoutSummaryView: View {
             StatGrid(statItems(score: score, records: digest?.personalRecords ?? 0), accent: GravityColor.strength)
         }
         .toolbar {
-            ToolbarItem(placement: .confirmationAction) {
-                Button("Fertig", action: onDone)
-            }
+            ConfirmToolbarItem(action: onDone)
         }
         .gravityHaptic(.workoutFinished, trigger: didAppear)
         .onAppear { didAppear = true }

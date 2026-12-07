@@ -35,33 +35,84 @@ public enum GravityColor {
     public static var textSecondary: Color { .white.opacity(0.62) }
     public static var textTertiary: Color { .white.opacity(0.38) }
 
-    // MARK: Semantische Akzente
+    // MARK: Farbsemantik
+    //
+    // Jede Farbe hat genau eine Aufgabe (docs/design-system.md, Abschnitt „Farben“):
+    // - `Action`: was man antippen kann. Die Akzentfarbe gibt es nur hier.
+    // - `Status`: Bewertung eines Zustands (gut / Achtung / schlecht).
+    // - `Data`: Kategorie eines Messwerts (Kraft, Cardio, Körper …), nie eine Bewertung.
+    // Eine Farbe aus einer Gruppe nie für die Aufgabe einer anderen Gruppe nehmen.
 
-    public static var strength: Color { Color(hex: 0xFF9F0A) }
-    public static var cardio: Color { Color(hex: 0x40C8E0) }
-    public static var body: Color { Color(hex: 0x0A84FF) }
-    public static var recovery: Color { Color(hex: 0x30D158) }
-    public static var warning: Color { Color(hex: 0xFFD60A) }
-    /// Gym-Auslastung: eigenes Violett, damit sie sich von Cardio und der Akzentfarbe abhebt.
-    public static var occupancy: Color { Color(hex: 0x9F8CFF) }
-    /// Persönliche Bestleistungen und Highlights.
-    public static var highlight: Color { Color(hex: 0xFFB340) }
+    /// Interaktive Elemente.
+    public enum Action {
+        /// Die eine Hauptaktion eines Screens (z. B. „Training starten“), Auswahl-Zustände und „Jetzt“-Markierungen.
+        /// Nicht für Textlinks, „+“-Knöpfe, Datenreihen oder Status.
+        public static var primary: Color { GravityColor.accent }
+        /// Alle anderen Aktionen: Textlinks wie „Bearbeiten“, runde Symbol-Knöpfe, Chips.
+        public static var secondary: Color { GravityColor.textSecondary }
+        /// Löschen und andere Aktionen, die etwas zerstören.
+        public static var destructive: Color { Color(hex: 0xFF453A) }
+    }
 
-    // MARK: Veränderungen
+    /// Bewertung eines Zustands. Nur dort, wo etwas wirklich gut, kritisch oder schlecht ist.
+    public enum Status {
+        /// Ziel erreicht, voll erholt, Verbesserung.
+        public static var success: Color { Color(hex: 0x32D74B) }
+        /// Achtung, Zwischenzustand: erholt sich, Aufwärmsatz, offene Schmerznotiz. Gedämpftes Amber statt Neon-Gelb.
+        public static var warning: Color { Color(hex: 0xF2B84B) }
+        /// Kritisch oder schlechter: frisch belastet, Verschlechterung, Fehler.
+        public static var alert: Color { Color(hex: 0xFF6B4A) }
+        /// Kein Befund, Ausgangszustand (z. B. „Keine Schmerznotizen“). Bewusst ohne Farbe.
+        public static var neutral: Color { GravityColor.textSecondary }
+    }
 
-    /// Verbesserung gegenüber dem Vergleichszeitraum.
-    public static var positive: Color { Color(hex: 0x32D74B) }
-    /// Verschlechterung gegenüber dem Vergleichszeitraum.
-    public static var negative: Color { Color(hex: 0xFF6B4A) }
-    /// Vergleichslinien und inaktive Segmente in Charts.
-    public static var muted: Color { .white.opacity(0.22) }
+    /// Kategorien von Messwerten: Titel von Kacheln, Linien und Balken in Diagrammen, Symbole.
+    public enum Data {
+        /// Krafttraining: Volumen, Gewichte, Sätze, Session-Score, Trainingstage im Kalender.
+        public static var strength: Color { Color(hex: 0xFF9F0A) }
+        /// Cardio und Puls.
+        public static var cardio: Color { Color(hex: 0x40C8E0) }
+        /// Körperwerte: Gewicht, Körperfett, Maße.
+        public static var body: Color { Color(hex: 0x0A84FF) }
+        /// Gym-Auslastung.
+        public static var occupancy: Color { Color(hex: 0x9F8CFF) }
+        /// Bestleistungen und Rekorde.
+        public static var records: Color { Color(hex: 0xFF7AB6) }
+        /// Vergleichslinien und inaktive Segmente in Diagrammen.
+        public static var comparison: Color { .white.opacity(0.22) }
+    }
 
-    /// Farbe für einen Erholungsgrad 0–100 %: Rot (frisch belastet) über Gelb bis Grün (BO-03).
+    // MARK: Ältere Namen
+    //
+    // Bleiben, damit laufende Arbeit weiter baut. Neuer Code nimmt die Gruppen oben.
+
+    /// Entspricht `Data.strength`.
+    public static var strength: Color { Data.strength }
+    /// Entspricht `Data.cardio`.
+    public static var cardio: Color { Data.cardio }
+    /// Entspricht `Data.body`.
+    public static var body: Color { Data.body }
+    /// Entspricht `Data.occupancy`.
+    public static var occupancy: Color { Data.occupancy }
+    /// Entspricht `Data.records`.
+    public static var highlight: Color { Data.records }
+    /// Entspricht `Status.success`.
+    public static var recovery: Color { Status.success }
+    /// Entspricht `Status.warning`.
+    public static var warning: Color { Status.warning }
+    /// Entspricht `Status.success`: Verbesserung gegenüber dem Vergleichszeitraum.
+    public static var positive: Color { Status.success }
+    /// Entspricht `Status.alert`: Verschlechterung gegenüber dem Vergleichszeitraum.
+    public static var negative: Color { Status.alert }
+    /// Entspricht `Data.comparison`.
+    public static var muted: Color { Data.comparison }
+
+    /// Statusfarbe für einen Erholungsgrad 0–100 % (BO-03): belastet, erholt sich, erholt.
     public static func recovery(percent: Double) -> Color {
         switch RecoveryLevel(percent: percent) {
-        case .strained: Color(hex: 0xFF453A)
-        case .recovering: warning
-        case .recovered: recovery
+        case .strained: Status.alert
+        case .recovering: Status.warning
+        case .recovered: Status.success
         }
     }
 }
