@@ -66,7 +66,8 @@ struct ExerciseCard: View {
     /// „Brust · 3 Sätze“, bei Supersätzen mit Ketten-Symbol davor.
     private var subtitle: some View {
         let muscle = entry.exercise?.muscles(.primary).min { $0.rawValue < $1.rawValue }
-        let parts = [muscle?.displayName, String(localized: "\(entry.setGroups.count) Sätze")].compactMap { $0 }
+        let sets = GravityFormat.count(entry.setGroups.count, String(localized: "Satz"), String(localized: "Sätze"))
+        let parts = [muscle?.displayName, sets].compactMap { $0 }
         return HStack(spacing: GravitySpacing.xxSmall) {
             if entry.supersetGroup != nil {
                 Image(systemName: "link")
@@ -213,13 +214,13 @@ struct ExerciseActionsMenu: View {
                     Button("Gerät belegt: später machen", systemImage: "clock.arrow.2.circlepath") { editor.postpone(entry) }
                 }
                 if !entry.setGroups.contains(where: \.isCompleted) {
-                    Button("Ersatzübung …", systemImage: "arrow.triangle.swap") { onAction(.replace(entry)) }
+                    Button("Ersatzübung…", systemImage: "arrow.triangle.swap") { onAction(.replace(entry)) }
                 }
                 if !editor.warmupSets(for: entry).isEmpty, !entry.setGroups.contains(where: { $0.type == .warmup }) {
                     Button("Aufwärmsätze hinzufügen", systemImage: "flame") { editor.addWarmups(to: entry) }
                 }
                 if editor.plateCalculator(for: entry) != nil {
-                    Button("Platten …", systemImage: "circle.grid.2x1") { onAction(.plates(entry)) }
+                    Button("Platten…", systemImage: "circle.grid.2x1") { onAction(.plates(entry)) }
                 }
             }
             if index + 1 < exercises.count {

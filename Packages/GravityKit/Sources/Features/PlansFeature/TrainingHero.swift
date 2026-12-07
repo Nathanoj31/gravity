@@ -37,9 +37,7 @@ struct TrainingWeekStrip: View {
         if trainingDays == 0 {
             return String(localized: "Diese Woche noch kein Training.")
         }
-        let dayText = trainingDays == 1
-            ? String(localized: "1 Trainingstag diese Woche")
-            : String(localized: "\(trainingDays) Trainingstage diese Woche")
+        let dayText = String(localized: "\(GravityFormat.count(trainingDays, "Trainingstag", "Trainingstage")) diese Woche")
         guard sessions > trainingDays else { return dayText }
         return String(localized: "\(dayText) · \(sessions) Trainings")
     }
@@ -140,7 +138,7 @@ struct NextWorkoutCard: View {
         case .planDay(_, let day):
             let names = day.orderedExercises.compactMap { $0.exercise?.name }
             guard !names.isEmpty else { return String(localized: "Noch keine Übungen. Tippe auf den Plan, um welche hinzuzufügen.") }
-            return String(localized: "\(names.count) Übungen · \(names.joined(separator: ", "))")
+            return String(localized: "\(GravityFormat.count(names.count, "Übung", "Übungen")) · \(names.joined(separator: ", "))")
         case .free:
             return String(localized: "Übungen wählst du unterwegs. Für feste Abläufe lege unten einen Plan an.")
         }

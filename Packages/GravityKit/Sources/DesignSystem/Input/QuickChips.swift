@@ -28,7 +28,7 @@ public struct SuggestionChip: View {
             .background(GravityColor.surfaceElevated, in: .capsule)
         }
         .buttonStyle(.plain)
-        .foregroundStyle(.tint)
+        .foregroundStyle(GravityColor.textPrimary)
     }
 }
 

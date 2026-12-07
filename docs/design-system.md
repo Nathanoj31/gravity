@@ -11,11 +11,24 @@ Jede Farbe hat genau **eine** Aufgabe. Die drei Gruppen werden nie vermischt.
 
 | Token | Wofür | Nicht für |
 |---|---|---|
-| `Action.primary` (Akzent, Standard Rot `#FF3030`) | die **eine** Hauptaktion eines Screens (z. B. „Training starten“), Auswahl-Zustände, „Jetzt“-Markierung | Textlinks, „+“-Knöpfe, Häkchen erledigter Tage, Datenreihen, Status |
+| `Action.primary` (Akzent, Standard Rot `#FF3030`) | die **eine** Hauptaktion eines Screens (z. B. „Training starten“), Auswahl-Zustände, „Jetzt“-Markierung | Textlinks, „+“-Knöpfe, Häkchen, Datenreihen, Status, Wochentage/Datum/„heute“, Symbole in der Navigationsleiste, Hinweis-Banner |
 | `Action.secondary` (helles Grau) | alle anderen Aktionen: „Bearbeiten“, runde Symbolknöpfe, Chips | – |
 | `Action.destructive` | Löschen | – |
 
 Pro Screen höchstens eine Fläche in `Action.primary`.
+
+Wo Rot ausdrücklich **nicht** hingehört (Jonathans Feedback 07.12.2026):
+
+- **Tage und Daten:** Wochentage, der heutige Tag und Datumszeilen (z. B. im Verlauf) sind nie rot. Heute =
+  weiße Schrift, fett und/oder weißer Rahmen. Datumszeilen sind `textSecondary`.
+- **Trainingstage in Kalender und Heatmap:** `Data.strength` in Stufen, nicht Akzent.
+- **Navigationsleiste:** Profil-Knopf, X, ✓ und … sind weiß (`textPrimary`). Das ✓ eines Sheets ist kein
+  roter Knopf; die Hauptaktion steht im Inhalt.
+- **Erledigte Sätze:** gefüllter Kreis in `Status.success` (Grün), nicht Gelb/Orange und nicht Rot.
+- **Hinweis-Flächen** wie die Spind-Erinnerung: normale Fläche (`.panelSurface()`), Größe macht die Wirkung,
+  nicht die Farbe.
+- `PanelAddRow`, Quick-Chips („Wie letztes Mal“, „+2,5 kg“) und Textknöpfe wie „Aufräumen“: `Action.secondary`
+  bzw. `textPrimary`.
 
 ### Status – `GravityColor.Status`
 
@@ -102,3 +115,12 @@ Keine selbst gebauten `.background(GravityColor.surface, in: …)` für Panels o
   „nachgetragen“. Kurzeinheiten lassen sich ausblenden; sie zählen trotzdem in den Kennzahlen.
 - Cardio-Einheiten (`Workout.isCardioSession`) zeigen Dauer, Distanz und Tempo statt Arbeitssätzen, Volumen und „Satz“-Zeilen.
 - Kacheln mit 0 (z. B. „0 Bestleistungen“) werden weggelassen, nicht mit „Diesmal keine“ gefüllt.
+
+## 7. Texte: Zählwörter und Zeichen
+
+- Jede Anzahl mit Zählwort läuft über `GravityFormat.count(n, "Einzahl", "Mehrzahl")`: „1 Trainingstag“,
+  „3 Trainingstage“, „1 Übung“, „0 Sätze“. Nie `"\(n) Übungen"` direkt schreiben.
+- Läuft gerade etwas oder öffnet ein Menüpunkt einen Dialog: Auslassungspunkte direkt am Wort, ohne Leerzeichen
+  („Verbinde…“, „Training beenden…“). Ein Leerzeichen davor nur, wenn Wörter weggelassen werden
+  („Push, Pull, Beine …“).
+- Immer das echte Zeichen `…`, nie drei Punkte `...`.

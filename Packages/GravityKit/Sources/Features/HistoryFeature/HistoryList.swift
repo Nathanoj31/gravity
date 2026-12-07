@@ -38,7 +38,7 @@ struct HistoryDaySection: View {
                     .foregroundStyle(GravityColor.textSecondary)
                 Spacer(minLength: GravitySpacing.xSmall)
                 if day.workouts.count > 1 {
-                    Text("\(day.workouts.count) Einheiten")
+                    Text(GravityFormat.count(day.workouts.count, "Einheit", "Einheiten"))
                         .font(.footnote)
                         .foregroundStyle(GravityColor.textTertiary)
                 }
@@ -128,7 +128,7 @@ enum WorkoutRowText {
         if workout.isCardioSession {
             if totals.cardioMeters > 0 { parts.append(GravityFormat.distance(totals.cardioMeters)) }
         } else {
-            parts.append(totals.workingSets == 1 ? String(localized: "1 Satz") : String(localized: "\(totals.workingSets) Sätze"))
+            parts.append(GravityFormat.count(totals.workingSets, "Satz", "Sätze"))
             parts.append(GravityFormat.volume(totals.volume))
         }
         return parts.joined(separator: " · ")
@@ -161,9 +161,7 @@ struct HistoryCleanupPanel: View {
         GravityPanel {
             if emptyCount > 0 {
                 row(
-                    title: emptyCount == 1
-                        ? String(localized: "1 abgebrochenes Training")
-                        : String(localized: "\(emptyCount) abgebrochene Trainings"),
+                    title: GravityFormat.count(emptyCount, "abgebrochenes Training", "abgebrochene Trainings"),
                     detail: String(localized: "Ohne abgehakten Satz, zählen nicht mit"),
                     action: String(localized: "Aufräumen"),
                     perform: onCleanUp
@@ -171,7 +169,7 @@ struct HistoryCleanupPanel: View {
             }
             if shortCount > 0 {
                 row(
-                    title: shortCount == 1 ? String(localized: "1 Kurzeinheit") : String(localized: "\(shortCount) Kurzeinheiten"),
+                    title: GravityFormat.count(shortCount, "Kurzeinheit", "Kurzeinheiten"),
                     detail: hidesShortSessions
                         ? String(localized: "Unter 5 min, in der Liste ausgeblendet")
                         : String(localized: "Unter 5 min, meist Tests"),

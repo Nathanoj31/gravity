@@ -37,7 +37,7 @@ public struct HistoryView: View {
                     "Noch keine Trainings",
                     message: "Abgeschlossene Trainings erscheinen hier. Vergangene Trainings kannst du nachtragen.",
                     systemImage: "calendar",
-                    tint: GravityColor.accent,
+                    tint: GravityColor.Data.strength,
                     isFramed: false,
                     buttonTitle: String(localized: "Training nachtragen")
                 ) {

@@ -83,4 +83,11 @@ public enum GravityFormat {
         let sign = change > 0 ? "+" : "−"
         return "\(sign)\(number(abs(change), maxFractionDigits: 0)) %"
     }
+
+    /// Anzahl mit passender Einzahl oder Mehrzahl, z. B. `1 Trainingstag`, `3 Trainingstage`, `0 Sätze`.
+    ///
+    /// Für alle Zählwörter in der Oberfläche nehmen, damit nie „1 Übungen“ dasteht.
+    public static func count(_ value: Int, _ singular: String, _ plural: String) -> String {
+        "\(value) \(value == 1 ? singular : plural)"
+    }
 }

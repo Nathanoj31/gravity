@@ -111,7 +111,7 @@ struct WeekStrip: View {
 
 // MARK: - Monat
 
-/// Monatsraster mit Montag zuerst; Trainingstage in Akzentfarbe nach Stufe.
+/// Monatsraster mit Montag zuerst; Trainingstage in der Kraft-Farbe nach Stufe.
 struct MonthGrid: View {
     let weeks: [[Date?]]
     let trainingDays: [Date: TrainingDay]

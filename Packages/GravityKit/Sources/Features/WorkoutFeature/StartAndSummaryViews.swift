@@ -87,7 +87,7 @@ public struct StartWorkoutView: View {
     private func planSummary(_ blueprint: WorkoutBlueprint) -> some View {
         GravityPanel {
             PanelItem(
-                String(localized: "\(blueprint.entries.count) Übungen"),
+                GravityFormat.count(blueprint.entries.count, String(localized: "Übung"), String(localized: "Übungen")),
                 subtitle: blueprint.entries.map(\.exercise.name).joined(separator: " · "),
                 systemImage: "list.bullet",
                 tint: GravityColor.strength
@@ -169,23 +169,23 @@ struct LockerReminder: View {
         HStack(spacing: GravitySpacing.medium) {
             Image(systemName: "lock.open.fill")
                 .font(.system(size: 28, weight: .semibold))
-                .foregroundStyle(.white)
+                .foregroundStyle(GravityColor.textPrimary)
                 .frame(width: 56, height: 56)
-                .background(.white.opacity(0.18), in: .rect(cornerRadius: GravityRadius.quickAccess, style: .continuous))
+                .background(GravityColor.surfaceElevated, in: .rect(cornerRadius: GravityRadius.quickAccess, style: .continuous))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 0) {
                 Text("Dein Spind")
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.white.opacity(0.8))
+                    .foregroundStyle(GravityColor.textSecondary)
                 Text(number)
                     .font(.system(size: 48, weight: .bold, design: .rounded))
                     .monospacedDigit()
-                    .foregroundStyle(.white)
+                    .foregroundStyle(GravityColor.textPrimary)
             }
             Spacer(minLength: 0)
         }
         .padding(GravitySpacing.medium)
-        .background(GravityColor.accent.gradient, in: .rect(cornerRadius: GravityRadius.tile, style: .continuous))
+        .panelSurface()
         .accessibilityElement(children: .combine)
     }
 }

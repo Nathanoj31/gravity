@@ -98,7 +98,8 @@ struct WrappedCard: Identifiable {
                 id: "time",
                 eyebrow: "Zeit im Gym",
                 value: GravityFormat.number(review.hours, maxFractionDigits: 0),
-                caption: "Stunden, \(review.workingSets) Arbeitssätze",
+                caption: (review.hours.rounded() == 1 ? "Stunde, " : "Stunden, ")
+                    + GravityFormat.count(review.workingSets, "Arbeitssatz", "Arbeitssätze"),
                 systemImage: "clock.fill",
                 color: GravityColor.cardio
             ),

@@ -103,7 +103,7 @@ struct SetGroupRow: View {
                 .foregroundStyle(checkForeground)
                 .frame(width: 44, height: 44)
                 .background {
-                    Circle().fill(group.isCompleted ? GravityColor.Data.strength : Color.clear)
+                    Circle().fill(group.isCompleted ? GravityColor.Status.success : Color.clear)
                 }
                 .overlay {
                     Circle().strokeBorder(

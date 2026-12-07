@@ -81,7 +81,7 @@ public struct SettingsView: View {
                 link("Darstellung", systemImage: "circle.lefthalf.filled", tint: GravityColor.occupancy) {
                     PreferencesSection()
                 }
-                link("Training", systemImage: "dumbbell.fill", tint: GravityColor.accent) {
+                link("Training", systemImage: "dumbbell.fill", tint: GravityColor.Data.strength) {
                     WorkoutPreferencesSection()
                 }
                 link("Pausen", systemImage: "timer", tint: GravityColor.strength) {
