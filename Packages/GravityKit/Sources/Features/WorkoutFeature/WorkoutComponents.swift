@@ -17,6 +17,7 @@ struct WorkoutExerciseList: View {
     @State private var noteEntry: WorkoutExercise?
     @State private var replacingEntry: WorkoutExercise?
     @State private var platesEntry: WorkoutExercise?
+    @State private var lastTimeEntry: WorkoutExercise?
 
     var body: some View {
         let current = editor.mode == .live ? editor.currentExercise : nil
@@ -31,6 +32,7 @@ struct WorkoutExerciseList: View {
                     case .editNote(let entry): noteEntry = entry
                     case .replace(let entry): replacingEntry = entry
                     case .plates(let entry): platesEntry = entry
+                    case .lastTime(let entry): lastTimeEntry = entry
                     }
                 }
             }
@@ -69,6 +71,13 @@ struct WorkoutExerciseList: View {
             if let calculator = editor.plateCalculator(for: entry) {
                 PlateSheet(editor: editor, entry: entry, calculator: calculator)
             }
+        }
+        .sheet(item: $lastTimeEntry) { entry in
+            LastTimeSheet(
+                name: entry.exercise?.name ?? String(localized: "Übung"),
+                kind: entry.exercise?.kind ?? .weightReps,
+                performance: editor.lastPerformance(for: entry)
+            )
         }
         .errorAlert(Binding { editor.errorMessage } set: { editor.errorMessage = $0 })
     }
@@ -131,9 +140,9 @@ struct AddExerciseButton: View {
                 Spacer()
                 Image(systemName: "plus")
                     .font(.headline)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(GravityColor.textPrimary)
                     .frame(width: 36, height: 36)
-                    .background(GravityColor.accent, in: .circle)
+                    .background(GravityColor.surfaceElevated, in: .circle)
             }
             .padding(.leading, GravitySpacing.medium)
             .padding(.trailing, GravitySpacing.small)

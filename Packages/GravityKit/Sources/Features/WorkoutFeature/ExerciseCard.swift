@@ -5,18 +5,26 @@ import SwiftUI
 import WorkoutSession
 
 /// Karte einer Übung im Training: Kopf mit Vorschaubild und Aktionen, Gerät und Notizen,
-/// Sätze und eine Fußleiste mit „Letztes Mal“ und „Satz hinzufügen“ (WO-03 bis WO-10, EX-05, EX-08).
+/// Tagesziel, Sätze und „Satz hinzufügen“ (WO-03 bis WO-10, EX-05, EX-08).
+///
+/// Bewusst schlank, weil sie im Gym unter Belastung bedient wird: Seltenes („Letztes Mal“, Notiz,
+/// Platten) steckt im „…“-Menü, die aktuelle Übung erkennt man am roten Rand statt an einem Label.
 struct ExerciseCard: View {
     let editor: WorkoutEditor
     let entry: WorkoutExercise
     let isCurrent: Bool
     let onAction: @MainActor (ExerciseCardAction) -> Void
+    @Environment(\.dockCompletesCurrentSet) private var dockCompletesCurrentSet
+
+    private var isLiveCurrent: Bool {
+        isCurrent && editor.mode == .live
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: GravitySpacing.small) {
                 header
-                chips
+                VariantMenu(editor: editor, entry: entry)
                 notes
                 if editor.mode == .live {
                     CoachingHints(editor: editor, entry: entry)
@@ -30,6 +38,14 @@ struct ExerciseCard: View {
             footer
         }
         .panelSurface()
+        .overlay {
+            if isLiveCurrent {
+                RoundedRectangle(cornerRadius: GravityRadius.tile, style: .continuous)
+                    .strokeBorder(GravityColor.Action.primary.opacity(0.55), lineWidth: 1.5)
+                    .allowsHitTesting(false)
+            }
+        }
+        .animation(.snappy, value: isCurrent)
     }
 
     private var header: some View {
@@ -47,42 +63,21 @@ struct ExerciseCard: View {
         }
     }
 
-    /// „Brust · 3 Sätze“, dazu „Jetzt“ bzw. „Supersatz“ als farbige Markierung.
+    /// „Brust · 3 Sätze“, bei Supersätzen mit Ketten-Symbol davor.
     private var subtitle: some View {
-        let groups = entry.setGroups
         let muscle = entry.exercise?.muscles(.primary).min { $0.rawValue < $1.rawValue }
-        let parts = [muscle?.displayName, String(localized: "\(groups.count) Sätze")].compactMap { $0 }
+        let parts = [muscle?.displayName, String(localized: "\(entry.setGroups.count) Sätze")].compactMap { $0 }
         return HStack(spacing: GravitySpacing.xxSmall) {
-            if isCurrent && editor.mode == .live {
-                Text("Jetzt")
-                    .foregroundStyle(.tint)
-                Text("·")
-            }
             if entry.supersetGroup != nil {
-                Text("Supersatz")
+                Image(systemName: "link")
                     .foregroundStyle(GravityColor.strength)
-                Text("·")
+                    .accessibilityLabel("Supersatz")
             }
             Text(parts.joined(separator: " · "))
         }
         .font(.subheadline.weight(.medium))
         .foregroundStyle(GravityColor.textTertiary)
         .lineLimit(1)
-    }
-
-    /// Gerät und „Notiz hinzufügen“ als kleine Kapseln.
-    private var chips: some View {
-        HStack(spacing: GravitySpacing.xSmall) {
-            VariantMenu(editor: editor, entry: entry)
-            if (entry.exercise?.notes(for: entry.variant) ?? []).isEmpty {
-                Button {
-                    onAction(.editNote(entry))
-                } label: {
-                    CardChip(title: String(localized: "Notiz hinzufügen"), systemImage: "doc")
-                }
-                .buttonStyle(.plain)
-            }
-        }
     }
 
     @ViewBuilder private var notes: some View {
@@ -115,7 +110,9 @@ struct ExerciseCard: View {
                     group: group,
                     number: groups[...index].count { $0.type != .warmup },
                     isNext: group.order == nextOrder,
-                    asksForRIR: group.order == lastCompletedOrder && group.sets.first?.rir == nil
+                    asksForRIR: group.order == lastCompletedOrder && group.sets.first?.rir == nil,
+                    isActive: isLiveCurrent && group.order == nextOrder,
+                    isCheckedInDock: dockCompletesCurrentSet && isLiveCurrent && group.order == nextOrder
                 )
             }
         }
@@ -127,22 +124,16 @@ struct ExerciseCard: View {
             Rectangle()
                 .fill(GravityColor.hairline)
                 .frame(height: 1)
-            HStack(spacing: 0) {
-                LastTimeButton(editor: editor, entry: entry)
-                Rectangle()
-                    .fill(GravityColor.hairline)
-                    .frame(width: 1, height: 22)
-                Button {
-                    editor.addSet(to: entry)
-                } label: {
-                    Label("Satz hinzufügen", systemImage: "plus")
-                        .frame(maxWidth: .infinity, minHeight: 48)
-                        .contentShape(.rect)
-                }
-                .buttonStyle(.plain)
+            Button {
+                editor.addSet(to: entry)
+            } label: {
+                Label("Satz hinzufügen", systemImage: "plus")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(GravityColor.textSecondary)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .contentShape(.rect)
             }
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(GravityColor.textPrimary)
+            .buttonStyle(.plain)
         }
     }
 }
@@ -202,6 +193,7 @@ enum ExerciseCardAction {
     case editNote(WorkoutExercise)
     case replace(WorkoutExercise)
     case plates(WorkoutExercise)
+    case lastTime(WorkoutExercise)
 }
 
 /// Aktionen einer Übung: Supersatz, Reihenfolge, „Gerät belegt“, Ersatz, Aufwärmen, Platten, Notiz, Entfernen
@@ -242,7 +234,12 @@ struct ExerciseActionsMenu: View {
             if index + 1 < exercises.count {
                 Button("Nach unten", systemImage: "arrow.down") { editor.move(entry, by: 1) }
             }
-            Button("Notiz", systemImage: "note.text") { onAction(.editNote(entry)) }
+            Section {
+                if !editor.lastPerformance(for: entry).groups.isEmpty {
+                    Button("Letztes Mal ansehen", systemImage: "clock.arrow.circlepath") { onAction(.lastTime(entry)) }
+                }
+                Button("Notiz", systemImage: "note.text") { onAction(.editNote(entry)) }
+            }
             Button("Übung entfernen", systemImage: "trash", role: .destructive) { isConfirmingRemoval = true }
         } label: {
             CircleIconLabel(systemImage: "ellipsis", size: 36)
@@ -280,4 +277,9 @@ struct BodyweightPrompt: View {
             Text("Wird gespeichert und bei Bodyweight-Sätzen eingerechnet.")
         }
     }
+}
+
+extension EnvironmentValues {
+    /// Ob die schwebende Satzleiste gerade den nächsten Satz der aktuellen Übung abhakt (keine Pause läuft).
+    @Entry var dockCompletesCurrentSet = false
 }

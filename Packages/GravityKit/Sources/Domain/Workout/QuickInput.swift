@@ -26,25 +26,33 @@ public enum QuickInputSuggestions {
     ///   - previousSet: Werte des vorherigen Satzes in diesem Training (gleiche Seite).
     ///   - lastTime: Werte desselben Satzes beim letzten Mal (gleiches Gerät, WO-06).
     ///   - weightStep: Gerätschritt in kg (EX-07).
+    ///   - allowsFinerSteps: ob kleinere Schritte als der Gerätschritt möglich sind (z. B. Zusatzscheiben).
+    ///     Bei Kurz- und Kettlebells gibt es nur die festen Gewichte, dort `false`.
+    ///   - placeholder: grau angezeigte Werte, die Abhaken übernimmt (z. B. das Tagesziel).
     public static func make(
         kind: ExerciseKind,
         current: SetValues,
         previousSet: SetValues?,
         lastTime: SetValues?,
-        weightStep: Double
+        weightStep: Double,
+        allowsFinerSteps: Bool = true,
+        placeholder: SetValues? = nil
     ) -> [SetSuggestion] {
         var result: [SetSuggestion] = []
-        if let lastTime, !lastTime.isEmpty(for: kind), lastTime != current {
+        // Was beim Abhaken ohnehin eingetragen würde, braucht keinen eigenen Chip.
+        let shown = current.isEmpty(for: kind) ? placeholder : current
+        if let lastTime, !lastTime.isEmpty(for: kind), lastTime != current, lastTime != shown {
             result.append(SetSuggestion(kind: .lastTime, values: lastTime))
         }
-        if let previousSet, !previousSet.isEmpty(for: kind), previousSet != current, previousSet != lastTime {
+        if let previousSet, !previousSet.isEmpty(for: kind), previousSet != current, previousSet != lastTime, previousSet != shown {
             result.append(SetSuggestion(kind: .previousSet, values: previousSet))
         }
         guard kind != .cardio, kind != .duration else { return result }
 
-        let base = current.isEmpty(for: kind) ? (previousSet ?? lastTime ?? current) : current
-        if let increased = increasedWeight(base, kind: kind, step: weightStep) {
-            result.append(SetSuggestion(kind: .addWeight(weightStep), values: increased))
+        let base = current.isEmpty(for: kind) ? (placeholder ?? previousSet ?? lastTime ?? current) : current
+        let step = WeightIncrement.suggested(for: base.loadForIncrement(kind: kind), deviceStep: weightStep, allowsFinerSteps: allowsFinerSteps)
+        if let increased = increasedWeight(base, kind: kind, step: step) {
+            result.append(SetSuggestion(kind: .addWeight(step), values: increased))
         }
         if let reps = base.reps {
             var values = base
@@ -69,5 +77,33 @@ public enum QuickInputSuggestions {
             return nil
         }
         return result
+    }
+}
+
+/// Schritt für „+ Gewicht“: höchstens der Gerätschritt und bei leichten Gewichten etwa 10 %,
+/// damit z. B. 5 kg nicht mit einem Tipp auf 10 kg springen.
+public enum WeightIncrement {
+    /// Übliche kleine Schritte in kg, aufsteigend.
+    static let finerSteps: [Double] = [1.25, 2.5, 5]
+    /// Größter Anteil am aktuellen Gewicht, den ein Schritt ausmachen soll.
+    static let maximumShare = 0.1
+
+    public static func suggested(for weight: Double?, deviceStep: Double, allowsFinerSteps: Bool = true) -> Double {
+        guard allowsFinerSteps, let weight, weight > 0, deviceStep > 0 else { return deviceStep }
+        let limit = weight * maximumShare
+        guard deviceStep > limit else { return deviceStep }
+        let fitting = finerSteps.last { $0 <= limit && $0 < deviceStep }
+        return fitting ?? min(finerSteps[0], deviceStep)
+    }
+}
+
+private extension SetValues {
+    /// Das Gewicht, auf das sich ein Schritt bezieht. Bei Bodyweight-Varianten trägt das Körpergewicht
+    /// den Großteil der Last, dort bleibt es beim Gerätschritt (`nil`).
+    func loadForIncrement(kind: ExerciseKind) -> Double? {
+        switch kind {
+        case .weightReps: weight
+        case .weightedBodyweight, .assistedBodyweight, .bodyweight, .duration, .cardio: nil
+        }
     }
 }
