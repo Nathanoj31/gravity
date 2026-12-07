@@ -38,7 +38,7 @@ struct MusicSection: View {
     private var statusText: String {
         switch music.state {
         case .notConnected: String(localized: "Nicht verbunden")
-        case .connecting: String(localized: "Verbinde …")
+        case .connecting: String(localized: "Verbinde…")
         case .playing: String(localized: "Verbunden · spielt")
         case .paused: String(localized: "Verbunden · pausiert")
         }

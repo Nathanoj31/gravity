@@ -187,11 +187,11 @@ struct WeeklyGoalTile: DashboardTile {
             value: progress.surplus > 0 ? "\(progress.days)" : "\(progress.days) / \(progress.target)",
             subtitle: WeeklyGoalText.status(progress),
             subtitleColor: progress.isReached ? GravityColor.Status.success : nil,
-            accent: GravityColor.accent
+            accent: GravityColor.Data.strength
         ) {
             VStack {
                 Spacer()
-                MiniProgressBar(fraction: progress.fraction, color: GravityColor.accent)
+                MiniProgressBar(fraction: progress.fraction, color: GravityColor.Data.strength)
             }
         })
     }

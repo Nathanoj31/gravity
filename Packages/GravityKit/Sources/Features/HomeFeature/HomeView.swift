@@ -84,7 +84,7 @@ public struct HomeView: View {
 
     private var quickAccess: some View {
         ActionChipRow {
-            ActionChip("Freies Training", systemImage: "bolt.fill", color: GravityColor.accent) { onAction(.startFreeWorkout) }
+            ActionChip("Freies Training", systemImage: "bolt.fill", color: GravityColor.Data.strength) { onAction(.startFreeWorkout) }
             ActionChip("Pläne", systemImage: "list.bullet.rectangle.fill", color: GravityColor.strength) { onAction(.openPlans) }
             ActionChip("Gewicht", systemImage: "scalemass.fill", color: GravityColor.body) { onAction(.logBodyWeight) }
             ActionChip("Cardio", systemImage: "figure.run", color: GravityColor.cardio) { onAction(.startCardio) }

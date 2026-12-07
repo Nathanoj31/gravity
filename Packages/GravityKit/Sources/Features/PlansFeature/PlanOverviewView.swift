@@ -200,7 +200,7 @@ struct PlanDayCard: View {
                             .foregroundStyle(GravityColor.textPrimary)
                     }
                     Spacer()
-                    Text("\(entries.count) Übungen · \(sets) Sätze")
+                    Text("\(GravityFormat.count(entries.count, "Übung", "Übungen")) · \(GravityFormat.count(sets, "Satz", "Sätze"))")
                         .font(.subheadline)
                         .foregroundStyle(GravityColor.textSecondary)
                     Image(systemName: "chevron.right")

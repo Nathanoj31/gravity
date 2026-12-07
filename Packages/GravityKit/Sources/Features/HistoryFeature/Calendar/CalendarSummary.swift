@@ -119,7 +119,7 @@ private struct CalendarWorkoutRow: View {
     var body: some View {
         HStack(spacing: GravitySpacing.small) {
             RoundedRectangle(cornerRadius: 3, style: .continuous)
-                .fill(GravityColor.accent)
+                .fill(GravityColor.Data.strength)
                 .frame(width: 4, height: 34)
             VStack(alignment: .leading, spacing: 2) {
                 Text(workout.displayTitle)

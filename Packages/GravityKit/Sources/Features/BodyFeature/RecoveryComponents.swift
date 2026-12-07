@@ -86,8 +86,11 @@ struct MuscleRow: View {
 
     private var value: String {
         switch mode {
-        case .recovery: "\(Int(snapshot.status(muscle).percent.rounded())) %"
-        case .load: "\(GravityFormat.number(snapshot.sets(muscle), maxFractionDigits: 1)) Sätze"
+        case .recovery:
+            return "\(Int(snapshot.status(muscle).percent.rounded())) %"
+        case .load:
+            let sets = snapshot.sets(muscle)
+            return "\(GravityFormat.number(sets, maxFractionDigits: 1)) \(sets == 1 ? "Satz" : "Sätze")"
         }
     }
 

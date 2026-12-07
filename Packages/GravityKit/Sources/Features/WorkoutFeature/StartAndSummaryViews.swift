@@ -87,7 +87,7 @@ public struct StartWorkoutView: View {
     private func planSummary(_ blueprint: WorkoutBlueprint) -> some View {
         GravityPanel {
             PanelItem(
-                String(localized: "\(blueprint.entries.count) Übungen"),
+                GravityFormat.count(blueprint.entries.count, String(localized: "Übung"), String(localized: "Übungen")),
                 subtitle: blueprint.entries.map(\.exercise.name).joined(separator: " · "),
                 systemImage: "list.bullet",
                 tint: GravityColor.strength

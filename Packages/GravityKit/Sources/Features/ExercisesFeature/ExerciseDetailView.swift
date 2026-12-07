@@ -49,7 +49,7 @@ public struct ExerciseDetailView: View {
                 "Primär",
                 value: MuscleSelectionView.summary(exercise.muscles(.primary)),
                 systemImage: "figure.strengthtraining.traditional",
-                color: GravityColor.accent
+                color: GravityColor.Data.strength
             )
             PanelRow(
                 "Sekundär",
