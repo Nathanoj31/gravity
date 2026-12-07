@@ -140,7 +140,7 @@ struct RecoveryView: View {
             return GravityColor.recovery(percent: snapshot.status(muscle).percent)
         case .load:
             let sets = snapshot.sets(muscle)
-            guard sets > 0 else { return GravityColor.muted }
+            guard sets > 0 else { return GravityColor.Data.comparison }
             return LoadLegend.color(fraction: sets / snapshot.maximumSets)
         }
     }

@@ -51,7 +51,7 @@ struct RecoveryPreviewPanel: View {
 
             NavigationLink(value: BodyRoute.muscles(.load)) {
                 HStack {
-                    PanelRow("Belastung pro Muskel", value: "", systemImage: "flame.fill", color: GravityColor.strength)
+                    PanelRow("Belastung pro Muskel", value: "", systemImage: "flame.fill", color: GravityColor.Data.strength)
                     Image(systemName: "chevron.right")
                         .font(.footnote.weight(.semibold))
                         .foregroundStyle(GravityColor.textTertiary)

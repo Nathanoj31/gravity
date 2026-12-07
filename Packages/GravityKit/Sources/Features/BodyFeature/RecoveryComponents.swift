@@ -54,7 +54,7 @@ struct MuscleRow: View {
             HStack(alignment: .firstTextBaseline) {
                 Text(muscle.displayName)
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(isSelected ? GravityColor.accent : GravityColor.textPrimary)
+                    .foregroundStyle(isSelected ? GravityColor.Action.primary : GravityColor.textPrimary)
                 Spacer()
                 Text(value)
                     .font(.subheadline.weight(.semibold))
@@ -250,7 +250,7 @@ struct RecoveryLegend: View {
 struct LoadLegend: View {
     /// Farbe für einen Anteil an den meisten Sätzen eines Muskels (0…1).
     static func color(fraction: Double) -> Color {
-        GravityColor.strength.opacity(0.25 + 0.75 * min(max(fraction, 0), 1))
+        GravityColor.Data.strength.opacity(0.25 + 0.75 * min(max(fraction, 0), 1))
     }
 
     var body: some View {

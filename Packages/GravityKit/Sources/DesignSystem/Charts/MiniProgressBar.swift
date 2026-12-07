@@ -15,7 +15,7 @@ public struct MiniProgressBar: View {
     public var body: some View {
         GeometryReader { proxy in
             ZStack(alignment: .leading) {
-                Capsule().fill(GravityColor.muted)
+                Capsule().fill(GravityColor.Data.comparison)
                 Capsule()
                     .fill(color)
                     .frame(width: proxy.size.width * fraction)
@@ -32,7 +32,7 @@ public struct MiniProgressBar: View {
         MiniProgressBar(fraction: 0.3, color: GravityColor.recovery(percent: 30))
         MiniProgressBar(fraction: 0.7, color: GravityColor.recovery(percent: 70))
         MiniProgressBar(fraction: 1, color: GravityColor.recovery(percent: 100))
-        MiniProgressBar(fraction: 0.66, color: GravityColor.accent)
+        MiniProgressBar(fraction: 0.66, color: GravityColor.Data.strength)
     }
     .padding()
     .background(GravityColor.surface)
