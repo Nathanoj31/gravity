@@ -262,6 +262,7 @@ struct NoteDraft {
 }
 
 /// Verbindungsknopf zwischen zwei Karten: verbindet sie zum Supersatz oder löst ihn (PL-05).
+/// Mit Beschriftung statt nur Kettenglied, damit klar ist, was der Knopf tut.
 struct SupersetLink: View {
     let isLinked: Bool
     let action: () -> Void
@@ -270,18 +271,20 @@ struct SupersetLink: View {
         HStack(spacing: GravitySpacing.small) {
             line
             Button(action: action) {
-                Image(systemName: "link")
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(isLinked ? AnyShapeStyle(GravityColor.strength) : AnyShapeStyle(GravityColor.textTertiary))
-                    .frame(width: 40, height: 40)
+                Label(isLinked ? "Supersatz" : "Supersatz bilden", systemImage: isLinked ? "link" : "plus")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(isLinked ? AnyShapeStyle(GravityColor.strength) : AnyShapeStyle(GravityColor.textSecondary))
+                    .lineLimit(1)
+                    .padding(.horizontal, GravitySpacing.small)
+                    .frame(minHeight: 34)
                     .background(
                         isLinked ? AnyShapeStyle(GravityColor.strength.opacity(0.18)) : AnyShapeStyle(GravityColor.surface),
-                        in: .circle
+                        in: .capsule
                     )
-                    .contentShape(.circle)
+                    .contentShape(.capsule)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(isLinked ? "Supersatz lösen" : "Zu Supersatz verbinden")
+            .accessibilityLabel(isLinked ? "Supersatz lösen" : "Mit der nächsten Übung zum Supersatz verbinden")
             line
         }
         .padding(.vertical, 2)

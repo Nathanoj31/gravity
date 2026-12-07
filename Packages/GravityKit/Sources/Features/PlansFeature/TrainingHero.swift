@@ -13,17 +13,38 @@ enum NextWorkout {
     case free
 }
 
-/// Woche als Tages-Pillen wie bei Bevel: trainierte Tage mit Hantel, Ruhetage mit „Zz“.
+/// Woche als Tages-Pillen: trainierte Tage mit Hantel bzw. Anzahl, heute umrandet.
 /// Es zählen nur Gym-Trainings, wie im Kalender und bei der Serie.
 struct TrainingWeekStrip: View {
     let workouts: [Workout]
     var now = Date.now
 
     var body: some View {
-        DayPillStrip(days: days)
+        let days = weekDays
+        VStack(alignment: .leading, spacing: GravitySpacing.xSmall) {
+            DayPillStrip(days: days)
+            Text(summary(days))
+                .font(.footnote)
+                .foregroundStyle(GravityColor.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 
-    private var days: [DayPillStrip.Day] {
+    /// Zusammenfassung unter den Pillen; trennt Trainingstage von Trainings, damit „2×“ im Kreis verständlich ist.
+    private func summary(_ days: [DayPillStrip.Day]) -> String {
+        let trainingDays = days.count { $0.workouts > 0 }
+        let sessions = days.reduce(0) { $0 + $1.workouts }
+        if trainingDays == 0 {
+            return String(localized: "Diese Woche noch kein Training.")
+        }
+        let dayText = trainingDays == 1
+            ? String(localized: "1 Trainingstag diese Woche")
+            : String(localized: "\(trainingDays) Trainingstage diese Woche")
+        guard sessions > trainingDays else { return dayText }
+        return String(localized: "\(dayText) · \(sessions) Trainings")
+    }
+
+    private var weekDays: [DayPillStrip.Day] {
         var calendar = Calendar(identifier: .gregorian)
         calendar.locale = GravityFormat.locale
         calendar.firstWeekday = 2
@@ -72,10 +93,27 @@ struct NextWorkoutCard: View {
             PrimaryActionButton(buttonTitle, systemImage: "play.fill", action: start)
                 .disabled(!isStartable)
                 .padding(.top, GravitySpacing.xxSmall)
+            secondaryActions
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(GravitySpacing.medium)
         .panelSurface()
+    }
+
+    /// Weitere Wege zu einem Training, bewusst leiser als der Start-Knopf und ohne Scrollen.
+    @ViewBuilder
+    private var secondaryActions: some View {
+        if case .running = next {
+            EmptyView()
+        } else {
+            HStack(spacing: GravitySpacing.xSmall) {
+                if case .planDay = next {
+                    SecondaryActionButton("Freies Training", systemImage: "bolt.fill") { onAction(.startFreeWorkout) }
+                        .disabled(!canStart)
+                }
+                SecondaryActionButton("Nachtragen", systemImage: "clock.arrow.circlepath") { onAction(.addPastWorkout) }
+            }
+        }
     }
 
     private var caption: String {
@@ -130,5 +168,32 @@ struct NextWorkoutCard: View {
         case .planDay(_, let day): onAction(.startPlanDay(day.id))
         case .free: onAction(.startFreeWorkout)
         }
+    }
+}
+
+/// Leiser Kapsel-Knopf unter dem Start-Knopf: graue Fläche, weiße Schrift, teilt sich die Breite.
+struct SecondaryActionButton: View {
+    let title: LocalizedStringKey
+    let systemImage: String
+    let action: () -> Void
+
+    init(_ title: LocalizedStringKey, systemImage: String, action: @escaping () -> Void) {
+        self.title = title
+        self.systemImage = systemImage
+        self.action = action
+    }
+
+    var body: some View {
+        Button(action: action) {
+            Label(title, systemImage: systemImage)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(GravityColor.textPrimary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .background(GravityColor.surfaceElevated, in: .capsule)
+                .contentShape(.capsule)
+        }
+        .buttonStyle(.plain)
     }
 }

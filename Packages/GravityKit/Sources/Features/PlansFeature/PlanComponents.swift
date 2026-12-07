@@ -3,57 +3,158 @@ import Domain
 import Persistence
 import SwiftUI
 
-/// Zeile eines Plans im Training-Tab: Name, Tage und Woche; Tippen öffnet den Plan,
-/// der runde Knopf startet direkt den nächsten fälligen Tag (PL-02, PL-03).
+/// Ein Plan im Training-Tab: Tage, nächster Tag, letztes Training und Fortschritt im
+/// Mesozyklus. Tippen öffnet den Plan; Bearbeiten, Duplizieren und Löschen liegen im „…“-Menü
+/// und im Kontextmenü. Gestartet wird über die Karte „Als Nächstes“ oben, damit es nur einen
+/// Start-Knopf gibt (PL-02, PL-03).
 struct PlanRow: View {
     let plan: Plan
     let nextDay: PlanDay?
-    let canStart: Bool
-    let onStart: @MainActor (PlanDay) -> Void
+    let onOpen: @MainActor () -> Void
+    let onDuplicate: @MainActor () -> Void
+    let onDelete: @MainActor () -> Void
+    var now = Date.now
 
     var body: some View {
-        HStack(spacing: GravitySpacing.small) {
-            NavigationLink(value: PlanRoute.plan(plan.id)) {
-                HStack(spacing: GravitySpacing.small) {
-                    PanelIcon(systemImage: "list.bullet.rectangle.fill", tint: GravityColor.strength, size: 40)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(plan.name)
-                            .font(.headline)
-                            .foregroundStyle(GravityColor.textPrimary)
-                        Text(plan.statusLine(nextDay: nextDay))
-                            .font(.footnote)
-                            .foregroundStyle(GravityColor.textSecondary)
-                            .lineLimit(2)
-                    }
-                    Spacer(minLength: 0)
-                }
-                .contentShape(.rect)
+        HStack(alignment: .top, spacing: GravitySpacing.small) {
+            Button(action: onOpen) {
+                content.contentShape(.rect)
             }
             .buttonStyle(.plain)
 
-            if let nextDay {
-                RoundIconButton("\(nextDay.name) starten", systemImage: "play.fill") { onStart(nextDay) }
-                    .disabled(!canStart || nextDay.orderedExercises.isEmpty)
-            } else {
-                PanelChevron()
+            Menu {
+                actions
+            } label: {
+                RoundIconLabel(systemImage: "ellipsis")
+            }
+            .accessibilityLabel("Aktionen für \(plan.name)")
+        }
+        .contextMenu { actions }
+    }
+
+    private var content: some View {
+        HStack(alignment: .top, spacing: GravitySpacing.small) {
+            PanelIcon(systemImage: "list.bullet.rectangle.fill", tint: GravityColor.strength, size: 40)
+            VStack(alignment: .leading, spacing: GravitySpacing.xxSmall) {
+                Text(plan.name)
+                    .font(.headline)
+                    .foregroundStyle(GravityColor.textPrimary)
+                Text(plan.dayList)
+                    .font(.footnote)
+                    .foregroundStyle(GravityColor.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                VStack(alignment: .leading, spacing: 2) {
+                    if let nextDay, plan.orderedDays.count > 1 {
+                        detail(String(localized: "Als Nächstes: \(nextDay.name)"), systemImage: "arrow.forward.circle")
+                    }
+                    detail(plan.lastTrainedDescription(now: now), systemImage: "clock")
+                }
+                .padding(.top, 2)
+                if let mesocycle = plan.activeMesocycle, let index = mesocycle.weekIndex(at: now) {
+                    MesocycleProgress(mesocycle: mesocycle, currentIndex: index)
+                        .padding(.top, GravitySpacing.xxSmall)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+    }
+
+    private func detail(_ text: String, systemImage: String) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: systemImage)
+                .font(.caption)
+                .foregroundStyle(GravityColor.textTertiary)
+                .accessibilityHidden(true)
+            Text(text)
+                .font(.footnote)
+                .foregroundStyle(GravityColor.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    @ViewBuilder
+    private var actions: some View {
+        Button("Öffnen und bearbeiten", systemImage: "square.and.pencil", action: onOpen)
+        Button("Duplizieren", systemImage: "plus.square.on.square", action: onDuplicate)
+        Button("Löschen", systemImage: "trash", role: .destructive, action: onDelete)
+    }
+}
+
+/// Fortschritt im Mesozyklus: ein Segment je Woche, die aktuelle hervorgehoben, Deload gestrichelt.
+struct MesocycleProgress: View {
+    let mesocycle: Mesocycle
+    let currentIndex: Int
+    var showsLabel = true
+
+    var body: some View {
+        let weeks = mesocycle.orderedWeeks
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 3) {
+                ForEach(Array(weeks.enumerated()), id: \.element.id) { index, week in
+                    Capsule()
+                        .fill(fill(index: index))
+                        .overlay {
+                            if week.isDeload {
+                                Capsule().strokeBorder(GravityColor.textTertiary, style: StrokeStyle(lineWidth: 1, dash: [2, 2]))
+                            }
+                        }
+                        .frame(height: 6)
+                }
+            }
+            if showsLabel {
+                Text(Self.label(weeks: weeks, index: currentIndex))
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(GravityColor.textSecondary)
             }
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Self.label(weeks: weeks, index: currentIndex))
+    }
+
+    private func fill(index: Int) -> Color {
+        if index < currentIndex { return GravityColor.strength.opacity(0.45) }
+        if index == currentIndex { return GravityColor.strength }
+        return GravityColor.surfaceElevated
+    }
+
+    static func label(weeks: [MesocycleWeek], index: Int) -> String {
+        guard weeks.indices.contains(index) else { return "" }
+        return weeks[index].isDeload
+            ? String(localized: "Deload-Woche · \(index + 1) von \(weeks.count)")
+            : String(localized: "Woche \(index + 1) von \(weeks.count)")
     }
 }
 
 extension Plan {
-    /// Kurzinfo wie „Push · Pull · Beine – Woche 2 von 5 · Als Nächstes: Pull“.
-    func statusLine(nextDay: PlanDay?) -> String {
-        var parts = [orderedDays.map(\.name).joined(separator: " · ")]
-        if let week = weekDescription {
-            parts.append(week)
-        }
-        if let nextDay, orderedDays.count > 1 {
-            parts.append(String(localized: "Als Nächstes: \(nextDay.name)"))
-        }
-        return parts.filter { !$0.isEmpty }.joined(separator: "\n")
+    /// Trainingstage hintereinander, z. B. „Push · Pull · Beine“.
+    var dayList: String {
+        let names = orderedDays.map(\.name)
+        return names.isEmpty ? String(localized: "Noch keine Trainingstage") : names.joined(separator: " · ")
     }
 
+    /// Zuletzt abgeschlossenes Training aus diesem Plan.
+    var lastWorkout: Workout? {
+        orderedDays
+            .flatMap { day in (day.workouts ?? []).filter { $0.endedAt != nil } }
+            .max { $0.startedAt < $1.startedAt }
+    }
+
+    /// „Zuletzt: Push, gestern“ bzw. „Noch nicht trainiert“.
+    func lastTrainedDescription(now: Date = .now, calendar: Calendar = .current) -> String {
+        guard let workout = lastWorkout else { return String(localized: "Noch nicht trainiert") }
+        let name = workout.planDay?.name ?? workout.displayTitle
+        let start = calendar.startOfDay(for: workout.startedAt)
+        let days = calendar.dateComponents([.day], from: start, to: calendar.startOfDay(for: now)).day ?? 0
+        let when: String = switch days {
+        case ...0: String(localized: "heute")
+        case 1: String(localized: "gestern")
+        default: String(localized: "vor \(days) Tagen")
+        }
+        return String(localized: "Zuletzt: \(name), \(when)")
+    }
+}
+
+extension Plan {
     /// Woche im laufenden Mesozyklus, z. B. „Woche 2 von 5“ oder „Deload-Woche“.
     var weekDescription: String? {
         guard let mesocycle = activeMesocycle, let index = mesocycle.weekIndex(at: .now) else { return nil }
@@ -215,24 +316,15 @@ struct MesocyclePanel: View {
         }
     }
 
+    /// Eckdaten eines laufenden Blocks; Woche und Wechsel stehen oben im Kopf des Plans.
     private func running(_ mesocycle: Mesocycle) -> some View {
-        let index = mesocycle.weekIndex(at: .now)
-        let count = mesocycle.orderedWeeks.count
-        let current: String = if let index, mesocycle.orderedWeeks[index].isDeload {
-            String(localized: "Deload (\(index + 1)/\(count))")
-        } else if let index {
-            String(localized: "\(index + 1) von \(count)")
-        } else {
-            String(localized: "Abgeschlossen")
-        }
-        let percent = index.flatMap { mesocycle.plannedIncreasePercent(inWeek: $0) } ?? 0
-        return GravityPanel("Mesozyklus") {
+        GravityPanel("Mesozyklus") {
             PanelRow("Gestartet", value: GravityFormat.day(mesocycle.startDate), systemImage: "calendar", color: GravityColor.strength)
-            PanelRow("Aktuelle Woche", value: current, systemImage: "chart.bar.fill", color: GravityColor.strength)
-            if percent > 0 {
+            PanelRow("Wochen", value: "\(mesocycle.orderedWeeks.count)", systemImage: "chart.bar.fill", color: GravityColor.strength)
+            if let increase = mesocycle.weeklyIncreasePercent, increase > 0 {
                 PanelRow(
-                    "Geplante Steigerung",
-                    value: "+\(GravityFormat.number(percent)) %",
+                    "Steigerung je Woche",
+                    value: "+\(GravityFormat.number(increase)) %",
                     systemImage: "arrow.up.right",
                     color: GravityColor.positive
                 )

@@ -22,7 +22,8 @@ enum PlanRoute: Hashable {
 }
 
 /// Training-Tab im Bevel-Stil: oben die Woche als Tages-Pillen und die Karte „Als Nächstes“ mit
-/// Start-Knopf, darunter Schnellaktionen, Pläne und Vorlagen als Panels
+/// dem einzigen Start-Knopf und leisen Nebenwegen (frei, nachtragen). Darunter Pläne mit
+/// Fortschritt und Menü, Vorlagen und die Bibliothek mit dem Übungskatalog
 /// (requirements.md, Abschnitt 2.2; PL-01 bis PL-05).
 public struct TrainingView: View {
     private let hasActiveWorkout: Bool
@@ -35,8 +36,9 @@ public struct TrainingView: View {
     @Query(GravityQueries.templates) private var templates: [WorkoutTemplate]
     @Query(GravityQueries.finishedWorkouts(since: .now.addingTimeInterval(-8 * 86_400))) private var recentWorkouts: [Workout]
     @State private var isCreatingPlan = false
-    /// Frisch angelegter Plan, der direkt geöffnet wird.
-    @State private var createdPlan: Plan?
+    /// Plan, der geöffnet wird: frisch angelegt, dupliziert oder über das Menü gewählt.
+    @State private var openedPlan: Plan?
+    @State private var planToDelete: Plan?
     @State private var errorMessage: String?
 
     public init(
@@ -57,17 +59,17 @@ public struct TrainingView: View {
         GravityScreen("Training") {
             TrainingWeekStrip(workouts: recentWorkouts)
             NextWorkoutCard(next: nextWorkout, canStart: !hasActiveWorkout, onAction: onAction)
-            quickActions
         } content: {
             plansSection
             if !templates.isEmpty {
                 templatesSection
             }
+            librarySection
         }
         .navigationDestination(for: PlanRoute.self) { route in
             destination(for: route)
         }
-        .navigationDestination(item: $createdPlan) { plan in
+        .navigationDestination(item: $openedPlan) { plan in
             overview(plan)
         }
         .sheet(isPresented: $isCreatingPlan) {
@@ -75,9 +77,22 @@ public struct TrainingView: View {
                 Task {
                     // Erst navigieren, wenn das Sheet geschlossen ist.
                     try? await Task.sleep(for: .milliseconds(450))
-                    createdPlan = plan
+                    openedPlan = plan
                 }
             }
+        }
+        .confirmationDialog(
+            "„\(planToDelete?.name ?? "")“ löschen?",
+            isPresented: Binding { planToDelete != nil } set: { if !$0 { planToDelete = nil } },
+            titleVisibility: .visible
+        ) {
+            Button("Löschen", role: .destructive) {
+                if let plan = planToDelete {
+                    run { try repository.delete(plan) }
+                }
+            }
+        } message: {
+            Text("Bisherige Trainings bleiben im Verlauf erhalten.")
         }
         .errorAlert($errorMessage)
     }
@@ -93,17 +108,6 @@ public struct TrainingView: View {
             if let day = repository.nextDay(of: plan) { return .planDay(plan, day) }
         }
         return .free
-    }
-
-    private var quickActions: some View {
-        ActionChipRow {
-            if case .planDay = nextWorkout {
-                ActionChip("Freies Training", systemImage: "bolt.fill", color: GravityColor.accent) { onAction(.startFreeWorkout) }
-            }
-            ActionChip("Nachtragen", systemImage: "clock.arrow.circlepath", color: GravityColor.cardio) { onAction(.addPastWorkout) }
-            ActionChip("Übungen", systemImage: "list.bullet", color: GravityColor.strength) { onAction(.openExercises) }
-            ActionChip("Neuer Plan", systemImage: "plus", color: GravityColor.highlight) { isCreatingPlan = true }
-        }
     }
 
     private var plansSection: some View {
@@ -122,9 +126,21 @@ public struct TrainingView: View {
             } else {
                 GravityPanel {
                     ForEach(sortedPlans) { plan in
-                        PlanRow(plan: plan, nextDay: repository.nextDay(of: plan), canStart: !hasActiveWorkout) { day in
-                            onAction(.startPlanDay(day.id))
-                        }
+                        PlanRow(
+                            plan: plan,
+                            nextDay: repository.nextDay(of: plan),
+                            onOpen: { openedPlan = plan },
+                            onDuplicate: { duplicate(plan) },
+                            onDelete: { planToDelete = plan }
+                        )
+                    }
+                    PanelButtonRow(
+                        title: String(localized: "Neuer Plan aus Vorlage"),
+                        subtitle: String(localized: "Push/Pull/Beine, Oberkörper/Unterkörper, Ganzkörper …"),
+                        systemImage: "rectangle.stack.badge.plus",
+                        tint: GravityColor.textSecondary
+                    ) {
+                        isCreatingPlan = true
                     }
                 }
             }
@@ -147,6 +163,37 @@ public struct TrainingView: View {
                     }
                 }
             }
+        }
+    }
+
+    /// Übungskatalog: kein Trainingsstart, darum eigener Abschnitt statt Schnellaktion.
+    private var librarySection: some View {
+        VStack(alignment: .leading, spacing: GravitySpacing.small) {
+            SectionHeader("Bibliothek")
+            GravityPanel {
+                PanelButtonRow(
+                    title: String(localized: "Übungen"),
+                    subtitle: String(localized: "Katalog, eigene Übungen und Verlauf je Übung"),
+                    systemImage: "list.bullet",
+                    tint: GravityColor.strength
+                ) {
+                    onAction(.openExercises)
+                }
+            }
+        }
+    }
+
+    private func duplicate(_ plan: Plan) {
+        var copy: Plan?
+        run { copy = try repository.duplicate(plan) }
+        openedPlan = copy
+    }
+
+    private func run(_ action: () throws -> Void) {
+        do {
+            try action()
+        } catch {
+            errorMessage = error.localizedDescription
         }
     }
 
