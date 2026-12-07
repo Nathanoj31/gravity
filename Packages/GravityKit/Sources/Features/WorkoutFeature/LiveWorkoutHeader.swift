@@ -74,7 +74,7 @@ struct LiveWorkoutHeader: View {
                 }
             }
             Section {
-                Button("Training beenden …", systemImage: "flag.checkered") { onFinish() }
+                Button("Training beenden…", systemImage: "flag.checkered") { onFinish() }
             }
         } label: {
             CircleIconLabel(systemImage: "ellipsis")
@@ -108,85 +108,12 @@ struct LiveWorkoutHeader: View {
                 .accessibilityLabel(Text("Spind \(locker)"))
                 .accessibilityHint(Text("Spindnummer ändern"))
             }
-<<<<<<< HEAD
             if groups > 0 {
                 HeaderChip(
-                    title: String(localized: "\(done) von \(groups) Sätzen"),
+                    title: "\(done) von \(GravityFormat.count(groups, String(localized: "Satz"), String(localized: "Sätzen")))",
                     systemImage: done == groups ? "checkmark.circle.fill" : "checklist",
                     iconColor: done == groups ? GravityColor.Status.success : nil
                 )
-=======
-            Menu {
-                Section {
-                    Button(editor.partnerName == nil ? "Trainingspartner hinzufügen" : "Trainingspartner ändern", systemImage: "person.2") {
-                        partnerText = editor.partnerName ?? ""
-                        isEditingPartner = true
-                    }
-                    Button(editor.workout.lockerNumber == nil ? "Spindnummer eintragen" : "Spindnummer ändern", systemImage: "lock") {
-                        isEditingLocker = true
-                    }
-                }
-                Section {
-                    Button("Training beenden…", systemImage: "flag.checkered") { onFinish() }
-                }
-            } label: {
-                CircleIconLabel(systemImage: "ellipsis")
-            }
-            .accessibilityLabel("Weitere Aktionen")
-        }
-        .padding(.top, GravitySpacing.xSmall)
-    }
-
-    // MARK: Fortschritt und Kennzahlen
-
-    private var stats: some View {
-        let totals = editor.workout.totals
-        return HStack(spacing: 0) {
-            stat("Volumen", value: GravityFormat.volume(totals.volume))
-            if let exercise = exerciseProgress {
-                divider
-                stat("Übung", value: exercise)
-            }
-            if let heartRate, heartRate.isFresh() {
-                divider
-                stat("Puls", value: "\(heartRate.beatsPerMinute)", systemImage: "heart.fill", color: GravityColor.Data.cardio)
-            }
-        }
-        .padding(.vertical, GravitySpacing.small)
-        .background(GravityColor.surface.opacity(0.7), in: .rect(cornerRadius: GravityRadius.tile, style: .continuous))
-    }
-
-    /// „2 / 5“: Position der aktuellen Übung.
-    private var exerciseProgress: String? {
-        let exercises = editor.exercises
-        guard !exercises.isEmpty, let current = editor.currentExercise,
-              let index = exercises.firstIndex(where: { $0.id == current.id }) else { return nil }
-        return "\(index + 1) / \(exercises.count)"
-    }
-
-    private var divider: some View {
-        Rectangle()
-            .fill(GravityColor.hairline)
-            .frame(width: 1, height: 32)
-    }
-
-    private func stat(_ title: String, value: String, systemImage: String? = nil, color: Color = GravityColor.textSecondary) -> some View {
-        VStack(spacing: 2) {
-            HStack(spacing: 3) {
-                if let systemImage {
-                    Image(systemName: systemImage)
-                        .font(.caption2.weight(.bold))
-                        .foregroundStyle(color)
-                }
-                Text(title)
-                    .font(.caption.weight(.medium))
-                    .foregroundStyle(GravityColor.textSecondary)
-            }
-            Text(value)
-                .font(.system(.headline, design: .rounded).weight(.bold))
-                .monospacedDigit()
-                .foregroundStyle(GravityColor.textPrimary)
->>>>>>> origin/main
                 .contentTransition(.numericText())
                 .animation(.snappy, value: done)
             }
@@ -256,47 +183,3 @@ struct CircleIconLabel: View {
             .contentShape(.circle)
     }
 }
-<<<<<<< HEAD
-=======
-
-/// Satz-Fortschritt mit Beschriftung über dem Balken. Der Balken beginnt mit einem Punkt in der
-/// Kraft-Farbe, damit er auch bei 0 % als Fortschritt und nicht als Trennlinie gelesen wird.
-/// Bewusst nicht in der Akzentfarbe: die gehört dem Abhak-Knopf in der Satzleiste.
-struct WorkoutProgress: View {
-    let done: Int
-    let total: Int
-
-    private var fraction: Double {
-        total > 0 ? Double(done) / Double(total) : 0
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: GravitySpacing.xxSmall) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("Sätze")
-                    .font(.subheadline.weight(.medium))
-                    .foregroundStyle(GravityColor.textSecondary)
-                Spacer()
-                Text("\(done) von \(total)")
-                    .font(.system(.subheadline, design: .rounded).weight(.bold))
-                    .monospacedDigit()
-                    .foregroundStyle(GravityColor.textPrimary)
-                    .contentTransition(.numericText())
-            }
-            GeometryReader { proxy in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(GravityColor.surfaceElevated)
-                    Capsule()
-                        .fill(done == total ? GravityColor.Status.success : GravityColor.Data.strength)
-                        .frame(width: max(proxy.size.height, proxy.size.width * fraction))
-                }
-            }
-            .frame(height: 8)
-        }
-        .animation(.snappy, value: done)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Fortschritt")
-        .accessibilityValue(Text("\(done) von \(GravityFormat.count(total, "Satz", "Sätzen")) erledigt"))
-    }
-}
->>>>>>> origin/main
