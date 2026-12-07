@@ -8,16 +8,13 @@ struct ExerciseVolumeChart: View {
     private let rows: [LabeledBar]
 
     init(exercises: [WorkoutExercise]) {
-        let volumes = exercises.compactMap { entry -> (UUID, String, Double)? in
-            let volume = WorkoutTotals(sets: entry.loggedSets).volume
+        let volumes = exercises.map { WorkoutTotals(sets: $0.loggedSets).volume }
+        let maximum = volumes.max() ?? 1
+        rows = zip(exercises, volumes).compactMap { entry, volume in
             guard volume > 0 else { return nil }
-            return (entry.id, entry.exercise?.name ?? String(localized: "Gelöschte Übung"), volume)
-        }
-        let maximum = volumes.map(\.2).max() ?? 1
-        rows = volumes.map { id, name, volume in
-            LabeledBar(
-                id: id.uuidString,
-                label: name,
+            return LabeledBar(
+                id: entry.id.uuidString,
+                label: entry.exercise?.name ?? String(localized: "Gelöschte Übung"),
                 value: GravityFormat.volume(volume),
                 fraction: volume / maximum,
                 color: GravityColor.Data.strength
