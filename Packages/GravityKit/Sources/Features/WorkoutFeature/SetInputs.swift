@@ -102,7 +102,13 @@ struct CardioInputs: View {
             Text(metric.unit.isEmpty ? metric.title : "\(metric.title) (\(metric.unit))")
                 .font(.caption2)
                 .foregroundStyle(GravityColor.textTertiary)
-            ValueField(metric, value: values[keyPath: keyPath], placeholder: placeholder?[keyPath: keyPath], isCompleted: isCompleted, isCurrent: isCurrent) { newValue in
+            ValueField(
+                metric,
+                value: values[keyPath: keyPath],
+                placeholder: placeholder?[keyPath: keyPath],
+                isCompleted: isCompleted,
+                isCurrent: isCurrent
+            ) { newValue in
                 onChange { $0[keyPath: keyPath] = newValue }
             }
         }
