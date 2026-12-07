@@ -98,13 +98,12 @@ public enum WeightIncrement {
 }
 
 private extension SetValues {
-    /// Das Gewicht, auf das sich ein Schritt bezieht.
+    /// Das Gewicht, auf das sich ein Schritt bezieht. Bei Bodyweight-Varianten trägt das Körpergewicht
+    /// den Großteil der Last, dort bleibt es beim Gerätschritt (`nil`).
     func loadForIncrement(kind: ExerciseKind) -> Double? {
         switch kind {
         case .weightReps: weight
-        case .weightedBodyweight: addedWeight
-        case .assistedBodyweight: assistWeight
-        case .bodyweight, .duration, .cardio: nil
+        case .weightedBodyweight, .assistedBodyweight, .bodyweight, .duration, .cardio: nil
         }
     }
 }
