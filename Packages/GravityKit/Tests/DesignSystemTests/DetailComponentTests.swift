@@ -163,3 +163,28 @@ struct BucketTests {
         #expect(summed.first?.date == calendar.startOfDay(for: morning))
     }
 }
+
+struct DetailChartValueDomainTests {
+    @Test func hugsWeightValuesInsteadOfStartingAtZero() throws {
+        let domain = try #require(DetailChart.valueDomain(for: [62.8, 63.0, 63.4]))
+        #expect(domain.lowerBound > 60)
+        #expect(domain.lowerBound < 62.8)
+        #expect(domain.upperBound > 63.4)
+        #expect(domain.upperBound < 66)
+    }
+
+    @Test func singleValueGetsRoomAround() throws {
+        let domain = try #require(DetailChart.valueDomain(for: [63]))
+        #expect(domain.lowerBound < 63)
+        #expect(domain.upperBound > 63)
+    }
+
+    @Test func staysPositiveForSmallValues() throws {
+        let domain = try #require(DetailChart.valueDomain(for: [0.2, 4]))
+        #expect(domain.lowerBound == 0)
+    }
+
+    @Test func emptyHasNoDomain() {
+        #expect(DetailChart.valueDomain(for: []) == nil)
+    }
+}

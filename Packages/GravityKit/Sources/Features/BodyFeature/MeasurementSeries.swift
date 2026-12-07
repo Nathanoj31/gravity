@@ -56,6 +56,20 @@ enum MeasurementSeries: Hashable, Identifiable {
         }
     }
 
+    /// Einheit für Eingabefelder, z. B. `kg`, `lb`, `%` oder `cm`.
+    var unitSymbol: String {
+        switch kind.unit {
+        case .kilograms: GravityUnits.weight.symbol
+        case .percent: "%"
+        case .centimeters: "cm"
+        }
+    }
+
+    /// Faktor von der gespeicherten Einheit (kg) zur eingegebenen; Gewicht folgt der Einstellung (SE-01).
+    var displayFactor: Double {
+        kind.unit == .kilograms ? GravityUnits.weight.perKilogram : 1
+    }
+
     /// Veränderung mit Vorzeichen, z. B. `−0,4 kg`.
     func formatChange(_ value: Double) -> String {
         let sign = value > 0 ? "+" : value < 0 ? "−" : "±"
