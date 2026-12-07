@@ -50,8 +50,7 @@ struct PlanTargetsSheet: View {
             }
             .errorAlert($errorMessage)
         }
-        .presentationDetents([.medium, .large])
-        .gravitySheet()
+        .gravityFormSheet()
     }
 
     private func save() {

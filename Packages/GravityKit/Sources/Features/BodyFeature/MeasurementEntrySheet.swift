@@ -88,8 +88,7 @@ struct MeasurementEntrySheet: View {
             }
             .onAppear { isValueFocused = entry.series != nil }
         }
-        .presentationDetents([.medium])
-        .gravitySheet()
+        .gravityFormSheet()
     }
 
     /// Gewicht wird in der gewählten Einheit eingegeben und in kg gespeichert (SE-01).
