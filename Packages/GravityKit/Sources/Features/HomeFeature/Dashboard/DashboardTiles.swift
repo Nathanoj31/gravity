@@ -33,6 +33,7 @@ struct VolumeTile: DashboardTile {
     let id = "volume"
     let title = "Volumen"
     let section = DashboardSection.strength
+    let summary = "Summe aus Gewicht × Wiederholungen aller Arbeitssätze dieser Woche, verglichen mit der Vorwoche."
 
     func destination(_ data: DashboardData) -> DashboardDestination? {
         .route(.weeklyReview)
@@ -60,6 +61,8 @@ struct OneRepMaxTile: DashboardTile {
     let id = "oneRepMax"
     let title = "1RM"
     let section = DashboardSection.strength
+    let summary = "Geschätztes Maximalgewicht für eine Wiederholung bei deiner häufigsten Übung der letzten 8 Wochen. "
+        + "Die gestrichelte Linie ist dein bisheriger Bestwert."
 
     /// Die Übung mit den meisten Einheiten der letzten acht Wochen.
     private func topExercise(_ data: DashboardData) -> Exercise? {
@@ -86,19 +89,23 @@ struct OneRepMaxTile: DashboardTile {
         let series = ExerciseHistory(exercise: exercise).oneRepMaxSeries.map(\.value)
         let best = series.dropLast().max()
         let isRecord = (series.last ?? 0) > (best ?? .infinity)
-        let subtitle: String? = isRecord ? "Bestwert" : best.map { "Bestwert \(GravityFormat.weight($0.rounded()))" }
+        // Übungsname als Untertitel statt im Titel: Lange Namen würden den Titel abschneiden.
         return AnyView(GravityTile(
-            title: "\(exercise.name) 1RM",
+            title: "Geschätztes 1RM",
             value: series.last.map { GravityFormat.weight($0.rounded()) } ?? "–",
-            subtitle: subtitle,
+            subtitle: isRecord ? "Neuer Bestwert · \(exercise.name)" : exercise.name,
             subtitleColor: isRecord ? GravityColor.warning : nil,
             accent: GravityColor.strength
         ) {
-            MiniLineChart(
-                values: Array(series.suffix(12)),
-                comparison: best.map { Array(repeating: $0, count: min(series.count, 12)) } ?? [],
-                color: GravityColor.strength
-            )
+            if series.count < 2 {
+                TileChartHint("Verlauf ab dem 2. Training")
+            } else {
+                MiniLineChart(
+                    values: Array(series.suffix(12)),
+                    comparison: best.map { Array(repeating: $0, count: min(series.count, 12)) } ?? [],
+                    color: GravityColor.strength
+                )
+            }
         })
     }
 }
@@ -108,6 +115,8 @@ struct SessionScoreTile: DashboardTile {
     let id = "sessionScore"
     let title = "Session-Score"
     let section = DashboardSection.strength
+    let summary = "0 bis 100 für dein letztes Training: Volumen im Vergleich zu den letzten gleichen Trainings (40 %), "
+        + "erledigte Plan-Sätze (25 %), Bestleistungen (25 %) und Regelmäßigkeit in der Woche (10 %)."
 
     func destination(_ data: DashboardData) -> DashboardDestination? {
         data.analytics.digests.last.map { .action(.openWorkout($0.id)) }
@@ -117,14 +126,18 @@ struct SessionScoreTile: DashboardTile {
         let scores = data.analytics.digests.suffix(8).compactMap {
             data.analytics.sessionScore(for: $0.id, weeklyTarget: data.weeklyTarget).map { Double($0) }
         }
+        // Skala und Bezug stehen direkt dabei; die Bewertung in Worten zeigt die Trainingsseite mit Erklärung.
         return AnyView(GravityTile(
             title: title,
-            value: scores.last.map { "\(Int($0))" } ?? "–",
-            subtitle: scores.last.map(DashboardFormat.scoreRating) ?? "Noch kein Training",
-            subtitleColor: scores.last.map(DashboardFormat.scoreColor),
+            value: scores.last.map { "\(Int($0)) / 100" } ?? "–",
+            subtitle: scores.isEmpty ? "Noch kein Training" : "Letztes Training",
             accent: GravityColor.accent
         ) {
-            MiniBarChart(values: scores, color: GravityColor.accent)
+            if scores.count < 2 {
+                TileChartHint("Volumen, Plan, Rekorde, Regelmäßigkeit")
+            } else {
+                MiniBarChart(values: scores, color: GravityColor.accent)
+            }
         })
     }
 }
@@ -134,6 +147,7 @@ struct MuscleVolumeTile: DashboardTile {
     let id = "muscleVolume"
     let title = "Sätze pro Muskel"
     let section = DashboardSection.strength
+    let summary = "Muskel mit den meisten Arbeitssätzen diese Woche. Hauptmuskel zählt 1, Hilfsmuskel 0,5."
 
     func destination(_ data: DashboardData) -> DashboardDestination? {
         .route(.muscleVolume)
@@ -160,6 +174,7 @@ struct WeeklyGoalTile: DashboardTile {
     let id = "weeklyGoal"
     let title = "Trainings"
     let section = DashboardSection.consistency
+    let summary = "Trainings diese Woche im Vergleich zu deinem Wochenziel."
 
     func destination(_ data: DashboardData) -> DashboardDestination? {
         .route(.calendar)
@@ -187,6 +202,7 @@ struct StreakTile: DashboardTile {
     let id = "streak"
     let title = "Streak"
     let section = DashboardSection.consistency
+    let summary = "Wochen in Folge, in denen du dein Wochenziel erreicht hast."
 
     func destination(_ data: DashboardData) -> DashboardDestination? {
         .route(.calendar)
@@ -211,6 +227,7 @@ struct TrainingTimeTile: DashboardTile {
     let id = "trainingTime"
     let title = "Trainingszeit"
     let section = DashboardSection.consistency
+    let summary = "Durchschnittliche Dauer eines Trainings in diesem Monat."
 
     func destination(_ data: DashboardData) -> DashboardDestination? {
         .route(.trainingTime)
@@ -235,6 +252,7 @@ struct ComparisonTile: DashboardTile {
     let id = "comparison"
     let title = "Vergleich"
     let section = DashboardSection.consistency
+    let summary = "Volumen dieses Monats im Vergleich zum Vormonat."
 
     func destination(_ data: DashboardData) -> DashboardDestination? {
         .route(.comparison)
@@ -263,6 +281,7 @@ struct BodyWeightTile: DashboardTile {
     let id = "bodyWeight"
     let title = "Gewicht"
     let section = DashboardSection.body
+    let summary = "Geglätteter Trend deines Körpergewichts und die Veränderung in 30 Tagen."
 
     func destination(_ data: DashboardData) -> DashboardDestination? {
         .action(.openBody)
@@ -279,7 +298,11 @@ struct BodyWeightTile: DashboardTile {
             subtitle: change.map { "\(DashboardFormat.signed($0 * unit.perKilogram)) \(unit.symbol) in 30 Tagen" } ?? "Ø 7 Tage",
             accent: GravityColor.body
         ) {
-            MiniLineChart(values: smoothed.suffix(20).map(\.value), color: GravityColor.body)
+            if smoothed.count < 2 {
+                TileChartHint("Verlauf ab dem 2. Wert")
+            } else {
+                MiniLineChart(values: smoothed.suffix(20).map(\.value), color: GravityColor.body)
+            }
         })
     }
 }
@@ -289,6 +312,7 @@ struct RecoveryTile: DashboardTile {
     let id = "recovery"
     let title = "Regeneration"
     let section = DashboardSection.body
+    let summary = "Regeneration des Muskels, der sich am wenigsten erholt hat."
 
     func destination(_ data: DashboardData) -> DashboardDestination? {
         .action(.openBody)
@@ -322,6 +346,7 @@ struct CardioTile: DashboardTile {
     let id = "cardio"
     let title = "Cardio"
     let section = DashboardSection.cardio
+    let summary = "Cardio-Minuten und Distanz dieser Woche."
 
     func makeView(_ data: DashboardData) -> AnyView {
         let week = data.analytics.cardioTotals(in: data.thisWeek)
@@ -356,18 +381,5 @@ enum DashboardFormat {
 
     static func changeColor(_ fraction: Double) -> Color {
         fraction >= 0 ? GravityColor.recovery : GravityColor.textSecondary
-    }
-
-    static func scoreRating(_ score: Double) -> String {
-        switch score {
-        case 85...: "Sehr gut"
-        case 70..<85: "Gut"
-        case 50..<70: "Solide"
-        default: "Ausbaufähig"
-        }
-    }
-
-    static func scoreColor(_ score: Double) -> Color {
-        score >= 70 ? GravityColor.recovery : score >= 50 ? GravityColor.warning : GravityColor.textSecondary
     }
 }

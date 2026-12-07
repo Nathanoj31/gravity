@@ -3,6 +3,7 @@ import GymOccupancyService
 import SwiftUI
 
 /// Schmale Zeile für den Kopf des Home-Tabs: Auslastung jetzt, Einordnung und heutiger Verlauf (SY-05).
+/// Ist das Gym zu, zeigt sie statt der Balken, wann es wieder Werte gibt.
 struct GymOccupancyStrip: View {
     let model: GymOccupancyModel
     var now: Date = .now
@@ -28,12 +29,18 @@ struct GymOccupancyStrip: View {
                         Text(current.levelText)
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(OccupancyStyle.color(for: current.percentage))
+                    } else if let reopening {
+                        Text(reopening)
+                            .font(.subheadline)
+                            .foregroundStyle(GravityColor.textSecondary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
                     }
                 }
             }
             Spacer(minLength: GravitySpacing.xSmall)
-            if let week = model.week {
-                OccupancyBars(slots: week.slots(on: GymWeekday(date: now)))
+            if let week = model.week, week.current != nil {
+                OccupancyBars(week: week, day: GymWeekday(date: now), now: now)
                     .frame(width: 96, height: 30)
             }
             Image(systemName: "chevron.right")
@@ -45,6 +52,20 @@ struct GymOccupancyStrip: View {
         .background(GravityColor.surface.opacity(0.7), in: .rect(cornerRadius: GravityRadius.quickAccess, style: .continuous))
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
+    }
+
+    /// Wann es wieder Werte gibt, z. B. „ab 9 Uhr“ oder „Mo ab 9 Uhr“.
+    private var reopening: String? {
+        guard let week = model.week else { return nil }
+        switch week.todayStatus(now: now) {
+        case .open: return nil
+        case .opensLater(let hour): return String(localized: "ab \(hour) Uhr")
+        case .closedForToday(let day?, let hour?):
+            return day == GymWeekday(date: now).next
+                ? String(localized: "morgen ab \(hour) Uhr")
+                : String(localized: "\(day.shortName) ab \(hour) Uhr")
+        case .closedForToday: return nil
+        }
     }
 
     private var valueText: String {

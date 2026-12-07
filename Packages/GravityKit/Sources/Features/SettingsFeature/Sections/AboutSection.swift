@@ -6,6 +6,8 @@ import SwiftUI
 struct SettingsHeader: View {
     let info: SettingsInfo
     let isHealthEnabled: Bool
+    /// Name wie im Menüpunkt unter „Verbindungen“, z. B. „Spotify“.
+    let musicServiceName: String
     let isMusicConnected: Bool
 
     var body: some View {
@@ -34,8 +36,8 @@ struct SettingsHeader: View {
                     systemImage: info.isCloudSyncEnabled ? "checkmark.icloud.fill" : "iphone",
                     isActive: info.isCloudSyncEnabled
                 )
-                StatusChip(title: "Health", systemImage: "heart.fill", isActive: isHealthEnabled)
-                StatusChip(title: "Spotify", systemImage: "music.note", isActive: isMusicConnected)
+                StatusChip(title: "Apple Health", systemImage: "heart.fill", isActive: isHealthEnabled)
+                StatusChip(title: musicServiceName, systemImage: "music.note", isActive: isMusicConnected)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

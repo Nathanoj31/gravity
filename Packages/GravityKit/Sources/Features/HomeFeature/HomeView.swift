@@ -55,7 +55,8 @@ public struct HomeView: View {
                 let tiles = layout.tiles(in: section, from: DashboardTiles.all)
                 if !tiles.isEmpty {
                     VStack(alignment: .leading, spacing: GravitySpacing.small) {
-                        SectionHeader(section.title) { isEditing = true }
+                        // Kein „Bearbeiten“ je Abschnitt: Anpassen geht zentral über den Knopf unten.
+                        SectionHeader(section.title)
                         TileGrid {
                             ForEach(tiles, id: \.id) { tile in
                                 tileView(tile, data: data)
@@ -64,8 +65,9 @@ public struct HomeView: View {
                     }
                 }
             }
-            Button("Dashboard bearbeiten", systemImage: "slider.horizontal.3") { isEditing = true }
+            Button("Dashboard anpassen", systemImage: "slider.horizontal.3") { isEditing = true }
                 .font(.subheadline.weight(.medium))
+                .foregroundStyle(GravityColor.textSecondary)
                 .frame(maxWidth: .infinity)
         }
         .navigationDestination(for: HomeRoute.self) { destination(for: $0) }
