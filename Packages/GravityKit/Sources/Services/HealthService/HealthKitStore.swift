@@ -37,9 +37,15 @@ public final class HealthKitStore: HealthStoring, @unchecked Sendable {
             HKQuantityType(.distanceWalkingRunning),
             HKQuantityType(.distanceCycling),
             HKQuantityType(.distanceSwimming),
+            HKQuantityType(.vo2Max),
+            HKQuantityType(.restingHeartRate),
+        ]
+        let characteristics: [HKObjectType] = [
+            HKCharacteristicType(.dateOfBirth),
+            HKCharacteristicType(.biologicalSex),
         ]
         let share = Set(shared)
-        let read = Set((shared + extraRead).map { $0 as HKObjectType })
+        let read = Set((shared + extraRead).map { $0 as HKObjectType } + characteristics)
         try await store.requestAuthorization(toShare: share, read: read)
     }
 
@@ -140,7 +146,59 @@ public final class HealthKitStore: HealthStoring, @unchecked Sendable {
         )
     }
 
+    public func dailyAverages(of kind: HealthTrendKind, since start: Date) async throws -> [HealthReading] {
+        let type = Self.type(for: kind)
+        let unit = Self.unit(for: kind)
+        let anchor = Calendar.current.startOfDay(for: start)
+        let descriptor = HKStatisticsCollectionQueryDescriptor(
+            predicate: .quantitySample(type: type, predicate: HKQuery.predicateForSamples(withStart: anchor, end: nil)),
+            options: .discreteAverage,
+            anchorDate: anchor,
+            intervalComponents: DateComponents(day: 1)
+        )
+        return try await descriptor.result(for: store).statistics().compactMap { statistics in
+            statistics.averageQuantity().map { HealthReading(date: statistics.startDate, value: $0.doubleValue(for: unit)) }
+        }
+    }
+
+    public func heartRateSamples(from start: Date, to end: Date) async throws -> [HealthReading] {
+        let predicate = HKSamplePredicate.quantitySample(
+            type: HKQuantityType(.heartRate),
+            predicate: HKQuery.predicateForSamples(withStart: start, end: end)
+        )
+        let descriptor = HKSampleQueryDescriptor(predicates: [predicate], sortDescriptors: [SortDescriptor(\.startDate)])
+        let beatsPerMinute = HKUnit.count().unitDivided(by: .minute())
+        return try await descriptor.result(for: store).map {
+            HealthReading(date: $0.startDate, value: $0.quantity.doubleValue(for: beatsPerMinute))
+        }
+    }
+
+    public func fitnessProfile() -> FitnessProfile {
+        let birthDate = (try? store.dateOfBirthComponents()).flatMap { Calendar(identifier: .gregorian).date(from: $0) }
+        let sex: HealthSex? = switch (try? store.biologicalSex())?.biologicalSex {
+        case .female: .female
+        case .male: .male
+        case .other: .other
+        default: nil
+        }
+        return FitnessProfile(birthDate: birthDate, sex: sex)
+    }
+
     // MARK: - Typen und Einheiten
+
+    private static func type(for kind: HealthTrendKind) -> HKQuantityType {
+        switch kind {
+        case .vo2Max: HKQuantityType(.vo2Max)
+        case .restingHeartRate: HKQuantityType(.restingHeartRate)
+        }
+    }
+
+    private static func unit(for kind: HealthTrendKind) -> HKUnit {
+        switch kind {
+        case .vo2Max: HKUnit(from: "ml/kg*min")
+        case .restingHeartRate: HKUnit.count().unitDivided(by: .minute())
+        }
+    }
 
     private static func type(for kind: HealthQuantityKind) -> HKQuantityType {
         switch kind {

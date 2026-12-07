@@ -173,4 +173,21 @@ struct HealthSyncManagerTests {
         await manager.enable()
         #expect(await manager.metrics(for: workout)?.averageHeartRate == 118)
     }
+
+    @Test func fitnessDataCollectsTrendsAndWorkoutValues() async throws {
+        let workout = try finishedWorkout(at: start.addingTimeInterval(-86_400))
+        store.trends[.vo2Max] = [HealthReading(date: start.addingTimeInterval(-2 * 86_400), value: 46.2)]
+        store.heartRates = [
+            HealthReading(date: workout.startedAt.addingTimeInterval(60), value: 120),
+            HealthReading(date: start.addingTimeInterval(-100 * 86_400), value: 60),
+        ]
+        let manager = makeManager()
+        #expect(await manager.fitnessData(for: [workout]) == nil)
+        await manager.enable()
+
+        let data = try #require(await manager.fitnessData(for: [workout]))
+        #expect(data.vo2Max.map(\.value) == [46.2])
+        #expect(data.workoutEnergy[workout.id] == 312)
+        #expect(data.workoutHeartRates[workout.id]?.map(\.value) == [120])
+    }
 }

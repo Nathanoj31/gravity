@@ -10,7 +10,8 @@ struct HealthSection: View {
         GravityPanel(
             footer: """
             Gravity schreibt Trainings, Körpergewicht, Körperfett und Taillenumfang nach Health und liest \
-            Körpergewicht anderer Apps (z. B. einer Waage) sowie Herzfrequenz und Energie während deiner Trainings. \
+            Körpergewicht anderer Apps (z. B. einer Waage), Herzfrequenz und Energie während deiner Trainings sowie \
+            VO₂max, Ruhepuls, Alter und Geschlecht für „Herz & Fitness“. \
             Was Gravity darf, legst du in der Health-App fest.
             """
         ) {

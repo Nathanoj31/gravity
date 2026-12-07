@@ -27,7 +27,12 @@ struct RootView: View {
     var body: some View {
         TabView(selection: $router.selectedTab) {
             Tab("Home", systemImage: "house.fill", value: AppTab.home) {
-                tabRoot(.home) { HomeView(occupancy: container.occupancy) { router.handle($0) } }
+                tabRoot(.home) {
+                    HomeView(
+                        occupancy: container.occupancy,
+                        loadFitness: { await container.health.fitnessData(for: $0) }
+                    ) { router.handle($0) }
+                }
             }
             Tab("Training", systemImage: "dumbbell.fill", value: AppTab.training) {
                 tabRoot(.training) {

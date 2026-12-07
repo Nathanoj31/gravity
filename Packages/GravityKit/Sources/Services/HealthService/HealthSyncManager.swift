@@ -98,6 +98,38 @@ public final class HealthSyncManager {
         return metrics
     }
 
+    /// Werte für die Fitness-Kacheln (Herz & Fitness): VO₂max und Ruhepuls der letzten `days` Tage,
+    /// dazu Energie und Pulswerte der übergebenen Trainings. `nil` ohne Abgleich.
+    ///
+    /// Fragt die Leserechte für VO₂max, Ruhepuls, Geburtsdatum und Geschlecht einmal nach: Wer den
+    /// Abgleich vor diesen Kacheln eingeschaltet hat, wurde danach noch nicht gefragt.
+    public func fitnessData(for workouts: [Workout], days: Int = 90) async -> FitnessHealthData? {
+        guard isEnabled, store.isAvailable else { return nil }
+        if defaults.integer(forKey: Keys.authorizationVersion) < Self.authorizationVersion {
+            try? await store.requestAuthorization()
+            defaults.set(Self.authorizationVersion, forKey: Keys.authorizationVersion)
+        }
+        let since = now().addingTimeInterval(-Double(days) * 86_400)
+        var data = FitnessHealthData(
+            vo2Max: (try? await store.dailyAverages(of: .vo2Max, since: since)) ?? [],
+            restingHeartRate: (try? await store.dailyAverages(of: .restingHeartRate, since: since)) ?? [],
+            profile: store.fitnessProfile()
+        )
+        for workout in workouts {
+            guard let end = workout.endedAt else { continue }
+            if let energy = try? await store.metrics(from: workout.startedAt, to: end).activeEnergy {
+                data.workoutEnergy[workout.id] = energy
+            }
+            if let samples = try? await store.heartRateSamples(from: workout.startedAt, to: end), !samples.isEmpty {
+                data.workoutHeartRates[workout.id] = samples
+            }
+        }
+        return data
+    }
+
+    /// Erhöhen, wenn `HealthKitStore.requestAuthorization` neue Datentypen anfragt.
+    private static let authorizationVersion = 2
+
     /// Anzahl der Einträge, die noch nach Health geschrieben werden müssen.
     public func pendingCount() -> Int {
         ((try? pendingWorkouts().count) ?? 0) + ((try? pendingMeasurements().count) ?? 0)
@@ -211,5 +243,6 @@ public final class HealthSyncManager {
         static let enabledSince = "health.enabledSince"
         static let lastSync = "health.lastSync"
         static let lastImport = "health.lastImport"
+        static let authorizationVersion = "health.authorizationVersion"
     }
 }

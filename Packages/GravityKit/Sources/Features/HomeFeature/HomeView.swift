@@ -12,6 +12,7 @@ import SwiftUI
 /// (requirements.md, Abschnitt 2.2; AN-01, AN-13).
 public struct HomeView: View {
     private let onAction: @MainActor (HomeAction) -> Void
+    private let loadFitness: @MainActor ([Workout]) async -> FitnessHealthData?
 
     @Query(GravityQueries.finishedWorkouts) private var workouts: [Workout]
     @Query(GravityQueries.bodyMeasurements) private var measurements: [BodyMeasurement]
@@ -22,9 +23,17 @@ public struct HomeView: View {
     @State private var layout = DashboardLayout.load()
     @State private var isEditing = false
     @State private var occupancy: GymOccupancyModel
+    @State private var fitness: FitnessHealthData?
 
-    public init(occupancy: any GymOccupancyProviding, onAction: @escaping @MainActor (HomeAction) -> Void) {
+    /// - Parameter loadFitness: Werte aus Apple Health für „Herz & Fitness“ zu den übergebenen Trainings
+    ///   (Energie, Puls) sowie VO₂max und Ruhepuls; `nil` ohne Health-Abgleich.
+    public init(
+        occupancy: any GymOccupancyProviding,
+        loadFitness: @escaping @MainActor ([Workout]) async -> FitnessHealthData? = { _ in nil },
+        onAction: @escaping @MainActor (HomeAction) -> Void
+    ) {
         _occupancy = State(initialValue: GymOccupancyModel(provider: occupancy))
+        self.loadFitness = loadFitness
         self.onAction = onAction
     }
 
@@ -33,6 +42,7 @@ public struct HomeView: View {
             analytics: WorkoutAnalytics(workouts: workouts),
             bodyWeights: measurements.filter { $0.kind == .bodyWeight }.map { DatedValue(date: $0.date, value: $0.value) },
             weeklyTarget: weeklyTarget,
+            fitness: fitness,
             now: .now
         )
         GravityScreen("Home") {
@@ -77,6 +87,11 @@ public struct HomeView: View {
         .onChange(of: layout) { _, newValue in newValue.save() }
         .task(id: showsOccupancy) {
             if showsOccupancy { await occupancy.load() }
+        }
+        .task(id: workouts.count) {
+            // Energie und Puls nur für diese und letzte Woche: mehr zeigen die Kacheln nicht.
+            let start = Date.now.addingTimeInterval(-15 * 86_400)
+            fitness = await loadFitness(workouts.filter { $0.startedAt >= start })
         }
     }
 
