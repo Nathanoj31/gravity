@@ -111,7 +111,7 @@ struct DayBuilderView: View {
             }
             .buttonStyle(.plain)
             .accessibilityHint("Umbenennen")
-            Text("\(entries.count) Übungen · \(sets) Sätze")
+            Text("\(GravityFormat.count(entries.count, "Übung", "Übungen")) · \(GravityFormat.count(sets, "Satz", "Sätze"))")
                 .font(.headline)
                 .foregroundStyle(GravityColor.textSecondary)
                 .contentTransition(.numericText())
@@ -169,7 +169,7 @@ struct DayBuilderView: View {
         if exercises.count == 1 {
             toast = String(localized: "1 Übung hinzugefügt")
         } else {
-            toast = String(localized: "\(exercises.count) Übungen hinzugefügt")
+            toast = String(localized: "\(GravityFormat.count(exercises.count, "Übung", "Übungen")) hinzugefügt")
         }
     }
 

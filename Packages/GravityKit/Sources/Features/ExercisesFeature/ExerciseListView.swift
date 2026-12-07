@@ -32,7 +32,7 @@ public struct ExerciseListView: View {
                     NavigationLink(value: ExerciseRoute.archive) {
                         PanelItem(
                             String(localized: "Archiv"),
-                            subtitle: String(localized: "\(archived.count) Übungen"),
+                            subtitle: GravityFormat.count(archived.count, String(localized: "Übung"), String(localized: "Übungen")),
                             systemImage: "archivebox.fill",
                             tint: GravityColor.textSecondary
                         )

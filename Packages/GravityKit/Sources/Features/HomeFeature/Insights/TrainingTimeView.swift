@@ -54,8 +54,8 @@ struct TrainingTimeView: View {
                         BarMark(x: .value("Tag", item.label), y: .value("Trainings", item.count))
                             .foregroundStyle(
                                 item.count == weekdays(distribution).map(\.count).max()
-                                    ? AnyShapeStyle(GravityColor.accent)
-                                    : AnyShapeStyle(GravityColor.accent.opacity(0.45))
+                                    ? AnyShapeStyle(GravityColor.Data.strength)
+                                    : AnyShapeStyle(GravityColor.Data.strength.opacity(0.45))
                             )
                             .cornerRadius(4)
                     }

@@ -36,7 +36,7 @@ public struct HistoryView: View {
                     "Noch keine Trainings",
                     message: "Abgeschlossene Trainings erscheinen hier. Vergangene Trainings kannst du nachtragen.",
                     systemImage: "calendar",
-                    tint: GravityColor.accent,
+                    tint: GravityColor.Data.strength,
                     isFramed: false,
                     buttonTitle: String(localized: "Training nachtragen")
                 ) {
@@ -207,7 +207,7 @@ private struct EmptySessionsHint: View {
                 Button("Aufräumen", action: onCleanUp)
                     .font(.subheadline.weight(.semibold))
                     .buttonStyle(.plain)
-                    .foregroundStyle(GravityColor.accent)
+                    .foregroundStyle(GravityColor.Action.secondary)
             }
         }
     }
@@ -250,7 +250,7 @@ struct WorkoutRow: View {
             HStack {
                 Text(dateText)
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.tint)
+                    .foregroundStyle(GravityColor.textSecondary)
                 if isEmpty {
                     Text("abgebrochen")
                         .font(.caption)

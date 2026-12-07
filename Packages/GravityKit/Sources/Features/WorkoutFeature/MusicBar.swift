@@ -16,7 +16,7 @@ struct MusicBar: View {
             case .notConnected, .connecting:
                 VStack(alignment: .leading, spacing: 2) {
                     Text(music.serviceName).font(.subheadline.weight(.semibold))
-                    Text(music.state == .connecting ? "Verbinde …" : "Nicht verbunden")
+                    Text(music.state == .connecting ? "Verbinde…" : "Nicht verbunden")
                         .font(.caption)
                         .foregroundStyle(GravityColor.textSecondary)
                 }
