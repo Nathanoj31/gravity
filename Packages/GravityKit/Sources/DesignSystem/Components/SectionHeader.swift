@@ -31,9 +31,12 @@ public struct SectionHeader: View {
                         .buttonStyle(.glass)
                         .buttonBorderShape(.circle)
                 } else {
-                    Button(actionTitle, action: action)
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(GravityColor.Action.secondary)
+                    // Bevel: dezenter, unterstrichener Textlink in Grau.
+                    Button(action: action) {
+                        Text(actionTitle).underline()
+                    }
+                    .font(.callout)
+                    .foregroundStyle(GravityColor.textTertiary)
                 }
             }
         }
