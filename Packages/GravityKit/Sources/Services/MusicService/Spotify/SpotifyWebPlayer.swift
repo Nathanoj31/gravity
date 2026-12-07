@@ -63,9 +63,9 @@ public struct SpotifyWebPlayer: Sendable {
 
     /// Aktuelle Wiedergabe; `nil`, wenn auf keinem Gerät etwas geladen ist.
     public func playback(accessToken: String) async throws -> SpotifyPlayback? {
-        let (data, status, retryAfter) = try await send(Self.request(path: "", method: "GET", accessToken: accessToken))
-        try Self.check(status: status, retryAfter: retryAfter, data: data)
-        return try Self.decodePlayback(data, status: status)
+        let response = try await send(Self.request(path: "", method: "GET", accessToken: accessToken))
+        try Self.check(status: response.status, retryAfter: response.retryAfter, data: response.data)
+        return try Self.decodePlayback(response.data, status: response.status)
     }
 
     public func send(_ command: Command, accessToken: String) async throws {
@@ -75,14 +75,14 @@ public struct SpotifyWebPlayer: Sendable {
         case .next: Self.request(path: "next", method: "POST", accessToken: accessToken)
         case .previous: Self.request(path: "previous", method: "POST", accessToken: accessToken)
         }
-        let (data, status, retryAfter) = try await send(request)
-        try Self.check(status: status, retryAfter: retryAfter, data: data)
+        let response = try await send(request)
+        try Self.check(status: response.status, retryAfter: response.retryAfter, data: response.data)
     }
 
     public func devices(accessToken: String) async throws -> [SpotifyDevice] {
-        let (data, status, retryAfter) = try await send(Self.request(path: "devices", method: "GET", accessToken: accessToken))
-        try Self.check(status: status, retryAfter: retryAfter, data: data)
-        return try Self.decodeDevices(data)
+        let response = try await send(Self.request(path: "devices", method: "GET", accessToken: accessToken))
+        try Self.check(status: response.status, retryAfter: response.retryAfter, data: response.data)
+        return try Self.decodeDevices(response.data)
     }
 
     /// Wiedergabe auf `deviceID` holen und dort weiterspielen.
@@ -91,8 +91,8 @@ public struct SpotifyWebPlayer: Sendable {
         request.setValue(nil, forHTTPHeaderField: "Content-Length")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = try JSONSerialization.data(withJSONObject: ["device_ids": [deviceID], "play": true])
-        let (data, status, retryAfter) = try await send(request)
-        try Self.check(status: status, retryAfter: retryAfter, data: data)
+        let response = try await send(request)
+        try Self.check(status: response.status, retryAfter: response.retryAfter, data: response.data)
     }
 
     // MARK: - Anfrage und Antwort (statisch, damit testbar)
@@ -149,11 +149,17 @@ public struct SpotifyWebPlayer: Sendable {
         }
     }
 
-    /// Antwort, Statuscode und „Retry-After“ (nur bei 429 gesetzt).
-    private func send(_ request: URLRequest) async throws -> (Data, Int, String?) {
+    private struct Response {
+        let data: Data
+        let status: Int
+        /// „Retry-After“, nur bei 429 gesetzt.
+        let retryAfter: String?
+    }
+
+    private func send(_ request: URLRequest) async throws -> Response {
         let (data, response) = try await session.data(for: request)
         let http = response as? HTTPURLResponse
-        return (data, http?.statusCode ?? 0, http?.value(forHTTPHeaderField: "Retry-After"))
+        return Response(data: data, status: http?.statusCode ?? 0, retryAfter: http?.value(forHTTPHeaderField: "Retry-After"))
     }
 }
 
