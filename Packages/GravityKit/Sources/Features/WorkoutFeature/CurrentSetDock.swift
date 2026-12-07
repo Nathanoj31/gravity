@@ -54,7 +54,7 @@ struct CurrentSetDock: View {
                         .font(.title3.weight(.bold))
                         .foregroundStyle(.white)
                         .frame(width: 52, height: 52)
-                        .background(GravityColor.accent, in: .circle)
+                        .background(GravityColor.Action.primary, in: .circle)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Satz abhaken")
@@ -65,14 +65,14 @@ struct CurrentSetDock: View {
                         .foregroundStyle(.white)
                         .padding(.horizontal, GravitySpacing.medium)
                         .frame(height: 52)
-                        .background(GravityColor.accent, in: .capsule)
+                        .background(GravityColor.Action.primary, in: .capsule)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Training beenden")
             } else {
                 Image(systemName: "checkmark.circle.fill")
                     .font(.title)
-                    .foregroundStyle(GravityColor.positive)
+                    .foregroundStyle(GravityColor.Status.success)
                     .padding(.trailing, GravitySpacing.xxSmall)
                     .accessibilityHidden(true)
             }

@@ -103,11 +103,11 @@ struct SetGroupRow: View {
                 .foregroundStyle(checkForeground)
                 .frame(width: 44, height: 44)
                 .background {
-                    Circle().fill(group.isCompleted ? AnyShapeStyle(TintShapeStyle.tint) : AnyShapeStyle(Color.clear))
+                    Circle().fill(group.isCompleted ? GravityColor.Data.strength : Color.clear)
                 }
                 .overlay {
                     Circle().strokeBorder(
-                        isNext ? AnyShapeStyle(TintShapeStyle.tint) : AnyShapeStyle(GravityColor.muted),
+                        isNext ? GravityColor.Action.secondary : GravityColor.Data.comparison,
                         lineWidth: group.isCompleted ? 0 : 1.5
                     )
                 }
@@ -119,7 +119,7 @@ struct SetGroupRow: View {
 
     private var checkForeground: AnyShapeStyle {
         if group.isCompleted { return AnyShapeStyle(Color.white) }
-        return isNext ? AnyShapeStyle(TintShapeStyle.tint) : AnyShapeStyle(GravityColor.textTertiary)
+        return isNext ? AnyShapeStyle(GravityColor.textPrimary) : AnyShapeStyle(GravityColor.textTertiary)
     }
 
     @ViewBuilder private var details: some View {

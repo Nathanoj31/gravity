@@ -92,6 +92,7 @@ public struct LiveWorkoutView: View {
         }
         .scrollIndicators(.hidden)
         .scrollDismissesKeyboard(.interactively)
+        .floatingControlsInset()
         // Unter der Statusleiste dieselbe Farbe wie der Kopf, damit er nahtlos bis nach oben reicht.
         .background {
             VStack(spacing: 0) {

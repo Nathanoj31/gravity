@@ -45,9 +45,9 @@ extension SetType {
     var tint: Color {
         switch self {
         case .working: GravityColor.textSecondary
-        case .warmup: GravityColor.warning
+        case .warmup: GravityColor.Status.warning
         case .drop: GravityColor.cardio
-        case .failure: GravityColor.accent
+        case .failure: GravityColor.Status.alert
         }
     }
 }

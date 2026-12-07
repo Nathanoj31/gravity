@@ -140,9 +140,9 @@ struct AddExerciseButton: View {
                 Spacer()
                 Image(systemName: "plus")
                     .font(.headline)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(GravityColor.textPrimary)
                     .frame(width: 36, height: 36)
-                    .background(GravityColor.accent, in: .circle)
+                    .background(GravityColor.surfaceElevated, in: .circle)
             }
             .padding(.leading, GravitySpacing.medium)
             .padding(.trailing, GravitySpacing.small)

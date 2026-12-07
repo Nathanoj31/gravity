@@ -41,7 +41,7 @@ struct ExerciseCard: View {
         .overlay {
             if isLiveCurrent {
                 RoundedRectangle(cornerRadius: GravityRadius.tile, style: .continuous)
-                    .strokeBorder(GravityColor.accent.opacity(0.55), lineWidth: 1.5)
+                    .strokeBorder(GravityColor.Action.primary.opacity(0.55), lineWidth: 1.5)
                     .allowsHitTesting(false)
             }
         }

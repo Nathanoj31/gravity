@@ -117,7 +117,7 @@ struct LiveWorkoutHeader: View {
             }
             if let heartRate, heartRate.isFresh() {
                 divider
-                stat("Puls", value: "\(heartRate.beatsPerMinute)", systemImage: "heart.fill", color: .pink)
+                stat("Puls", value: "\(heartRate.beatsPerMinute)", systemImage: "heart.fill", color: GravityColor.Data.cardio)
             }
         }
         .padding(.vertical, GravitySpacing.small)
@@ -200,7 +200,8 @@ struct CircleIconLabel: View {
 }
 
 /// Satz-Fortschritt mit Beschriftung über dem Balken. Der Balken beginnt mit einem Punkt in der
-/// Akzentfarbe, damit er auch bei 0 % als Fortschritt und nicht als Trennlinie gelesen wird.
+/// Kraft-Farbe, damit er auch bei 0 % als Fortschritt und nicht als Trennlinie gelesen wird.
+/// Bewusst nicht in der Akzentfarbe: die gehört dem Abhak-Knopf in der Satzleiste.
 struct WorkoutProgress: View {
     let done: Int
     let total: Int
@@ -226,7 +227,7 @@ struct WorkoutProgress: View {
                 ZStack(alignment: .leading) {
                     Capsule().fill(GravityColor.surfaceElevated)
                     Capsule()
-                        .fill(done == total ? GravityColor.positive : GravityColor.accent)
+                        .fill(done == total ? GravityColor.Status.success : GravityColor.Data.strength)
                         .frame(width: max(proxy.size.height, proxy.size.width * fraction))
                 }
             }
