@@ -29,12 +29,8 @@ public struct AddPastWorkoutView: View {
             .navigationTitle("Training nachtragen")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Abbrechen") { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Weiter", action: create)
-                }
+                CloseToolbarItem("Abbrechen") { dismiss() }
+                ConfirmToolbarItem("Weiter", systemImage: nil, action: create)
             }
             .errorAlert($errorMessage)
         }

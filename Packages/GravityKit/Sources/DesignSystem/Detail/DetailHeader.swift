@@ -54,15 +54,17 @@ public struct DetailHeader: View {
                         Text(caption)
                             .font(.headline)
                             .foregroundStyle(GravityColor.textSecondary)
+                            .lineLimit(2)
                     }
                     Spacer(minLength: GravitySpacing.xSmall)
                     if let rating {
                         Text(rating)
                             .font(.title3.weight(.semibold))
                             .foregroundStyle(ratingColor)
+                            .lineLimit(1)
+                            .fixedSize()
                     }
                 }
-                .lineLimit(1)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

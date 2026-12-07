@@ -134,9 +134,7 @@ struct ReplacementSheet: View {
             .navigationTitle("Ersatz für \(entry.exercise?.name ?? "")")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Abbrechen") { dismiss() }
-                }
+                CloseToolbarItem("Abbrechen") { dismiss() }
             }
         }
         .gravitySheet()
@@ -202,13 +200,8 @@ struct PlateSheet: View {
             .navigationTitle("Platten")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Abbrechen") { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Übernehmen", action: apply)
-                        .disabled(targetGroup == nil)
-                }
+                CloseToolbarItem("Abbrechen") { dismiss() }
+                ConfirmToolbarItem("Übernehmen", isEnabled: targetGroup != nil, action: apply)
             }
             .onAppear {
                 let first = targetGroup?.sets.first

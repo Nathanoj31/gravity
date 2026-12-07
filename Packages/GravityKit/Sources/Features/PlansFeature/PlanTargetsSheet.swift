@@ -45,12 +45,8 @@ struct PlanTargetsSheet: View {
             .navigationTitle(entry.exercise?.name ?? String(localized: "Ziele"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Abbrechen") { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Sichern", action: save)
-                }
+                CloseToolbarItem("Abbrechen") { dismiss() }
+                ConfirmToolbarItem("Sichern", action: save)
             }
             .errorAlert($errorMessage)
         }
