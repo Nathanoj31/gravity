@@ -128,3 +128,10 @@ Keine selbst gebauten `.background(GravityColor.surface, in: …)` für Panels o
   („Verbinde…“, „Training beenden…“). Ein Leerzeichen davor nur, wenn Wörter weggelassen werden
   („Push, Pull, Beine …“).
 - Immer das echte Zeichen `…`, nie drei Punkte `...`.
+
+## 8. Übungs-Vorschaubilder (Muskelkarte)
+
+- Jede Übung zeigt `ExerciseThumbnail(primary:secondary:kind:size:)` (DesignSystem/Components/MuscleMap): Ausschnitt einer flachen Mini-Figur, Hauptmuskeln in `Data.strength`, Nebenmuskeln blass, Rest neutral grau. Keine SF-Symbole für Geräte als Übungsbild.
+- Ansicht (vorn/hinten) und Ausschnitt (Ober-, Rumpf-, Unterkörper) wählt `MuscleMapLayout` aus den Muskeln; Hauptmuskeln zählen doppelt.
+- Cardio-Übungen zeigen das Lauf-Symbol in `Data.cardio`.
+- Form der Figur ändern: Koordinaten in `MuscleMapFigure` (Raster 24 × 48) anpassen.

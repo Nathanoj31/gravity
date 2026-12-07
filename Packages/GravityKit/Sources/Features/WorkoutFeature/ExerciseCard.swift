@@ -158,14 +158,12 @@ struct CardChip: View {
 }
 
 extension ExerciseThumbnail {
-    /// Vorschaubild passend zur Übung im Training (Gerät der Variante, Region des Hauptmuskels).
+    /// Vorschaubild passend zur Übung im Training: Muskelkarte mit Haupt- und Nebenmuskeln.
     init(entry: WorkoutExercise, size: CGFloat = 48) {
-        let exercise = entry.exercise
-        let muscle = exercise?.muscles(.primary).min { $0.rawValue < $1.rawValue }
         self.init(
-            equipment: entry.variant?.equipment ?? exercise?.equipment ?? .other,
-            kind: exercise?.kind ?? .weightReps,
-            region: muscle?.region,
+            primary: entry.exercise?.muscles(.primary) ?? [],
+            secondary: entry.exercise?.muscles(.secondary) ?? [],
+            kind: entry.exercise?.kind ?? .weightReps,
             size: size
         )
     }

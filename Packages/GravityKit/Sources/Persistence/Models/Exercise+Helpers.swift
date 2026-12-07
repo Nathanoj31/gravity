@@ -6,11 +6,6 @@ public extension Exercise {
         Set((muscleTargets ?? []).filter { $0.role == role }.compactMap(\.muscle))
     }
 
-    /// Körperregion des Hauptmuskels, z. B. für die Farbe des Vorschaubilds.
-    var primaryRegion: BodyRegion? {
-        muscles(.primary).min { $0.rawValue < $1.rawValue }?.region
-    }
-
     /// Aktuelle Werte als Entwurf zum Bearbeiten.
     var draft: ExerciseDraft {
         ExerciseDraft(

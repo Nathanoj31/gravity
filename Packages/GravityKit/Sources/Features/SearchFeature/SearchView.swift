@@ -123,7 +123,12 @@ public struct SearchView: View {
             onSelect(.exercise(exercise.id))
         } label: {
             HStack(spacing: GravitySpacing.small) {
-                ExerciseThumbnail(equipment: exercise.equipment, kind: exercise.kind, region: exercise.primaryRegion, size: 40)
+                ExerciseThumbnail(
+                    primary: exercise.muscles(.primary),
+                    secondary: exercise.muscles(.secondary),
+                    kind: exercise.kind,
+                    size: 40
+                )
                 rowText(title: exercise.name, subtitle: "\(exercise.equipment.displayName) · \(exercise.kind.displayName)")
             }
             .contentShape(.rect)
