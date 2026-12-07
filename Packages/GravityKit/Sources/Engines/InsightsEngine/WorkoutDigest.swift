@@ -38,6 +38,15 @@ public struct WorkoutDigest: Hashable, Sendable, Identifiable {
         self.planDayID = planDayID
         self.isGymSession = isGymSession
     }
+
+    /// Unter dieser Dauer gilt ein Training als Kurz- bzw. Testeinheit.
+    public static let shortSessionLimit: TimeInterval = 5 * 60
+
+    /// Kurz- oder Testeinheit (z. B. zwei Minuten, um die App auszuprobieren). Für sie gibt es keinen
+    /// Session-Score, weil Volumen und Regelmäßigkeit daraus nichts Belastbares ablesen lassen.
+    public var isShortSession: Bool {
+        duration < Self.shortSessionLimit
+    }
 }
 
 extension Calendar {
