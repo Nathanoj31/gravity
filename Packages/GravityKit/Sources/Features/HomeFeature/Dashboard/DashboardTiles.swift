@@ -309,7 +309,7 @@ struct RecoveryTile: DashboardTile {
         ) {
             VStack {
                 Spacer()
-                SegmentGauge(fraction: percent / 100, color: GravityColor.recovery(percent: percent))
+                MiniProgressBar(fraction: percent / 100, color: GravityColor.recovery(percent: percent), height: 6)
             }
         })
     }

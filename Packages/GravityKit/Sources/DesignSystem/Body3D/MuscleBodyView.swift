@@ -26,6 +26,16 @@ public enum BodyFacing: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
+public extension MuscleGroup {
+    /// Seite, auf der die Muskelgruppe am besten zu sehen ist.
+    var visibleSide: BodyFacing {
+        switch self {
+        case .rearDelts, .lats, .upperBack, .lowerBack, .triceps, .glutes, .hamstrings, .calves: .back
+        case .chest, .frontDelts, .sideDelts, .biceps, .forearms, .abs, .quads, .adductors, .abductors: .front
+        }
+    }
+}
+
 /// 3D-Körper, dessen Muskelgruppen nach `color` gefärbt sind (BO-03, BO-04).
 ///
 /// Interaktiv lässt er sich seitlich wischend drehen; ein Tipp auf einen Muskel setzt `selection`.

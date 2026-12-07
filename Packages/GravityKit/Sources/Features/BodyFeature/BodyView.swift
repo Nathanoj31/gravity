@@ -1,9 +1,7 @@
-import Analytics
 import DesignSystem
 import Domain
 import InsightsEngine
 import Persistence
-import RecoveryEngine
 import SwiftData
 import SwiftUI
 
@@ -159,57 +157,7 @@ public struct BodyView: View {
     // MARK: - Regeneration
 
     private var recoverySection: some View {
-        let status = RecoveryModel().status(stimuli: MuscleStatus.stimuli(from: recentWorkouts), now: .now)
-        let mostStrained = MuscleGroup.allCases
-            .filter { (status[$0]?.percent ?? 100) < 100 }
-            .sorted { (status[$0]?.percent ?? 100) < (status[$1]?.percent ?? 100) }
-            .prefix(3)
-        return GravityPanel("Regeneration") {
-            NavigationLink(value: BodyRoute.muscles(.recovery)) {
-                HStack(spacing: GravitySpacing.medium) {
-                    MuscleBodyView(isInteractive: false, autoRotates: true) {
-                        GravityColor.recovery(percent: status[$0]?.percent ?? 100)
-                    }
-                    .frame(width: 90, height: 150)
-                    VStack(alignment: .leading, spacing: GravitySpacing.xSmall) {
-                        if mostStrained.isEmpty {
-                            Text("Alle Muskeln erholt")
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(GravityColor.recovery)
-                        }
-                        ForEach(Array(mostStrained), id: \.self) { muscle in
-                            let percent = status[muscle]?.percent ?? 100
-                            VStack(alignment: .leading, spacing: 4) {
-                                HStack {
-                                    Text(muscle.displayName).font(.caption.weight(.semibold))
-                                    Spacer()
-                                    Text("\(Int(percent.rounded())) %")
-                                        .font(.caption)
-                                        .monospacedDigit()
-                                        .foregroundStyle(GravityColor.recovery(percent: percent))
-                                }
-                                SegmentGauge(fraction: percent / 100, color: GravityColor.recovery(percent: percent))
-                            }
-                        }
-                    }
-                    Image(systemName: "chevron.right")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(GravityColor.textTertiary)
-                }
-                .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            NavigationLink(value: BodyRoute.muscles(.load)) {
-                HStack {
-                    PanelRow("Belastung pro Muskel", value: "", systemImage: "flame.fill", color: GravityColor.strength)
-                    Image(systemName: "chevron.right")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(GravityColor.textTertiary)
-                }
-                .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-        }
+        RecoveryPreviewPanel(workouts: recentWorkouts)
     }
 
     // MARK: - Maße
