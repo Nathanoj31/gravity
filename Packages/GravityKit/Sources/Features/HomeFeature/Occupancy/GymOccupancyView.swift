@@ -32,7 +32,7 @@ struct GymOccupancyView: View {
                 "Nicht verfügbar",
                 message: message,
                 systemImage: "wifi.exclamationmark",
-                tint: GravityColor.occupancy,
+                tint: GravityColor.Data.occupancy,
                 isFramed: false
             )
         case .loaded(let week):
@@ -44,7 +44,7 @@ struct GymOccupancyView: View {
                     "Keine Daten",
                     message: "Für diesen Tag liefert die Website keine Werte.",
                     systemImage: "calendar.badge.exclamationmark",
-                    tint: GravityColor.occupancy,
+                    tint: GravityColor.Data.occupancy,
                     isFramed: false
                 )
             } else {
@@ -148,7 +148,7 @@ struct GymOccupancyView: View {
         }
 
         if !slots.isEmpty {
-            StatGrid(statItems(summary: summary, slots: slots), accent: GravityColor.occupancy)
+            StatGrid(statItems(summary: summary, slots: slots), accent: GravityColor.Data.occupancy)
 
             if !summary.quietest.isEmpty {
                 GravityPanel(
@@ -298,7 +298,7 @@ private struct WeekdayBar: View {
                 } label: {
                     Text(weekday.shortName)
                         .font(.subheadline.weight(isSelected ? .bold : .medium))
-                        .foregroundStyle(isSelected ? GravityColor.textPrimary : (isToday ? GravityColor.occupancy : GravityColor.textSecondary))
+                        .foregroundStyle(isSelected ? GravityColor.textPrimary : (isToday ? GravityColor.Data.occupancy : GravityColor.textSecondary))
                         .frame(maxWidth: .infinity, minHeight: 34)
                         .background {
                             if isSelected { Capsule().fill(GravityColor.surfaceElevated) }
@@ -329,7 +329,7 @@ private struct WeekOverviewRow: View {
             HStack(spacing: GravitySpacing.small) {
                 Text(weekday.shortName)
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(isSelected ? GravityColor.occupancy : GravityColor.textPrimary)
+                    .foregroundStyle(isSelected ? GravityColor.Data.occupancy : GravityColor.textPrimary)
                     .frame(width: 28, alignment: .leading)
                 HStack(alignment: .bottom, spacing: 1.5) {
                     ForEach(slots) { slot in

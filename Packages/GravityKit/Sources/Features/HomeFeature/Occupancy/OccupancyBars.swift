@@ -28,12 +28,13 @@ struct OccupancyBars: View {
 
 /// Gemeinsame Farben der Auslastung für Home-Zeile und Detailseite.
 ///
-/// Die Balken unterscheiden nur die Zeit (vorbei, jetzt, erwartet) in Abstufungen von Violett.
-/// Grün bis Rot steht ausschließlich für die Einordnung von „Wenig los“ bis „Voll“.
+/// Auslastung ist eine Datenkategorie (`GravityColor.Data.occupancy`), keine Bewertung: Es gibt kein Grün oder Rot.
+/// Die Balken unterscheiden die Zeit (vorbei, jetzt, erwartet), die Einordnung „Wenig los“ bis „Voll“
+/// wird mit zunehmender Deckkraft desselben Violetts dargestellt.
 enum OccupancyStyle {
-    static let past = GravityColor.occupancy.opacity(0.3)
-    static let current = GravityColor.occupancy
-    static let expected = GravityColor.occupancy.opacity(0.6)
+    static let past = GravityColor.Data.occupancy.opacity(0.3)
+    static let current = GravityColor.Data.occupancy
+    static let expected = GravityColor.Data.occupancy.opacity(0.6)
 
     static func fill(for phase: OccupancyPhase) -> Color {
         switch phase {
@@ -43,13 +44,13 @@ enum OccupancyStyle {
         }
     }
 
-    /// Farbe einer Einordnung: ruhig grün, normal violett, gut besucht orange, voll rot.
+    /// Farbe einer Einordnung: je voller, desto kräftiger das Violett.
     static func color(for percentage: Int) -> Color {
         switch percentage {
-        case ..<25: GravityColor.recovery
-        case ..<50: GravityColor.occupancy
-        case ..<75: GravityColor.strength
-        default: GravityColor.negative
+        case ..<25: GravityColor.Data.occupancy.opacity(0.55)
+        case ..<50: GravityColor.Data.occupancy.opacity(0.75)
+        case ..<75: GravityColor.Data.occupancy.opacity(0.9)
+        default: GravityColor.Data.occupancy
         }
     }
 

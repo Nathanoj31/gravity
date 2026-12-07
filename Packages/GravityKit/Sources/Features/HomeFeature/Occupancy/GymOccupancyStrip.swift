@@ -12,9 +12,9 @@ struct GymOccupancyStrip: View {
         HStack(spacing: GravitySpacing.small) {
             Image(systemName: "person.3.fill")
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(GravityColor.occupancy)
+                .foregroundStyle(GravityColor.Data.occupancy)
                 .frame(width: 34, height: 34)
-                .background(GravityColor.occupancy.opacity(0.18), in: .circle)
+                .background(GravityColor.Data.occupancy.opacity(0.18), in: .circle)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text("Gym jetzt")

@@ -67,7 +67,7 @@ public struct HomeView: View {
             }
             Button("Dashboard anpassen", systemImage: "slider.horizontal.3") { isEditing = true }
                 .font(.subheadline.weight(.medium))
-                .foregroundStyle(GravityColor.textSecondary)
+                .foregroundStyle(GravityColor.Action.secondary)
                 .frame(maxWidth: .infinity)
         }
         .navigationDestination(for: HomeRoute.self) { destination(for: $0) }

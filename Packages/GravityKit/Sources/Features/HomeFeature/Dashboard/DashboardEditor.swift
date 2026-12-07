@@ -41,8 +41,8 @@ struct DashboardEditor: View {
             .navigationTitle("Dashboard bearbeiten")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button("Zurücksetzen") { layout = DashboardLayout() }
+                MoreMenuToolbarItem {
+                    Button("Zurücksetzen", systemImage: "arrow.counterclockwise") { layout = DashboardLayout() }
                 }
                 ConfirmToolbarItem { dismiss() }
             }

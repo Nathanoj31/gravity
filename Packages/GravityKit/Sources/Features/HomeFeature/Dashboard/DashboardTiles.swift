@@ -131,12 +131,12 @@ struct SessionScoreTile: DashboardTile {
             title: title,
             value: scores.last.map { "\(Int($0)) / 100" } ?? "–",
             subtitle: scores.isEmpty ? "Noch kein Training" : "Letztes Training",
-            accent: GravityColor.accent
+            accent: GravityColor.Data.strength
         ) {
             if scores.count < 2 {
                 TileChartHint("Volumen, Plan, Rekorde, Regelmäßigkeit")
             } else {
-                MiniBarChart(values: scores, color: GravityColor.accent)
+                MiniBarChart(values: scores, color: GravityColor.Data.strength)
             }
         })
     }
