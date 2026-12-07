@@ -14,8 +14,8 @@ public struct GravityTile<Chart: View>: View {
     @Environment(\.isInTileGrid) private var isInTileGrid
 
     /// - Parameters:
-    ///   - accent: Farbe des Titels, nach Bedeutung (z. B. `GravityColor.strength`).
-    ///   - subtitleColor: Farbe für eine Bewertung wie „Gut“; sonst sekundäre Textfarbe.
+    ///   - accent: Datenkategorie der Kachel (`GravityColor.Data`, z. B. `.strength`), nie Status oder Aktionsfarbe.
+    ///   - subtitleColor: Statusfarbe (`GravityColor.Status`) nur für eine echte Bewertung; sonst sekundäre Textfarbe.
     ///   - showsDisclosure: Pfeil oben rechts, wenn die Kachel zu einer Detailansicht führt.
     public init(
         title: String,
@@ -41,7 +41,8 @@ public struct GravityTile<Chart: View>: View {
                 Text(title)
                     .font(GravityFont.tileTitle)
                     .foregroundStyle(accent)
-                    .lineLimit(1)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: GravitySpacing.xxSmall)
                 if showsDisclosure {
                     Image(systemName: "chevron.right")
@@ -62,7 +63,7 @@ public struct GravityTile<Chart: View>: View {
                 Text(subtitle)
                     .font(GravityFont.tileSubtitle)
                     .foregroundStyle(subtitleColor ?? GravityColor.textSecondary)
-                    .lineLimit(1)
+                    .lineLimit(2)
             }
 
             Spacer(minLength: GravitySpacing.xSmall)
@@ -73,10 +74,7 @@ public struct GravityTile<Chart: View>: View {
         }
         .padding(GravitySpacing.medium)
         .frame(maxWidth: .infinity, minHeight: 156, alignment: .topLeading)
-        .background(
-            isInTileGrid ? Color.clear : GravityColor.surface,
-            in: .rect(cornerRadius: GravityRadius.tile, style: .continuous)
-        )
+        .modifier(StandaloneTileSurface(isInTileGrid: isInTileGrid))
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
     }
@@ -105,12 +103,31 @@ public extension GravityTile where Chart == EmptyView {
     }
 }
 
+/// Im `TileGrid` liefert das Raster die Fläche; allein steht eine Kachel als Karte (Ebene 2) mit Rand.
+private struct StandaloneTileSurface: ViewModifier {
+    let isInTileGrid: Bool
+
+    func body(content: Content) -> some View {
+        if isInTileGrid {
+            content
+        } else {
+            content.panelSurface()
+        }
+    }
+}
+
 #Preview {
     TileGrid {
         GravityTile(title: "Volumen", value: "12.450 kg", subtitle: "+8 % zur Vorwoche", accent: GravityColor.strength) {
             MiniBarChart(values: [8, 10, 9, 12, 11, 13], color: GravityColor.strength)
         }
-        GravityTile(title: "Gewicht", value: "81,6 kg", subtitle: "Stabil", subtitleColor: GravityColor.recovery, accent: GravityColor.body) {
+        GravityTile(
+            title: "Gewicht",
+            value: "81,6 kg",
+            subtitle: "Ziel erreicht",
+            subtitleColor: GravityColor.Status.success,
+            accent: GravityColor.Data.body
+        ) {
             MiniLineChart(values: [82.4, 82.1, 81.9, 82, 81.7, 81.6], comparison: [82, 82, 82, 82, 82, 82], color: GravityColor.body)
         }
     }

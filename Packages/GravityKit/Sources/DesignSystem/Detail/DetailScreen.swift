@@ -46,6 +46,7 @@ public struct DetailScreen<Hero: View, Content: View>: View {
             }
         }
         .scrollIndicators(.hidden)
+        .floatingControlsInset()
         .background(GravityColor.background)
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)

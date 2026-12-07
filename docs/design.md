@@ -113,7 +113,7 @@ Der Screenshot stammt aus einer anderen App. Übernommen werden **nur die Layout
 | Navigation | Schwebende Pill-Leiste unten mit Material-/Blur-Effekt, separate runde Buttons |
 | Diagramme | Swift Charts; Linie mit Endpunkt, Balken, Segmentanzeigen |
 | Primärfarbe | **Rot, ca. `#FF3030`** (Standard-Akzent, in den Einstellungen änderbar) |
-| Farben | Semantische Akzente (Kraft, Cardio, Körpergewicht, Regeneration, Zonen) |
+| Farben | Drei getrennte Gruppen: Aktion, Status, Datenkategorie (Details und Regeln: [design-system.md](design-system.md)) |
 
 Offen ist nur noch das App-Icon (kein Blocker für die Umsetzung).
 

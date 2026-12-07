@@ -48,16 +48,6 @@ public struct HistoryView: View {
         }
         .background(GravityColor.background)
         .navigationTitle("Verlauf")
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Button("Training nachtragen", systemImage: "plus") { onAction(.addPastWorkout) }
-            }
-            if !workouts.isEmpty {
-                ToolbarItem(placement: .secondaryAction) {
-                    Button("Gravity Wrapped", systemImage: "sparkles") { isShowingWrapped = true }
-                }
-            }
-        }
         .fullScreenCover(isPresented: $isShowingWrapped) {
             WrappedView().gravityTheme()
         }
@@ -78,6 +68,11 @@ public struct HistoryView: View {
                 workouts: gymWorkouts,
                 calendar: TrainingCalendar(calendar: analytics.calendar)
             )
+            // Aktionen einer Tab-Startseite stehen im Inhalt, nicht in der Navigationsleiste (Kopfbereich-System).
+            ActionChipRow {
+                ActionChip("Nachtragen", systemImage: "clock.arrow.circlepath", color: GravityColor.Data.strength) { onAction(.addPastWorkout) }
+                ActionChip("Gravity Wrapped", systemImage: "sparkles", color: GravityColor.Data.records) { isShowingWrapped = true }
+            }
         } content: {
             ForEach(monthSections, id: \.month) { section in
                 VStack(alignment: .leading, spacing: GravitySpacing.xSmall) {
