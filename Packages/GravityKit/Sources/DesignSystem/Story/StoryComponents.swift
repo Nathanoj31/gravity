@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Farben einer Story-Seite (Gravity Wrapped, Wochen-Rückblick): kräftige Vollflächen statt Karten,
 /// damit jede Seite wie ein eigenes Poster wirkt.
-public struct StoryTheme: Hashable {
+public struct StoryTheme: Hashable, Sendable {
     /// Vollflächige Hintergrundfarbe der Seite.
     public let background: Color
     /// Schrift- und Grafikfarbe auf dem Hintergrund.
