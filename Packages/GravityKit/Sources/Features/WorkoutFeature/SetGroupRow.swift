@@ -23,6 +23,7 @@ struct SetGroupRow: View {
     var isActive = false
 
     @State private var keypadStart: SetField?
+    @AppStorage(WorkoutPreferences.setInputModeKey) private var inputMode = SetInputMode.keypad
     @State private var isHolding = false
 
     private var kind: ExerciseKind {
@@ -230,7 +231,13 @@ struct SetGroupRow: View {
                 .transition(.opacity)
         }
         if isNext {
-            suggestionChips
+            if isActive && inputMode == .quickButtons && tracksRIR {
+                // Schnellknöpfe statt Chips: ein Tipp trägt ein und hakt ab (WO-30).
+                QuickSetButtons(editor: editor, entry: entry, group: group)
+                    .padding(.leading, 44)
+            } else {
+                suggestionChips
+            }
         }
         if group.isCompleted && tracksRIR {
             if asksForRIR {

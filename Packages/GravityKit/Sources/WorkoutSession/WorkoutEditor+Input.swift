@@ -112,6 +112,18 @@ public extension WorkoutEditor {
         }
     }
 
+    // MARK: Schnellknöpfe (WO-30)
+
+    /// Trägt `values` in den Satz ein und hakt ihn in einem Schritt ab. Ohne Werte gilt, was grau angezeigt wird.
+    func complete(_ group: SetGroup, in entry: WorkoutExercise, with values: SetValues?) {
+        guard !group.isCompleted else { return }
+        if let values {
+            apply(values, to: group)
+        }
+        guard let refreshed = entry.setGroups.first(where: { $0.order == group.order }) else { return }
+        toggleCompletion(of: refreshed, in: entry)
+    }
+
     // MARK: Apple Watch
 
     /// Hakt den Satz mit `setID` mit den Werten von der Watch ab. Ein schon erledigter oder gelöschter Satz

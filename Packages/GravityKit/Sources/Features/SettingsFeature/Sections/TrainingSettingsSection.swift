@@ -8,11 +8,22 @@ struct WorkoutPreferencesSection: View {
     @AppStorage(AnalyticsSettings.weeklyTargetKey) private var weeklyTarget = AnalyticsSettings.defaultWeeklyTarget
     @AppStorage(WorkoutPreferences.asksForLockerKey) private var asksForLocker = true
     @AppStorage(WorkoutPreferences.keepsScreenAwakeKey) private var keepsScreenAwake = false
+    @AppStorage(WorkoutPreferences.setInputModeKey) private var setInputMode = SetInputMode.keypad
     @AppStorage(WorkoutPreferences.addsWarmupsKey) private var addsWarmups = true
     @AppStorage(GravityHaptic.isEnabledKey) private var isHapticsEnabled = true
 
     var body: some View {
         GravityPanel {
+            PanelPickerRow(
+                title: "Satz-Eingabe",
+                systemImage: "hand.tap.fill",
+                tint: GravityColor.accent,
+                selection: $setInputMode
+            ) {
+                ForEach(SetInputMode.allCases, id: \.self) { mode in
+                    Text(mode.title).tag(mode)
+                }
+            }
             PanelStepperRow(
                 title: "Wochenziel",
                 systemImage: "target",
