@@ -112,6 +112,31 @@ public extension WorkoutEditor {
         }
     }
 
+    // MARK: Apple Watch
+
+    /// Hakt den Satz mit `setID` mit den Werten von der Watch ab. Ein schon erledigter oder gelöschter Satz
+    /// wird ignoriert, damit ein verspätet zugestellter Haken nie einen anderen Satz trifft.
+    func completeSet(id setID: UUID, load: Double?, reps: Int?) {
+        for entry in exercises {
+            guard let group = entry.setGroups.first(where: { $0.sets.contains { $0.id == setID } }) else { continue }
+            guard !group.isCompleted else { return }
+            let kind = entry.exercise?.kind ?? .weightReps
+            perform {
+                for set in group.userSets {
+                    var values = set.values
+                    if let load { values.setLoad(load, for: kind) }
+                    if let reps { values.reps = reps }
+                    set.values = values
+                }
+                try workouts.save()
+            }
+            if let refreshed = entry.setGroups.first(where: { $0.order == group.order }) {
+                toggleCompletion(of: refreshed, in: entry)
+            }
+            return
+        }
+    }
+
     // MARK: Rückgängig
 
     /// Nimmt die letzte Aktion zurück.

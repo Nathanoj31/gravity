@@ -49,6 +49,12 @@ let coreTargets: [Target] = [
         dependencies: ["Domain", "Persistence", "NotificationService", "ProgressionEngine"],
         swiftSettings: swiftSettings
     ),
+    // Verbindung iPhone ↔ Apple Watch (WatchConnectivity). Läuft auf beiden Plattformen, darum nur mit Domain.
+    .target(
+        name: "WatchLink",
+        dependencies: ["Domain"],
+        swiftSettings: swiftSettings
+    ),
     .target(
         name: "Analytics",
         dependencies: ["Domain", "Persistence", "StrengthEngine", "ProgressionEngine", "RecoveryEngine", "InsightsEngine"],
@@ -161,6 +167,7 @@ let testTargets: [Target] = [
         dependencies: ["Domain", "Persistence", "StrengthEngine", "ProgressionEngine", "InsightsEngine", "Analytics"],
         swiftSettings: swiftSettings
     ),
+    .testTarget(name: "WatchLinkTests", dependencies: ["Domain", "WatchLink"], swiftSettings: swiftSettings),
     .testTarget(name: "GymOccupancyServiceTests", dependencies: ["GymOccupancyService"], swiftSettings: swiftSettings),
     .testTarget(name: "MusicServiceTests", dependencies: ["MusicService"], swiftSettings: swiftSettings),
     .testTarget(
@@ -172,12 +179,12 @@ let testTargets: [Target] = [
 
 // MARK: - Package
 
-let libraryNames = ["Domain", "Persistence", "DesignSystem", "WorkoutSession", "Analytics"] + engineNames + serviceNames + featureNames
+let libraryNames = ["Domain", "Persistence", "DesignSystem", "WorkoutSession", "Analytics", "WatchLink"] + engineNames + serviceNames + featureNames
 
 let package = Package(
     name: "GravityKit",
     defaultLocalization: "de",
-    platforms: [.iOS(.v26)],
+    platforms: [.iOS(.v26), .watchOS(.v26)],
     products: libraryNames.map { .library(name: $0, targets: [$0]) },
     dependencies: [
         .package(url: "https://github.com/spotify/ios-sdk", exact: "5.0.1"),

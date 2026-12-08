@@ -13,6 +13,7 @@ import Persistence
 import SettingsFeature
 import SwiftData
 import SwiftUI
+import WatchLink
 import WorkoutFeature
 import WorkoutSession
 
@@ -41,6 +42,8 @@ final class AppContainer {
     let music: any MusicControlling = AppContainer.makeMusicController()
     /// Puls von der Apple Watch für Live-Workout und Live Activity.
     let heartRate: any HeartRateMonitoring = HealthKitHeartRateMonitor()
+    /// Verbindung zur Gravity-App auf der Apple Watch.
+    let watch = WatchConnector()
 
     init() {
         do {
@@ -80,7 +83,11 @@ final class AppContainer {
         seedBuiltInExercisesIfNeeded()
         session.resume()
 
-        // Kurzbefehle und Live-Activity-Buttons (SY-02, SY-03).
+        connectCommands(session: session)
+    }
+
+    /// Kurzbefehle, Live-Activity-Buttons (SY-02, SY-03) und Befehle von der Watch (WA-02 bis WA-04).
+    private func connectCommands(session: WorkoutSessionController) {
         IntentDataSource.plans = plans
         WorkoutActivityCommands.handler = { command in
             switch command {
@@ -90,6 +97,17 @@ final class AppContainer {
             case .adjustReps(let delta): session.editor?.adjustRepsOfNextSet(by: delta)
             }
         }
+        let heartRate = heartRate
+        watch.onCommand = { command in
+            switch command {
+            case let .completeSet(setID, load, reps): session.editor?.completeSet(id: setID, load: load, reps: reps)
+            case .skipRest: session.skipRest()
+            case .extendRest: session.adjustRest(by: RestTimer.adjustmentStep)
+            case let .heartRate(beatsPerMinute, date): heartRate.receive(HeartRateReading(beatsPerMinute: beatsPerMinute, date: date))
+            case .requestState: break
+            }
+        }
+        watch.activate()
     }
 
     /// iCloud-Sync ist eingeschaltet, wenn `GRAVITY_ICLOUD = YES` in Config/Local.xcconfig steht.

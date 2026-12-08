@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>WKBackgroundModes</key>
+	<array>
+		<string>workout-processing</string>
+	</array>
+	<key>NSHealthShareUsageDescription</key>
+	<string>Gravity misst während deines Trainings deinen Puls und zeigt ihn auf der Watch und dem iPhone.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>Gravity startet während deines Trainings eine Workout-Sitzung, damit der Pulssensor laufend misst. Das Training selbst speichert die iPhone-App.</string>
+</dict>
+</plist>
