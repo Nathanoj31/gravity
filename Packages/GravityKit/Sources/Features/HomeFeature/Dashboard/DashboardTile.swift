@@ -69,12 +69,19 @@ struct DashboardData {
         analytics.week(containing: thisWeek.start.addingTimeInterval(-86_400))
     }
 
-    /// Diese Woche bis heute und die ganze Vorwoche, jeweils aufsummiert je Tag (Bevel-Linie „gegen Vorwoche“).
+    /// Die letzten 7 Tage bis einschließlich heute und die 7 Tage davor, jeweils aufsummiert je Tag
+    /// (Bevel-Linie „gegen Vorwoche“).
+    ///
+    /// Ein rollendes Fenster statt der Kalenderwoche, damit heute immer ganz rechts liegt und der
+    /// Endpunkt am Ende der Linie sitzt – auch am Montag. Beide Reihen haben immer 7 Punkte.
     func cumulativeWeeks(_ entries: [DatedValue]) -> (current: [Double], previous: [Double]) {
         let calendar = analytics.calendar
+        let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)) ?? now
+        let currentStart = calendar.date(byAdding: .day, value: -7, to: tomorrow) ?? tomorrow
+        let previousStart = calendar.date(byAdding: .day, value: -7, to: currentStart) ?? currentStart
         return (
-            CumulativeWeek.values(entries, week: thisWeek, until: now, calendar: calendar),
-            CumulativeWeek.values(entries, week: lastWeek, calendar: calendar)
+            CumulativeWeek.values(entries, week: DateInterval(start: currentStart, end: tomorrow), calendar: calendar),
+            CumulativeWeek.values(entries, week: DateInterval(start: previousStart, end: currentStart), calendar: calendar)
         )
     }
 }

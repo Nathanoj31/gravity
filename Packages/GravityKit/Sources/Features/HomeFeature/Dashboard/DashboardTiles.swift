@@ -41,8 +41,8 @@ struct VolumeTile: DashboardTile {
     let id = "volume"
     let title = "Volumen"
     let section = DashboardSection.strength
-    let summary = "Summe aus Gewicht × Wiederholungen aller Arbeitssätze dieser Woche, Tag für Tag aufsummiert. "
-        + "Die gestrichelte Linie ist die Vorwoche."
+    let summary = "Summe aus Gewicht × Wiederholungen aller Arbeitssätze der letzten 7 Tage, Tag für Tag aufsummiert. "
+        + "Die graue Linie sind die 7 Tage davor."
 
     func destination(_ data: DashboardData) -> DashboardDestination? {
         .route(.weeklyReview)
@@ -53,7 +53,7 @@ struct VolumeTile: DashboardTile {
         return AnyView(GravityTile(
             title: title,
             value: GravityFormat.volume(progress.total),
-            subtitle: progress.subtitle(fallback: "Diese Woche"),
+            subtitle: progress.subtitle(fallback: "Letzte 7 Tage"),
             subtitleColor: progress.change.map(DashboardFormat.changeColor),
             accent: GravityColor.Data.strength
         ) {
