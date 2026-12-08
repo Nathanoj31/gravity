@@ -87,6 +87,7 @@ final class AppContainer {
             case .completeSet: session.completeNextSet()
             case .skipRest: session.skipRest()
             case .extendRest: session.adjustRest(by: RestTimer.adjustmentStep)
+            case .adjustReps(let delta): session.editor?.adjustRepsOfNextSet(by: delta)
             }
         }
     }

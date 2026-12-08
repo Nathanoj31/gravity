@@ -89,6 +89,8 @@ struct SetEntryRecord: Codable, Sendable, Equatable {
     var speedMetersPerSecond: Double?
     var watts: Double?
     var level: Int?
+    /// Seit Schema V2; fehlt in älteren Backups.
+    var partialReps: Int?
     var completedAt: Date?
 
     init(_ model: SetEntry) {
@@ -110,6 +112,7 @@ struct SetEntryRecord: Codable, Sendable, Equatable {
         speedMetersPerSecond = model.speedMetersPerSecond
         watts = model.watts
         level = model.level
+        partialReps = model.partialReps
         completedAt = model.completedAt
     }
 
@@ -131,6 +134,7 @@ struct SetEntryRecord: Codable, Sendable, Equatable {
         model.speedMetersPerSecond = speedMetersPerSecond
         model.watts = watts
         model.level = level
+        model.partialReps = partialReps
         model.completedAt = completedAt
         return model
     }

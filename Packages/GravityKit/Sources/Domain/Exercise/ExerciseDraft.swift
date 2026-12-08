@@ -47,19 +47,48 @@ public struct VariantDraft: Hashable, Sendable {
     /// Stangengewicht in kg bei Langhantel und plate-loaded Geräten.
     public var barWeight: Double?
     public var isPlateLoaded: Bool
+    /// Kleinstes und größtes Gewicht am Steckgewicht; beide `nil` = kein fester Bereich.
+    public var minimumWeight: Double?
+    public var maximumWeight: Double?
+    /// Zusatzgewicht, das sich auf jede Stufe stecken lässt (z. B. 2,5 kg Magnetscheibe).
+    public var addOnWeight: Double?
+    /// Eigene Gewichtsliste für unregelmäßige Steckgewichte; leer = Bereich bzw. Schritt gilt.
+    public var customWeights: [Double]
 
     public init(
         name: String = "",
         equipment: Equipment = .machine,
         weightStep: Double = 2.5,
         barWeight: Double? = nil,
-        isPlateLoaded: Bool = false
+        isPlateLoaded: Bool = false,
+        minimumWeight: Double? = nil,
+        maximumWeight: Double? = nil,
+        addOnWeight: Double? = nil,
+        customWeights: [Double] = []
     ) {
         self.name = name
         self.equipment = equipment
         self.weightStep = weightStep
         self.barWeight = barWeight
         self.isPlateLoaded = isPlateLoaded
+        self.minimumWeight = minimumWeight
+        self.maximumWeight = maximumWeight
+        self.addOnWeight = addOnWeight
+        self.customWeights = customWeights
+    }
+
+    /// Gewichte, die das Gerät damit hat. Scheiben kommen aus den Einstellungen (SE-03).
+    public func availableWeights(plates: [(weight: Double, pairs: Int)]) -> AvailableWeights {
+        if !customWeights.isEmpty {
+            return .list(customWeights, addOn: addOnWeight)
+        }
+        if isPlateLoaded {
+            return .plates(base: barWeight ?? 0, plates: plates)
+        }
+        if let minimumWeight, let maximumWeight, maximumWeight > minimumWeight {
+            return .stack(minimum: minimumWeight, maximum: maximumWeight, step: weightStep, addOn: addOnWeight)
+        }
+        return .continuous(step: weightStep)
     }
 
     public var trimmedName: String {

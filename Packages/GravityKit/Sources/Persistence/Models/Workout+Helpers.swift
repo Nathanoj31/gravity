@@ -142,6 +142,7 @@ public extension SetEntry {
             values.speedMetersPerSecond = speedMetersPerSecond
             values.watts = watts
             values.level = level
+            values.partialReps = partialReps
             return values
         }
         set {
@@ -156,6 +157,7 @@ public extension SetEntry {
             speedMetersPerSecond = newValue.speedMetersPerSecond
             watts = newValue.watts
             level = newValue.level
+            partialReps = newValue.partialReps
         }
     }
 
@@ -171,5 +173,16 @@ extension SetSide {
         case .left: 1
         case .right: 2
         }
+    }
+}
+
+public extension Workout {
+    /// Echte Pausen aus den Haken-Zeitpunkten; je Satzgruppe zählt Jonathans erster Satz.
+    var restStatistics: RestStatistics? {
+        let completions = orderedExercises.flatMap(\.setGroups).compactMap { group -> RestStatistics.Completion? in
+            guard let set = group.userSets.first, let date = set.completedAt else { return nil }
+            return RestStatistics.Completion(date: date, reps: set.reps)
+        }
+        return RestStatistics(completions: completions)
     }
 }

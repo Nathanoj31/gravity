@@ -11,7 +11,9 @@ public enum SetValuesFormat {
     }
 
     private static func main(_ values: SetValues, kind: ExerciseKind) -> String {
-        let reps = values.reps.map { "\($0)" } ?? "–"
+        // Teilwiederholungen hinter den vollen Wdh., z. B. „8+2“.
+        let partial = values.partialReps.map { "+\($0)" } ?? ""
+        let reps = values.reps.map { "\($0)\(partial)" } ?? "–"
         switch kind {
         case .weightReps:
             return "\(values.weight.map { GravityFormat.weight($0) } ?? "–") × \(reps)"

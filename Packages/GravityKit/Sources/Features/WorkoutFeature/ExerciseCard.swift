@@ -113,6 +113,7 @@ struct ExerciseCard: View {
                     asksForRIR: group.order == lastCompletedOrder && (group.sets.first?.rir == nil || isLiveCurrent),
                     isActive: isLiveCurrent && group.order == nextOrder
                 )
+                .id(SetRowID.make(entry: entry.id, order: group.order))
             }
         }
         .padding(.top, GravitySpacing.xxSmall)
@@ -273,5 +274,12 @@ struct BodyweightPrompt: View {
         } message: {
             Text("Wird gespeichert und bei Bodyweight-Sätzen eingerechnet.")
         }
+    }
+}
+
+/// Scroll-Ziel einer Satzzeile, damit die Liste nach dem Haken zum nächsten Satz rückt.
+enum SetRowID {
+    static func make(entry: UUID, order: Int) -> String {
+        "set-\(entry.uuidString)-\(order)"
     }
 }

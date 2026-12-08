@@ -12,6 +12,8 @@ public struct WorkoutSummary: Hashable, Sendable {
     public let totals: WorkoutTotals
     /// Spindnummer zur Erinnerung beim Beenden (WO-02).
     public let lockerNumber: String?
+    /// Echte Pausen aus den Haken-Zeitpunkten.
+    public let rest: RestStatistics?
 
     @MainActor
     public init(workout: Workout) {
@@ -22,5 +24,6 @@ public struct WorkoutSummary: Hashable, Sendable {
         exerciseCount = workout.orderedExercises.count { !$0.loggedSets.isEmpty }
         totals = workout.totals
         lockerNumber = workout.lockerNumber
+        rest = workout.restStatistics
     }
 }

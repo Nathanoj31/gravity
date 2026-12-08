@@ -16,6 +16,8 @@ public struct SetValues: Hashable, Codable, Sendable {
     public var speedMetersPerSecond: Double?
     public var watts: Double?
     public var level: Int?
+    /// Teilwiederholungen nach den vollen Wdh., z. B. „8 + 2“. Zählen weder ins Volumen noch ins 1RM.
+    public var partialReps: Int?
 
     public init(
         weight: Double? = nil,
@@ -64,5 +66,25 @@ public struct SetValues: Hashable, Codable, Sendable {
         result.watts = watts ?? fallback.watts
         result.level = level ?? fallback.level
         return result
+    }
+
+    /// Das Gewicht, das am Gerät eingestellt wird: Gewicht, Zusatzgewicht oder Unterstützung.
+    public func load(for kind: ExerciseKind) -> Double? {
+        switch kind {
+        case .weightReps: weight
+        case .weightedBodyweight: addedWeight
+        case .assistedBodyweight: assistWeight
+        case .bodyweight, .duration, .cardio: nil
+        }
+    }
+
+    /// Setzt das am Gerät eingestellte Gewicht; bei Übungen ohne Gewicht passiert nichts.
+    public mutating func setLoad(_ load: Double, for kind: ExerciseKind) {
+        switch kind {
+        case .weightReps: weight = load
+        case .weightedBodyweight: addedWeight = load
+        case .assistedBodyweight: assistWeight = load
+        case .bodyweight, .duration, .cardio: break
+        }
     }
 }

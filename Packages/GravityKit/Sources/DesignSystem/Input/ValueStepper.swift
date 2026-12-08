@@ -70,7 +70,16 @@ public struct ValueStepper: View {
 struct ValueEntrySheet: View {
     let kind: MetricKind
     let value: Double?
+    /// Feste Stufen des Geräts für das Scroll-Rad; `nil` = alle Schritte der Größe.
+    var customWheelValues: [Double]?
     let onCommit: @MainActor (Double?) -> Void
+
+    init(kind: MetricKind, value: Double?, wheelValues: [Double]? = nil, onCommit: @escaping @MainActor (Double?) -> Void) {
+        self.kind = kind
+        self.value = value
+        self.customWheelValues = wheelValues.flatMap { $0.isEmpty ? nil : $0 }
+        self.onCommit = onCommit
+    }
 
     @Environment(\.dismiss) private var dismiss
     @State private var wheelIndex = 0
@@ -78,7 +87,7 @@ struct ValueEntrySheet: View {
     @FocusState private var isTextFocused: Bool
 
     private var wheelValues: [Double] {
-        kind.wheelValues
+        customWheelValues ?? kind.wheelValues
     }
 
     var body: some View {

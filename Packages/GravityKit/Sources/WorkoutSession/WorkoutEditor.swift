@@ -27,7 +27,12 @@ public final class WorkoutEditor {
     /// Ändert sich bei jeder Änderung, damit Ansichten zuverlässig neu zeichnen.
     public private(set) var revision = 0
     /// Stange und Scheiben für den Plattenrechner (SE-03).
-    @ObservationIgnored public var trainingSettings = TrainingSettings()
+    @ObservationIgnored public var trainingSettings = TrainingSettings() {
+        didSet { availableWeightsCache = [:] }
+    }
+    /// Letzte rückgängig machbare Aktion (Abhaken, Satz löschen, Übung entfernen). Die Oberfläche zeigt dazu
+    /// ein paar Sekunden lang „Rückgängig“.
+    public internal(set) var pendingUndo: PendingUndo?
 
     let workouts: any WorkoutRepository
     private let bodyMeasurements: any BodyMeasurementRepository
@@ -37,8 +42,14 @@ public final class WorkoutEditor {
     @ObservationIgnored var recentResultsCache: [String: [[WorkingSetResult]]] = [:]
     /// Aktive Schmerznotizen, einmal je Änderung geladen statt einmal je Karte und Neuzeichnen.
     @ObservationIgnored var painNotesCache: (revision: Int, notes: [PainNote])?
+    /// Gewichte je Übung und Gerät. Scheiben-Kombinationen sind teuer und ändern sich im Training kaum.
+    @ObservationIgnored var availableWeightsCache: [String: AvailableWeights] = [:]
     /// Wird nach jedem abgehakten Satz aufgerufen (z. B. um die Pause zu starten).
     @ObservationIgnored var onGroupCompleted: (@MainActor (WorkoutExercise, SetGroup) -> Void)?
+    /// Übung des zuletzt abgehakten Satzes, für das Weiterscrollen im Supersatz.
+    @ObservationIgnored var lastCompletedEntryID: UUID?
+    /// Wird aufgerufen, wenn ein Haken rückgängig gemacht wird (z. B. um die Pause zu beenden).
+    @ObservationIgnored var onUndoCompletion: (@MainActor () -> Void)?
 
     public init(
         workout: Workout,
@@ -76,7 +87,11 @@ public final class WorkoutEditor {
     }
 
     public func remove(_ entry: WorkoutExercise) {
+        let snapshot = RemovedExercise(entry)
         perform { try workouts.remove(entry) }
+        offerUndo(String(localized: "\(snapshot.name) entfernt")) { editor in
+            editor.restore(snapshot)
+        }
     }
 
     /// Verschiebt eine Übung um `offset` Plätze nach oben (negativ) oder unten.
@@ -170,6 +185,7 @@ public final class WorkoutEditor {
     }
 
     func markCompleted(_ group: SetGroup, in entry: WorkoutExercise) {
+        lastCompletedEntryID = entry.id
         completedSetCount += 1
         onGroupCompleted?(entry, group)
     }

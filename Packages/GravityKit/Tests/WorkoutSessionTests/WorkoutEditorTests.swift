@@ -175,3 +175,125 @@ struct WorkoutEditorTests {
         #expect(live.exercises.first?.variant?.id == brand.id)
     }
 }
+
+// MARK: - Schnelle und genaue Eingabe
+
+@MainActor
+struct WorkoutEditorInputTests {
+    private let container: ModelContainer
+    private let workouts: SwiftDataWorkoutRepository
+    private let exercises: SwiftDataExerciseRepository
+    private let body: SwiftDataBodyMeasurementRepository
+    private let start = Date(timeIntervalSince1970: 1_000_000)
+
+    init() throws {
+        container = try GravityModelContainer.make(.inMemory)
+        let context = container.mainContext
+        workouts = SwiftDataWorkoutRepository(context: context)
+        exercises = SwiftDataExerciseRepository(context: context)
+        body = SwiftDataBodyMeasurementRepository(context: context)
+    }
+
+    /// Live-Training mit einer Maschine 5–100 kg in 5er-Schritten und zwei Sätzen.
+    private func makeLive() throws -> (WorkoutEditor, WorkoutExercise) {
+        let exercise = try exercises.save(ExerciseDraft(name: "Butterfly", equipment: .machine), to: nil)
+        let variant = try exercises.save(
+            VariantDraft(name: "Marke A", weightStep: 5, minimumWeight: 5, maximumWeight: 100),
+            to: nil,
+            of: exercise
+        )
+        let workout = try workouts.startWorkout(at: start, source: .live, lockerNumber: nil)
+        let editor = WorkoutEditor(workout: workout, mode: .live, workouts: workouts, bodyMeasurements: body)
+        editor.add(exercise)
+        let entry = try #require(editor.exercises.first)
+        editor.changeVariant(of: entry, to: variant)
+        editor.addSet(to: entry)
+        return (editor, entry)
+    }
+
+    @Test func flagsWeightsTheMachineDoesNotHave() throws {
+        let (editor, entry) = try makeLive()
+        let group = try #require(entry.setGroups.first)
+        editor.apply(SetValues(weight: 47.5, reps: 10), to: group)
+        let edited = try #require(entry.setGroups.first)
+        let hint = try #require(editor.unavailableWeight(in: edited, of: entry))
+        #expect(hint.below == 45)
+        #expect(hint.above == 50)
+
+        editor.replaceWeight(in: try #require(entry.setGroups.first), of: entry, with: 50)
+        #expect(entry.setGroups.first?.sets.first?.weight == 50)
+        let replaced = try #require(entry.setGroups.first)
+        #expect(editor.unavailableWeight(in: replaced, of: entry) == nil)
+    }
+
+    @Test func addWeightSuggestionUsesNextRealStage() throws {
+        let (editor, entry) = try makeLive()
+        let first = try #require(entry.setGroups.first)
+        editor.apply(SetValues(weight: 40, reps: 10), to: first)
+        let suggestions = editor.suggestions(for: try #require(entry.setGroups.first), in: entry)
+        let add = try #require(suggestions.first { if case .addWeight = $0.kind { true } else { false } })
+        #expect(add.values.weight == 45)
+    }
+
+    @Test func dropSetGoesRightAfterTheSetOnARealStage() throws {
+        let (editor, entry) = try makeLive()
+        let first = try #require(entry.setGroups.first)
+        editor.apply(SetValues(weight: 60, reps: 10), to: first)
+        editor.addDropSet(after: try #require(entry.setGroups.first), in: entry)
+        let groups = entry.setGroups
+        #expect(groups.count == 3)
+        #expect(groups[1].type == .drop)
+        #expect(groups[1].sets.first?.weight == 45)
+    }
+
+    @Test func partialRepsAreStoredButNotCountedAsReps() throws {
+        let (editor, entry) = try makeLive()
+        let first = try #require(entry.setGroups.first)
+        editor.apply(SetValues(weight: 40, reps: 8), to: first)
+        editor.setPartialReps(2, for: try #require(entry.setGroups.first))
+        let set = try #require(entry.setGroups.first?.sets.first)
+        #expect(set.partialReps == 2)
+        #expect(set.reps == 8)
+        editor.setPartialReps(0, for: try #require(entry.setGroups.first))
+        #expect(entry.setGroups.first?.sets.first?.partialReps == nil)
+    }
+
+    @Test func undoRestoresDeletedSetAndReopensCompletedSet() throws {
+        let (editor, entry) = try makeLive()
+        let first = try #require(entry.setGroups.first)
+        editor.apply(SetValues(weight: 40, reps: 8), to: first)
+        editor.delete(try #require(entry.setGroups.first))
+        #expect(entry.setGroups.count == 1)
+        editor.undo()
+        #expect(entry.setGroups.count == 2)
+        #expect(entry.setGroups.first?.sets.first?.weight == 40)
+
+        let second = try #require(entry.setGroups.last)
+        editor.toggleCompletion(of: second, in: entry)
+        #expect(entry.setGroups.last?.isCompleted == true)
+        #expect(editor.pendingUndo != nil)
+        editor.undo()
+        #expect(entry.setGroups.last?.isCompleted == false)
+        #expect(editor.pendingUndo == nil)
+    }
+
+    @Test func undoBringsBackRemovedExercise() throws {
+        let (editor, entry) = try makeLive()
+        editor.apply(SetValues(weight: 40, reps: 8), to: try #require(entry.setGroups.first))
+        editor.remove(entry)
+        #expect(editor.exercises.isEmpty)
+        editor.undo()
+        let restored = try #require(editor.exercises.first)
+        #expect(restored.exercise?.name == "Butterfly")
+        #expect(restored.variant?.name == "Marke A")
+        #expect(restored.setGroups.count == 2)
+        #expect(restored.setGroups.first?.sets.first?.weight == 40)
+    }
+
+    @Test func liveActivityRepsAdjustNextOpenSet() throws {
+        let (editor, entry) = try makeLive()
+        editor.apply(SetValues(weight: 40, reps: 10), to: try #require(entry.setGroups.first))
+        editor.adjustRepsOfNextSet(by: -1)
+        #expect(entry.setGroups.first?.sets.first?.reps == 9)
+    }
+}

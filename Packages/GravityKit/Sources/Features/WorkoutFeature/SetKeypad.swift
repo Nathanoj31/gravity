@@ -1,0 +1,321 @@
+import DesignSystem
+import Domain
+import Persistence
+import SwiftUI
+import WorkoutSession
+
+/// Ziffernblock für einen ganzen Satz (WO-04, Eingabe „Ziffernblock“).
+///
+/// Ablauf ohne Umwege: Gewicht tippen, „Weiter“, Wdh. tippen, „Abhaken“. Bei Unilateral-Übungen
+/// folgen links und rechts nacheinander. Felder lassen sich auch direkt antippen, ± geht eine Stufe weiter
+/// (Gewichte nur auf Stufen, die es am Gerät gibt).
+struct SetKeypadSheet: View {
+    let editor: WorkoutEditor
+    let entry: WorkoutExercise
+    /// Satzgruppe über ihre Reihenfolge, damit der Block nach jeder Änderung den aktuellen Stand liest.
+    let order: Int
+    let startField: SetField
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var index = 0
+    /// Getippter Text des aktuellen Felds; leer = Wert bleibt, wie er ist.
+    @State private var text = ""
+    @State private var didSelectStart = false
+
+    private var kind: ExerciseKind {
+        entry.exercise?.kind ?? .weightReps
+    }
+
+    private var group: SetGroup? {
+        _ = editor.revision
+        return entry.setGroups.first { $0.order == order }
+    }
+
+    /// Alle Felder des Satzes in Eingabe-Reihenfolge.
+    private var fields: [KeypadField] {
+        guard let group else { return [] }
+        let hasLoad = kind == .weightReps || kind == .weightedBodyweight || kind == .assistedBodyweight
+        return group.userSets.flatMap { set -> [KeypadField] in
+            (hasLoad ? [KeypadField(set: set, field: .load)] : []) + [KeypadField(set: set, field: .reps)]
+        }
+    }
+
+    var body: some View {
+        let fields = fields
+        let current = fields.indices.contains(index) ? fields[index] : nil
+        VStack(spacing: GravitySpacing.medium) {
+            header
+            HStack(spacing: GravitySpacing.xSmall) {
+                ForEach(Array(fields.enumerated()), id: \.offset) { offset, field in
+                    fieldBox(field, isSelected: offset == index) {
+                        commit(fields)
+                        index = offset
+                    }
+                }
+            }
+            if let current, current.field == .load, let hint = typedUnavailableWeight(current) {
+                Text(hint)
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(GravityColor.warning)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            numberPad(current)
+            actionRow(fields)
+        }
+        .padding(.horizontal, GravitySpacing.screenHorizontal)
+        .padding(.top, GravitySpacing.large)
+        .padding(.bottom, GravitySpacing.small)
+        .presentationDetents([.height(500)])
+        .presentationDragIndicator(.visible)
+        .gravityTheme()
+        .onAppear {
+            guard !didSelectStart else { return }
+            didSelectStart = true
+            index = fields.firstIndex { $0.field == startField } ?? 0
+        }
+        .sensoryFeedback(.selection, trigger: text)
+    }
+
+    // MARK: Aufbau
+
+    private var header: some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(entry.exercise?.name ?? "")
+                    .font(.headline)
+                    .foregroundStyle(GravityColor.textPrimary)
+                    .lineLimit(1)
+                Text(editor.setPosition(in: entry).label)
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(GravityColor.textTertiary)
+            }
+            Spacer()
+        }
+    }
+
+    private func fieldBox(_ field: KeypadField, isSelected: Bool, onSelect: @escaping @MainActor () -> Void) -> some View {
+        let metric = metric(for: field.field)
+        let shown: String = {
+            if isSelected, !text.isEmpty { return text }
+            guard let value = storedValue(field) ?? placeholderValue(field) else { return "–" }
+            return metric.format(value)
+        }()
+        let isPlaceholder = !(isSelected && !text.isEmpty) && storedValue(field) == nil
+        return Button(action: onSelect) {
+            VStack(spacing: 2) {
+                Text(caption(for: field))
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(GravityColor.textTertiary)
+                Text(shown)
+                    .font(.system(.title, design: .rounded).weight(.semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(isPlaceholder ? GravityColor.textTertiary : GravityColor.textPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+            }
+            .frame(maxWidth: .infinity, minHeight: 72)
+            .background(GravityColor.surfaceElevated, in: .rect(cornerRadius: 16, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .strokeBorder(isSelected ? GravityColor.textPrimary : .clear, lineWidth: 2)
+            }
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func numberPad(_ current: KeypadField?) -> some View {
+        let keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", decimalKey(current), "0", "⌫"]
+        return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: GravitySpacing.xSmall), count: 3), spacing: GravitySpacing.xSmall) {
+            ForEach(keys, id: \.self) { key in
+                Button {
+                    press(key)
+                } label: {
+                    Group {
+                        if key == "⌫" {
+                            Image(systemName: "delete.left")
+                        } else {
+                            Text(key)
+                        }
+                    }
+                    .font(.system(.title2, design: .rounded).weight(.medium))
+                    .foregroundStyle(key.isEmpty ? .clear : GravityColor.textPrimary)
+                    .frame(maxWidth: .infinity, minHeight: 50)
+                    .background(key.isEmpty ? Color.clear : GravityColor.surface, in: .rect(cornerRadius: 12, style: .continuous))
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .disabled(key.isEmpty)
+                .accessibilityLabel(key == "⌫" ? Text("Löschen") : Text(key))
+            }
+        }
+    }
+
+    private func actionRow(_ fields: [KeypadField]) -> some View {
+        let isLast = index >= fields.count - 1
+        return HStack(spacing: GravitySpacing.xSmall) {
+            stepButton(fields, increase: false)
+            stepButton(fields, increase: true)
+            Button {
+                commit(fields)
+                if isLast {
+                    complete()
+                } else {
+                    index += 1
+                }
+            } label: {
+                Label(isLast ? "Abhaken" : "Weiter", systemImage: isLast ? "checkmark" : "arrow.right")
+                    .font(.headline)
+                    .foregroundStyle(isLast ? Color.white : GravityColor.background)
+                    .frame(maxWidth: .infinity, minHeight: 52)
+                    .background(isLast ? GravityColor.Status.success : GravityColor.textPrimary, in: .capsule)
+                    .contentShape(.capsule)
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    private func stepButton(_ fields: [KeypadField], increase: Bool) -> some View {
+        Button {
+            guard fields.indices.contains(index) else { return }
+            let field = fields[index]
+            let start = parsedText(field) ?? storedValue(field) ?? placeholderValue(field)
+            let next: Double
+            if field.field == .load {
+                next = editor.availableWeights(for: entry).stepped(from: start, by: increase ? 1 : -1)
+            } else {
+                next = MetricKind.reps.stepped(start, increase: increase)
+            }
+            text = ""
+            write(next, to: field)
+        } label: {
+            Image(systemName: increase ? "plus" : "minus")
+                .font(.headline)
+                .foregroundStyle(GravityColor.textPrimary)
+                .frame(width: 52, height: 52)
+                .background(GravityColor.surfaceElevated, in: .circle)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(increase ? Text("Eine Stufe mehr") : Text("Eine Stufe weniger"))
+    }
+
+    // MARK: Werte
+
+    private func metric(for field: SetField) -> MetricKind {
+        switch field {
+        case .load: .weight(step: entry.exercise?.weightStep(for: entry.variant) ?? 2.5)
+        case .reps: .reps
+        }
+    }
+
+    private func caption(for field: KeypadField) -> String {
+        let side = field.set.side == .both ? "" : (field.set.side == .left ? "L · " : "R · ")
+        switch field.field {
+        case .load:
+            let prefix = kind == .weightedBodyweight ? "+" : (kind == .assistedBodyweight ? "−" : "")
+            return side + prefix + metric(for: .load).unit
+        case .reps:
+            return side + String(localized: "Wdh.")
+        }
+    }
+
+    private func decimalKey(_ current: KeypadField?) -> String {
+        current?.field == .load ? "," : ""
+    }
+
+    private func storedValue(_ field: KeypadField) -> Double? {
+        switch field.field {
+        case .load: field.set.values.load(for: kind)
+        case .reps: field.set.reps.map(Double.init)
+        }
+    }
+
+    private func placeholderValue(_ field: KeypadField) -> Double? {
+        let placeholder = editor.placeholder(for: field.set, in: entry)
+        switch field.field {
+        case .load: return placeholder?.load(for: kind)
+        case .reps: return placeholder?.reps.map(Double.init)
+        }
+    }
+
+    private func parsedText(_ field: KeypadField) -> Double? {
+        text.isEmpty ? nil : metric(for: field.field).parse(text)
+    }
+
+    private func press(_ key: String) {
+        switch key {
+        case "⌫":
+            text = String(text.dropLast())
+        case ",":
+            if !text.contains(",") { text = text.isEmpty ? "0," : text + "," }
+        default:
+            // Wdh. höchstens dreistellig, Gewichte mit bis zu zwei Nachkommastellen.
+            let limit = fields.indices.contains(index) && fields[index].field == .reps ? 3 : 6
+            if text.count < limit { text += key }
+        }
+    }
+
+    /// Übernimmt den getippten Text ins aktuelle Feld.
+    private func commit(_ fields: [KeypadField]) {
+        guard fields.indices.contains(index), let value = parsedText(fields[index]) else {
+            text = ""
+            return
+        }
+        text = ""
+        write(value, to: fields[index])
+    }
+
+    private func write(_ value: Double, to field: KeypadField) {
+        editor.update(field.set) { values in
+            switch field.field {
+            case .load: values.setLoad(value, for: kind)
+            case .reps: values.reps = Int(value.rounded())
+            }
+        }
+    }
+
+    private func complete() {
+        if let group, !group.isCompleted {
+            editor.toggleCompletion(of: group, in: entry)
+        }
+        dismiss()
+    }
+
+    /// Hinweis, wenn das gerade getippte Gewicht am Gerät nicht existiert.
+    private func typedUnavailableWeight(_ field: KeypadField) -> String? {
+        let weights = editor.availableWeights(for: entry)
+        guard weights.isFixed, let typed = parsedText(field), !weights.contains(typed) else { return nil }
+        let options = [weights.previous(before: typed), weights.next(after: typed)].compactMap { $0 }.map { GravityFormat.weight($0) }
+        let entered = GravityFormat.weight(typed)
+        guard !options.isEmpty else { return String(localized: "\(entered) gibt es an diesem Gerät nicht") }
+        return String(localized: "\(entered) gibt es an diesem Gerät nicht · \(options.joined(separator: " oder "))")
+    }
+}
+
+/// Ein Feld im Ziffernblock: Gewicht oder Wdh. eines Satzes (bei Unilateral je Seite).
+private struct KeypadField {
+    let set: SetEntry
+    let field: SetField
+}
+
+/// Hinweis unter einem Satz, wenn das Gewicht am Gerät nicht existiert, mit den passenden Stufen zum Antippen.
+struct UnavailableWeightHint: View {
+    let unavailable: UnavailableWeight
+    let onSelect: @MainActor (Double) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: GravitySpacing.xxSmall) {
+            Label(
+                String(localized: "\(GravityFormat.weight(unavailable.entered)) gibt es an diesem Gerät nicht"),
+                systemImage: "exclamationmark.triangle.fill"
+            )
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(GravityColor.warning)
+            HStack(spacing: GravitySpacing.xSmall) {
+                ForEach([unavailable.below, unavailable.above].compactMap { $0 }, id: \.self) { weight in
+                    SuggestionChip(GravityFormat.weight(weight)) { onSelect(weight) }
+                }
+            }
+            .tint(GravityColor.textPrimary)
+        }
+    }
+}
