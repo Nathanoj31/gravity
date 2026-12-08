@@ -17,6 +17,7 @@ struct WorkoutExerciseList: View {
     @State private var noteEntry: WorkoutExercise?
     @State private var swappingEntry: WorkoutExercise?
     @State private var isEndTargeted = false
+    @State private var dragTracker = ExerciseDragTracker()
     @State private var platesEntry: WorkoutExercise?
     @State private var lastTimeEntry: WorkoutExercise?
     @State private var settingsEntry: WorkoutExercise?
@@ -27,11 +28,11 @@ struct WorkoutExerciseList: View {
         VStack(spacing: 0) {
             ForEach(exercises) { entry in
                 if entry.id != exercises.first?.id {
-                    SupersetLink(editor: editor, entry: entry)
+                    SupersetLink(editor: editor, tracker: dragTracker, entry: entry)
                 } else if exercises.count > 1 {
-                    ExerciseDropGap(editor: editor, before: entry)
+                    ExerciseDropGap(editor: editor, tracker: dragTracker, before: entry)
                 }
-                ExerciseCard(editor: editor, entry: entry, isCurrent: entry.id == current?.id) { action in
+                ExerciseCard(editor: editor, entry: entry, isCurrent: entry.id == current?.id, dragTracker: dragTracker) { action in
                     switch action {
                     case .editNote(let entry): noteEntry = entry
                     case .swap(let entry): swappingEntry = entry
@@ -61,7 +62,7 @@ struct WorkoutExerciseList: View {
                 }
                 .padding(.top, GravitySpacing.xSmall)
                 // Eine gezogene Übung hier loslassen schiebt sie ans Ende.
-                .exerciseDropTarget(editor: editor, isTargeted: $isEndTargeted) { dragged in
+                .exerciseDropTarget(editor: editor, tracker: dragTracker, isTargeted: $isEndTargeted) { dragged in
                     editor.moveToEnd(dragged)
                 }
                 .animation(.snappy, value: isEndTargeted)
@@ -101,6 +102,7 @@ struct WorkoutExerciseList: View {
 /// Eine hierher gezogene Übung wird zwischen die beiden Karten verschoben.
 struct SupersetLink: View {
     let editor: WorkoutEditor
+    let tracker: ExerciseDragTracker
     /// Die untere der beiden Übungen.
     let entry: WorkoutExercise
     @State private var isMoveTarget = false
@@ -131,7 +133,7 @@ struct SupersetLink: View {
             MoveDropIndicator(isTargeted: isMoveTarget)
         }
         .contentShape(.rect)
-        .exerciseDropTarget(editor: editor, isTargeted: $isMoveTarget) { dragged in
+        .exerciseDropTarget(editor: editor, tracker: dragTracker, isTargeted: $isMoveTarget) { dragged in
             editor.move(dragged, before: entry)
         }
         .animation(.snappy, value: isMoveTarget)

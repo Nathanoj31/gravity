@@ -13,11 +13,11 @@ struct ExerciseCard: View {
     let editor: WorkoutEditor
     let entry: WorkoutExercise
     let isCurrent: Bool
+    /// Gemeinsamer Zustand beim Ziehen von Übungen (Supersatz, Verschieben).
+    let dragTracker: ExerciseDragTracker
     let onAction: @MainActor (ExerciseCardAction) -> Void
     /// Eine andere Übung schwebt per Drag über der Karte: Loslassen verbindet beide zum Supersatz.
     @State private var isSupersetTarget = false
-    /// Diese Übung wird gerade gezogen.
-    @State private var isBeingDragged = false
 
     /// Fläche der aktuellen Übung: eine Stufe dunkler als der Seitenhintergrund.
     static let currentFill = Color(hex: 0x0D0E12)
@@ -47,17 +47,15 @@ struct ExerciseCard: View {
         // sein. Die Eingabefelder heben sich darauf stärker ab.
         .panelSurface(fill: isLiveCurrent ? Self.currentFill : GravityColor.surface)
         .overlay {
-            if isSupersetTarget && !isBeingDragged {
+            if isSupersetTarget {
                 SupersetDropOverlay()
             }
         }
-        .opacity(isBeingDragged ? 0.5 : 1)
-        .exerciseDropTarget(editor: editor, isEnabled: !isBeingDragged, isTargeted: $isSupersetTarget) { dragged in
+        .exerciseDropTarget(editor: editor, tracker: dragTracker, excluding: entry.id, isTargeted: $isSupersetTarget) { dragged in
             editor.joinSuperset(dragged, with: entry)
         }
         .animation(.snappy, value: isLiveCurrent)
         .animation(.snappy, value: isSupersetTarget)
-        .animation(.snappy, value: isBeingDragged)
     }
 
     private var header: some View {
@@ -75,7 +73,7 @@ struct ExerciseCard: View {
                 Spacer(minLength: GravitySpacing.xSmall)
             }
             .contentShape(.rect)
-            .exerciseDragHandle(for: entry, isDragging: $isBeingDragged)
+            .exerciseDragHandle(for: entry, tracker: dragTracker)
             .accessibilityHint("Lange halten und ziehen: auf eine Übung für einen Supersatz, zwischen zwei Übungen zum Verschieben")
             ExerciseActionsMenu(editor: editor, entry: entry, onAction: onAction)
         }

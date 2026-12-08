@@ -2,6 +2,7 @@ import DesignSystem
 import Domain
 import Persistence
 import SwiftUI
+import UniformTypeIdentifiers
 import WorkoutSession
 
 // Umsortieren und Supersätze per Drag (WO-07, WO-13): Eine Übung am Kopf ihrer Karte lange halten und ziehen.
@@ -9,54 +10,92 @@ import WorkoutSession
 // - in die Lücke zwischen zwei Karten: die Übung wird dorthin verschoben,
 // - auf „Übung hinzufügen“: die Übung kommt ans Ende.
 
-/// Was beim Ziehen übertragen wird: die ID des Trainings-Eintrags als Text.
-enum ExerciseDrag {
-    static func payload(for entry: WorkoutExercise) -> String {
-        entry.id.uuidString
+/// Merkt sich, welche Übung gerade gezogen wird. So muss beim Ablegen nichts asynchron geladen werden,
+/// und eine Karte bietet sich nicht selbst als Ziel an, wenn man sie anhebt.
+@MainActor
+@Observable
+final class ExerciseDragTracker {
+    private(set) var draggedID: UUID?
+
+    func begin(_ entry: WorkoutExercise) {
+        draggedID = entry.id
     }
 
-    /// Findet den gezogenen Eintrag im laufenden Training wieder.
-    @MainActor
-    static func entry(from items: [String], in editor: WorkoutEditor) -> WorkoutExercise? {
-        guard let id = items.first.flatMap(UUID.init(uuidString:)) else { return nil }
-        return editor.exercises.first { $0.id == id }
+    /// Gibt die gezogene Übung zurück (sofern sie noch zum Training gehört) und beendet den Vorgang.
+    func finish(in editor: WorkoutEditor) -> WorkoutExercise? {
+        defer { draggedID = nil }
+        guard let draggedID else { return nil }
+        return editor.exercises.first { $0.id == draggedID }
     }
 }
 
 extension View {
     /// Macht die Ansicht zum Ziel für eine gezogene Übung und meldet, solange eine darüber schwebt.
+    /// - Parameter excluded: Eintrag, der hier nicht abgelegt werden kann (die eigene Karte).
     func exerciseDropTarget(
         editor: WorkoutEditor,
-        isEnabled: Bool = true,
+        tracker: ExerciseDragTracker,
+        excluding excluded: UUID? = nil,
         isTargeted: Binding<Bool>,
         onDrop: @escaping @MainActor (WorkoutExercise) -> Void
     ) -> some View {
-        dropDestination(for: String.self, isEnabled: isEnabled) { items, _ in
-            isTargeted.wrappedValue = false
-            if let entry = ExerciseDrag.entry(from: items, in: editor) {
-                onDrop(entry)
-            }
-        }
-        .onDropSessionUpdated { session in
-            switch session.phase {
-            case .entering, .active: isTargeted.wrappedValue = true
-            default: isTargeted.wrappedValue = false
-            }
-        }
+        self.onDrop(
+            of: [.text],
+            delegate: ExerciseDropDelegate(
+                editor: editor,
+                tracker: tracker,
+                excluded: excluded,
+                isTargeted: isTargeted,
+                onDrop: onDrop
+            )
+        )
     }
 
     /// Kopf einer Übungskarte als Griff zum Ziehen, mit schlanker Vorschau statt der ganzen Karte.
-    /// `isDragging` ist wahr, solange diese Übung gezogen wird (die Karte nimmt sich dann nicht selbst auf).
-    func exerciseDragHandle(for entry: WorkoutExercise, isDragging: Binding<Bool>) -> some View {
-        draggable(ExerciseDrag.payload(for: entry)) {
+    func exerciseDragHandle(for entry: WorkoutExercise, tracker: ExerciseDragTracker) -> some View {
+        onDrag {
+            tracker.begin(entry)
+            return NSItemProvider(object: entry.id.uuidString as NSString)
+        } preview: {
             ExerciseDragPreview(entry: entry)
         }
-        .onDragSessionUpdated { session in
-            switch session.phase {
-            case .initial, .active: isDragging.wrappedValue = true
-            default: isDragging.wrappedValue = false
-            }
-        }
+    }
+}
+
+/// Nimmt gezogene Übungen an (Supersatz, Verschieben, ans Ende).
+private struct ExerciseDropDelegate: DropDelegate {
+    let editor: WorkoutEditor
+    let tracker: ExerciseDragTracker
+    let excluded: UUID?
+    @Binding var isTargeted: Bool
+    let onDrop: @MainActor (WorkoutExercise) -> Void
+
+    private var acceptsDrop: Bool {
+        guard let dragged = tracker.draggedID else { return false }
+        return dragged != excluded
+    }
+
+    func validateDrop(info: DropInfo) -> Bool {
+        acceptsDrop
+    }
+
+    func dropEntered(info: DropInfo) {
+        isTargeted = acceptsDrop
+    }
+
+    func dropExited(info: DropInfo) {
+        isTargeted = false
+    }
+
+    func dropUpdated(info: DropInfo) -> DropProposal? {
+        DropProposal(operation: acceptsDrop ? .move : .forbidden)
+    }
+
+    func performDrop(info: DropInfo) -> Bool {
+        isTargeted = false
+        guard acceptsDrop, let entry = tracker.finish(in: editor) else { return false }
+        onDrop(entry)
+        return true
     }
 }
 
@@ -102,6 +141,7 @@ struct SupersetDropOverlay: View {
 /// Lücke vor der ersten Karte: nimmt eine gezogene Übung auf und schiebt sie an den Anfang.
 struct ExerciseDropGap: View {
     let editor: WorkoutEditor
+    let tracker: ExerciseDragTracker
     let before: WorkoutExercise
     @State private var isTargeted = false
 
@@ -110,7 +150,7 @@ struct ExerciseDropGap: View {
             .frame(height: isTargeted ? 28 : 10)
             .frame(maxWidth: .infinity)
             .contentShape(.rect)
-            .exerciseDropTarget(editor: editor, isTargeted: $isTargeted) { dragged in
+            .exerciseDropTarget(editor: editor, tracker: tracker, isTargeted: $isTargeted) { dragged in
                 editor.move(dragged, before: before)
             }
             .animation(.snappy, value: isTargeted)
