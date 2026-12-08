@@ -23,6 +23,7 @@ struct SetGroupRow: View {
     var isActive = false
 
     @State private var keypadStart: SetField?
+    @State private var isHolding = false
 
     private var kind: ExerciseKind {
         entry.exercise?.kind ?? .weightReps
@@ -57,6 +58,14 @@ struct SetGroupRow: View {
         .sheet(item: $keypadStart) { field in
             SetKeypadSheet(editor: editor, entry: entry, order: group.order, startField: field)
         }
+        .fullScreenCover(isPresented: $isHolding) {
+            HoldTimerView(
+                title: entry.exercise?.name ?? "",
+                target: editor.holdTarget(for: group, in: entry)
+            ) { seconds in
+                editor.completeHold(group, seconds: seconds, in: entry)
+            }
+        }
         // Kein Kasten um den aktuellen Satz: Er ist wie die grünen erledigten Sätze an Nummer und Feldern
         // erkennbar (weiß gefüllte Nummer, weiße Kontur).
         .animation(.snappy, value: isActive)
@@ -87,7 +96,8 @@ struct SetGroupRow: View {
                 isCompleted: group.isCompleted,
                 isCurrent: isActive,
                 weights: editor.availableWeights(for: entry),
-                onTapField: keypadAction(for: set)
+                onTapField: keypadAction(for: set),
+                onHoldTimer: holdTimerAction(for: set)
             ) { change in
                 editor.update(set, change)
             }
@@ -98,6 +108,12 @@ struct SetGroupRow: View {
     private func keypadAction(for set: SetEntry) -> (@MainActor (SetField) -> Void)? {
         guard usesKeypad, set.participant == .user else { return nil }
         return { field in keypadStart = field }
+    }
+
+    /// Halte-Timer nur im laufenden Training, für Jonathans offenen Satz einer Zeit-Übung (CA-02).
+    private func holdTimerAction(for set: SetEntry) -> (@MainActor () -> Void)? {
+        guard kind == .duration, editor.mode == .live, set.participant == .user, !group.isCompleted else { return nil }
+        return { isHolding = true }
     }
 
     /// Tipp hakt ab; langes Drücken bietet Dropset und Teilwiederholungen an (nur bei Kraftübungen).
@@ -114,13 +130,19 @@ struct SetGroupRow: View {
                     Label("Teil-Wdh.", systemImage: "plus.forwardslash.minus")
                 }
                 .pickerStyle(.menu)
+                if kind.isCalisthenics {
+                    Divider()
+                    SetTechniqueMenuItems(editor: editor, group: group)
+                }
             } label: {
                 checkLabel
             } primaryAction: {
                 editor.toggleCompletion(of: group, in: entry)
             }
             .accessibilityLabel(group.isCompleted ? "Satz wieder öffnen" : "Satz abhaken")
-            .accessibilityHint(Text("Lang drücken für Dropset und Teilwiederholungen"))
+            .accessibilityHint(Text(kind.isCalisthenics
+                    ? "Lang drücken für Dropset, Teilwiederholungen, Kipping und Griff"
+                    : "Lang drücken für Dropset und Teilwiederholungen"))
         } else {
             plainCheckButton
         }
@@ -196,6 +218,10 @@ struct SetGroupRow: View {
             .buttonStyle(.plain)
             .padding(.leading, 44)
             .accessibilityLabel(Text("\(partialReps) Teilwiederholungen, entfernen"))
+        }
+        if kind.isCalisthenics {
+            SetTechniqueChips(editor: editor, entry: entry, group: group)
+                .padding(.leading, 44)
         }
         if isActive, let plates = editor.plateLoad(for: entry, weight: editor.nextValues(in: entry)?.weight) {
             // Was auf die Stange kommt, als Grafik direkt unter dem aktuellen Satz (WO-05).

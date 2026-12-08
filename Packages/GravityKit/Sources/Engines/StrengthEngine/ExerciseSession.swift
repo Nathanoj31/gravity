@@ -23,6 +23,11 @@ public struct ExerciseSession: Hashable, Sendable {
         sets.filter(\.countsTowardStatistics)
     }
 
+    /// Sätze, die als Bestleistung zählen: gezählt und sauber ausgeführt (CA-08).
+    public var recordSets: [LoggedSet] {
+        sets.filter(\.countsForRecords)
+    }
+
     /// Bewegte Last eines Satzes, auf die Referenz-Variante umgerechnet.
     /// Bodyweight-Lasten werden nicht umgerechnet, weil sie kein Gerät haben.
     public func normalizedWeight(of set: LoggedSet) -> Double? {

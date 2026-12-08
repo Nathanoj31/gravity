@@ -31,6 +31,7 @@ struct ExerciseCard: View {
             VStack(alignment: .leading, spacing: GravitySpacing.small) {
                 header
                 equipmentRow
+                CalisthenicsChipRow(editor: editor, entry: entry)
                 notes
                 if editor.mode == .live {
                     CoachingHints(editor: editor, entry: entry)

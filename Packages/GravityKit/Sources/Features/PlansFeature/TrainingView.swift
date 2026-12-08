@@ -10,6 +10,8 @@ public enum TrainingAction: Hashable, Sendable {
     case resumeWorkout
     case addPastWorkout
     case openExercises
+    /// Skill-Baum mit Progressionen und Max-Tests (CA-05, CA-09).
+    case openSkills
     /// Trainingstag eines Plans starten (PL-01, PL-02).
     case startPlanDay(UUID)
     /// Vorlage starten (PL-04).
@@ -190,6 +192,14 @@ public struct TrainingView: View {
                     tint: GravityColor.Data.strength
                 ) {
                     onAction(.openExercises)
+                }
+                PanelButtonRow(
+                    title: String(localized: "Skills"),
+                    subtitle: String(localized: "Calisthenics-Stufen, Skill-Baum und Max-Tests"),
+                    systemImage: "sparkles",
+                    tint: GravityColor.highlight
+                ) {
+                    onAction(.openSkills)
                 }
             }
         }

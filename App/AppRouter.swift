@@ -22,6 +22,8 @@ enum WorkoutStart: Hashable {
     case planDay(UUID)
     case template(UUID)
     case repeatWorkout(UUID)
+    /// Max-Test mit Grundübungen und aktuellen Skill-Stufen (CA-09).
+    case maxTest
 }
 
 enum AppSheet: Identifiable, Equatable {
@@ -43,6 +45,8 @@ enum AppSheet: Identifiable, Equatable {
 /// Ziele innerhalb der Navigations-Stacks der Tabs, die Features nicht selbst kennen.
 enum AppDestination: Hashable {
     case exercises
+    /// Skill-Baum (CA-05).
+    case skills
     case exercise(UUID)
     case workout(UUID)
 }
@@ -131,6 +135,8 @@ final class AppRouter {
             presentedSheet = .addPastWorkout
         case .openExercises:
             push(.exercises, on: .training)
+        case .openSkills:
+            push(.skills, on: .training)
         }
     }
 

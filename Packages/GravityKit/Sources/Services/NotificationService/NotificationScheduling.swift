@@ -9,6 +9,8 @@ public protocol NotificationScheduling: AnyObject {
     /// Plant die Mitteilung zum Pausenende und ersetzt eine bereits geplante.
     func scheduleRestEnd(at date: Date, nextExercise: String?)
     func cancelRestEnd()
+    /// Plant die Erinnerung an den nächsten Max-Test (CA-09) und ersetzt eine bereits geplante; `nil` entfernt sie.
+    func scheduleMaxTestReminder(at date: Date?)
 }
 
 /// Attrappe für Previews und Tests: merkt sich nur den geplanten Zeitpunkt.
@@ -26,5 +28,11 @@ public final class PreviewNotificationScheduler: NotificationScheduling {
 
     public func cancelRestEnd() {
         scheduledRestEnd = nil
+    }
+
+    public private(set) var scheduledMaxTest: Date?
+
+    public func scheduleMaxTestReminder(at date: Date?) {
+        scheduledMaxTest = date
     }
 }

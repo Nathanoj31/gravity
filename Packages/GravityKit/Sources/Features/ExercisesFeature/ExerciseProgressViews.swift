@@ -109,23 +109,28 @@ struct ExerciseHistoryPanels: View {
 
     var body: some View {
         if !history.sessions.isEmpty {
-            records(history.records)
+            let byGrip = history.recordsByGrip
+            ForEach(Array(byGrip.enumerated()), id: \.offset) { _, item in
+                // Mehrere Griffe: getrennte Bestleistungen mit Griff im Titel (CA-07).
+                records(item.records, title: byGrip.count > 1 ? Grip.displayName(item.grip) : nil)
+            }
             recent
         }
     }
 
     @ViewBuilder
-    private func records(_ records: PersonalRecords) -> some View {
+    private func records(_ records: PersonalRecords, title: String?) -> some View {
         let items = recordItems(records)
+        let heading = title.map { String(localized: "Bestleistungen · \($0)") } ?? String(localized: "Bestleistungen")
         if !items.isEmpty {
             VStack(alignment: .leading, spacing: GravitySpacing.small) {
-                SectionHeader("Bestleistungen")
+                SectionHeader(heading)
                 StatGrid(items, accent: GravityColor.highlight)
             }
         }
         let weights = records.mostRepsByWeight.keys.sorted(by: >).prefix(5).map { $0 }
         if !weights.isEmpty {
-            GravityPanel(PersonalRecordKind.mostReps.displayName) {
+            GravityPanel(title.map { "\(PersonalRecordKind.mostReps.displayName) · \($0)" } ?? PersonalRecordKind.mostReps.displayName) {
                 ForEach(weights, id: \.self) { weight in
                     PanelRow(GravityFormat.weight(weight), value: "\(records.mostRepsByWeight[weight] ?? 0) Wdh.")
                 }
@@ -135,6 +140,9 @@ struct ExerciseHistoryPanels: View {
 
     private func recordItems(_ records: PersonalRecords) -> [StatItem] {
         var items: [StatItem] = []
+        if let hold = records.longestHold {
+            items.append(StatItem(PersonalRecordKind.longestHold.displayName, value: GravityFormat.clock(hold)))
+        }
         if let weight = records.heaviestWeight {
             items.append(StatItem(PersonalRecordKind.heaviestWeight.displayName, value: GravityFormat.weight(weight)))
         }
@@ -165,15 +173,14 @@ struct ExerciseHistoryPanels: View {
         }
     }
 
-    /// Arbeitssätze kompakt, z. B. „80 kg × 8 · 80 kg × 7“.
+    /// Arbeitssätze kompakt, z. B. „80 kg × 8 · 80 kg × 7“ oder „+10 kg × 6 (Weit)“.
     private func summary(of entry: WorkoutExercise) -> String {
         entry.loggedSets
             .filter(\.countsTowardStatistics)
             .map { set in
-                let reps = set.values.reps.map { " × \($0)" } ?? ""
-                if let weight = set.values.weight { return GravityFormat.weight(weight) + reps }
-                if let seconds = set.values.durationSeconds { return GravityFormat.clock(seconds) }
-                return reps.isEmpty ? "–" : "\(set.values.reps ?? 0) Wdh."
+                let values = SetValuesFormat.describe(set.values, kind: set.kind, includesRIR: false)
+                let technique = SetTechniqueFormat.describe(set.technique)
+                return technique.isEmpty ? values : "\(values) (\(technique))"
             }
             .joined(separator: " · ")
     }

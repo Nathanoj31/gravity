@@ -2,10 +2,17 @@
 ///
 /// Die große kuratierte Bibliothek folgt später. Neue Einträge hier ergänzen und `version`
 /// erhöhen; beim nächsten Start werden nur fehlende Übungen (nach Name) angelegt.
+/// Version 2: Stufen-Übungen der Skill-Progressionen (`SkillCatalog`, CA-01).
 public enum BuiltInExerciseCatalog {
-    public static let version = 1
+    public static let version = 2
 
-    public static let all: [ExerciseDraft] = chest + back + shoulders + arms + legs + core + cardio
+    public static let all: [ExerciseDraft] = {
+        let base = chest + back + shoulders + arms + legs + core + cardio
+        let names = Set(base.map { TextSearch.normalized($0.trimmedName) })
+        // Skill-Stufen wie „Klimmzüge“ oder „Dips“ gibt es schon in der Grundliste: nicht doppelt anlegen.
+        let skills = SkillCatalog.stageExercises.filter { !names.contains(TextSearch.normalized($0.trimmedName)) }
+        return base + skills
+    }()
 
     private static let chest: [ExerciseDraft] = [
         entry("Bankdrücken", .barbell, primary: [.chest], secondary: [.triceps, .frontDelts], rest: 180),

@@ -100,3 +100,16 @@ public extension WorkoutEditor {
         }
     }
 }
+
+public extension WorkoutBlueprint {
+    /// Max-Test (CA-09): je Übung ein Satz vom Typ „Max-Test“.
+    init(maxTest exercises: [Exercise]) {
+        let title = String(localized: "Max-Test")
+        self.init(
+            title: title,
+            workoutTitle: title,
+            planDay: nil,
+            entries: exercises.map { Entry(exercise: $0, variant: nil, supersetGroup: nil, setTypes: [.maxTest]) }
+        )
+    }
+}

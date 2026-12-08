@@ -39,6 +39,7 @@ extension SetType {
         case .warmup: "A"
         case .drop: "D"
         case .failure: "V"
+        case .maxTest: "T"
         }
     }
 
@@ -48,6 +49,7 @@ extension SetType {
         case .warmup: GravityColor.Status.warning
         case .drop: GravityColor.cardio
         case .failure: GravityColor.Status.alert
+        case .maxTest: GravityColor.highlight
         }
     }
 }

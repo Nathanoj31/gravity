@@ -18,6 +18,9 @@ public enum SetValuesFormat {
         case .weightReps:
             return "\(values.weight.map { GravityFormat.weight($0) } ?? "–") × \(reps)"
         case .bodyweight:
+            // Mit Weste oder Band wie die Übungen mit Zusatz bzw. Unterstützung (CA-04, CA-06).
+            if let added = values.addedWeight, added > 0 { return "+\(GravityFormat.weight(added)) × \(reps)" }
+            if let assist = values.assistWeight, assist > 0 { return "−\(GravityFormat.weight(assist)) × \(reps)" }
             return "\(reps) Wdh."
         case .weightedBodyweight:
             return "+\(GravityFormat.weight(values.addedWeight ?? 0)) × \(reps)"

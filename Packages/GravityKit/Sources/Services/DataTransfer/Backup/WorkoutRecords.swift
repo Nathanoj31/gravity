@@ -14,6 +14,8 @@ struct WorkoutRecord: Codable, Sendable, Equatable {
     var notes: String?
     var partnerName: String?
     var healthKitID: String?
+    /// Angelegte Weste/Gürtel, seit Schema V4; fehlt in älteren Backups.
+    var wornLoad: String?
 
     init(_ model: Workout) {
         id = model.id
@@ -26,6 +28,7 @@ struct WorkoutRecord: Codable, Sendable, Equatable {
         notes = model.notes
         partnerName = model.partnerName
         healthKitID = model.healthKitID
+        wornLoad = model.wornLoadRaw
     }
 
     func makeModel() -> Workout {
@@ -38,6 +41,7 @@ struct WorkoutRecord: Codable, Sendable, Equatable {
         model.notes = notes
         model.partnerName = partnerName
         model.healthKitID = healthKitID
+        model.wornLoadRaw = wornLoad
         return model
     }
 }
@@ -91,6 +95,11 @@ struct SetEntryRecord: Codable, Sendable, Equatable {
     var level: Int?
     /// Seit Schema V2; fehlt in älteren Backups.
     var partialReps: Int?
+    /// Griff, Sauberkeit, Band und Weste, seit Schema V4; fehlen in älteren Backups.
+    var grip: String?
+    var repQuality: String?
+    var band: String?
+    var wornLoad: String?
     var completedAt: Date?
 
     init(_ model: SetEntry) {
@@ -113,6 +122,10 @@ struct SetEntryRecord: Codable, Sendable, Equatable {
         watts = model.watts
         level = model.level
         partialReps = model.partialReps
+        grip = model.gripRaw
+        repQuality = model.repQualityRaw
+        band = model.bandRaw
+        wornLoad = model.wornLoadRaw
         completedAt = model.completedAt
     }
 
@@ -135,6 +148,10 @@ struct SetEntryRecord: Codable, Sendable, Equatable {
         model.watts = watts
         model.level = level
         model.partialReps = partialReps
+        model.gripRaw = grip
+        model.repQualityRaw = repQuality
+        model.bandRaw = band
+        model.wornLoadRaw = wornLoad
         model.completedAt = completedAt
         return model
     }

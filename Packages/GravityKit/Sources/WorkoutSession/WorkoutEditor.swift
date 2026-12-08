@@ -86,6 +86,9 @@ public final class WorkoutEditor {
             for _ in 0..<groupCount {
                 try workouts.addSet(to: entry, type: .working, sides: sides(for: exercise))
             }
+            // Griff und Band vom letzten Mal, angelegte Weste (CA-04, CA-06, CA-07).
+            carryTechnique(to: entry.sets ?? [], in: entry)
+            try workouts.save()
         }
         if let added = exercises.last, added.exercise?.id == exercise.id {
             addAutomaticWarmups(to: [added])
