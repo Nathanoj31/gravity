@@ -133,7 +133,7 @@ private struct SkillCard: View {
                 Spacer()
                 Text(stepText)
                     .font(.subheadline.weight(.semibold).monospacedDigit())
-                    .foregroundStyle(progress.isMastered ? GravityColor.highlight : GravityColor.textSecondary)
+                    .foregroundStyle(progress.isComplete ? GravityColor.highlight : GravityColor.textSecondary)
                 PanelChevron()
             }
             SkillConstellation(progress: progress)
@@ -155,7 +155,7 @@ private struct SkillCard: View {
     }
 
     private var stepText: String {
-        if progress.isMastered { return String(localized: "Gemeistert") }
+        if progress.isComplete { return String(localized: "Gemeistert") }
         return String(localized: "Stufe \((progress.currentIndex ?? 0) + 1) von \(progress.stages.count)")
     }
 

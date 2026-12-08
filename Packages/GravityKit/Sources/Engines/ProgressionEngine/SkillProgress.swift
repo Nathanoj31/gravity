@@ -45,7 +45,7 @@ public struct SkillProgress: Hashable, Sendable, Identifiable {
         stages.count { $0.state.isAchieved }
     }
 
-    public var isMastered: Bool {
+    public var isComplete: Bool {
         achievedCount == stages.count
     }
 

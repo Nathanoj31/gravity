@@ -13,10 +13,9 @@ enum SkillText {
 
     /// Ein Wert passend zur Kennzahl: „15 s“ bzw. „8 Wdh.“.
     static func value(_ value: Double, metric: SkillGoal.Metric) -> String {
-        switch metric {
-        case .reps: String(localized: "\(Int(value.rounded())) Wdh.")
-        case .hold: value >= 60 ? GravityFormat.clock(value) : String(localized: "\(Int(value.rounded())) s")
-        }
+        if case .reps = metric { return String(localized: "\(Int(value.rounded())) Wdh.") }
+        if value >= 60 { return GravityFormat.clock(value) }
+        return String(localized: "\(Int(value.rounded())) s")
     }
 
     /// Beste Einheit, z. B. „12 s · 10 s · 9 s“.
