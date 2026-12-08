@@ -3,6 +3,7 @@ import SwiftUI
 
 /// Mini-Liniendiagramm für Kacheln im Bevel-Stil: Linie mit weicher Fläche darunter,
 /// leuchtendem Endpunkt und optionaler grauer Vergleichslinie (docs/design-system.md, Abschnitt 4).
+/// Der Endpunkt sitzt immer am rechten Ende; eine längere Vergleichsreihe wird auf die Länge von `values` gekürzt.
 ///
 /// In einer `GravityTile` läuft das Diagramm bis an den linken, rechten und unteren Rand der Kachel;
 /// rechts bleibt Platz für den Endpunkt.
@@ -15,7 +16,9 @@ public struct MiniLineChart: View {
 
     public init(values: [Double], comparison: [Double] = [], color: Color) {
         self.points = ChartPoint.indexed(values)
-        self.comparison = ChartPoint.indexed(comparison)
+        // Die Vergleichslinie endet dort, wo die eigene Linie endet: Der leuchtende Endpunkt
+        // (aktueller Wert) liegt so immer ganz rechts und nie mitten im Diagramm.
+        self.comparison = ChartPoint.indexed(Array(comparison.prefix(max(values.count, 1))))
         self.color = color
     }
 

@@ -123,7 +123,9 @@ Vorbild ist Bevels Fitness-Übersicht. Nachgebaut wird nur der Stil; keine Bevel
   Einordnung („Gut“, „+8 % zur Vorwoche“, „Neuer Bestwert“), Status- oder Datenfarbe.
 - **Liniendiagramm** (`MiniLineChart`): läuft bis an den linken, rechten und unteren Kachelrand, weiche Fläche in der
   Linienfarbe darunter, rechts endet die Linie mit dem leuchtenden Endpunkt (`GlowingEndpoint`). Vergleichsreihe als
-  durchgezogene graue Linie (`Data.comparison`), nicht gestrichelt.
+  durchgezogene graue Linie (`Data.comparison`), nicht gestrichelt. Der Endpunkt sitzt immer ganz rechts: Die
+  Vergleichsreihe endet, wo die eigene Linie endet, und Zeitreihen laufen bis heute (Wochenvergleich = letzte 7 Tage
+  gegen die 7 Tage davor, keine Kalenderwoche, die am Montag nur einen Punkt hätte).
 - **Balken und Fortschritt** (`MiniBarChart`, `MiniProgressBar`) bleiben im Innenabstand. Balken-Spur = `surfaceElevated`.
 - Derselbe `GlowingEndpoint` markiert den aktuellen Wert in `DetailChart`.
 - **Abschnittsüberschrift** (`SectionHeader`): Titel groß und weiß; eine Textaktion wie „Bearbeiten“ ist ein dezenter,
