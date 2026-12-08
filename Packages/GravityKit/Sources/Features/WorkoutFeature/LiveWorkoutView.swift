@@ -10,7 +10,7 @@ import WorkoutSession
 /// Live-Workout im Vollbild (requirements.md, Abschnitt 2.2).
 ///
 /// Aufbau wie bei Bevel: oben groß die Dauer, darunter die Übungskarten und am Ende „Fertigstellen“.
-/// Unten schwebt die Leiste mit dem aktuellen Satz bzw. der Pause und dem Puls; sie ist der einzige Haken für diesen Satz.
+/// Unten schwebt die Leiste mit dem aktuellen Satz bzw. der Pause und dem Puls. Abgehakt wird in der Satzzeile.
 /// Nach dem Beenden folgt die Zusammenfassung (WO-20).
 public struct LiveWorkoutView: View {
     private let session: WorkoutSessionController
@@ -79,7 +79,6 @@ public struct LiveWorkoutView: View {
                         MusicBar(music: music)
                     }
                     WorkoutExerciseList(editor: editor, picker: picker, exerciseRepository: exerciseRepository)
-                        .environment(\.dockCompletesCurrentSet, session.restTimer == nil)
                     if !editor.exercises.isEmpty {
                         FinishWorkoutButton { isConfirmingFinish = true }
                             .padding(.top, GravitySpacing.large)

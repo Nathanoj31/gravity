@@ -14,7 +14,6 @@ struct ExerciseCard: View {
     let entry: WorkoutExercise
     let isCurrent: Bool
     let onAction: @MainActor (ExerciseCardAction) -> Void
-    @Environment(\.dockCompletesCurrentSet) private var dockCompletesCurrentSet
 
     /// Fläche der aktuellen Übung: eine Stufe dunkler als der Seitenhintergrund.
     static let currentFill = Color(hex: 0x0D0E12)
@@ -112,8 +111,7 @@ struct ExerciseCard: View {
                     // Der zuletzt abgehakte Satz zeigt die große RIR-Auswahl, solange er ohne RIR ist oder
                     // seine Übung noch läuft (dann sieht man in der Pause die gewählte Zahl).
                     asksForRIR: group.order == lastCompletedOrder && (group.sets.first?.rir == nil || isLiveCurrent),
-                    isActive: isLiveCurrent && group.order == nextOrder,
-                    isCheckedInDock: dockCompletesCurrentSet && isLiveCurrent && group.order == nextOrder
+                    isActive: isLiveCurrent && group.order == nextOrder
                 )
             }
         }
@@ -276,9 +274,4 @@ struct BodyweightPrompt: View {
             Text("Wird gespeichert und bei Bodyweight-Sätzen eingerechnet.")
         }
     }
-}
-
-extension EnvironmentValues {
-    /// Ob die schwebende Satzleiste gerade den nächsten Satz der aktuellen Übung abhakt (keine Pause läuft).
-    @Entry var dockCompletesCurrentSet = false
 }
