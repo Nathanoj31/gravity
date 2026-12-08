@@ -39,6 +39,12 @@ public struct BodyView: View {
     }
 
     public var body: some View {
+        SkeletonGate(.dashboard, title: "Körper") {
+            page
+        }
+    }
+
+    @ViewBuilder private var page: some View {
         GravityScreen("Körper") {
             weightHero
             ActionChipRow { quickActions }

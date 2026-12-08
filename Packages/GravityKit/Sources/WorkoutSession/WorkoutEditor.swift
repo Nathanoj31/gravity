@@ -2,6 +2,7 @@ import Domain
 import Foundation
 import Observation
 import Persistence
+import ProgressionEngine
 
 /// Bearbeitet die Übungen und Sätze eines Trainings, live im Gym oder nachträglich (WO-03 bis WO-10, WO-21).
 ///
@@ -31,6 +32,11 @@ public final class WorkoutEditor {
     let workouts: any WorkoutRepository
     private let bodyMeasurements: any BodyMeasurementRepository
     @ObservationIgnored private var lastTimeCache: [UUID: LastPerformance] = [:]
+    /// Arbeitssätze früherer Einheiten je Übung und Gerät. Der Verlauf ändert sich während des Trainings nicht,
+    /// die Karten zeichnen aber nach jedem Tipp neu: ohne Cache liefe jedes Mal der ganze Übungsverlauf durch.
+    @ObservationIgnored var recentResultsCache: [String: [[WorkingSetResult]]] = [:]
+    /// Aktive Schmerznotizen, einmal je Änderung geladen statt einmal je Karte und Neuzeichnen.
+    @ObservationIgnored var painNotesCache: (revision: Int, notes: [PainNote])?
     /// Wird nach jedem abgehakten Satz aufgerufen (z. B. um die Pause zu starten).
     @ObservationIgnored var onGroupCompleted: (@MainActor (WorkoutExercise, SetGroup) -> Void)?
 

@@ -47,7 +47,11 @@ public struct LiveWorkoutView: View {
                 if let summary {
                     WorkoutSummaryView(summary: summary, onDone: onClose)
                 } else if let editor = session.editor {
-                    content(editor)
+                    // Das Vollbild fährt sofort hoch; die Übungskarten folgen im nächsten Frame.
+                    SkeletonGate(.cards) {
+                        content(editor)
+                    }
+                    .toolbar(.hidden, for: .navigationBar)
                 } else {
                     PanelEmptyState("Kein laufendes Training", systemImage: "dumbbell", isFramed: false)
                 }
@@ -96,7 +100,7 @@ public struct LiveWorkoutView: View {
         // der Musikleiste.
         .background(GravityColor.background.ignoresSafeArea())
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            CurrentSetDock(session: session, editor: editor, heartRate: heartRate?.latest) { isConfirmingFinish = true }
+            LiveSetDock(session: session, editor: editor, heartRate: heartRate) { isConfirmingFinish = true }
                 .padding(.horizontal, GravitySpacing.screenHorizontal)
                 .padding(.bottom, GravitySpacing.xSmall)
         }
@@ -127,6 +131,19 @@ public struct LiveWorkoutView: View {
         } catch {
             errorMessage = error.localizedDescription
         }
+    }
+}
+
+/// Liest den Puls erst hier, damit ein neuer Pulswert (alle paar Sekunden von der Watch) nur die Satzleiste
+/// neu zeichnet und nicht das ganze Training mit allen Übungskarten.
+private struct LiveSetDock: View {
+    let session: WorkoutSessionController
+    let editor: WorkoutEditor
+    let heartRate: (any HeartRateMonitoring)?
+    let onFinish: @MainActor () -> Void
+
+    var body: some View {
+        CurrentSetDock(session: session, editor: editor, heartRate: heartRate?.latest, onFinish: onFinish)
     }
 }
 

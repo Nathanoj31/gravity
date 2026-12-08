@@ -46,7 +46,13 @@ public struct WorkoutDetailView: View {
     }
 
     public var body: some View {
-        let analytics = WorkoutAnalytics(workouts: allWorkouts)
+        SkeletonGate(.detail, title: workout.displayTitle) {
+            page
+        }
+    }
+
+    @ViewBuilder private var page: some View {
+        let analytics = WorkoutAnalytics.cached(allWorkouts)
         let digest = analytics.digest(for: workout.id)
         let previous = digest?.previousComparable(in: analytics.digests)
         let score = analytics.sessionScore(for: workout.id, weeklyTarget: weeklyTarget)

@@ -26,7 +26,14 @@ struct GymOccupancyView: View {
     private var hero: some View {
         switch model.state {
         case .idle, .loading:
-            ProgressView().frame(maxWidth: .infinity, minHeight: 240)
+            // Skeleton statt Drehrad: Wert, Tagesleiste und Diagramm sind gleich an ihrem Platz.
+            VStack(alignment: .leading, spacing: GravitySpacing.medium) {
+                SkeletonBlock(width: 90, height: 12)
+                SkeletonBlock(width: 150, height: 38, radius: 8)
+                SkeletonBlock(height: 34, radius: 17)
+                SkeletonBlock(height: 170, radius: 12)
+            }
+            .skeletonShimmer()
         case .unavailable(let message):
             PanelEmptyState(
                 "Nicht verfügbar",

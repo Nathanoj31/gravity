@@ -5,21 +5,21 @@ import Persistence
 import SwiftUI
 
 /// Trainings eines Tages: Tagesüberschrift, darunter die Einheiten in einem Panel.
-struct HistoryDay: Identifiable {
+struct HistoryDay: Identifiable, Equatable {
     let day: Date
-    let workouts: [Workout]
+    let entries: [HistoryEntry]
 
     var id: Date { day }
 
-    /// Teilt Trainings (neueste zuerst) in Tage auf, die Reihenfolge bleibt erhalten.
-    static func group(_ workouts: [Workout], calendar: Calendar = .gravity) -> [HistoryDay] {
+    /// Teilt Einträge (neueste zuerst) in Tage auf, die Reihenfolge bleibt erhalten.
+    static func group(_ entries: [HistoryEntry], calendar: Calendar = .gravity) -> [HistoryDay] {
         var days: [HistoryDay] = []
-        for workout in workouts {
-            let day = calendar.startOfDay(for: workout.startedAt)
+        for entry in entries {
+            let day = calendar.startOfDay(for: entry.startedAt)
             if let last = days.last, last.day == day {
-                days[days.count - 1] = HistoryDay(day: day, workouts: last.workouts + [workout])
+                days[days.count - 1] = HistoryDay(day: day, entries: last.entries + [entry])
             } else {
-                days.append(HistoryDay(day: day, workouts: [workout]))
+                days.append(HistoryDay(day: day, entries: [entry]))
             }
         }
         return days
@@ -27,6 +27,7 @@ struct HistoryDay: Identifiable {
 }
 
 /// Ein Tag im Verlauf: Datum als Überschrift (einmal, nicht je Training), darunter die Einheiten mit Uhrzeit.
+/// Reiner Wert als Eingabe: SwiftUI zeichnet den Tag nur neu, wenn sich seine Einträge ändern.
 struct HistoryDaySection: View {
     let day: HistoryDay
 
@@ -37,8 +38,8 @@ struct HistoryDaySection: View {
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(GravityColor.textSecondary)
                 Spacer(minLength: GravitySpacing.xSmall)
-                if day.workouts.count > 1 {
-                    Text(GravityFormat.count(day.workouts.count, "Einheit", "Einheiten"))
+                if day.entries.count > 1 {
+                    Text(GravityFormat.count(day.entries.count, "Einheit", "Einheiten"))
                         .font(.footnote)
                         .foregroundStyle(GravityColor.textTertiary)
                 }
@@ -47,11 +48,11 @@ struct HistoryDaySection: View {
             .accessibilityAddTraits(.isHeader)
 
             GravityPanel {
-                ForEach(day.workouts) { workout in
-                    NavigationLink(value: HistoryRoute.workout(workout.id)) {
+                ForEach(day.entries) { entry in
+                    NavigationLink(value: HistoryRoute.workout(entry.id)) {
                         HStack(spacing: GravitySpacing.small) {
-                            WorkoutBadge(workout: workout)
-                            WorkoutRow(workout: workout)
+                            WorkoutBadge(isCardio: entry.isCardio)
+                            WorkoutRow(entry: entry)
                             Spacer(minLength: 0)
                             Image(systemName: "chevron.right")
                                 .font(.footnote.weight(.semibold))
@@ -68,10 +69,9 @@ struct HistoryDaySection: View {
 
 /// Symbol links in einer Trainingszeile: Kraft orange, Cardio türkis. Das Datum steht in der Tagesüberschrift.
 struct WorkoutBadge: View {
-    let workout: Workout
+    let isCardio: Bool
 
     var body: some View {
-        let isCardio = workout.isCardioSession
         let color = isCardio ? GravityColor.Data.cardio : GravityColor.Data.strength
         Image(systemName: isCardio ? "figure.walk" : "dumbbell.fill")
             .font(.subheadline.weight(.bold))
@@ -87,34 +87,26 @@ struct WorkoutBadge: View {
 /// Kennzahlen sind je Art immer gleich aufgebaut: Kraft „Uhrzeit · Dauer · Sätze · Volumen“ (auch 0 kg),
 /// Cardio „Uhrzeit · Dauer · Distanz“. Abgebrochene Trainings sind abgeblendet, Kurzeinheiten markiert.
 struct WorkoutRow: View {
-    let workout: Workout
+    let entry: HistoryEntry
 
     var body: some View {
-        let isEmpty = workout.isEmptySession
         VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: GravitySpacing.xSmall) {
-                Text(workout.displayTitle)
+                Text(entry.title)
                     .font(.body.weight(.semibold))
                     .foregroundStyle(GravityColor.textPrimary)
                     .lineLimit(2)
-                if let tag {
+                if let tag = entry.tag {
                     WorkoutTag(title: tag)
                 }
             }
-            Text(isEmpty ? String(localized: "\(GravityFormat.time(workout.startedAt)) · kein Satz abgehakt") : WorkoutRowText.details(for: workout))
+            Text(entry.details)
                 .font(.footnote)
                 .monospacedDigit()
                 .foregroundStyle(GravityColor.textSecondary)
         }
         .padding(.vertical, 2)
-        .opacity(isEmpty || workout.isShortSession ? 0.6 : 1)
-    }
-
-    private var tag: String? {
-        if workout.isEmptySession { return String(localized: "abgebrochen") }
-        if workout.isShortSession { return String(localized: "kurz") }
-        if workout.source == .manual { return String(localized: "nachgetragen") }
-        return nil
+        .opacity(entry.isEmpty || entry.isShort ? 0.6 : 1)
     }
 }
 
@@ -237,5 +229,30 @@ struct WrappedTeaser: View {
         }
         .buttonStyle(.plain)
         .accessibilityHint("Öffnet den Jahresrückblick")
+    }
+}
+
+/// Ein Monat im Verlauf: Überschrift mit Kurzfassung, darunter die Tage.
+struct HistoryMonthSection: View {
+    let month: HistoryMonth
+    let days: [HistoryDay]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: GravitySpacing.small) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(GravityFormat.month(month.month))
+                    .font(GravityFont.sectionTitle)
+                    .foregroundStyle(GravityColor.textPrimary)
+                Spacer()
+                Text(month.summary)
+                    .font(.footnote.weight(.medium))
+                    .monospacedDigit()
+                    .foregroundStyle(GravityColor.textTertiary)
+            }
+            .padding(.horizontal, GravitySpacing.xxSmall)
+            ForEach(days) { day in
+                HistoryDaySection(day: day)
+            }
+        }
     }
 }

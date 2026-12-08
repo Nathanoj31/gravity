@@ -33,7 +33,13 @@ struct MuscleVolumeView: View {
     ]
 
     var body: some View {
-        let analytics = WorkoutAnalytics(workouts: workouts)
+        SkeletonGate(.detail, title: "Volumen pro Muskel") {
+            page
+        }
+    }
+
+    @ViewBuilder private var page: some View {
+        let analytics = WorkoutAnalytics.cached(workouts)
         let interval = range.interval()
         let load = MuscleStatus.load(from: analytics.workouts.filter { interval.contains($0.startedAt) })
         let previousLoad = range.previousInterval().map { previous in

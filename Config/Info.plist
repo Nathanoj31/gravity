@@ -29,6 +29,13 @@
 	<string>Gravity speichert deine Trainings, dein Körpergewicht, deinen Körperfettanteil und deinen Taillenumfang in Apple Health.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Gravity merkt sich den Standort deines Gyms und erinnert dich dort an dein Training. Der Standort verlässt dein iPhone nicht.</string>
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string>LaunchBackground</string>
+		<key>UIImageName</key>
+		<string>LaunchLogo</string>
+	</dict>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>ITSAppUsesNonExemptEncryption</key>

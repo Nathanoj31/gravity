@@ -27,6 +27,12 @@ struct MeasurementHistoryView: View {
     }
 
     var body: some View {
+        SkeletonGate(.detail, title: series.title) {
+            page
+        }
+    }
+
+    @ViewBuilder private var page: some View {
         let entries = entries
         let points = chartPoints(entries)
         let split = range.split(points)

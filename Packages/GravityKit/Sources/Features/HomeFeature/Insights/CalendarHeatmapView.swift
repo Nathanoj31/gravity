@@ -16,7 +16,13 @@ struct CalendarHeatmapView: View {
     private let monthCount = 6
 
     var body: some View {
-        let analytics = WorkoutAnalytics(workouts: workouts)
+        SkeletonGate(.list, title: "Kalender") {
+            page
+        }
+    }
+
+    @ViewBuilder private var page: some View {
+        let analytics = WorkoutAnalytics.cached(workouts)
         let streak = analytics.streaks(weeklyTarget: weeklyTarget, now: .now)
         let heatmap = analytics.heatmap
         GravityScreen("Kalender") {

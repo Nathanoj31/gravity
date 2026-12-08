@@ -21,6 +21,12 @@ public struct ExerciseDetailView: View {
     }
 
     public var body: some View {
+        SkeletonGate(.detail, title: exercise.name) {
+            page
+        }
+    }
+
+    @ViewBuilder private var page: some View {
         let history = ExerciseHistory(exercise: exercise)
         DetailScreen(exercise.name) {
             ExerciseProgressHero(exercise: exercise, history: history, range: $range, metric: $metric)

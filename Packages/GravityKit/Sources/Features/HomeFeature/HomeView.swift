@@ -38,8 +38,28 @@ public struct HomeView: View {
     }
 
     public var body: some View {
+        // Erst das Skeleton, dann das Dashboard: Die Kacheln rechnen beim ersten Zeichnen viel.
+        SkeletonGate(.dashboard, title: "Home") {
+            dashboard
+        }
+        .navigationDestination(for: HomeRoute.self) { destination(for: $0) }
+        .sheet(isPresented: $isEditing) {
+            DashboardEditor(layout: $layout)
+        }
+        .onChange(of: layout) { _, newValue in newValue.save() }
+        .task(id: showsOccupancy) {
+            if showsOccupancy { await occupancy.load() }
+        }
+        .task(id: workouts.count) {
+            // Energie und Puls nur für diese und letzte Woche: mehr zeigen die Kacheln nicht.
+            let start = Date.now.addingTimeInterval(-15 * 86_400)
+            fitness = await loadFitness(workouts.filter { $0.startedAt >= start })
+        }
+    }
+
+    @ViewBuilder private var dashboard: some View {
         let data = DashboardData(
-            analytics: WorkoutAnalytics(workouts: workouts),
+            analytics: WorkoutAnalytics.cached(workouts),
             bodyWeights: measurements.filter { $0.kind == .bodyWeight }.map { DatedValue(date: $0.date, value: $0.value) },
             weeklyTarget: weeklyTarget,
             fitness: fitness,
@@ -79,19 +99,6 @@ public struct HomeView: View {
                 .font(.subheadline.weight(.medium))
                 .foregroundStyle(GravityColor.Action.secondary)
                 .frame(maxWidth: .infinity)
-        }
-        .navigationDestination(for: HomeRoute.self) { destination(for: $0) }
-        .sheet(isPresented: $isEditing) {
-            DashboardEditor(layout: $layout)
-        }
-        .onChange(of: layout) { _, newValue in newValue.save() }
-        .task(id: showsOccupancy) {
-            if showsOccupancy { await occupancy.load() }
-        }
-        .task(id: workouts.count) {
-            // Energie und Puls nur für diese und letzte Woche: mehr zeigen die Kacheln nicht.
-            let start = Date.now.addingTimeInterval(-15 * 86_400)
-            fitness = await loadFitness(workouts.filter { $0.startedAt >= start })
         }
     }
 

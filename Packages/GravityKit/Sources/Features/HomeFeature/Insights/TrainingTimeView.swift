@@ -22,7 +22,13 @@ struct TrainingTimeView: View {
     }
 
     var body: some View {
-        let analytics = WorkoutAnalytics(workouts: workouts)
+        SkeletonGate(.detail, title: "Trainingszeit") {
+            page
+        }
+    }
+
+    @ViewBuilder private var page: some View {
+        let analytics = WorkoutAnalytics.cached(workouts)
         let distribution = analytics.trainingTime
         let current = PeriodStats(analytics.digests(in: range.interval()))
         let previous = range.previousInterval().map { PeriodStats(analytics.digests(in: $0)) }

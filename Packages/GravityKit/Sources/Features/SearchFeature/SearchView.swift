@@ -26,6 +26,12 @@ public struct SearchView: View {
     }
 
     public var body: some View {
+        SkeletonGate(.list, title: "Suche") {
+            page
+        }
+    }
+
+    @ViewBuilder private var page: some View {
         GravityScreen("Suche") {
             if isQueryEmpty {
                 suggestions

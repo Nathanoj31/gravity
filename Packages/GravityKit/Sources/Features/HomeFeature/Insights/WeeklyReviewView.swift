@@ -13,7 +13,13 @@ struct WeeklyReviewView: View {
     @State private var weekOffset = 0
 
     var body: some View {
-        let analytics = WorkoutAnalytics(workouts: workouts)
+        SkeletonGate(.detail, title: "Wochenrückblick") {
+            page
+        }
+    }
+
+    @ViewBuilder private var page: some View {
+        let analytics = WorkoutAnalytics.cached(workouts)
         let date = analytics.calendar.date(byAdding: .weekOfYear, value: weekOffset, to: .now) ?? .now
         let review = analytics.weeklyReview(containing: date)
         let stats = review.stats
