@@ -83,7 +83,11 @@ final class AppContainer {
         seedBuiltInExercisesIfNeeded()
         session.resume()
 
-        // Kurzbefehle und Live-Activity-Buttons (SY-02, SY-03).
+        connectCommands(session: session)
+    }
+
+    /// Kurzbefehle, Live-Activity-Buttons (SY-02, SY-03) und Befehle von der Watch (WA-02 bis WA-04).
+    private func connectCommands(session: WorkoutSessionController) {
         IntentDataSource.plans = plans
         WorkoutActivityCommands.handler = { command in
             switch command {
@@ -93,8 +97,6 @@ final class AppContainer {
             case .adjustReps(let delta): session.editor?.adjustRepsOfNextSet(by: delta)
             }
         }
-
-        // Befehle von der Watch (WA-02 bis WA-04).
         let heartRate = heartRate
         watch.onCommand = { command in
             switch command {

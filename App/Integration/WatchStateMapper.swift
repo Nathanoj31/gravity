@@ -26,7 +26,7 @@ enum WatchStateMapper {
             nextExerciseName: editor.upcomingExercise(after: entry)?.exercise?.name,
             lockerNumber: workout.lockerNumber,
             weightUnit: unit.symbol,
-            weightUnitFactor: unit.value(fromKilograms: 1)
+            weightUnitFactor: unit.perKilogram
         )
     }
 

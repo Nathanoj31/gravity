@@ -109,13 +109,13 @@ public final class WatchConnector: NSObject {
         case command(WatchCommand)
     }
 
-    private nonisolated static func decode(_ message: [String: Any]) -> Payload? {
+    nonisolated private static func decode(_ message: [String: Any]) -> Payload? {
         if let state = WatchLinkCoding.state(from: message) { return .state(state) }
         if let command = WatchLinkCoding.command(from: message) { return .command(command) }
         return nil
     }
 
-    private nonisolated func receive(_ message: [String: Any]) {
+    nonisolated private func receive(_ message: [String: Any]) {
         guard let payload = Self.decode(message) else { return }
         Task { @MainActor in
             self.handle(payload)
@@ -124,7 +124,7 @@ public final class WatchConnector: NSObject {
 }
 
 extension WatchConnector: WCSessionDelegate {
-    public nonisolated func session(
+    nonisolated public func session(
         _ session: WCSession,
         activationDidCompleteWith activationState: WCSessionActivationState,
         error: (any Error)?
@@ -145,27 +145,27 @@ extension WatchConnector: WCSessionDelegate {
         #endif
     }
 
-    public nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
+    nonisolated public func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
         receive(message)
     }
 
-    public nonisolated func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
+    nonisolated public func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
         receive(applicationContext)
     }
 
-    public nonisolated func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
+    nonisolated public func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
         receive(userInfo)
     }
 
     #if os(iOS)
-    public nonisolated func sessionDidBecomeInactive(_ session: WCSession) {}
+    nonisolated public func sessionDidBecomeInactive(_ session: WCSession) {}
 
-    public nonisolated func sessionDidDeactivate(_ session: WCSession) {
+    nonisolated public func sessionDidDeactivate(_ session: WCSession) {
         // Nach einem Uhrenwechsel neu verbinden.
         WCSession.default.activate()
     }
 
-    public nonisolated func sessionWatchStateDidChange(_ session: WCSession) {
+    nonisolated public func sessionWatchStateDidChange(_ session: WCSession) {
         Task { @MainActor in
             if let state = self.lastSentState {
                 self.deliver(state)
