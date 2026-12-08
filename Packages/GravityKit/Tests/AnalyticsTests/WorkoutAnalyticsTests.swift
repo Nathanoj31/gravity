@@ -194,6 +194,13 @@ struct WorkoutAnalyticsTests {
         #expect(review.topExercises.first?.bestOneRepMax != nil)
         #expect(review.favoriteWeekday == 1)
         #expect(review.busiestMonth == 1)
+        #expect(review.trainingDays == 3)
+        #expect(review.monthlyWorkouts.first == 3)
+        #expect(review.weekdayWorkouts.reduce(0, +) == 3)
+        #expect(review.heaviestLift?.weight == 90)
+        #expect(review.strongestProgress?.exercise == "Bankdrücken")
+        #expect(review.previousYearWorkouts == nil)
+        #expect(review.longestSession != nil)
         #expect(analytics.yearInReview(2024, weeklyTarget: 1) == nil)
     }
 

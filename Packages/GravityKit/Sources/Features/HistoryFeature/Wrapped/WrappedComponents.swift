@@ -1,0 +1,230 @@
+import DesignSystem
+import SwiftUI
+
+/// Farben einer Wrapped-Seite: kräftige Vollflächen statt Karten, damit jede Seite wie ein eigenes Poster wirkt.
+struct WrappedTheme: Hashable {
+    /// Vollflächige Hintergrundfarbe der Seite.
+    let background: Color
+    /// Schrift- und Grafikfarbe auf dem Hintergrund.
+    let ink: Color
+    /// Zweitfarbe für Formen im Hintergrund.
+    let shape: Color
+
+    static let red = Self(background: Color(hex: 0xFF3030), ink: .white, shape: Color(hex: 0xFF8A3D))
+    static let violet = Self(background: Color(hex: 0x6A35E8), ink: .white, shape: Color(hex: 0xFF4FA3))
+    static let blue = Self(background: Color(hex: 0x2B54F0), ink: .white, shape: Color(hex: 0x6DE3F2))
+    static let orange = Self(background: Color(hex: 0xFF7A1A), ink: Color(hex: 0x1A0E05), shape: Color(hex: 0xFFD23F))
+    static let lime = Self(background: Color(hex: 0xC6F432), ink: Color(hex: 0x10140A), shape: Color(hex: 0x2BB673))
+    static let pink = Self(background: Color(hex: 0xFF4FA3), ink: .white, shape: Color(hex: 0x6A35E8))
+    static let yellow = Self(background: Color(hex: 0xFFD23F), ink: Color(hex: 0x1C1404), shape: Color(hex: 0xFF3030))
+    static let teal = Self(background: Color(hex: 0x0FA68C), ink: .white, shape: Color(hex: 0xC6F432))
+    static let night = Self(background: Color(hex: 0x111216), ink: .white, shape: Color(hex: 0xFF3030))
+}
+
+/// Vollflächiger Hintergrund mit langsam treibenden Formen.
+struct WrappedBackdrop: View {
+    let theme: WrappedTheme
+    let seed: Int
+    let isActive: Bool
+
+    var body: some View {
+        GeometryReader { proxy in
+            let size = proxy.size
+            ZStack {
+                theme.background
+                Circle()
+                    .fill(theme.shape.opacity(0.55))
+                    .frame(width: size.width * 0.95)
+                    .blur(radius: 60)
+                    .offset(x: offset(size.width, 0.45), y: -size.height * (isActive ? 0.32 : 0.42))
+                Circle()
+                    .stroke(theme.ink.opacity(0.14), lineWidth: 2)
+                    .frame(width: size.width * 1.4)
+                    .scaleEffect(x: 1, y: 0.34)
+                    .rotationEffect(.degrees(Double(seed * 23 % 50) - 25 + (isActive ? 8 : 0)))
+                    .offset(y: size.height * 0.22)
+                RoundedRectangle(cornerRadius: 48, style: .continuous)
+                    .fill(theme.ink.opacity(0.06))
+                    .frame(width: size.width * 0.8, height: size.width * 0.8)
+                    .rotationEffect(.degrees(isActive ? 38 : 18))
+                    .offset(x: offset(size.width, -0.55), y: size.height * 0.36)
+            }
+            .animation(.easeInOut(duration: 2.4), value: isActive)
+        }
+        .ignoresSafeArea()
+        .accessibilityHidden(true)
+    }
+
+    private func offset(_ width: CGFloat, _ factor: CGFloat) -> CGFloat {
+        (seed.isMultiple(of: 2) ? 1 : -1) * width * factor
+    }
+}
+
+/// Inhalte erscheinen nacheinander, sobald die Seite im Bild ist.
+private struct WrappedReveal: ViewModifier {
+    let isActive: Bool
+    let delay: Double
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(isActive ? 1 : 0)
+            .offset(y: isActive ? 0 : 32)
+            .blur(radius: isActive ? 0 : 8)
+            .animation(isActive ? .spring(duration: 0.75, bounce: 0.28).delay(delay) : .linear(duration: 0.01), value: isActive)
+    }
+}
+
+extension View {
+    func wrappedReveal(_ isActive: Bool, delay: Double = 0) -> some View {
+        modifier(WrappedReveal(isActive: isActive, delay: delay))
+    }
+}
+
+/// Große Zahl, die beim Öffnen der Seite von 0 hochzählt.
+struct WrappedNumber: View {
+    let value: Double
+    var fractionDigits = 0
+    let isActive: Bool
+    var delay = 0.25
+    @State private var shown = 0.0
+
+    var body: some View {
+        Text(GravityFormat.number(shown, maxFractionDigits: fractionDigits))
+            .contentTransition(.numericText(value: shown))
+            .monospacedDigit()
+            .onAppear { update(isActive) }
+            .onChange(of: isActive) { _, active in update(active) }
+            .accessibilityLabel(GravityFormat.number(value, maxFractionDigits: fractionDigits))
+    }
+
+    private func update(_ active: Bool) {
+        if active {
+            withAnimation(.smooth(duration: 1.3).delay(delay)) { shown = value }
+        } else {
+            shown = 0
+        }
+    }
+}
+
+/// Typografie der Wrapped-Seiten: plakativ, schwer, eng.
+enum WrappedFont {
+    static let eyebrow = Font.system(size: 15, weight: .heavy).width(.expanded)
+    static let giant = Font.system(size: 120, weight: .black).width(.compressed)
+    static let huge = Font.system(size: 72, weight: .black).width(.condensed)
+    static let title = Font.system(size: 38, weight: .heavy).width(.condensed)
+    static let statement = Font.system(size: 24, weight: .bold)
+    static let body = Font.system(size: 17, weight: .semibold)
+}
+
+/// Kleine Überschrift über der großen Zahl.
+struct WrappedEyebrow: View {
+    let text: String
+    let isActive: Bool
+
+    var body: some View {
+        Text(text.uppercased())
+            .font(WrappedFont.eyebrow)
+            .tracking(1.2)
+            .opacity(0.8)
+            .wrappedReveal(isActive)
+    }
+}
+
+/// Zeile mit Kennzahl, z. B. „Ø pro Training · 1 h 05 min“.
+struct WrappedFactRow: View {
+    let title: String
+    let value: String
+    var detail: String?
+    let theme: WrappedTheme
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(title)
+                .font(WrappedFont.body)
+                .opacity(0.75)
+            Spacer(minLength: GravitySpacing.small)
+            VStack(alignment: .trailing, spacing: 2) {
+                Text(value).font(.title3.weight(.heavy))
+                if let detail {
+                    Text(detail).font(.footnote.weight(.semibold)).opacity(0.7)
+                }
+            }
+            .multilineTextAlignment(.trailing)
+        }
+        .padding(.vertical, GravitySpacing.small)
+        .overlay(alignment: .bottom) {
+            Rectangle().fill(theme.ink.opacity(0.18)).frame(height: 1)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Säulen, die beim Öffnen der Seite nacheinander hochwachsen (Monate, Wochentage).
+struct WrappedColumns: View {
+    let values: [Int]
+    let labels: [String]
+    let highlight: Int?
+    let theme: WrappedTheme
+    let isActive: Bool
+    var height: CGFloat = 140
+
+    var body: some View {
+        let maximum = max(values.max() ?? 0, 1)
+        HStack(alignment: .bottom, spacing: 6) {
+            ForEach(values.indices, id: \.self) { index in
+                VStack(spacing: 6) {
+                    if index == highlight {
+                        Text("\(values[index])")
+                            .font(.caption.weight(.heavy))
+                            .opacity(isActive ? 1 : 0)
+                            .animation(.easeOut.delay(1.2), value: isActive)
+                    }
+                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                        .fill(theme.ink.opacity(index == highlight ? 1 : 0.32))
+                        .frame(height: max(height * CGFloat(values[index]) / CGFloat(maximum) * (isActive ? 1 : 0), 4))
+                        .animation(.spring(duration: 0.8, bounce: 0.3).delay(0.4 + Double(index) * 0.05), value: isActive)
+                    Text(labels.indices.contains(index) ? labels[index] : "")
+                        .font(.caption2.weight(.bold))
+                        .opacity(0.7)
+                }
+                .frame(maxWidth: .infinity)
+            }
+        }
+        .frame(height: height + 40, alignment: .bottom)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Waagerechter Balken mit Anteil, für Muskel-Rankings.
+struct WrappedShareBar: View {
+    let title: String
+    let share: Double
+    let relative: Double
+    let theme: WrappedTheme
+    let isActive: Bool
+    let delay: Double
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text(title).font(WrappedFont.body)
+                Spacer()
+                Text(share.formatted(.percent.precision(.fractionLength(0)).locale(GravityFormat.locale)))
+                    .font(.subheadline.weight(.heavy))
+                    .monospacedDigit()
+            }
+            GeometryReader { proxy in
+                Capsule()
+                    .fill(theme.ink.opacity(0.18))
+                    .overlay(alignment: .leading) {
+                        Capsule()
+                            .fill(theme.ink)
+                            .frame(width: max(proxy.size.width * relative * (isActive ? 1 : 0), 10))
+                            .animation(.spring(duration: 0.9, bounce: 0.2).delay(delay), value: isActive)
+                    }
+            }
+            .frame(height: 12)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
