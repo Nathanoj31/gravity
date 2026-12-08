@@ -20,7 +20,7 @@ enum WrappedPage: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    var theme: WrappedTheme {
+    var theme: StoryTheme {
         switch self {
         case .intro: .red
         case .workouts: .violet
@@ -81,32 +81,6 @@ enum WrappedText {
         let isCurrentYear = calendar.component(.year, from: now) == review.year
         let days = isCurrentYear ? Double(calendar.ordinality(of: .day, in: .year, for: now) ?? 365) : 365
         return Double(review.trainingDays) / max(days / 7, 1)
-    }
-
-    /// Anschaulicher Vergleich für das Gesamtvolumen, z. B. „12 Elefanten“.
-    struct Comparison {
-        let emoji: String
-        let count: Double
-        let name: String
-    }
-
-    private struct Thing {
-        let emoji: String
-        let weight: Double
-        let singular: String
-        let plural: String
-    }
-
-    static func volumeComparison(_ kilograms: Double) -> Comparison {
-        let things = [
-            Thing(emoji: "🐋", weight: 150_000, singular: "Blauwal", plural: "Blauwale"),
-            Thing(emoji: "🐘", weight: 6_000, singular: "Elefant", plural: "Elefanten"),
-            Thing(emoji: "🚗", weight: 1_500, singular: "Auto", plural: "Autos"),
-            Thing(emoji: "🐻", weight: 400, singular: "Grizzly", plural: "Grizzlys"),
-        ]
-        let thing = things.first { kilograms / $0.weight >= 2 } ?? things[things.count - 1]
-        let count = kilograms / thing.weight
-        return Comparison(emoji: thing.emoji, count: count, name: count.rounded() == 1 ? thing.singular : thing.plural)
     }
 
     /// Vergleich für die Cardio-Strecke.

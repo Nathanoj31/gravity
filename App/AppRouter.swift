@@ -24,6 +24,13 @@ enum WorkoutStart: Hashable {
     case repeatWorkout(UUID)
 }
 
+/// Woche, für die der Wochen-Rückblick als Story im Vollbild erscheint.
+struct WeekStoryRequest: Identifiable, Equatable {
+    let date: Date
+
+    var id: Date { date }
+}
+
 enum AppSheet: Identifiable, Equatable {
     case settings
     case startWorkout(WorkoutStart)
@@ -54,6 +61,8 @@ enum AppRoute: Equatable {
     case settings
     /// Startet ein freies Training bzw. öffnet das laufende (WO-01).
     case workout
+    /// Wochen-Rückblick als Story (`gravity://woche`).
+    case weekStory
 
     static let urlScheme = "gravity"
 
@@ -68,6 +77,7 @@ enum AppRoute: Equatable {
         case "search", "suche": self = .tab(.search)
         case "settings", "einstellungen": self = .settings
         case "workout", "start": self = .workout
+        case "week", "woche", "wochenrueckblick": self = .weekStory
         default: return nil
         }
     }
@@ -82,6 +92,8 @@ final class AppRouter {
     var presentedSheet: AppSheet?
     /// Live-Workout im Vollbild.
     var isWorkoutPresented = false
+    /// Wochen-Rückblick als Story im Vollbild.
+    var presentedWeekStory: WeekStoryRequest?
     /// Navigations-Stacks der Tabs.
     var paths: [AppTab: NavigationPath] = [:]
     /// Ob gerade ein Training läuft; setzt der `RootView` aus dem `WorkoutSessionController`.
@@ -96,6 +108,8 @@ final class AppRouter {
             presentedSheet = .settings
         case .workout:
             openWorkout()
+        case .weekStory:
+            openWeekStory()
         }
     }
 
@@ -116,6 +130,8 @@ final class AppRouter {
             push(.exercise(id), on: .home)
         case .openWorkout(let id):
             push(.workout(id), on: .home)
+        case .openWeekStory(let date):
+            openWeekStory(date)
         }
     }
 
@@ -167,6 +183,29 @@ final class AppRouter {
         } else {
             presentedSheet = .startWorkout(start)
         }
+    }
+
+    /// Öffnet den Wochen-Rückblick. Ohne Datum die Woche, um die es gerade geht: montags die vergangene.
+    /// Während eines Trainings bleibt das Training vorne; die Story wartet auf Home.
+    func openWeekStory(_ date: Date? = nil) {
+        selectedTab = .home
+        guard !isWorkoutPresented else { return }
+        let request = WeekStoryRequest(date: date ?? Self.storyDate())
+        guard presentedSheet != nil else {
+            presentedWeekStory = request
+            return
+        }
+        // Erst das offene Sheet schließen, sonst stören sich beide Animationen.
+        presentedSheet = nil
+        Task {
+            try? await Task.sleep(for: .milliseconds(450))
+            presentedWeekStory = request
+        }
+    }
+
+    /// Montags gilt die vergangene Woche, sonst die laufende (wie `WorkoutAnalytics.storyWeek`).
+    private static func storyDate(now: Date = .now, calendar: Calendar = .current) -> Date {
+        calendar.component(.weekday, from: now) == 2 ? calendar.date(byAdding: .day, value: -1, to: now) ?? now : now
     }
 
     /// Wechselt nach dem Schließen eines Sheets zum nächsten, ohne dass sich beide Animationen stören.

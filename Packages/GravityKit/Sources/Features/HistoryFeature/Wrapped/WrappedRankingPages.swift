@@ -11,26 +11,26 @@ struct WrappedTopExercisesPage: View {
     var body: some View {
         let exercises = context.review.topExercises
         VStack(alignment: .leading, spacing: GravitySpacing.medium) {
-            WrappedEyebrow(text: "Deine Top-Übungen", isActive: context.isActive)
+            StoryEyebrow(text: "Deine Top-Übungen", isActive: context.isActive)
             if let first = exercises.first {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("#1")
-                        .font(WrappedFont.huge)
+                        .font(StoryFont.huge)
                     Text(first.name)
-                        .font(WrappedFont.title)
+                        .font(StoryFont.title)
                         .lineLimit(2)
                         .minimumScaleFactor(0.6)
                     Text(detail(first))
-                        .font(WrappedFont.body)
+                        .font(StoryFont.body)
                         .opacity(0.75)
                 }
-                .wrappedReveal(context.isActive, delay: 0.15)
+                .storyReveal(context.isActive, delay: 0.15)
             }
             Spacer(minLength: GravitySpacing.small)
             VStack(spacing: 0) {
                 ForEach(Array(exercises.dropFirst().enumerated()), id: \.offset) { index, exercise in
                     row(rank: index + 2, exercise: exercise)
-                        .wrappedReveal(context.isActive, delay: 0.5 + Double(index) * 0.15)
+                        .storyReveal(context.isActive, delay: 0.5 + Double(index) * 0.15)
                 }
             }
         }
@@ -74,21 +74,21 @@ struct WrappedMusclesPage: View {
         let review = context.review
         let maximum = review.topMuscles.first?.share ?? 1
         VStack(alignment: .leading, spacing: GravitySpacing.medium) {
-            WrappedEyebrow(text: "Dein Muskel des Jahres", isActive: context.isActive)
+            StoryEyebrow(text: "Dein Muskel des Jahres", isActive: context.isActive)
             if let top = review.topMuscles.first {
                 Text(top.muscle.displayName)
-                    .font(WrappedFont.huge)
+                    .font(StoryFont.huge)
                     .lineLimit(2)
                     .minimumScaleFactor(0.5)
-                    .wrappedReveal(context.isActive, delay: 0.15)
+                    .storyReveal(context.isActive, delay: 0.15)
                 Text("\(GravityFormat.number(top.sets, maxFractionDigits: 0)) Sätze haben ihn getroffen.")
-                    .font(WrappedFont.statement)
-                    .wrappedReveal(context.isActive, delay: 0.35)
+                    .font(StoryFont.statement)
+                    .storyReveal(context.isActive, delay: 0.35)
             }
             Spacer(minLength: GravitySpacing.small)
             VStack(spacing: GravitySpacing.medium) {
                 ForEach(Array(review.topMuscles.enumerated()), id: \.offset) { index, muscle in
-                    WrappedShareBar(
+                    StoryShareBar(
                         title: muscle.muscle.displayName,
                         share: muscle.share,
                         relative: maximum > 0 ? muscle.share / maximum : 0,
@@ -99,9 +99,9 @@ struct WrappedMusclesPage: View {
                 }
             }
             Text(regionText(review.regionShares))
-                .font(WrappedFont.body)
+                .font(StoryFont.body)
                 .opacity(0.8)
-                .wrappedReveal(context.isActive, delay: 1.2)
+                .storyReveal(context.isActive, delay: 1.2)
         }
     }
 
@@ -118,12 +118,12 @@ struct WrappedStrengthPage: View {
     var body: some View {
         let review = context.review
         VStack(alignment: .leading, spacing: GravitySpacing.small) {
-            WrappedEyebrow(text: "Stärker als je zuvor", isActive: context.isActive)
-            WrappedNumber(value: Double(review.personalRecords), isActive: context.isActive)
-                .font(WrappedFont.giant)
+            StoryEyebrow(text: "Stärker als je zuvor", isActive: context.isActive)
+            StoryNumber(value: Double(review.personalRecords), isActive: context.isActive)
+                .font(StoryFont.giant)
             Text(review.personalRecords == 1 ? "neue Bestleistung" : "neue Bestleistungen")
-                .font(WrappedFont.title)
-                .wrappedReveal(context.isActive, delay: 0.3)
+                .font(StoryFont.title)
+                .storyReveal(context.isActive, delay: 0.3)
             Spacer(minLength: GravitySpacing.medium)
             if let lift = review.heaviestLift {
                 highlight(
@@ -131,7 +131,7 @@ struct WrappedStrengthPage: View {
                     value: "\(GravityFormat.weight(lift.weight)) × \(lift.reps)",
                     detail: "\(lift.exercise) · \(GravityFormat.day(lift.date))"
                 )
-                .wrappedReveal(context.isActive, delay: 0.6)
+                .storyReveal(context.isActive, delay: 0.6)
             }
             if let progress = review.strongestProgress {
                 highlight(
@@ -140,7 +140,7 @@ struct WrappedStrengthPage: View {
                     detail: "\(progress.exercise): 1RM \(GravityFormat.weight(progress.startOneRepMax.rounded()))"
                         + " → \(GravityFormat.weight(progress.bestOneRepMax.rounded()))"
                 )
-                .wrappedReveal(context.isActive, delay: 0.85)
+                .storyReveal(context.isActive, delay: 0.85)
             }
         }
     }
@@ -148,14 +148,14 @@ struct WrappedStrengthPage: View {
     private func highlight(title: String, value: String, detail: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title.uppercased())
-                .font(WrappedFont.eyebrow)
+                .font(StoryFont.eyebrow)
                 .opacity(0.7)
             Text(value)
-                .font(WrappedFont.title)
+                .font(StoryFont.title)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
             Text(detail)
-                .font(WrappedFont.body)
+                .font(StoryFont.body)
                 .opacity(0.8)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -173,27 +173,27 @@ struct WrappedRhythmPage: View {
     var body: some View {
         let review = context.review
         VStack(alignment: .leading, spacing: GravitySpacing.small) {
-            WrappedEyebrow(text: "Dein Rhythmus", isActive: context.isActive)
+            StoryEyebrow(text: "Dein Rhythmus", isActive: context.isActive)
             if let hour = review.favoriteHour {
                 HStack(alignment: .firstTextBaseline, spacing: GravitySpacing.xSmall) {
-                    WrappedNumber(value: Double(hour), isActive: context.isActive)
-                        .font(WrappedFont.giant)
-                    Text("Uhr").font(WrappedFont.title)
+                    StoryNumber(value: Double(hour), isActive: context.isActive)
+                        .font(StoryFont.giant)
+                    Text("Uhr").font(StoryFont.title)
                 }
                 Text(hourText(hour))
-                    .font(WrappedFont.statement)
+                    .font(StoryFont.statement)
                     .fixedSize(horizontal: false, vertical: true)
-                    .wrappedReveal(context.isActive, delay: 0.35)
+                    .storyReveal(context.isActive, delay: 0.35)
             }
             Spacer(minLength: GravitySpacing.medium)
             if let weekday = review.favoriteWeekday {
                 Text("\(WrappedText.weekdayName(weekday)) ist dein Gym-Tag.")
-                    .font(WrappedFont.title)
+                    .font(StoryFont.title)
                     .lineLimit(2)
                     .minimumScaleFactor(0.6)
-                    .wrappedReveal(context.isActive, delay: 0.6)
+                    .storyReveal(context.isActive, delay: 0.6)
             }
-            WrappedColumns(
+            StoryColumns(
                 values: review.weekdayWorkouts,
                 labels: WrappedText.weekdayShort,
                 highlight: review.favoriteWeekday.map { $0 - 1 },
@@ -221,7 +221,7 @@ struct WrappedPersonaPage: View {
         let persona = WrappedText.persona(context.review)
         VStack(alignment: .leading, spacing: GravitySpacing.medium) {
             Spacer()
-            WrappedEyebrow(text: "Dein Gravity-Typ \(String(context.review.year))", isActive: context.isActive)
+            StoryEyebrow(text: "Dein Gravity-Typ \(String(context.review.year))", isActive: context.isActive)
             Text(persona.emoji)
                 .font(.system(size: 120))
                 .scaleEffect(context.isActive ? 1 : 0.3)
@@ -229,14 +229,14 @@ struct WrappedPersonaPage: View {
                 .animation(.spring(duration: 0.9, bounce: 0.5).delay(0.2), value: context.isActive)
                 .accessibilityHidden(true)
             Text(persona.title)
-                .font(WrappedFont.huge)
+                .font(StoryFont.huge)
                 .lineLimit(2)
                 .minimumScaleFactor(0.5)
-                .wrappedReveal(context.isActive, delay: 0.5)
+                .storyReveal(context.isActive, delay: 0.5)
             Text(persona.message)
-                .font(WrappedFont.statement)
+                .font(StoryFont.statement)
                 .fixedSize(horizontal: false, vertical: true)
-                .wrappedReveal(context.isActive, delay: 0.8)
+                .storyReveal(context.isActive, delay: 0.8)
             Spacer()
         }
     }

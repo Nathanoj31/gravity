@@ -13,4 +13,6 @@ public enum HomeAction: Hashable, Sendable {
     case openWorkout(UUID)
     /// Körper-Tab mit Gewicht und Regeneration.
     case openBody
+    /// Wochen-Rückblick als Story für die Woche dieses Tages.
+    case openWeekStory(Date)
 }

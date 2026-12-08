@@ -1,33 +1,46 @@
-import DesignSystem
 import SwiftUI
 
-/// Farben einer Wrapped-Seite: kräftige Vollflächen statt Karten, damit jede Seite wie ein eigenes Poster wirkt.
-struct WrappedTheme: Hashable {
+/// Farben einer Story-Seite (Gravity Wrapped, Wochen-Rückblick): kräftige Vollflächen statt Karten,
+/// damit jede Seite wie ein eigenes Poster wirkt.
+public struct StoryTheme: Hashable {
     /// Vollflächige Hintergrundfarbe der Seite.
-    let background: Color
+    public let background: Color
     /// Schrift- und Grafikfarbe auf dem Hintergrund.
-    let ink: Color
+    public let ink: Color
     /// Zweitfarbe für Formen im Hintergrund.
-    let shape: Color
+    public let shape: Color
 
-    static let red = Self(background: Color(hex: 0xFF3030), ink: .white, shape: Color(hex: 0xFF8A3D))
-    static let violet = Self(background: Color(hex: 0x6A35E8), ink: .white, shape: Color(hex: 0xFF4FA3))
-    static let blue = Self(background: Color(hex: 0x2B54F0), ink: .white, shape: Color(hex: 0x6DE3F2))
-    static let orange = Self(background: Color(hex: 0xFF7A1A), ink: Color(hex: 0x1A0E05), shape: Color(hex: 0xFFD23F))
-    static let lime = Self(background: Color(hex: 0xC6F432), ink: Color(hex: 0x10140A), shape: Color(hex: 0x2BB673))
-    static let pink = Self(background: Color(hex: 0xFF4FA3), ink: .white, shape: Color(hex: 0x6A35E8))
-    static let yellow = Self(background: Color(hex: 0xFFD23F), ink: Color(hex: 0x1C1404), shape: Color(hex: 0xFF3030))
-    static let teal = Self(background: Color(hex: 0x0FA68C), ink: .white, shape: Color(hex: 0xC6F432))
-    static let night = Self(background: Color(hex: 0x111216), ink: .white, shape: Color(hex: 0xFF3030))
+    public init(background: Color, ink: Color, shape: Color) {
+        self.background = background
+        self.ink = ink
+        self.shape = shape
+    }
+
+    public static let red = Self(background: Color(hex: 0xFF3030), ink: .white, shape: Color(hex: 0xFF8A3D))
+    public static let violet = Self(background: Color(hex: 0x6A35E8), ink: .white, shape: Color(hex: 0xFF4FA3))
+    public static let blue = Self(background: Color(hex: 0x2B54F0), ink: .white, shape: Color(hex: 0x6DE3F2))
+    public static let orange = Self(background: Color(hex: 0xFF7A1A), ink: Color(hex: 0x1A0E05), shape: Color(hex: 0xFFD23F))
+    public static let lime = Self(background: Color(hex: 0xC6F432), ink: Color(hex: 0x10140A), shape: Color(hex: 0x2BB673))
+    public static let pink = Self(background: Color(hex: 0xFF4FA3), ink: .white, shape: Color(hex: 0x6A35E8))
+    public static let yellow = Self(background: Color(hex: 0xFFD23F), ink: Color(hex: 0x1C1404), shape: Color(hex: 0xFF3030))
+    public static let teal = Self(background: Color(hex: 0x0FA68C), ink: .white, shape: Color(hex: 0xC6F432))
+    public static let night = Self(background: Color(hex: 0x111216), ink: .white, shape: Color(hex: 0xFF3030))
 }
 
 /// Vollflächiger Hintergrund mit langsam treibenden Formen.
-struct WrappedBackdrop: View {
-    let theme: WrappedTheme
+public struct StoryBackdrop: View {
+    let theme: StoryTheme
     let seed: Int
     let isActive: Bool
 
-    var body: some View {
+    /// - Parameter seed: verschiebt die Formen, damit aufeinanderfolgende Seiten verschieden aussehen.
+    public init(theme: StoryTheme, seed: Int, isActive: Bool) {
+        self.theme = theme
+        self.seed = seed
+        self.isActive = isActive
+    }
+
+    public var body: some View {
         GeometryReader { proxy in
             let size = proxy.size
             ZStack {
@@ -61,7 +74,7 @@ struct WrappedBackdrop: View {
 }
 
 /// Inhalte erscheinen nacheinander, sobald die Seite im Bild ist.
-private struct WrappedReveal: ViewModifier {
+private struct StoryReveal: ViewModifier {
     let isActive: Bool
     let delay: Double
 
@@ -74,21 +87,28 @@ private struct WrappedReveal: ViewModifier {
     }
 }
 
-extension View {
-    func wrappedReveal(_ isActive: Bool, delay: Double = 0) -> some View {
-        modifier(WrappedReveal(isActive: isActive, delay: delay))
+public extension View {
+    func storyReveal(_ isActive: Bool, delay: Double = 0) -> some View {
+        modifier(StoryReveal(isActive: isActive, delay: delay))
     }
 }
 
 /// Große Zahl, die beim Öffnen der Seite von 0 hochzählt.
-struct WrappedNumber: View {
+public struct StoryNumber: View {
     let value: Double
-    var fractionDigits = 0
+    let fractionDigits: Int
     let isActive: Bool
-    var delay = 0.25
+    let delay: Double
     @State private var shown = 0.0
 
-    var body: some View {
+    public init(value: Double, fractionDigits: Int = 0, isActive: Bool, delay: Double = 0.25) {
+        self.value = value
+        self.fractionDigits = fractionDigits
+        self.isActive = isActive
+        self.delay = delay
+    }
+
+    public var body: some View {
         Text(GravityFormat.number(shown, maxFractionDigits: fractionDigits))
             .contentTransition(.numericText(value: shown))
             .monospacedDigit()
@@ -106,41 +126,53 @@ struct WrappedNumber: View {
     }
 }
 
-/// Typografie der Wrapped-Seiten: plakativ, schwer, eng.
-enum WrappedFont {
-    static let eyebrow = Font.system(size: 15, weight: .heavy).width(.expanded)
-    static let giant = Font.system(size: 120, weight: .black).width(.compressed)
-    static let huge = Font.system(size: 72, weight: .black).width(.condensed)
-    static let title = Font.system(size: 38, weight: .heavy).width(.condensed)
-    static let statement = Font.system(size: 24, weight: .bold)
-    static let body = Font.system(size: 17, weight: .semibold)
+/// Typografie der Story-Seiten: plakativ, schwer, eng.
+public enum StoryFont {
+    public static let eyebrow = Font.system(size: 15, weight: .heavy).width(.expanded)
+    public static let giant = Font.system(size: 120, weight: .black).width(.compressed)
+    public static let huge = Font.system(size: 72, weight: .black).width(.condensed)
+    public static let title = Font.system(size: 38, weight: .heavy).width(.condensed)
+    public static let statement = Font.system(size: 24, weight: .bold)
+    public static let body = Font.system(size: 17, weight: .semibold)
 }
 
 /// Kleine Überschrift über der großen Zahl.
-struct WrappedEyebrow: View {
+public struct StoryEyebrow: View {
     let text: String
     let isActive: Bool
 
-    var body: some View {
+    public init(text: String, isActive: Bool) {
+        self.text = text
+        self.isActive = isActive
+    }
+
+    public var body: some View {
         Text(text.uppercased())
-            .font(WrappedFont.eyebrow)
+            .font(StoryFont.eyebrow)
             .tracking(1.2)
             .opacity(0.8)
-            .wrappedReveal(isActive)
+            .storyReveal(isActive)
     }
 }
 
 /// Zeile mit Kennzahl, z. B. „Ø pro Training · 1 h 05 min“.
-struct WrappedFactRow: View {
+public struct StoryFactRow: View {
     let title: String
     let value: String
-    var detail: String?
-    let theme: WrappedTheme
+    let detail: String?
+    let theme: StoryTheme
 
-    var body: some View {
+    public init(title: String, value: String, detail: String? = nil, theme: StoryTheme) {
+        self.title = title
+        self.value = value
+        self.detail = detail
+        self.theme = theme
+    }
+
+    public var body: some View {
         HStack(alignment: .firstTextBaseline) {
             Text(title)
-                .font(WrappedFont.body)
+                .font(StoryFont.body)
                 .opacity(0.75)
             Spacer(minLength: GravitySpacing.small)
             VStack(alignment: .trailing, spacing: 2) {
@@ -160,15 +192,24 @@ struct WrappedFactRow: View {
 }
 
 /// Säulen, die beim Öffnen der Seite nacheinander hochwachsen (Monate, Wochentage).
-struct WrappedColumns: View {
+public struct StoryColumns: View {
     let values: [Int]
     let labels: [String]
     let highlight: Int?
-    let theme: WrappedTheme
+    let theme: StoryTheme
     let isActive: Bool
-    var height: CGFloat = 140
+    let height: CGFloat
 
-    var body: some View {
+    public init(values: [Int], labels: [String], highlight: Int?, theme: StoryTheme, isActive: Bool, height: CGFloat = 140) {
+        self.values = values
+        self.labels = labels
+        self.highlight = highlight
+        self.theme = theme
+        self.isActive = isActive
+        self.height = height
+    }
+
+    public var body: some View {
         let maximum = max(values.max() ?? 0, 1)
         HStack(alignment: .bottom, spacing: 6) {
             ForEach(values.indices, id: \.self) { index in
@@ -196,18 +237,30 @@ struct WrappedColumns: View {
 }
 
 /// Waagerechter Balken mit Anteil, für Muskel-Rankings.
-struct WrappedShareBar: View {
+public struct StoryShareBar: View {
     let title: String
     let share: Double
     let relative: Double
-    let theme: WrappedTheme
+    let theme: StoryTheme
     let isActive: Bool
     let delay: Double
 
-    var body: some View {
+    /// - Parameters:
+    ///   - share: angezeigter Anteil (0…1).
+    ///   - relative: Balkenlänge im Verhältnis zum größten Eintrag (0…1).
+    public init(title: String, share: Double, relative: Double, theme: StoryTheme, isActive: Bool, delay: Double) {
+        self.title = title
+        self.share = share
+        self.relative = relative
+        self.theme = theme
+        self.isActive = isActive
+        self.delay = delay
+    }
+
+    public var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text(title).font(WrappedFont.body)
+                Text(title).font(StoryFont.body)
                 Spacer()
                 Text(share.formatted(.percent.precision(.fractionLength(0)).locale(GravityFormat.locale)))
                     .font(.subheadline.weight(.heavy))

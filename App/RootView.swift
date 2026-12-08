@@ -73,6 +73,10 @@ struct RootView: View {
                 router.isWorkoutPresented = false
             }
         }
+        // Wochen-Rückblick als Story (Home-Karte, Sonntags-Mitteilung, gravity://woche).
+        .fullScreenCover(item: $router.presentedWeekStory) { request in
+            WeekStoryView(weekContaining: request.date) { router.presentedWeekStory = nil }
+        }
         .onChange(of: container.session.isActive, initial: true) { wasActive, isActive in
             router.hasActiveWorkout = isActive
             // Puls nur während eines Trainings abfragen.
@@ -96,6 +100,10 @@ struct RootView: View {
         .onChange(of: LaunchRequests.shared.pendingStart, initial: true) { _, start in
             guard start != nil, let start = LaunchRequests.shared.consume() else { return }
             router.openWorkout(start)
+        }
+        .onChange(of: LaunchRequests.shared.pendingWeekStory, initial: true) { _, isPending in
+            guard isPending, LaunchRequests.shared.consumeWeekStory() else { return }
+            router.openWeekStory()
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .background {

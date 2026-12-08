@@ -11,10 +11,14 @@ import SwiftUI
 struct WeeklyReviewView: View {
     @Query(GravityQueries.finishedWorkouts) private var workouts: [Workout]
     @State private var weekOffset = 0
+    @State private var storyWeek: StoryWeek?
 
     var body: some View {
         SkeletonGate(.detail, title: "Wochenrückblick") {
             page
+        }
+        .fullScreenCover(item: $storyWeek) { week in
+            WeekStoryView(weekContaining: week.start) { storyWeek = nil }
         }
     }
 
@@ -65,6 +69,13 @@ struct WeeklyReviewView: View {
                 PanelEmptyState("Keine Trainings in dieser Woche", systemImage: "calendar")
             }
         }
+        .toolbar {
+            if stats.workouts > 0 {
+                ScreenActionToolbarItem("Als Story ansehen", systemImage: "play.circle") {
+                    storyWeek = StoryWeek(start: review.weekStart)
+                }
+            }
+        }
     }
 
     private func weekSwitcher(_ start: Date, calendar: Calendar) -> some View {
@@ -95,4 +106,11 @@ struct WeeklyReviewView: View {
         default: "−\(-value) zur Vorwoche"
         }
     }
+}
+
+/// Woche, für die der Wochen-Rückblick als Story geöffnet wird.
+private struct StoryWeek: Identifiable {
+    let start: Date
+
+    var id: Date { start }
 }

@@ -24,6 +24,7 @@ struct HomeTab: View {
     var body: some View {
         HomeView(
             occupancy: container.occupancy,
+            notifications: container.notifications,
             loadFitness: { await container.health.fitnessData(for: $0) },
             onAction: { router.handle($0) }
         )

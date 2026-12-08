@@ -3,9 +3,10 @@ import DesignSystem
 import SwiftUI
 import WorkoutSession
 
-/// Ablauf im Training: Wochenziel, Spindnummer, Display, Haptik.
+/// Ablauf im Training: Wochenziel, Wochen-Rückblick, Spindnummer, Display, Haptik.
 struct WorkoutPreferencesSection: View {
     @AppStorage(AnalyticsSettings.weeklyTargetKey) private var weeklyTarget = AnalyticsSettings.defaultWeeklyTarget
+    @AppStorage(WeekStorySettings.isReminderEnabledKey) private var isWeekStoryReminderOn = true
     @AppStorage(WorkoutPreferences.asksForLockerKey) private var asksForLocker = true
     @AppStorage(WorkoutPreferences.keepsScreenAwakeKey) private var keepsScreenAwake = false
     @AppStorage(GravityHaptic.isEnabledKey) private var isHapticsEnabled = true
@@ -31,6 +32,13 @@ struct WorkoutPreferencesSection: View {
                 range: 1...7,
                 step: 1
             ) { $0 == 1 ? "1 Trainingstag pro Woche" : "\($0) Trainingstage pro Woche" }
+            PanelToggleRow(
+                title: "Wochen-Rückblick am Sonntag",
+                subtitle: "Mitteilung um \(WeekStorySettings.reminderHour) Uhr mit deiner Woche als Story",
+                systemImage: "play.rectangle.on.rectangle.fill",
+                tint: GravityColor.Data.records,
+                isOn: $isWeekStoryReminderOn
+            )
             PanelToggleRow(
                 title: "Spindnummer abfragen",
                 subtitle: "Beim Start im Vollbild, beim Beenden als Erinnerung",
