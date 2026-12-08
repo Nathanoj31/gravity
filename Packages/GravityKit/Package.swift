@@ -120,7 +120,7 @@ let serviceTargets: [Target] = services.map { name, dependencies in
 let features: KeyValuePairs<String, [Target.Dependency]> = [
     "HomeFeature": ["Analytics", "InsightsEngine", "StrengthEngine", "ProgressionEngine", "RecoveryEngine", "GymOccupancyService"],
     "PlansFeature": [],
-    "ExercisesFeature": ["Analytics", "StrengthEngine", "InsightsEngine"],
+    "ExercisesFeature": ["Analytics", "StrengthEngine", "InsightsEngine", "ProgressionEngine"],
     "WorkoutFeature": ["WorkoutSession", "ProgressionEngine", "Analytics", "MusicService", "HealthService"],
     "HistoryFeature": ["Analytics", "InsightsEngine"],
     "BodyFeature": ["Analytics", "RecoveryEngine", "StrengthEngine", "InsightsEngine"],

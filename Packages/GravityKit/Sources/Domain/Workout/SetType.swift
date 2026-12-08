@@ -5,6 +5,8 @@ public enum SetType: String, CaseIterable, Codable, Sendable {
     case warmup
     case drop
     case failure
+    /// Max-Test: so viele Wdh. bzw. so lange halten wie möglich (CA-09). Zählt wie ein Arbeitssatz.
+    case maxTest
 
     public var displayName: String {
         switch self {
@@ -12,6 +14,7 @@ public enum SetType: String, CaseIterable, Codable, Sendable {
         case .warmup: "Aufwärmsatz"
         case .drop: "Dropset"
         case .failure: "Bis Versagen"
+        case .maxTest: "Max-Test"
         }
     }
 
