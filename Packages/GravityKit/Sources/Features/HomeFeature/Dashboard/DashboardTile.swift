@@ -25,6 +25,17 @@ public enum DashboardSection: String, CaseIterable, Codable, Identifiable, Senda
         case .fitness: "Herz & Fitness"
         }
     }
+
+    /// Symbol vor dem Abschnittstitel, wie bei den Bereichen im Skill-Baum.
+    public var symbol: String {
+        switch self {
+        case .strength: "dumbbell.fill"
+        case .consistency: "calendar"
+        case .body: "figure.stand"
+        case .cardio: "figure.run"
+        case .fitness: "heart.fill"
+        }
+    }
 }
 
 /// Wohin eine Kachel beim Antippen führt.

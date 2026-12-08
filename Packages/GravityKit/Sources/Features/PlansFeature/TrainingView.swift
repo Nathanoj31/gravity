@@ -121,7 +121,7 @@ public struct TrainingView: View {
 
     private var plansSection: some View {
         VStack(alignment: .leading, spacing: GravitySpacing.small) {
-            SectionHeader("Pläne", actionTitle: String(localized: "Neuer Plan"), systemImage: "plus") { isCreatingPlan = true }
+            SectionHeader("Pläne", icon: "list.bullet.rectangle", actionTitle: String(localized: "Neuer Plan"), systemImage: "plus") { isCreatingPlan = true }
             if plans.isEmpty {
                 PanelEmptyState(
                     "Noch keine Pläne",
@@ -163,7 +163,7 @@ public struct TrainingView: View {
 
     private var templatesSection: some View {
         VStack(alignment: .leading, spacing: GravitySpacing.small) {
-            SectionHeader("Vorlagen")
+            SectionHeader("Vorlagen", icon: "doc.on.doc")
             GravityPanel {
                 ForEach(templates) { template in
                     TemplateRow(template: template, canStart: !hasActiveWorkout) {
@@ -183,7 +183,7 @@ public struct TrainingView: View {
     /// Übungskatalog: kein Trainingsstart, darum eigener Abschnitt statt Schnellaktion.
     private var librarySection: some View {
         VStack(alignment: .leading, spacing: GravitySpacing.small) {
-            SectionHeader("Bibliothek")
+            SectionHeader("Bibliothek", icon: "books.vertical.fill")
             GravityPanel {
                 PanelButtonRow(
                     title: String(localized: "Übungen"),

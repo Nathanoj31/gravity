@@ -20,6 +20,9 @@ public enum GravityColor {
     public static var background: Color { Color(hex: 0x1F2024) }
     /// Kacheln, Panels und Karten: klar heller als der Hintergrund, damit jede Kachel für sich steht.
     public static var surface: Color { Color(hex: 0x33353C) }
+    /// Füllung von Panels, Kacheln und Karten: `surface`, ganz leicht durchscheinend, damit der
+    /// Sternenhimmel einer Übersicht zart durchschimmert. Auf einfarbigem Grund wirkt sie wie `surface`.
+    public static var panelFill: Color { surface.opacity(0.92) }
     /// Elemente auf Kacheln, z. B. Eingabefelder, Icon-Hintergründe, Balken-Spuren oder die aktive Pille.
     public static var surfaceElevated: Color { Color(hex: 0x3E4048) }
     /// Oberer Bereich einer Detailansicht (Kopf, Diagramm, Zeitraum). Geht nahtlos in `background` über.

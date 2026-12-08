@@ -96,6 +96,16 @@ damit laufende Arbeit weiter baut. Neuer Code nimmt die Gruppen; alte Stellen we
 - Eingabe-Sheets: `CloseToolbarItem("Abbrechen")` (VoiceOver sagt „Abbrechen“, sichtbar ist das X).
 - Eingabe-Sheets öffnen in voller Höhe (`.gravityFormSheet()`), damit oben kein unruhiger Screen durchscheint. Halbhohe Sheets nur für reine Infos oder Zahlenfelder.
 
+### 3.1 Hintergrund und Aufbau von Übersichten (Skills-Look)
+
+Jonathan mochte Hintergrund und Aufbau des Skill-Baums so sehr, dass alle Übersichten ihn übernehmen (Dezember 2026):
+
+- **Sternenhimmel**: Übersichten (`GravityScreen`, also alle Tab-Startseiten, Skills, Kalender, Suche, Einstellungen) liegen auf `ScreenBackdrop.starField`. Der Kopfbereich steht direkt auf den Sternen, ohne graue Kopf-Fläche. Listen mit Wisch-Aktionen nutzen `GravityList(backdrop: .starField)` (Übungen, Archiv, Bibliothek). Eigene ScrollViews: `.screenBackground()`.
+- **Einfarbig** (`.plain`) bleiben Detailseiten (`DetailScreen` mit heller Kopf-Fläche), Formulare (`GravityForm`) und das laufende Training. Skeletons folgen automatisch der fertigen Seite.
+- **Kopf einer Übersicht**: große Zahl mit Einheit über `HeroCount` („12 von 40 Stufen“, „86 Übungen“), darunter eine Zeile: grau als Hinweis oder mit Symbol in `GravityColor.highlight` für einen neuen Erfolg. In einer `GravityList` mit `.listHeaderRow()`.
+- **Abschnitte mit Symbol**: `SectionHeader(_:icon:)`, `GravityPanel(_:icon:)` bzw. in Listen `Section { … } header: { SectionTitle(_:icon:) }`. Symbol nur, wenn die Zeilen darunter nicht schon eigene Farbsymbole tragen (z. B. Einstellungen ohne).
+- **Flächen**: Panels und Karten nutzen `GravityColor.panelFill` (Standard von `.panelSurface()`), leicht durchscheinend, damit die Sterne zart durchschimmern.
+
 ## 4. Flächen: Panel oder Karte
 
 | Ebene | Baustein | Wann |

@@ -18,7 +18,7 @@ struct PanelSurface: ViewModifier {
 
 public extension View {
     /// Legt die einheitliche Panel-Fläche hinter den Inhalt (Panels, Kachel-Raster, Karten).
-    func panelSurface(cornerRadius: CGFloat = GravityRadius.tile, fill: Color = GravityColor.surface) -> some View {
+    func panelSurface(cornerRadius: CGFloat = GravityRadius.tile, fill: Color = GravityColor.panelFill) -> some View {
         modifier(PanelSurface(cornerRadius: cornerRadius, fill: fill))
     }
 }

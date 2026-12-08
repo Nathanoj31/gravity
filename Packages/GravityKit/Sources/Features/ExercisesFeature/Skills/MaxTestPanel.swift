@@ -12,7 +12,7 @@ struct MaxTestPanel: View {
     @AppStorage(MaxTestReminder.intervalKey) private var intervalWeeks = MaxTestReminder.defaultIntervalWeeks
 
     var body: some View {
-        GravityPanel(String(localized: "Max-Test"), footer: footer) {
+        GravityPanel(String(localized: "Max-Test"), icon: "stopwatch", footer: footer) {
             if report.entries.isEmpty {
                 PanelNote(
                     text: String(localized: "Teste alle paar Wochen, wie viele saubere Wdh. bzw. wie lange Halten du schaffst."),

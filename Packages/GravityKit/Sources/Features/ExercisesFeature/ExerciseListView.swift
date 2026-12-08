@@ -19,7 +19,11 @@ public struct ExerciseListView: View {
     }
 
     public var body: some View {
-        GravityList {
+        GravityList(backdrop: .starField) {
+            if query.isEmpty {
+                ExerciseSummaryHeader(exercises: exercises, archivedCount: archived.count)
+                    .listHeaderRow()
+            }
             ExerciseSections(exercises: exercises, query: query) { exercise in
                 NavigationLink(value: ExerciseRoute.detail(exercise.id)) {
                     ExerciseRow(exercise: exercise)
@@ -41,6 +45,7 @@ public struct ExerciseListView: View {
             }
         }
         .navigationTitle("Übungen")
+        .navigationBarTitleDisplayMode(.large)
         .searchable(text: $query, prompt: "Übung suchen")
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
@@ -106,7 +111,7 @@ struct ArchivedExercisesView: View {
     let repository: any ExerciseRepository
 
     var body: some View {
-        GravityList {
+        GravityList(backdrop: .starField) {
             ForEach(exercises) { exercise in
                 NavigationLink(value: ExerciseRoute.detail(exercise.id)) {
                     ExerciseRow(exercise: exercise)

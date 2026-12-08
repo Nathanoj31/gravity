@@ -1,21 +1,31 @@
 import SwiftUI
 
-/// Grundgerüst eines Tab-Bildschirms: großer Titel, dunkler Hintergrund, scrollender Inhalt
-/// mit einheitlichen Rändern. Optional mit hellem Kopfbereich wie bei den Detailansichten,
-/// der ohne Kante in den Hintergrund übergeht.
+/// Grundgerüst einer Übersicht (Tab-Startseiten, Übungen, Skills): großer Titel, scrollender Inhalt
+/// mit einheitlichen Rändern und optional ein Kopfbereich.
+///
+/// Standard ist der Sternenhimmel des Skill-Baums: der Kopfbereich steht direkt darauf. Mit `.plain`
+/// bekommt der Kopf stattdessen die helle Fläche der Detailansichten, die ohne Kante in den Hintergrund übergeht.
 public struct GravityScreen<Hero: View, Content: View>: View {
     private let title: String
+    private let backdrop: ScreenBackdrop
     private let hero: Hero?
     private let content: Content
 
-    public init(_ title: String, @ViewBuilder hero: () -> Hero, @ViewBuilder content: () -> Content) {
+    public init(
+        _ title: String,
+        backdrop: ScreenBackdrop = .starField,
+        @ViewBuilder hero: () -> Hero,
+        @ViewBuilder content: () -> Content
+    ) {
         self.title = title
+        self.backdrop = backdrop
         self.hero = hero()
         self.content = content()
     }
 
-    private init(title: String, content: Content) {
+    private init(title: String, backdrop: ScreenBackdrop, content: Content) {
         self.title = title
+        self.backdrop = backdrop
         hero = nil
         self.content = content
     }
@@ -29,9 +39,11 @@ public struct GravityScreen<Hero: View, Content: View>: View {
                     }
                     .padding(.horizontal, GravitySpacing.screenHorizontal)
                     .padding(.top, GravitySpacing.xxSmall)
-                    .padding(.bottom, GravitySpacing.xLarge)
+                    .padding(.bottom, backdrop == .starField ? GravitySpacing.large : GravitySpacing.xLarge)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background { HeroBackground() }
+                    .background {
+                        if backdrop == .plain { HeroBackground() }
+                    }
                 }
 
                 VStack(alignment: .leading, spacing: GravitySpacing.large) {
@@ -44,7 +56,7 @@ public struct GravityScreen<Hero: View, Content: View>: View {
         }
         .scrollIndicators(.hidden)
         .floatingControlsInset()
-        .background(GravityColor.background)
+        .screenBackground(backdrop)
         .navigationTitle(title)
         .toolbarBackground(.hidden, for: .navigationBar)
     }
@@ -52,8 +64,8 @@ public struct GravityScreen<Hero: View, Content: View>: View {
 
 public extension GravityScreen where Hero == EmptyView {
     /// Bildschirm ohne Kopfbereich.
-    init(_ title: String, @ViewBuilder content: () -> Content) {
-        self.init(title: title, content: content())
+    init(_ title: String, backdrop: ScreenBackdrop = .starField, @ViewBuilder content: () -> Content) {
+        self.init(title: title, backdrop: backdrop, content: content())
     }
 }
 

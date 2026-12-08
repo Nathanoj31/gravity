@@ -24,15 +24,50 @@ struct ExerciseSections<Row: View>: View {
             .listRowBackground(Color.clear)
         }
         if !favorites.isEmpty {
-            Section("Favoriten") {
+            Section {
                 ForEach(favorites) { row($0) }
+            } header: {
+                SectionTitle(String(localized: "Favoriten"), icon: "star.fill")
             }
         }
         if !matches.isEmpty {
-            Section(favorites.isEmpty ? "Übungen" : "Alle Übungen") {
+            Section {
                 ForEach(matches) { row($0) }
+            } header: {
+                SectionTitle(
+                    favorites.isEmpty ? String(localized: "Übungen") : String(localized: "Alle Übungen"),
+                    icon: "dumbbell.fill"
+                )
             }
         }
+    }
+}
+
+/// Kopf der Übungsübersicht wie beim Skill-Baum: Anzahl der Übungen, darunter Favoriten, eigene und Archiv.
+struct ExerciseSummaryHeader: View {
+    let exercises: [Exercise]
+    let archivedCount: Int
+
+    var body: some View {
+        HeroCount(
+            "\(exercises.count)",
+            unit: exercises.count == 1 ? String(localized: "Übung") : String(localized: "Übungen"),
+            caption: caption
+        )
+    }
+
+    private var caption: String {
+        let favorites = exercises.count(where: \.isFavorite)
+        let custom = exercises.count(where: { !$0.isBuiltIn })
+        let parts = [
+            favorites > 0 ? GravityFormat.count(favorites, String(localized: "Favorit"), String(localized: "Favoriten")) : nil,
+            custom > 0 ? GravityFormat.count(custom, String(localized: "eigene"), String(localized: "eigene")) : nil,
+            archivedCount > 0 ? String(localized: "\(archivedCount) im Archiv") : nil,
+        ].compactMap(\.self)
+        guard !parts.isEmpty else {
+            return String(localized: "Nach rechts wischen markiert eine Übung als Favorit.")
+        }
+        return parts.joined(separator: " · ")
     }
 }
 

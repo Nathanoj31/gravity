@@ -25,28 +25,14 @@ public struct SkillTreeView: View {
 
     public var body: some View {
         let report = SkillReport(exercises: exercises)
-        ScrollView {
-            VStack(alignment: .leading, spacing: GravitySpacing.large) {
-                SkillSummaryHeader(report: report)
-                MaxTestPanel(report: MaxTestReport(exercises: exercises), canStart: canStartMaxTest, onStart: onStartMaxTest)
-                ForEach(SkillCategory.allCases, id: \.self) { category in
-                    categorySection(category, skills: report.skills.filter { $0.skill.category == category })
-                }
+        GravityScreen(String(localized: "Skills")) {
+            SkillSummaryHeader(report: report)
+        } content: {
+            MaxTestPanel(report: MaxTestReport(exercises: exercises), canStart: canStartMaxTest, onStart: onStartMaxTest)
+            ForEach(SkillCategory.allCases, id: \.self) { category in
+                categorySection(category, skills: report.skills.filter { $0.skill.category == category })
             }
-            .padding(.horizontal, GravitySpacing.screenHorizontal)
-            .padding(.top, GravitySpacing.xSmall)
-            .padding(.bottom, GravitySpacing.xLarge)
         }
-        .scrollIndicators(.hidden)
-        .floatingControlsInset()
-        .background {
-            ZStack {
-                GravityColor.background
-                StarField()
-            }
-            .ignoresSafeArea()
-        }
-        .navigationTitle("Skills")
         .navigationBarTitleDisplayMode(.large)
         .navigationDestination(for: SkillRoute.self) { route in
             switch route {
@@ -63,10 +49,7 @@ public struct SkillTreeView: View {
 
     private func categorySection(_ category: SkillCategory, skills: [SkillProgress]) -> some View {
         VStack(alignment: .leading, spacing: GravitySpacing.small) {
-            Label(category.displayName, systemImage: SkillText.symbol(category))
-                .font(GravityFont.sectionTitle)
-                .foregroundStyle(GravityColor.textPrimary)
-                .accessibilityAddTraits(.isHeader)
+            SectionHeader(category.displayName, icon: SkillText.symbol(category))
             ForEach(skills) { progress in
                 NavigationLink(value: SkillRoute.skill(progress.skill.id)) {
                     SkillCard(progress: progress)
@@ -90,26 +73,13 @@ private struct SkillSummaryHeader: View {
         let total = report.skills.reduce(0) { $0 + $1.stages.count }
         let achieved = report.skills.reduce(0) { $0 + $1.achievedCount }
         let recent = report.skills.compactMap { progress in progress.recentlyAchieved().map { (progress, $0) } }.first
-        VStack(alignment: .leading, spacing: GravitySpacing.xSmall) {
-            HStack(alignment: .firstTextBaseline, spacing: GravitySpacing.xxSmall) {
-                Text("\(achieved)")
-                    .font(GravityFont.heroValue)
-                    .foregroundStyle(GravityColor.textPrimary)
-                    .monospacedDigit()
-                Text("von \(total) Stufen")
-                    .font(GravityFont.heroUnit)
-                    .foregroundStyle(GravityColor.textSecondary)
-            }
-            if let recent {
-                Label(nextStepText(progress: recent.0, achieved: recent.1), systemImage: "sparkles")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(GravityColor.highlight)
-            } else {
-                Text("Erreichst du das Ziel einer Stufe in einem Training, leuchtet ihr Stern.")
-                    .font(.subheadline)
-                    .foregroundStyle(GravityColor.textSecondary)
-            }
-        }
+        HeroCount(
+            "\(achieved)",
+            unit: String(localized: "von \(total) Stufen"),
+            caption: recent.map { nextStepText(progress: $0.0, achieved: $0.1) }
+                ?? String(localized: "Erreichst du das Ziel einer Stufe in einem Training, leuchtet ihr Stern."),
+            captionImage: recent == nil ? nil : "sparkles"
+        )
     }
 
     private func nextStepText(progress: SkillProgress, achieved: SkillStage) -> String {
@@ -150,7 +120,7 @@ private struct SkillCard: View {
             }
         }
         .padding(GravitySpacing.medium)
-        .panelSurface(fill: GravityColor.surface.opacity(0.92))
+        .panelSurface()
         .accessibilityElement(children: .combine)
     }
 
