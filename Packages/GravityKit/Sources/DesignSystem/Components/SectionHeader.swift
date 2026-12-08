@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Abschnittsüberschrift links, optional eine Aktion rechts (design.md, Abschnitt 3.2):
 /// als Text wie „Bearbeiten“ oder mit `systemImage` als runder Knopf wie bei Bevel („+“).
-/// Mit `icon` steht ein Symbol vor dem Titel wie bei den Bereichen im Skill-Baum.
+/// Mit `icon` steht ein Symbol vor dem Titel; nur im Skill-Baum (Jonathan will sonst keine Symbole vor Überschriften).
 public struct SectionHeader: View {
     private let title: String
     private let icon: String?

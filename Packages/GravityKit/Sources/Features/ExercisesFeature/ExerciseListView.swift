@@ -19,7 +19,7 @@ public struct ExerciseListView: View {
     }
 
     public var body: some View {
-        GravityList(backdrop: .starField) {
+        GravityList(backdrop: .overview) {
             if query.isEmpty {
                 ExerciseSummaryHeader(exercises: exercises, archivedCount: archived.count)
                     .listHeaderRow()
@@ -111,7 +111,7 @@ struct ArchivedExercisesView: View {
     let repository: any ExerciseRepository
 
     var body: some View {
-        GravityList(backdrop: .starField) {
+        GravityList(backdrop: .overview) {
             ForEach(exercises) { exercise in
                 NavigationLink(value: ExerciseRoute.detail(exercise.id)) {
                     ExerciseRow(exercise: exercise)

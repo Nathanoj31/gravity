@@ -25,7 +25,7 @@ public struct SkillTreeView: View {
 
     public var body: some View {
         let report = SkillReport(exercises: exercises)
-        GravityScreen(String(localized: "Skills")) {
+        GravityScreen(String(localized: "Skills"), backdrop: .starField) {
             SkillSummaryHeader(report: report)
         } content: {
             MaxTestPanel(report: MaxTestReport(exercises: exercises), canStart: canStartMaxTest, onStart: onStartMaxTest)

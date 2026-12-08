@@ -1,16 +1,14 @@
 import SwiftUI
 
 /// Ein zusammenhängendes Panel statt vieler einzelner Boxen: Inhalte stehen untereinander
-/// und sind nur durch feine Linien getrennt. Optional mit Überschrift (auch mit Symbol davor) und Fußnote.
+/// und sind nur durch feine Linien getrennt. Optional mit Überschrift und Fußnote.
 public struct GravityPanel<Content: View>: View {
     private let title: String?
-    private let icon: String?
     private let footer: String?
     private let content: Content
 
-    public init(_ title: String? = nil, icon: String? = nil, footer: String? = nil, @ViewBuilder content: () -> Content) {
+    public init(_ title: String? = nil, footer: String? = nil, @ViewBuilder content: () -> Content) {
         self.title = title
-        self.icon = icon
         self.footer = footer
         self.content = content()
     }
@@ -18,7 +16,7 @@ public struct GravityPanel<Content: View>: View {
     public var body: some View {
         VStack(alignment: .leading, spacing: GravitySpacing.small) {
             if let title {
-                SectionTitle(title, icon: icon)
+                SectionTitle(title)
             }
 
             Group(subviews: content) { subviews in

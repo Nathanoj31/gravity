@@ -13,7 +13,7 @@ public struct GravityScreen<Hero: View, Content: View>: View {
 
     public init(
         _ title: String,
-        backdrop: ScreenBackdrop = .starField,
+        backdrop: ScreenBackdrop = .overview,
         @ViewBuilder hero: () -> Hero,
         @ViewBuilder content: () -> Content
     ) {
@@ -64,7 +64,7 @@ public struct GravityScreen<Hero: View, Content: View>: View {
 
 public extension GravityScreen where Hero == EmptyView {
     /// Bildschirm ohne Kopfbereich.
-    init(_ title: String, backdrop: ScreenBackdrop = .starField, @ViewBuilder content: () -> Content) {
+    init(_ title: String, backdrop: ScreenBackdrop = .overview, @ViewBuilder content: () -> Content) {
         self.init(title: title, backdrop: backdrop, content: content())
     }
 }

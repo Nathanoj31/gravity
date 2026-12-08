@@ -26,7 +26,7 @@ public struct GravityForm<Content: View>: View {
 }
 
 /// Liste im selben Look wie `GravityForm`, z. B. zum Sortieren mit `onMove` oder für Wisch-Aktionen.
-/// Als Übersicht (z. B. Übungen) mit `.starField` auf dem Sternenhimmel wie `GravityScreen`;
+/// Als Übersicht (z. B. Übungen) mit `.overview` auf demselben Hintergrund wie `GravityScreen`;
 /// Abschnittsköpfe dann mit `SectionTitle`, den Kopf mit `listHeaderRow()`.
 public struct GravityList<Content: View>: View {
     private let backdrop: ScreenBackdrop

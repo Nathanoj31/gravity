@@ -56,7 +56,7 @@ public struct BodyView: View {
             recoverySection
             measurementsSection
             if !activeNotes.isEmpty {
-                GravityPanel("Aktive Schmerznotizen", icon: "bandage.fill") {
+                GravityPanel("Aktive Schmerznotizen") {
                     ForEach(activeNotes) { note in
                         PainNoteRow(note: note)
                     }
@@ -287,7 +287,7 @@ extension BodyView {
         let footer: String? = measured.isEmpty || missing == 0
             ? nil
             : String(localized: "\(missing) weitere Maße ohne Wert – über „Alle Maße eintragen“ ergänzen.")
-        return GravityPanel("Maße", icon: "ruler", footer: footer) {
+        return GravityPanel("Maße", footer: footer) {
             if measured.isEmpty {
                 PanelEmptyState(
                     "Noch keine Maße",

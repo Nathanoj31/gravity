@@ -9,6 +9,10 @@ public enum ScreenBackdrop: Sendable {
     case starField
     /// Nur das Anthrazit, z. B. für Formulare und Detailseiten.
     case plain
+
+    /// Hintergrund aller Übersichten (`GravityScreen`, Übungen, Bibliothek, Skeletons).
+    /// Zurück zum Look vor dem Skills-Look (graue Kopf-Fläche, kein Sternenhimmel): hier `.plain` eintragen.
+    public static let overview: ScreenBackdrop = .starField
 }
 
 /// Zeichnet einen `ScreenBackdrop` bis unter die Ränder des Bildschirms.

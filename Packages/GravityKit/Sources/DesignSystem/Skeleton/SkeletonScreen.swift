@@ -22,7 +22,7 @@ public enum SkeletonLayout: Sendable {
 
     /// Wie auf der fertigen Seite: Tab-Startseiten auf dem Sternenhimmel (`GravityScreen`), der Rest einfarbig.
     var backdrop: ScreenBackdrop {
-        usesInlineTitle ? .plain : .starField
+        usesInlineTitle ? .plain : .overview
     }
 }
 

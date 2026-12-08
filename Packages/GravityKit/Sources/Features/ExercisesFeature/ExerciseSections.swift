@@ -27,17 +27,14 @@ struct ExerciseSections<Row: View>: View {
             Section {
                 ForEach(favorites) { row($0) }
             } header: {
-                SectionTitle(String(localized: "Favoriten"), icon: "star.fill")
+                SectionTitle(String(localized: "Favoriten"))
             }
         }
         if !matches.isEmpty {
             Section {
                 ForEach(matches) { row($0) }
             } header: {
-                SectionTitle(
-                    favorites.isEmpty ? String(localized: "Übungen") : String(localized: "Alle Übungen"),
-                    icon: "dumbbell.fill"
-                )
+                SectionTitle(favorites.isEmpty ? String(localized: "Übungen") : String(localized: "Alle Übungen"))
             }
         }
     }

@@ -104,7 +104,7 @@ public struct HomeView: View {
                 if !tiles.isEmpty {
                     VStack(alignment: .leading, spacing: GravitySpacing.small) {
                         // Kein „Bearbeiten“ je Abschnitt: Anpassen geht zentral über den Knopf unten.
-                        SectionHeader(section.title, icon: section.symbol)
+                        SectionHeader(section.title)
                         TileGrid {
                             ForEach(tiles, id: \.id) { tile in
                                 tileView(tile, data: data)

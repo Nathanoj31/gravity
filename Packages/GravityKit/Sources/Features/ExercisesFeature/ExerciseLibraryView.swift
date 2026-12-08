@@ -41,7 +41,7 @@ public struct ExerciseLibraryView: View {
     public var body: some View {
         NavigationStack {
             // Gleicher Look wie Übungen und Skills: Sternenhimmel, Abschnitte als Panels mit Symbol-Titeln.
-            GravityList(backdrop: .starField) {
+            GravityList(backdrop: .overview) {
                 filterBar
                 content
             }
@@ -76,14 +76,14 @@ public struct ExerciseLibraryView: View {
             Section {
                 ForEach(favorites) { row($0) }
             } header: {
-                SectionTitle(String(localized: "Favoriten"), icon: "star.fill")
+                SectionTitle(String(localized: "Favoriten"))
             }
         }
         Section {
             createRow
             ForEach(custom) { row($0) }
         } header: {
-            SectionTitle(String(localized: "Eigene Übungen"), icon: "person.fill")
+            SectionTitle(String(localized: "Eigene Übungen"))
         }
         ForEach(LibraryLetterGroup.make(matches.filter(\.isBuiltIn))) { group in
             Section {
