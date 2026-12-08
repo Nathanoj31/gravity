@@ -3,13 +3,15 @@ import SwiftUI
 /// Grundgerüst einer Übersicht (Tab-Startseiten, Übungen, Skills): großer Titel, scrollender Inhalt
 /// mit einheitlichen Rändern und optional ein Kopfbereich.
 ///
-/// Standard ist der Sternenhimmel des Skill-Baums: der Kopfbereich steht direkt darauf. Mit `.plain`
-/// bekommt der Kopf stattdessen die helle Fläche der Detailansichten, die ohne Kante in den Hintergrund übergeht.
+/// Standard ist `.overview`: mit der Einstellung „Sternenhimmel“ der Hintergrund des Skill-Baums, der Kopfbereich
+/// steht direkt darauf. Ohne Sterne bekommt der Kopf die helle Fläche der Detailansichten, die ohne Kante
+/// in den Hintergrund übergeht (Look vor dem Skills-Look).
 public struct GravityScreen<Hero: View, Content: View>: View {
     private let title: String
     private let backdrop: ScreenBackdrop
     private let hero: Hero?
     private let content: Content
+    @Environment(\.showsStarField) private var showsStarField
 
     public init(
         _ title: String,
@@ -31,6 +33,7 @@ public struct GravityScreen<Hero: View, Content: View>: View {
     }
 
     public var body: some View {
+        let showsStars = backdrop.showsStars(setting: showsStarField)
         ScrollView {
             VStack(spacing: 0) {
                 if let hero {
@@ -39,10 +42,10 @@ public struct GravityScreen<Hero: View, Content: View>: View {
                     }
                     .padding(.horizontal, GravitySpacing.screenHorizontal)
                     .padding(.top, GravitySpacing.xxSmall)
-                    .padding(.bottom, backdrop == .starField ? GravitySpacing.large : GravitySpacing.xLarge)
+                    .padding(.bottom, showsStars ? GravitySpacing.large : GravitySpacing.xLarge)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background {
-                        if backdrop == .plain { HeroBackground() }
+                        if !showsStars { HeroBackground() }
                     }
                 }
 

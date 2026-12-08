@@ -31,6 +31,7 @@ public struct GravityForm<Content: View>: View {
 public struct GravityList<Content: View>: View {
     private let backdrop: ScreenBackdrop
     private let content: Content
+    @Environment(\.showsStarField) private var showsStarField
 
     public init(backdrop: ScreenBackdrop = .plain, @ViewBuilder content: () -> Content) {
         self.backdrop = backdrop
@@ -40,7 +41,7 @@ public struct GravityList<Content: View>: View {
     public var body: some View {
         List {
             content
-                .listRowBackground(GravityColor.panelFill)
+                .listRowBackground(GravityColor.panelFill(showsStarField: showsStarField))
                 .listRowSeparatorTint(GravityColor.hairline)
                 .headerProminence(.increased)
         }

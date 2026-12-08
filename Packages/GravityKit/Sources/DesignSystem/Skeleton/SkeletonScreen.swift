@@ -30,6 +30,7 @@ public enum SkeletonLayout: Sendable {
 public struct SkeletonScreen: View {
     private let layout: SkeletonLayout
     private let title: String?
+    @Environment(\.showsStarField) private var showsStarField
 
     /// - Parameter title: Titel der Navigationsleiste wie auf der fertigen Seite, damit er nicht nachspringt.
     public init(_ layout: SkeletonLayout, title: String? = nil) {
@@ -47,7 +48,7 @@ public struct SkeletonScreen: View {
                         .padding(.bottom, GravitySpacing.xLarge)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .background {
-                            if layout.backdrop == .plain { HeroBackground() }
+                            if !layout.backdrop.showsStars(setting: showsStarField) { HeroBackground() }
                         }
                 }
                 VStack(alignment: .leading, spacing: GravitySpacing.large) {
