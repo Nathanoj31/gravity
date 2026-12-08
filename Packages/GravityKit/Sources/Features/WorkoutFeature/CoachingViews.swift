@@ -102,69 +102,6 @@ extension OverloadSuggestion {
     }
 }
 
-/// Ersatzübung wählen (WO-14): hinterlegte Alternativen zuerst, dann gleiche primäre Muskeln.
-struct ReplacementSheet: View {
-    let entry: WorkoutExercise
-    let candidates: [Exercise]
-    let onPick: @MainActor (Exercise) -> Void
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        NavigationStack {
-            Group {
-                if candidates.isEmpty {
-                    PanelEmptyState(
-                        "Keine Ersatzübung",
-                        message: "Hinterlege Alternativen in der Übung oder gib ihr primäre Muskeln.",
-                        systemImage: "arrow.triangle.swap",
-                        isFramed: false
-                    )
-                    .padding(GravitySpacing.screenHorizontal)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(GravityColor.background)
-                } else {
-                    GravityList {
-                        ForEach(candidates) { exercise in
-                            candidateRow(exercise)
-                        }
-                    }
-                }
-            }
-            .navigationTitle("Ersatz für \(entry.exercise?.name ?? "")")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                CloseToolbarItem("Abbrechen") { dismiss() }
-            }
-        }
-        .gravitySheet()
-    }
-
-    private func candidateRow(_ exercise: Exercise) -> some View {
-        Button {
-            onPick(exercise)
-            dismiss()
-        } label: {
-            HStack(spacing: GravitySpacing.small) {
-                ExerciseThumbnail(
-                    primary: exercise.muscles(.primary),
-                    secondary: exercise.muscles(.secondary),
-                    kind: exercise.kind,
-                    size: 40
-                )
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(exercise.name)
-                        .foregroundStyle(GravityColor.textPrimary)
-                    Text(exercise.muscles(.primary).map(\.displayName).sorted().joined(separator: ", "))
-                        .font(.caption)
-                        .foregroundStyle(GravityColor.textSecondary)
-                }
-            }
-            .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-    }
-}
-
 /// Platten-Eingabe und Plattenrechner (WO-05): Scheiben pro Seite antippen, Gesamtgewicht wird berechnet.
 struct PlateSheet: View {
     let editor: WorkoutEditor

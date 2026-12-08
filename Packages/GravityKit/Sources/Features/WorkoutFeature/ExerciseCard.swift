@@ -14,6 +14,10 @@ struct ExerciseCard: View {
     let entry: WorkoutExercise
     let isCurrent: Bool
     let onAction: @MainActor (ExerciseCardAction) -> Void
+    /// Eine andere Übung schwebt per Drag über der Karte: Loslassen verbindet beide zum Supersatz.
+    @State private var isSupersetTarget = false
+    /// Diese Übung wird gerade gezogen.
+    @State private var isBeingDragged = false
 
     /// Fläche der aktuellen Übung: eine Stufe dunkler als der Seitenhintergrund.
     static let currentFill = Color(hex: 0x0D0E12)
@@ -42,20 +46,37 @@ struct ExerciseCard: View {
         // Die aktuelle Übung liegt tiefer als die übrigen Karten (dunklere Fläche), statt rot umrandet zu
         // sein. Die Eingabefelder heben sich darauf stärker ab.
         .panelSurface(fill: isLiveCurrent ? Self.currentFill : GravityColor.surface)
+        .overlay {
+            if isSupersetTarget && !isBeingDragged {
+                SupersetDropOverlay()
+            }
+        }
+        .opacity(isBeingDragged ? 0.5 : 1)
+        .exerciseDropTarget(editor: editor, isEnabled: !isBeingDragged, isTargeted: $isSupersetTarget) { dragged in
+            editor.joinSuperset(dragged, with: entry)
+        }
         .animation(.snappy, value: isLiveCurrent)
+        .animation(.snappy, value: isSupersetTarget)
+        .animation(.snappy, value: isBeingDragged)
     }
 
     private var header: some View {
         HStack(spacing: GravitySpacing.small) {
-            ExerciseThumbnail(entry: entry)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(entry.exercise?.name ?? String(localized: "Gelöschte Übung"))
-                    .font(.title3.weight(.semibold))
-                    .foregroundStyle(GravityColor.textPrimary)
-                    .lineLimit(2)
-                subtitle
+            // Vorschaubild und Name sind der Griff: lange halten und auf eine andere Übung ziehen.
+            HStack(spacing: GravitySpacing.small) {
+                ExerciseThumbnail(entry: entry)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(entry.exercise?.name ?? String(localized: "Gelöschte Übung"))
+                        .font(.title3.weight(.semibold))
+                        .foregroundStyle(GravityColor.textPrimary)
+                        .lineLimit(2)
+                    subtitle
+                }
+                Spacer(minLength: GravitySpacing.xSmall)
             }
-            Spacer(minLength: GravitySpacing.xSmall)
+            .contentShape(.rect)
+            .exerciseDragHandle(for: entry, isDragging: $isBeingDragged)
+            .accessibilityHint("Lange halten und ziehen: auf eine Übung für einen Supersatz, zwischen zwei Übungen zum Verschieben")
             ExerciseActionsMenu(editor: editor, entry: entry, onAction: onAction)
         }
     }
@@ -209,7 +230,8 @@ struct VariantMenu: View {
 /// Aktionen einer Karte, die ein Sheet in der Liste öffnen.
 enum ExerciseCardAction {
     case editNote(WorkoutExercise)
-    case replace(WorkoutExercise)
+    /// „Gerät belegt“ bzw. „Übung tauschen“: später, andere Übung vorziehen oder Ersatzübung.
+    case swap(WorkoutExercise)
     case plates(WorkoutExercise)
     case lastTime(WorkoutExercise)
     case machineSettings(WorkoutExercise)
@@ -226,13 +248,20 @@ struct ExerciseActionsMenu: View {
     var body: some View {
         let exercises = editor.exercises
         let index = exercises.firstIndex { $0.id == entry.id } ?? 0
+        let isUntouched = !entry.setGroups.contains(where: \.isCompleted)
+        let current = editor.mode == .live ? editor.currentExercise : nil
         Menu {
             Section {
-                if editor.mode == .live, index + 1 < exercises.count, !entry.setGroups.contains(where: \.isCompleted) {
-                    Button("Gerät belegt: später machen", systemImage: "clock.arrow.2.circlepath") { editor.postpone(entry) }
+                // Gerät gerade frei: diese Übung vor die aktuelle ziehen.
+                if let current, current.id != entry.id, entry.setGroups.contains(where: { !$0.isCompleted }),
+                   let currentIndex = exercises.firstIndex(where: { $0.id == current.id }), currentIndex < index {
+                    Button("Jetzt machen", systemImage: "arrow.up.to.line") { editor.move(entry, before: current) }
                 }
-                if !entry.setGroups.contains(where: \.isCompleted) {
-                    Button("Ersatzübung…", systemImage: "arrow.triangle.swap") { onAction(.replace(entry)) }
+                if isUntouched {
+                    Button(
+                        editor.mode == .live ? "Gerät belegt / tauschen…" : "Übung tauschen…",
+                        systemImage: "arrow.triangle.swap"
+                    ) { onAction(.swap(entry)) }
                 }
                 if !editor.warmupSets(for: entry).isEmpty, !entry.setGroups.contains(where: { $0.type == .warmup }) {
                     Button("Aufwärmsätze hinzufügen", systemImage: "flame") { editor.addWarmups(to: entry) }

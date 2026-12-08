@@ -27,6 +27,8 @@ public final class WorkoutSessionController {
     private let bodyMeasurements: any BodyMeasurementRepository
     private let notifications: any NotificationScheduling
     private let restStore: any RestTimerStore
+    /// Schalter aus den Einstellungen, z. B. automatische Aufwärmsätze.
+    private let preferences: UserDefaults
     private let now: @MainActor () -> Date
     @ObservationIgnored private var restTask: Task<Void, Never>?
 
@@ -35,12 +37,14 @@ public final class WorkoutSessionController {
         bodyMeasurements: any BodyMeasurementRepository,
         notifications: any NotificationScheduling,
         restStore: any RestTimerStore,
+        preferences: UserDefaults = .standard,
         now: @escaping @MainActor () -> Date = { .now }
     ) {
         self.workouts = workouts
         self.bodyMeasurements = bodyMeasurements
         self.notifications = notifications
         self.restStore = restStore
+        self.preferences = preferences
         self.now = now
     }
 
@@ -73,12 +77,15 @@ public final class WorkoutSessionController {
         if let blueprint {
             editor.apply(blueprint)
         }
+        editor.addAutomaticWarmups(to: editor.exercises)
         return editor
     }
 
     /// Beendet das Training und liefert die Zusammenfassung (WO-20).
     public func finish() throws -> WorkoutSummary? {
         guard let workout = editor?.workout else { return nil }
+        // Nicht gemachte Aufwärmsätze sind nur Vorschläge und bleiben nicht im Verlauf stehen.
+        editor?.removeOpenWarmups()
         try workouts.finish(workout, at: now())
         detach()
         return WorkoutSummary(workout: workout)
@@ -138,6 +145,7 @@ public final class WorkoutSessionController {
     private func attach(_ workout: Workout) -> WorkoutEditor {
         let editor = WorkoutEditor(workout: workout, mode: .live, workouts: workouts, bodyMeasurements: bodyMeasurements)
         editor.trainingSettings = trainingSettings
+        editor.addsWarmupsAutomatically = WorkoutPreferences.addsWarmups(in: preferences)
         editor.onGroupCompleted = { [weak self, weak editor] entry, group in
             guard let self, let editor else { return }
             if let seconds = editor.restSeconds(after: group, in: entry, policy: restPolicy) {
