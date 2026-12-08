@@ -5,13 +5,13 @@ import Persistence
 import SwiftUI
 import WorkoutSession
 
-/// Schwebende Leiste am unteren Rand des Live-Workouts, aufgebaut wie bei Bevel: links eine Kapsel mit
-/// Übung, Satz und Puls, rechts ein runder Knopf.
+/// Schwebende Leiste am unteren Rand des Live-Workouts, aufgebaut wie bei Bevel: eine Kapsel mit
+/// Übung, Satz und Puls.
 ///
-/// Ohne Pause zeigt sie den nächsten Satz mit seinen Werten; der Knopf hakt ihn ab. Das ist der einzige Haken
-/// für diesen Satz (die Zeile in der Karte zeigt dann keinen). Während der Pause zeigt sie „Pause“ mit
-/// Countdown, Fortschrittsbalken, ±15 s und darunter vollständig, was danach kommt; der Knopf überspringt
-/// die Pause (WO-11, WO-12). Ist alles erledigt, wird der Knopf zur Zielflagge zum Fertigstellen.
+/// Ohne Pause zeigt sie nur, was gerade dran ist (nächster Satz mit Werten). Abgehakt wird jeder Satz in
+/// seiner Zeile, die Leiste hat dafür keinen Knopf. Während der Pause zeigt sie „Pause“ mit Countdown,
+/// Fortschrittsbalken, ±15 s und darunter vollständig, was danach kommt; der runde Knopf rechts überspringt
+/// die Pause (WO-11, WO-12). Ist alles erledigt, erscheint rechts die Zielflagge zum Fertigstellen.
 struct CurrentSetDock: View {
     let session: WorkoutSessionController
     let editor: WorkoutEditor
@@ -36,37 +36,22 @@ struct CurrentSetDock: View {
 
     private func setContent(_ entry: WorkoutExercise) -> some View {
         let position = editor.setPosition(in: entry)
-        return HStack(spacing: GravitySpacing.xSmall) {
-            DockPanel {
-                HStack(spacing: GravitySpacing.small) {
-                    ExerciseThumbnail(entry: entry, size: 40)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(entry.exercise?.name ?? String(localized: "Gelöschte Übung"))
-                            .font(.headline)
-                            .foregroundStyle(GravityColor.textPrimary)
-                        Text(detail(for: entry, position: position))
-                            .font(.subheadline)
-                            .foregroundStyle(GravityColor.textSecondary)
-                            .monospacedDigit()
-                    }
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.85)
-                    Spacer(minLength: 0)
-                    HeartRateBadge(reading: heartRate)
+        return DockPanel {
+            HStack(spacing: GravitySpacing.small) {
+                ExerciseThumbnail(entry: entry, size: 40)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(entry.exercise?.name ?? String(localized: "Gelöschte Übung"))
+                        .font(.headline)
+                        .foregroundStyle(GravityColor.textPrimary)
+                    Text(detail(for: entry, position: position))
+                        .font(.subheadline)
+                        .foregroundStyle(GravityColor.textSecondary)
+                        .monospacedDigit()
                 }
-            }
-            if position == .allDone {
-                // Übung fertig, aber andere Übungen haben noch offene Sätze.
-                Image(systemName: "checkmark")
-                    .font(.title3.weight(.bold))
-                    .foregroundStyle(GravityColor.Status.success)
-                    .frame(width: DockButton.size, height: DockButton.size)
-                    .glassEffect(.regular.tint(GravityColor.surface.opacity(0.6)), in: .circle)
-                    .accessibilityHidden(true)
-            } else {
-                DockButton(systemImage: "checkmark", isProminent: true, label: "Satz abhaken") {
-                    session.completeNextSet()
-                }
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
+                Spacer(minLength: 0)
+                HeartRateBadge(reading: heartRate)
             }
         }
         .accessibilityElement(children: .contain)

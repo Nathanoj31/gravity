@@ -7,8 +7,7 @@ import WorkoutSession
 /// Ein Satz im Training: Nummer bzw. Satztyp, Werte, Abhaken (WO-03 bis WO-08).
 ///
 /// Der nächste offene Satz bekommt Vorschläge, der gerade abgehakte die RIR-Auswahl.
-/// Ist er der Satz, den die schwebende Leiste unten abhakt, fehlt der Haken in der Zeile, damit es
-/// für denselben Satz nur einen Knopf gibt.
+/// Jeder Satz, auch der aktuelle, wird rechts in seiner Zeile abgehakt; die schwebende Leiste hat keinen Haken.
 struct SetGroupRow: View {
     let editor: WorkoutEditor
     let entry: WorkoutExercise
@@ -21,8 +20,6 @@ struct SetGroupRow: View {
     let asksForRIR: Bool
     /// Der Satz, an dem das Training gerade steht (aktuelle Übung, nächster offener Satz).
     var isActive = false
-    /// Die schwebende Leiste hakt diesen Satz ab; die Zeile zeigt dann keinen eigenen Haken.
-    var isCheckedInDock = false
 
     private var kind: ExerciseKind {
         entry.exercise?.kind ?? .weightReps
@@ -45,13 +42,7 @@ struct SetGroupRow: View {
                         sideInputs(for: set)
                     }
                 }
-                if isCheckedInDock {
-                    Color.clear
-                        .frame(width: 44, height: 44)
-                        .accessibilityHidden(true)
-                } else {
-                    checkButton
-                }
+                checkButton
             }
             details
         }
@@ -59,7 +50,6 @@ struct SetGroupRow: View {
         // erkennbar (weiß gefüllte Nummer, weiße Kontur).
         .animation(.snappy, value: isActive)
         .animation(.snappy, value: group.isCompleted)
-        .animation(.snappy, value: isCheckedInDock)
         .animation(.snappy, value: asksForRIR)
     }
 
@@ -100,19 +90,25 @@ struct SetGroupRow: View {
                 .foregroundStyle(checkForeground)
                 .frame(width: 44, height: 44)
                 .background {
-                    // Erledigt = grün wie bei Bevel; die Akzentfarbe bleibt dem Haken in der Satzleiste.
+                    // Erledigt = grün wie bei Bevel; offen nur eine Kontur, die Akzentfarbe bleibt der Fertigstellen-Aktion.
                     Circle().fill(group.isCompleted ? GravityColor.Status.success : Color.clear)
                 }
                 .overlay {
+                    // Der aktuelle Satz hat wie seine Felder eine weiße Kontur, damit man den Haken sofort findet.
                     Circle().strokeBorder(
-                        isNext ? GravityColor.Action.secondary : GravityColor.Data.comparison,
-                        lineWidth: group.isCompleted ? 0 : 1.5
+                        checkBorder,
+                        lineWidth: group.isCompleted ? 0 : (isActive ? 2 : 1.5)
                     )
                 }
                 .contentShape(.circle)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(group.isCompleted ? "Satz wieder öffnen" : "Satz abhaken")
+    }
+
+    private var checkBorder: Color {
+        if isActive { return GravityColor.textPrimary }
+        return isNext ? GravityColor.Action.secondary : GravityColor.Data.comparison
     }
 
     private var checkForeground: AnyShapeStyle {
