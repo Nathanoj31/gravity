@@ -88,11 +88,17 @@ struct SetGroupRow: View {
                 isCurrent: isActive,
                 weights: editor.availableWeights(for: entry),
                 isDraggable: inputMode == .swipe,
-                onTapField: usesKeypad && set.participant == .user ? { keypadStart = $0 } : nil
+                onTapField: keypadAction(for: set)
             ) { change in
                 editor.update(set, change)
             }
         }
+    }
+
+    /// Im Ziffernblock-Modus öffnet ein Tipp auf Jonathans Felder den Ziffernblock; Partnerwerte behalten das Scroll-Rad.
+    private func keypadAction(for set: SetEntry) -> (@MainActor (SetField) -> Void)? {
+        guard usesKeypad, set.participant == .user else { return nil }
+        return { field in keypadStart = field }
     }
 
     /// Tipp hakt ab; langes Drücken bietet Dropset und Teilwiederholungen an (nur bei Kraftübungen).
