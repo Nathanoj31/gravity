@@ -4,7 +4,7 @@ import SwiftUI
 ///
 /// Übernimmt nahtlos vom System-Startbild (`UILaunchScreen` in Config/Info.plist: Farbe
 /// `LaunchBackground`, Bild `LaunchLogo`): gleiche Farbe, Logo gleich groß und genau in der Mitte.
-/// Nur der Name blendet zusätzlich ein. Das Bild erzeugt `tools/app-icon/launch.js`.
+/// Nur der Name blendet zusätzlich ein, sofort mit dem ersten Frame. Das Bild erzeugt `tools/app-icon/launch.js`.
 public struct GravitySplash: View {
     /// Muss zur Größe in `tools/app-icon/launch.js` passen.
     public static let logoSize: CGFloat = 112
@@ -25,14 +25,15 @@ public struct GravitySplash: View {
                         .foregroundStyle(GravityColor.textPrimary)
                         .fixedSize()
                         .opacity(showsName ? 1 : 0)
-                        .offset(y: showsName ? 30 : 38)
+                        .offset(y: 30)
                 }
         }
         .ignoresSafeArea()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: "Gravity"))
+        // Der Name kommt direkt mit dem ersten Frame, nur ganz kurz weich eingeblendet.
         .onAppear {
-            withAnimation(.easeOut(duration: 0.35)) { showsName = true }
+            withAnimation(.easeOut(duration: 0.15)) { showsName = true }
         }
     }
 }
@@ -41,7 +42,7 @@ public extension View {
     /// Legt beim Start den `GravitySplash` über die App und blendet ihn aus, sobald die erste Seite steht.
     ///
     /// - Parameter minimumDuration: So lange bleibt er mindestens, damit Logo und Name nicht nur aufblitzen.
-    func launchSplash(minimumDuration: Duration = .milliseconds(700)) -> some View {
+    func launchSplash(minimumDuration: Duration = .milliseconds(900)) -> some View {
         modifier(LaunchSplashModifier(minimumDuration: minimumDuration))
     }
 }
