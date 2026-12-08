@@ -20,6 +20,8 @@ struct ExerciseRecord: Codable, Sendable, Equatable {
     var targetRIR: Int?
     /// Geräte-Einstellungen (Sitz, Lehne …), seit Schema V3; fehlen in älteren Backups.
     var machineSettings: String?
+    /// Skill-Stufe, seit Schema V4; fehlt in älteren Backups.
+    var skillStage: String?
     var createdAt: Date
 
     init(_ model: Exercise) {
@@ -36,6 +38,7 @@ struct ExerciseRecord: Codable, Sendable, Equatable {
         repRangeUpper = model.repRangeUpper
         targetRIR = model.targetRIR
         machineSettings = model.machineSettingsRaw
+        skillStage = model.skillStageRaw
         createdAt = model.createdAt
     }
 
@@ -53,6 +56,7 @@ struct ExerciseRecord: Codable, Sendable, Equatable {
         model.repRangeUpper = repRangeUpper
         model.targetRIR = targetRIR
         model.machineSettingsRaw = machineSettings
+        model.skillStageRaw = skillStage
         model.createdAt = createdAt
         return model
     }

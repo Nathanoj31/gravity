@@ -9,6 +9,8 @@ public struct LoggedSet: Hashable, Sendable {
     public var values: SetValues
     /// Körpergewicht in kg zum Zeitpunkt des Satzes (WO-09).
     public var bodyweight: Double?
+    /// Griff, Sauberkeit, Band und Weste (CA-04, CA-06 bis CA-08).
+    public var technique: SetTechnique
 
     public init(
         kind: ExerciseKind,
@@ -16,7 +18,8 @@ public struct LoggedSet: Hashable, Sendable {
         side: SetSide = .both,
         participant: SetParticipant = .user,
         values: SetValues,
-        bodyweight: Double? = nil
+        bodyweight: Double? = nil,
+        technique: SetTechnique = .standard
     ) {
         self.kind = kind
         self.type = type
@@ -24,11 +27,17 @@ public struct LoggedSet: Hashable, Sendable {
         self.participant = participant
         self.values = values
         self.bodyweight = bodyweight
+        self.technique = technique
     }
 
     /// Zählt für Jonathans Statistik und das Arbeitsvolumen (WO-07, WO-17).
     public var countsTowardStatistics: Bool {
         participant.countsTowardStatistics && type.countsTowardWorkingVolume
+    }
+
+    /// Zählt als Bestleistung bzw. für eine Skill-Stufe: gezählt und sauber ausgeführt (CA-08).
+    public var countsForRecords: Bool {
+        countsTowardStatistics && technique.quality.countsForRecords
     }
 }
 

@@ -81,4 +81,48 @@ struct MigrationTests {
         #expect(variant.machineSettingsRaw == nil)
         #expect(variant.exercise?.machineSettingsRaw == nil)
     }
+
+    @Test func migratesV3StoreToV4() throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "gravity-migration-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appending(path: "Gravity.store")
+
+        do {
+            let schema = Schema(versionedSchema: SchemaV3.self)
+            let configuration = ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)
+            let container = try ModelContainer(for: schema, configurations: [configuration])
+            let context = container.mainContext
+            let exercise = SchemaV3.Exercise(name: "Klimmzüge", equipment: .bodyweight)
+            exercise.machineSettingsRaw = "Stange|hoch"
+            let workout = SchemaV3.Workout(startedAt: .now)
+            workout.lockerNumber = "42"
+            let set = SchemaV3.SetEntry(order: 0)
+            set.reps = 8
+            set.addedWeight = 10
+            context.insert(exercise)
+            context.insert(workout)
+            context.insert(set)
+            try context.save()
+        }
+
+        let schema = Schema(versionedSchema: CurrentSchema.self)
+        let configuration = ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)
+        let container = try ModelContainer(for: schema, migrationPlan: GravityMigrationPlan.self, configurations: [configuration])
+        let context = container.mainContext
+
+        let exercise = try #require(try context.fetch(FetchDescriptor<Exercise>()).first)
+        #expect(exercise.name == "Klimmzüge")
+        #expect(exercise.machineSettingsRaw == "Stange|hoch")
+        #expect(exercise.skillStageRaw == nil)
+
+        let workout = try #require(try context.fetch(FetchDescriptor<Workout>()).first)
+        #expect(workout.lockerNumber == "42")
+        #expect(workout.wornLoad == nil)
+
+        let set = try #require(try context.fetch(FetchDescriptor<SetEntry>()).first)
+        #expect(set.reps == 8)
+        #expect(set.addedWeight == 10)
+        #expect(set.technique == .standard)
+    }
 }

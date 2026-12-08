@@ -247,6 +247,14 @@ struct SetSummaryRow: View {
             Text(SetValuesFormat.describe(set.values, kind: kind))
                 .monospacedDigit()
                 .foregroundStyle(GravityColor.textPrimary)
+            // Griff, Band, Weste, Kipping (CA-04, CA-06 bis CA-08).
+            let technique = SetTechniqueFormat.describe(set.technique)
+            if !technique.isEmpty {
+                Text(technique)
+                    .font(.caption)
+                    .foregroundStyle(GravityColor.textTertiary)
+                    .lineLimit(1)
+            }
             Spacer()
             if !set.isCompleted {
                 Text("offen")

@@ -25,6 +25,8 @@ struct SetInputs: View {
     var weights: AvailableWeights?
     /// Ein Tipp öffnet den Ziffernblock für den ganzen Satz bei diesem Feld (WO-04).
     var onTapField: (@MainActor (SetField) -> Void)?
+    /// Öffnet den Halte-Timer bei Zeit-Übungen (CA-02); `nil` blendet den Knopf aus.
+    var onHoldTimer: (@MainActor () -> Void)?
     let onChange: @MainActor (_ change: (inout SetValues) -> Void) -> Void
 
     var body: some View {
@@ -38,7 +40,11 @@ struct SetInputs: View {
         case .assistedBodyweight:
             pair(field(.weight(step: weightStep), \.assistWeight, prefix: "−", tap: .load), field(.reps, \.reps))
         case .duration:
-            field(.seconds, \.durationSeconds, tap: nil)
+            if let onHoldTimer {
+                pair(field(.seconds, \.durationSeconds, tap: nil), HoldTimerButton(action: onHoldTimer))
+            } else {
+                field(.seconds, \.durationSeconds, tap: nil)
+            }
         case .cardio:
             CardioInputs(values: values, placeholder: placeholder, isCompleted: isCompleted, isCurrent: isCurrent, onChange: onChange)
         }
@@ -155,5 +161,22 @@ struct CardioInputs: View {
                 onChange { $0.level = newValue.map { Int($0.rounded()) } }
             }
         }
+    }
+}
+
+/// Knopf neben der Haltezeit: startet die Stoppuhr (CA-02).
+struct HoldTimerButton: View {
+    let action: @MainActor () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Label("Halten", systemImage: "stopwatch")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(GravityColor.textPrimary)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .background(GravityColor.surfaceElevated, in: .rect(cornerRadius: GravityRadius.icon, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint(Text("Startet die Stoppuhr für diesen Satz"))
     }
 }

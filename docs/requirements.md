@@ -188,6 +188,23 @@ Umfang wie hier beschrieben; Jonathan meldet, wenn etwas fehlt. Neue Auswertunge
 | SE-05 | Spotify verbinden/trennen | P1 |
 | SE-06 | **Onboarding** beim ersten Start: Einheiten, Körpergewicht, Apple-Health-Zugriff, Mitteilungen, optional Import | P1 |
 
+### 3.9 Calisthenics (CA)
+
+Jonathan trainiert Gym und Calisthenics gemischt (Entscheidung 08.12.2026).
+
+| ID | Anforderung | Prio |
+|---|---|---|
+| CA-01 | **Skill-Progressionen:** Skills mit Stufen (z. B. Tuck → Advanced Tuck → Straddle → Planche), je Stufe ein Ziel (z. B. 3 × 15 s). Gravity zeigt die aktuelle Stufe und wann die nächste dran ist | P1 |
+| CA-02 | **Halte-Timer:** Bei Zeit-Übungen startet „Halten“ eine bildschirmfüllende Stoppuhr (3 s Countdown, Ring bis zur Zielzeit, Vibration beim Ziel). Ein Tipp stoppt, speichert die Zeit und hakt den Satz ab | P1 |
+| CA-03 | **Gesamtlast:** Körpergewicht (aus Health bzw. Messwerten) + Zusatz − Unterstützung zählt bei allen Körpergewichtsübungen in Volumen, 1RM und Bestleistungen (Abschnitt 4.8) | P1 |
+| CA-04 | **Band-Assistenz:** Band (Gelb, Rot, Schwarz, Lila, Grün, Blau) je Übung wählbar; die ungefähre Hilfe in kg zählt als Unterstützung | P1 |
+| CA-05 | **Skill-Baum:** Übersicht aller Skills und freigeschalteten Stufen im Weltraum-Look | P1 |
+| CA-06 | **Weste/Gürtel:** Einmal im Training anlegen (kg), gilt dann für alle offenen und folgenden Sätze von Körpergewichtsübungen; Ablegen per Kapsel im Trainingskopf | P1 |
+| CA-07 | **Griff-Varianten** am Satz (Standard, eng, weit, Kammgriff, neutral, falscher Griff) statt eigener Übungen; je Übung wählbar, je Satz abweichend; Bestleistungen getrennt je Griff | P1 |
+| CA-08 | **Wdh.-Qualität:** Satz als „mit Schwung/Kipping“ markieren (Langdruck auf den Haken). Zählt ins Volumen, aber nie als Bestleistung oder für eine Skill-Stufe | P1 |
+| CA-09 | **Max-Test-Tage:** Erinnerung alle paar Wochen an einen Test (max. Wdh., längster Hold) mit Verlauf | P1 |
+| CA-10 | **EMOM/AMRAP-Timer** für Zirkel im Training | P1 |
+
 ---
 
 ## 4. Berechnungen und Regeln
@@ -239,7 +256,7 @@ Für neue Übungen bzw. Geräte: mit leichtem Gewicht starten, nach jedem Test-S
 
 ### 4.8 Bodyweight-Volumen
 
-`Volumen = (Körpergewicht + Zusatzgewicht − Unterstützung) × Wdh.` Das Körpergewicht wird beim Satz gespeichert (letzter Wert vor dem Training).
+`Volumen = (Körpergewicht + Zusatzgewicht − Unterstützung) × Wdh.` Das Körpergewicht wird beim Satz gespeichert (letzter Wert vor dem Training). Gilt für alle Körpergewichtsübungen, auch reine Bodyweight-Übungen mit Weste (Zusatz) oder Band (Unterstützung) (CA-03).
 
 ---
 

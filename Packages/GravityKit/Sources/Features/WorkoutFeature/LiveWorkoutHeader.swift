@@ -74,6 +74,9 @@ struct LiveWorkoutHeader: View {
                 }
             }
             Section {
+                WornLoadMenuItems(editor: editor)
+            }
+            Section {
                 Button("Training beenden…", systemImage: "flag.checkered") { onFinish() }
             }
         } label: {
@@ -107,6 +110,15 @@ struct LiveWorkoutHeader: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text("Spind \(locker)"))
                 .accessibilityHint(Text("Spindnummer ändern"))
+            }
+            if let load = editor.wornLoad {
+                // Angelegte Weste/Gürtel bleibt sichtbar, ein Tipp legt sie ab (CA-06).
+                Menu {
+                    Button("\(WornLoadText.title(load)) ablegen", systemImage: "minus.circle") { editor.putOn(nil) }
+                } label: {
+                    HeaderChip(title: WornLoadText.title(load), systemImage: WornLoadText.icon(load.kind))
+                }
+                .accessibilityLabel(Text("\(WornLoadText.title(load)) angelegt"))
             }
             if groups > 0 {
                 HeaderChip(
