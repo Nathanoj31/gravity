@@ -117,12 +117,13 @@ Schwebende, halbtransparente Pill-Leiste unten (siehe `design.md`, Referenz 1 un
 | WO-21 | **Nachtragen:** Training oder einzelne Sätze nachträglich mit Datum/Uhrzeit erfassen oder bearbeiten | P1 |
 | WO-22 | Ein laufendes Training übersteht App-Beenden, Absturz und Neustart des iPhones ohne Datenverlust | P1★ |
 | WO-23 | **Musiksteuerung (Spotify)** in der Workout-Ansicht: Titel anzeigen, Play/Pause, vor/zurück | P1 |
-| WO-24 | **Satz-Eingabe per Ziffernblock** für den ganzen Satz (Gewicht → Weiter → Wdh. → Abhaken). Wischen über den Wert wurde getestet und wieder entfernt (zu umständlich, Entscheidung 08.12.2026) | P1 |
+| WO-24 | **Satz-Eingabe per Ziffernblock** für den ganzen Satz (Gewicht → Weiter → Wdh. → Abhaken); Standard, alternativ Schnellknöpfe (WO-30). Wischen über den Wert wurde getestet und wieder entfernt (zu umständlich, Entscheidung 08.12.2026) | P1 |
 | WO-25 | Nach dem Haken scrollt die Liste zum nächsten Satz, im Supersatz zur nächsten Übung der Gruppe | P1 |
 | WO-26 | **Rückgängig** für Abhaken, Satz löschen und Übung entfernen (Leiste über der Satzleiste, 5 s) | P1 |
 | WO-27 | **Hinweis auf unpassende Gewichte:** Ein Gewicht, das es am Gerät nicht gibt (EX-07), wird markiert, mit den nächsten Stufen zum Antippen | P1 |
 | WO-28 | Langes Drücken auf den Haken: **Dropset anhängen** (ca. −20 %, auf echte Stufe gerundet) und **Teilwiederholungen** (+1 bis +5; zählen nicht ins Volumen/1RM) | P1 |
 | WO-29 | **Echte Pausen:** Abstand zwischen zwei Haken minus geschätzter Satzdauer (3 s je Wdh.), Ø und längste Pause in Zusammenfassung und Trainingsdetail | P1 |
+| WO-30 | **Schnellknöpfe** als zweite Satz-Eingabe (Einstellungen › Training › Satz-Eingabe: *Ziffernblock* oder *Schnellknöpfe*): unter dem aktuellen Satz „Wie angezeigt“, „+1 Wdh.“ und „+ Gewichtsschritt“; ein Tipp trägt ein und hakt ab. Tipp auf die Werte öffnet weiter den Ziffernblock | P1 |
 
 ### 3.4 System-Integration (SY)
 

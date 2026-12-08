@@ -64,4 +64,21 @@ struct WorkoutEditorMachineTests {
         #expect(upcoming.machineSettings.summary == "Sitz 4")
         #expect(upcoming.plates == nil)
     }
+
+    @Test func quickButtonEntersValuesAndCompletes() throws {
+        let (editor, entry) = try makeLive(ExerciseDraft(name: "Beinpresse", equipment: .machine))
+        editor.addSet(to: entry)
+        let first = try #require(entry.setGroups.first)
+        editor.complete(first, in: entry, with: SetValues(weight: 80, reps: 10))
+        let done = try #require(entry.setGroups.first)
+        #expect(done.isCompleted)
+        #expect(done.sets.first?.weight == 80)
+
+        // „Wie angezeigt“: der zweite Satz übernimmt den vorherigen als Platzhalter.
+        let second = try #require(entry.setGroups.dropFirst().first)
+        editor.complete(second, in: entry, with: nil)
+        let secondDone = try #require(entry.setGroups.dropFirst().first)
+        #expect(secondDone.isCompleted)
+        #expect(secondDone.sets.first?.reps == 10)
+    }
 }

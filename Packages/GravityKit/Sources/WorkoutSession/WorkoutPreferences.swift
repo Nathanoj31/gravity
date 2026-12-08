@@ -14,4 +14,23 @@ public enum WorkoutPreferences {
     public static func addsWarmups(in defaults: UserDefaults) -> Bool {
         defaults.object(forKey: addsWarmupsKey) as? Bool ?? true
     }
+
+    /// Wie Satzwerte eingetragen werden (`SetInputMode`). Standard: Ziffernblock.
+    public static let setInputModeKey = "workout.setInputMode"
+}
+
+/// Eingabe der Satzwerte im Training (WO-24, WO-30).
+public enum SetInputMode: String, CaseIterable, Sendable {
+    /// Ein Tipp auf Gewicht oder Wdh. öffnet den Ziffernblock für den ganzen Satz.
+    case keypad
+    /// Unter dem aktuellen Satz stehen große Knöpfe („wie angezeigt“, „+1 Wdh.“, „+ Gewicht“), die den Satz
+    /// mit einem Tipp eintragen und abhaken. Der Ziffernblock bleibt für Ausnahmen.
+    case quickButtons
+
+    public var title: String {
+        switch self {
+        case .keypad: String(localized: "Ziffernblock")
+        case .quickButtons: String(localized: "Schnellknöpfe")
+        }
+    }
 }
