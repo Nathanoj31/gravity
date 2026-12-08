@@ -6,6 +6,7 @@ import HomeFeature
 import LiveActivityService
 import PlansFeature
 import SwiftUI
+import WatchLink
 import WorkoutFeature
 import WorkoutSession
 
@@ -86,6 +87,13 @@ struct WorkoutObservers: View {
                 initial: true
             ) { _, snapshot in
                 container.liveActivity.sync(snapshot)
+            }
+            // Apple Watch: gleicher Anlass, eigener Stand mit Satz-ID und Gerätegewichten.
+            .onChange(of: WatchStateMapper.state(for: container.session), initial: true) { old, state in
+                if old.isActive != state.isActive, state.isActive {
+                    container.watch.launchWatchApp()
+                }
+                container.watch.send(state)
             }
     }
 }

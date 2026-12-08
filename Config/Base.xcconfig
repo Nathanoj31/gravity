@@ -3,7 +3,10 @@
 // Persönliche Werte (Team-ID, ggf. eigene Bundle-ID, iCloud an/aus) gehören in
 // Config/Local.xcconfig. Die Datei ist nicht im Repository; Vorlage: Config/Local.example.xcconfig.
 
-PRODUCT_BUNDLE_IDENTIFIER = com.nathanoj31.gravity
+// Bundle-ID der iPhone-App. Watch-App und Live Activity hängen ihre Endung an; die Watch-App
+// braucht die ID der iPhone-App außerdem als „Companion“. Eigene ID: GRAVITY_BUNDLE_ID in Local.xcconfig ändern.
+GRAVITY_BUNDLE_ID = com.nathanoj31.gravity
+PRODUCT_BUNDLE_IDENTIFIER = $(GRAVITY_BUNDLE_ID)
 DEVELOPMENT_TEAM =
 
 // iCloud-Sync (CloudKit) braucht einen bezahlten Apple-Developer-Account.

@@ -10,8 +10,8 @@
 // Die ID steht hinter „OU=“.
 DEVELOPMENT_TEAM = ABCDE12345
 
-// Nur nötig, wenn die Bundle-ID schon vergeben ist.
-// PRODUCT_BUNDLE_IDENTIFIER = com.deinname.gravity
+// Nur nötig, wenn die Bundle-ID schon vergeben ist (gilt auch für Watch-App und Live Activity).
+// GRAVITY_BUNDLE_ID = com.deinname.gravity
 
 // Mit bezahltem Apple-Developer-Account: iCloud-Sync einschalten.
 // GRAVITY_ICLOUD = YES

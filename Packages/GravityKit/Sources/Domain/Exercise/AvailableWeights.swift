@@ -5,7 +5,7 @@ import Foundation
 /// Wischen auf dem Gewicht, „+ Gewicht“, Dropsets und der Hinweis auf unpassende Gewichte rechnen
 /// nur mit diesen Stufen. Ohne feste Liste (`weights == nil`) ist jedes Vielfache von `step` erlaubt.
 /// Alle Werte in Kilogramm.
-public struct AvailableWeights: Hashable, Sendable {
+public struct AvailableWeights: Hashable, Codable, Sendable {
     /// Erlaubte Gewichte aufsteigend, oder `nil` für „jedes Vielfache von `step`“.
     public let weights: [Double]?
     /// Schritt ohne feste Liste; bei fester Liste nur zur Orientierung (kleinster Abstand).

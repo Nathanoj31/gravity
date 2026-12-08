@@ -29,6 +29,8 @@ public protocol HeartRateMonitoring: AnyObject {
     var latest: HeartRateReading? { get }
     func start(since start: Date)
     func stop()
+    /// Puls aus einer anderen Quelle, z. B. live von der Gravity-App auf der Watch.
+    func receive(_ reading: HeartRateReading)
 }
 
 /// Echte Implementierung über eine fortlaufende HealthKit-Abfrage.
@@ -66,7 +68,7 @@ public final class HealthKitHeartRateMonitor: HeartRateMonitoring {
         latest = nil
     }
 
-    private func receive(_ reading: HeartRateReading) {
+    public func receive(_ reading: HeartRateReading) {
         guard reading.date >= (latest?.date ?? .distantPast) else { return }
         latest = reading
     }
@@ -116,4 +118,7 @@ public final class PreviewHeartRateMonitor: HeartRateMonitoring {
 
     public func start(since start: Date) {}
     public func stop() {}
+    public func receive(_ reading: HeartRateReading) {
+        latest = reading
+    }
 }
