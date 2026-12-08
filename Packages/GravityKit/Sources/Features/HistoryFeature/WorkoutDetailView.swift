@@ -70,6 +70,12 @@ public struct WorkoutDetailView: View {
                     )
                 }
             }
+            if let notes = workout.notes?.trimmingCharacters(in: .whitespacesAndNewlines), !notes.isEmpty {
+                // Notiz des Trainings, z. B. Ergebnisse von EMOM/AMRAP-Timern (CA-10).
+                GravityPanel(String(localized: "Notiz")) {
+                    PanelNote(text: notes, systemImage: "note.text")
+                }
+            }
             if let score, !workout.isShortSession {
                 SessionScorePanel(score: score, records: digest?.personalRecords ?? 0)
             }

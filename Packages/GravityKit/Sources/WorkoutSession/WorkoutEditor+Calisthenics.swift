@@ -108,6 +108,17 @@ public extension WorkoutEditor {
         return set.durationSeconds ?? placeholder(for: set, in: entry)?.durationSeconds
     }
 
+    // MARK: EMOM/AMRAP (CA-10)
+
+    /// Hängt das Ergebnis eines Intervall-Timers als Zeile an die Trainingsnotiz, z. B. „AMRAP 10 min: 7 Runden“.
+    func logInterval(_ summary: String) {
+        perform {
+            let existing = workout.notes?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            workout.notes = existing.isEmpty ? summary : "\(existing)\n\(summary)"
+            try workouts.save()
+        }
+    }
+
     // MARK: Übernahme auf neue Sätze
 
     /// Gibt neuen Sätzen Griff und Band des Satzes davor (bzw. vom letzten Mal) und die angelegte Weste.

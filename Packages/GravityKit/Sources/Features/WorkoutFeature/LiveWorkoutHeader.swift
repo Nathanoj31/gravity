@@ -18,6 +18,7 @@ struct LiveWorkoutHeader: View {
     @State private var isEditingLocker = false
     @State private var isEditingPartner = false
     @State private var partnerText = ""
+    @State private var isShowingIntervalTimer = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: GravitySpacing.medium) {
@@ -43,6 +44,9 @@ struct LiveWorkoutHeader: View {
         .padding(.top, GravitySpacing.xSmall)
         .sheet(isPresented: $isEditingLocker) {
             LockerEditSheet(editor: editor)
+        }
+        .fullScreenCover(isPresented: $isShowingIntervalTimer) {
+            IntervalTimerView { summary in editor.logInterval(summary) }
         }
         .alert("Trainingspartner", isPresented: $isEditingPartner) {
             TextField("Name", text: $partnerText)
@@ -75,6 +79,7 @@ struct LiveWorkoutHeader: View {
             }
             Section {
                 WornLoadMenuItems(editor: editor)
+                Button("EMOM/AMRAP-Timer", systemImage: "timer") { isShowingIntervalTimer = true }
             }
             Section {
                 Button("Training beenden…", systemImage: "flag.checkered") { onFinish() }
