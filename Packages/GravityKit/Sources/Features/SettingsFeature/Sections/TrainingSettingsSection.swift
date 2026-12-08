@@ -3,11 +3,12 @@ import DesignSystem
 import SwiftUI
 import WorkoutSession
 
-/// Ablauf im Training: Wochenziel, Spindnummer, Display, Haptik.
+/// Ablauf im Training: Wochenziel, Spindnummer, Aufwärmsätze, Display, Haptik.
 struct WorkoutPreferencesSection: View {
     @AppStorage(AnalyticsSettings.weeklyTargetKey) private var weeklyTarget = AnalyticsSettings.defaultWeeklyTarget
     @AppStorage(WorkoutPreferences.asksForLockerKey) private var asksForLocker = true
     @AppStorage(WorkoutPreferences.keepsScreenAwakeKey) private var keepsScreenAwake = false
+    @AppStorage(WorkoutPreferences.addsWarmupsKey) private var addsWarmups = true
     @AppStorage(GravityHaptic.isEnabledKey) private var isHapticsEnabled = true
 
     var body: some View {
@@ -26,6 +27,13 @@ struct WorkoutPreferencesSection: View {
                 systemImage: "lock.fill",
                 tint: GravityColor.warning,
                 isOn: $asksForLocker
+            )
+            PanelToggleRow(
+                title: "Aufwärmsätze vorschlagen",
+                subtitle: "1–2 Sätze vor der ersten Übung je Muskel, zählen nicht in die Statistik",
+                systemImage: "flame.fill",
+                tint: GravityColor.accent,
+                isOn: $addsWarmups
             )
             PanelToggleRow(
                 title: "Display anlassen",

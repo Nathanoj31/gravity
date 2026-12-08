@@ -33,6 +33,9 @@ public final class WorkoutEditor {
     /// Letzte rückgängig machbare Aktion (Abhaken, Satz löschen, Übung entfernen). Die Oberfläche zeigt dazu
     /// ein paar Sekunden lang „Rückgängig“.
     public internal(set) var pendingUndo: PendingUndo?
+    /// Legt bei der ersten Übung je Muskel 1–2 Aufwärmsätze an (WO-15). Der `WorkoutSessionController`
+    /// setzt den Schalter aus `WorkoutPreferences.addsWarmupsKey`.
+    @ObservationIgnored public var addsWarmupsAutomatically = false
 
     let workouts: any WorkoutRepository
     private let bodyMeasurements: any BodyMeasurementRepository
@@ -84,6 +87,9 @@ public final class WorkoutEditor {
                 try workouts.addSet(to: entry, type: .working, sides: sides(for: exercise))
             }
         }
+        if let added = exercises.last, added.exercise?.id == exercise.id {
+            addAutomaticWarmups(to: [added])
+        }
     }
 
     public func remove(_ entry: WorkoutExercise) {
@@ -98,6 +104,32 @@ public final class WorkoutEditor {
     public func move(_ entry: WorkoutExercise, by offset: Int) {
         guard let index = exercises.firstIndex(where: { $0.id == entry.id }) else { return }
         perform { try workouts.move(entry, to: index + offset) }
+    }
+
+    /// Zieht eine Übung im laufenden Training vor `target`, z. B. weil ihr Gerät gerade frei ist.
+    /// Ein Supersatz, aus dem sie kommt oder in den sie fällt, wird dabei sauber gelöst.
+    public func move(_ entry: WorkoutExercise, before target: WorkoutExercise) {
+        guard entry.id != target.id else { return }
+        perform {
+            entry.supersetGroup = nil
+            let ordered = exercises.filter { $0.id != entry.id }
+            let index = ordered.firstIndex { $0.id == target.id } ?? ordered.count
+            // Mitten in einen Supersatz einsortiert: davor einsortieren statt die Gruppe zu zerreißen.
+            let insertion = supersetStart(at: index, in: ordered)
+            try workouts.move(entry, to: insertion)
+            normalizeSupersets()
+            try workouts.save()
+        }
+    }
+
+    /// Schiebt eine Übung ans Ende der Liste (Drag auf „Übung hinzufügen“ bzw. ans Listenende).
+    public func moveToEnd(_ entry: WorkoutExercise) {
+        perform {
+            entry.supersetGroup = nil
+            try workouts.move(entry, to: exercises.count)
+            normalizeSupersets()
+            try workouts.save()
+        }
     }
 
     /// Wechselt das Gerät (EX-05). „Letztes Mal“-Werte gelten danach für das neue Gerät.
@@ -129,6 +161,27 @@ public final class WorkoutEditor {
         }
     }
 
+    /// Supersatz per Drag (WO-07): Legt `dragged` direkt hinter `target` und verbindet beide.
+    /// Gehört `target` schon zu einem Supersatz, kommt `dragged` ans Ende dieser Gruppe (Tri- oder Riesensatz).
+    public func joinSuperset(_ dragged: WorkoutExercise, with target: WorkoutExercise) {
+        guard dragged.id != target.id else { return }
+        perform {
+            dragged.supersetGroup = nil
+            let ordered = exercises.filter { $0.id != dragged.id }
+            guard let targetIndex = ordered.firstIndex(where: { $0.id == target.id }) else { return }
+            let group = target.supersetGroup ?? (ordered.compactMap(\.supersetGroup).max() ?? 0) + 1
+            target.supersetGroup = group
+            var end = targetIndex
+            while end + 1 < ordered.count, ordered[end + 1].supersetGroup == group {
+                end += 1
+            }
+            try workouts.move(dragged, to: end + 1)
+            dragged.supersetGroup = group
+            normalizeSupersets()
+            try workouts.save()
+        }
+    }
+
     /// Ob nach dieser Übung direkt die nächste im Supersatz folgt.
     public func continuesSuperset(_ entry: WorkoutExercise) -> Bool {
         let ordered = exercises
@@ -146,9 +199,20 @@ public final class WorkoutEditor {
         return ordered[index - 1].supersetGroup == group
     }
 
+    /// Erster Platz der Supersatz-Gruppe, in die `index` fallen würde, sonst `index` selbst.
+    private func supersetStart(at index: Int, in ordered: [WorkoutExercise]) -> Int {
+        guard index > 0, index < ordered.count, let group = ordered[index].supersetGroup,
+              ordered[index - 1].supersetGroup == group else { return index }
+        var start = index
+        while start > 0, ordered[start - 1].supersetGroup == group {
+            start -= 1
+        }
+        return start
+    }
+
     /// Entfernt Supersatz-Nummern, die nur noch eine Übung haben.
-    private func normalizeSupersets() {
-        let ordered = exercises
+    func normalizeSupersets() {
+        let ordered = workout.orderedExercises
         for (index, entry) in ordered.enumerated() where entry.supersetGroup != nil {
             let previous = index > 0 ? ordered[index - 1].supersetGroup : nil
             let next = index + 1 < ordered.count ? ordered[index + 1].supersetGroup : nil

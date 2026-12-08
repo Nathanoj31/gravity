@@ -45,16 +45,14 @@ struct ProgressionEngineTests {
         #expect(limited.load(for: 140).platesPerSide == [20, 10, 10, 10])
     }
 
-    @Test func warmupFollowsBarbellScheme() {
-        let warmups = WarmupCalculator().sets(workingWeight: 100, scheme: .barbell, plates: PlateCalculator())
-        #expect(warmups == [
-            WarmupSet(weight: 20, reps: 10),
-            WarmupSet(weight: 40, reps: 8),
-            WarmupSet(weight: 60, reps: 5),
-            WarmupSet(weight: 80, reps: 3),
-        ])
-        let machine = WarmupCalculator().sets(workingWeight: 45, scheme: .machine, weightStep: 5)
-        #expect(machine.map(\.weight) == [25, 35])
+    @Test func warmupHasAtMostTwoSets() {
+        let calculator = WarmupCalculator()
+        let barbell = calculator.sets(workingWeight: 100, scheme: calculator.scheme(for: .heavyCompound), plates: PlateCalculator())
+        #expect(barbell == [WarmupSet(weight: 50, reps: 8), WarmupSet(weight: 75, reps: 4)])
+        let isolation = calculator.sets(workingWeight: 45, scheme: calculator.scheme(for: .isolation), weightStep: 5)
+        #expect(isolation == [WarmupSet(weight: 25, reps: 8)])
+        // Zu leicht für eine eigene Stufe: kein Aufwärmsatz.
+        #expect(calculator.sets(workingWeight: 2.5, scheme: .oneSet, weightStep: 2.5).isEmpty)
     }
 
     @Test func calibrationConvergesToTargetZone() {

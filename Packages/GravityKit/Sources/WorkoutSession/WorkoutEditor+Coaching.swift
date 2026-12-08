@@ -67,12 +67,12 @@ public extension WorkoutEditor {
 
     // MARK: Aufwärmen (4.5, WO-15)
 
-    /// Aufwärmsätze aus dem geplanten Arbeitsgewicht.
+    /// Ein bis zwei Aufwärmsätze aus dem geplanten Arbeitsgewicht: Grundübungen zwei, Isolationsübungen einer.
     func warmupSets(for entry: WorkoutExercise) -> [WarmupSet] {
         guard let exercise = entry.exercise, exercise.kind == .weightReps,
               let workingWeight = plannedWorkingWeight(for: entry), workingWeight > 0 else { return [] }
         let calculator = WarmupCalculator()
-        let scheme = calculator.scheme(for: equipment(of: entry))
+        let scheme = calculator.scheme(for: demand(of: entry))
         if let plates = plateCalculator(for: entry) {
             return calculator.sets(workingWeight: workingWeight, scheme: scheme, plates: plates)
         }
@@ -94,6 +94,34 @@ public extension WorkoutEditor {
             }
             try workouts.save()
         }
+    }
+
+    /// Legt automatisch Aufwärmsätze an, aber nur bei der ersten Übung je Muskel: Wer schon Bankdrücken
+    /// gemacht hat, braucht vor Schrägbankdrücken kein zweites Aufwärmen (Einstellung „Aufwärmsätze vorschlagen“).
+    ///
+    /// - Parameter entries: Die Übungen, die infrage kommen (beim Start alle, danach nur neu hinzugefügte).
+    ///   Übungen, deren Aufwärmsätze man gelöscht hat, bekommen so keine neuen.
+    func addAutomaticWarmups(to entries: [WorkoutExercise]) {
+        guard mode == .live, addsWarmupsAutomatically else { return }
+        let candidates = Set(entries.map(\.id))
+        var warmedUp: Set<MuscleGroup> = []
+        for entry in exercises {
+            let primary = entry.exercise?.muscles(.primary) ?? []
+            let isFirstForMuscle = !primary.isEmpty && !primary.isSubset(of: warmedUp)
+            warmedUp.formUnion(primary)
+            guard candidates.contains(entry.id), isFirstForMuscle,
+                  !entry.setGroups.contains(where: \.isCompleted) else { continue }
+            addWarmups(to: entry)
+        }
+    }
+
+    /// Entfernt Aufwärmsätze, die nicht gemacht wurden, z. B. beim Beenden des Trainings.
+    func removeOpenWarmups() {
+        let open = exercises.flatMap(\.setGroups)
+            .filter { $0.type == .warmup && !$0.isCompleted }
+            .flatMap(\.sets)
+        guard !open.isEmpty else { return }
+        perform { try workouts.delete(open) }
     }
 
     // MARK: Kalibrierung (4.6, WO-16)
@@ -126,6 +154,7 @@ public extension WorkoutEditor {
             entry.skippedBecauseBusy = true
             entry.supersetGroup = nil
             try workouts.move(entry, to: exercises.count)
+            normalizeSupersets()
         }
     }
 
@@ -146,6 +175,19 @@ public extension WorkoutEditor {
         }
     }
 
+    /// Bester Arbeitssatz (höchstes Gewicht) der letzten Ausführung einer Übung, z. B. für die Ersatzübungs-Liste.
+    func lastTopSet(of exercise: Exercise) -> SetValues? {
+        let latest = (exercise.workoutExercises ?? [])
+            .filter { $0.workout?.endedAt != nil && $0.workout?.id != workout.id }
+            .max { ($0.workout?.startedAt ?? .distantPast) < ($1.workout?.startedAt ?? .distantPast) }
+        return latest?.setGroups
+            .filter { $0.isCompleted && $0.type != .warmup }
+            .compactMap { group in group.sets.first { $0.participant == .user } }
+            .filter { $0.weight != nil && $0.reps != nil }
+            .max { ($0.weight ?? 0) < ($1.weight ?? 0) }
+            .map { SetValues(weight: $0.weight, reps: $0.reps) }
+    }
+
     // MARK: Platten (WO-05)
 
     /// Plattenrechner für Langhantel und plate-loaded Geräte, sonst `nil`.
@@ -161,16 +203,9 @@ public extension WorkoutEditor {
 
     /// Smarte Pause nach einem abgehakten Satz oder `nil` für keine Pause.
     func restSeconds(after group: SetGroup, in entry: WorkoutExercise, policy: SmartRestPolicy) -> Int? {
-        let demand = entry.exercise.map { exercise in
-            ExerciseDemand.classify(
-                kind: exercise.kind,
-                equipment: equipment(of: entry),
-                primaryMuscles: Array(exercise.muscles(.primary))
-            )
-        } ?? .compound
-        return policy.restSeconds(
+        policy.restSeconds(
             after: group.type,
-            demand: demand,
+            demand: demand(of: entry),
             exerciseDefault: target(for: entry).restSeconds,
             continuesSuperset: continuesSuperset(entry)
         )
@@ -180,6 +215,16 @@ public extension WorkoutEditor {
 
     private func equipment(of entry: WorkoutExercise) -> Equipment {
         entry.variant?.equipment ?? entry.exercise?.equipment ?? .other
+    }
+
+    /// Grund- oder Isolationsübung, für Pausen und Aufwärmen.
+    private func demand(of entry: WorkoutExercise) -> ExerciseDemand {
+        guard let exercise = entry.exercise else { return .compound }
+        return ExerciseDemand.classify(
+            kind: exercise.kind,
+            equipment: equipment(of: entry),
+            primaryMuscles: Array(exercise.muscles(.primary))
+        )
     }
 
     /// Arbeitsgewicht: Overload-Vorschlag, sonst erster offener Arbeitssatz, sonst das letzte Mal.

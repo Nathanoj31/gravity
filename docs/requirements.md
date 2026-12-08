@@ -106,7 +106,7 @@ Schwebende, halbtransparente Pill-Leiste unten (siehe `design.md`, Referenz 1 un
 | WO-10 | **Cardio im Training:** Geräte wie Laufband, Crosstrainer, Rudergerät, Rad mit Dauer, Distanz, Steigung, Geschwindigkeit, Watt, Stufe; Herzfrequenz aus Apple Health | P1 |
 | WO-11 | **Pausentimer** startet nach jedem abgehakten Satz automatisch; **läuft im Hintergrund weiter** und meldet das Ende per Mitteilung und Haptik. Die Pause zeigt, was als Nächstes kommt: Übung, Satz, Gewicht × Wdh., Geräte-Einstellungen (EX-12) und Scheiben | P1★ |
 | WO-12 | **Smarte Satzpausen:** Standardpause hängt von Übung und Satztyp ab (z. B. schwere Grundübung 3 min, Isolation 90 s, im Supersatz keine Pause zwischen den Übungen); manuell ±15 s anpassbar | P1 |
-| WO-13 | **„Gerät belegt“:** aktuelle Übung mit einem Tipp nach hinten schieben, nächste vorziehen; Reihenfolge per Drag & Drop änderbar | P1 |
+| WO-13 | **„Gerät belegt“:** aktuelle Übung mit einem Tipp nach hinten schieben, eine andere vorziehen („Jetzt machen“) oder tauschen; Reihenfolge per Drag & Drop änderbar (Karte zwischen zwei Übungen ziehen), Drag auf eine andere Karte verbindet beide zum Supersatz | P1 |
 | WO-14 | **Ersatzübung im Training:** Übung per Tipp gegen eine Alternative tauschen (EX-10) | P1 |
 | WO-15 | **Aufwärm-Rechner:** schlägt Aufwärmsätze aus dem geplanten Arbeitsgewicht vor (siehe 4.5) | P1 |
 | WO-16 | **Kalibrierung:** bei neuer Übung bzw. neuem Gerät ohne Verlauf ein Startgewicht über kurze Test-Sätze ermitteln (siehe 4.6) | P1 |
@@ -227,7 +227,7 @@ Ein Hinweis ist nur ein Vorschlag; er lässt sich ausblenden.
 
 ### 4.5 Aufwärm-Rechner
 
-Standard bei Langhantel-Grundübungen: leere Stange × 10, 40 % × 8, 60 % × 5, 80 % × 3 (gerundet auf verfügbare Scheiben). Bei Maschinen und Isolationsübungen 1–2 Sätze (50 %, 75 %). Schema einstellbar.
+Höchstens zwei Aufwärmsätze (Jonathans Wunsch, 08.12.2026): Grundübungen 50 % × 8 und 75 % × 4, Isolationsübungen 60 % × 8, gerundet auf verfügbare Scheiben bzw. den Gerätschritt. Im Live-Training legt Gravity sie automatisch vor der ersten Übung je Muskel an (abschaltbar in den Einstellungen). Nicht gemachte Aufwärmsätze werden beim Beenden entfernt.
 
 ### 4.6 Kalibrierung
 
