@@ -65,7 +65,8 @@ public struct HistoryView: View {
         }
         .errorAlert($errorMessage)
         .fullScreenCover(item: $wrappedYear) { item in
-            WrappedView(year: item.year).gravityTheme()
+            WrappedView(year: item.year) { wrappedYear = nil }
+                .gravityTheme()
         }
         .navigationDestination(for: HistoryRoute.self) { route in
             if case .workout(let id) = route, let workout = workouts.first(where: { $0.id == id }) {
