@@ -56,8 +56,14 @@ public struct TrainingView: View {
     }
 
     public var body: some View {
+        SkeletonGate(.list, title: "Training") {
+            page
+        }
+    }
+
+    @ViewBuilder private var page: some View {
         let week = TrainingWeek(workouts: recentWorkouts)
-        return GravityScreen("Training") {
+        GravityScreen("Training") {
             DayPillStrip(days: week.days)
             NextWorkoutCard(next: nextWorkout, canStart: !hasActiveWorkout, weekSummary: week.summary, onAction: onAction)
         } content: {

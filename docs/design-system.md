@@ -167,3 +167,14 @@ Vorbild ist Bevels Fitness-Übersicht. Nachgebaut wird nur der Stil; keine Bevel
 - Ansicht (vorn/hinten) und Ausschnitt (Ober-, Rumpf-, Unterkörper) wählt `MuscleMapLayout` aus den Muskeln; Hauptmuskeln zählen doppelt.
 - Cardio-Übungen zeigen das Lauf-Symbol in `Data.cardio`.
 - Form der Figur ändern: Koordinaten in `MuscleMapFigure` (Raster 24 × 48) anpassen.
+
+## 9. Laden: Startbildschirm und Skeletons
+
+- **Nie schwarz oder leer.** Beim App-Start zeigt das System-Startbild (`UILaunchScreen` in Config/Info.plist: Farbe `LaunchBackground` = `GravityColor.background`, Bild `LaunchLogo`) das Logo. Danach übernimmt `GravitySplash` über `.launchSplash()` an derselben Stelle, blendet „Gravity“ darunter ein und verschwindet, sobald die erste Seite steht. Das Logo-Bild erzeugt `tools/app-icon/launch.js` (112 pt, muss zu `GravitySplash.logoSize` passen).
+- **Jede Seite mit Daten startet als Skeleton** (DesignSystem/Skeleton): `SkeletonGate(.layout, title: "…") { page }` zeigt sofort `SkeletonScreen` und baut die echte Seite im nächsten Frame, dann blendet sie weich über. Der Titel wird übergeben, damit die Navigationsleiste nicht springt.
+  - `.dashboard`: Tab-Start mit Kopf und Kacheln (Home, Körper)
+  - `.list`: Tab-Start mit Kopfkarte und Listen-Panels (Verlauf, Training, Suche, Kalender)
+  - `.detail`: Detailseite mit Wert, Diagramm, Kennzahlen (alle `DetailScreen`-Seiten)
+  - `.cards`: gestapelte Übungskarten (Live-Training)
+- **Einzelne Werte, die später kommen** (Apple Health, Gym-Auslastung): `.skeleton(isLoading)` auf den Bereich statt `ProgressView` oder „…“. Eigene Platzhalter aus `SkeletonBlock`, `SkeletonCircle`, `SkeletonTile`, `SkeletonRowsPanel`, `SkeletonPanel` bauen und einmal `.skeletonShimmer()` darüberlegen.
+- Kein Drehrad (`ProgressView`) für Seiteninhalte. Ausnahme: kurze Aktionen in Knöpfen (z. B. Spotify verbinden).

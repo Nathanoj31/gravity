@@ -307,6 +307,12 @@ zeigt das als Karten-Story (`WrappedView`, Button „Gravity Wrapped“ oben rec
 - **CI:** GitHub Actions baut und testet jeden PR. `main` bleibt immer baubar.
 - **Stil:** SwiftLint/SwiftFormat mit gemeinsamer Konfiguration, damit Code aus parallelen Arbeitspaketen einheitlich aussieht.
 - **Konventionen:** Dateien und Typen auf Englisch (Code), Oberflächentexte auf Deutsch über String Catalogs (`Localizable.xcstrings`).
+- **Performance (Dezember 2026):**
+  - Auswertungen nie direkt mit `WorkoutAnalytics(workouts:)` im `body` bauen, sondern `WorkoutAnalytics.cached(workouts)`. Eigene teure Ableitungen über `AnalyticsCache.shared.value("schlüssel", for: workouts) { … }` (Beispiel: `HistoryIndex`). Der Cache rechnet nur neu, wenn sich die Trainingsliste ändert oder `WorkoutHistoryRevision` eine Änderung am abgeschlossenen Verlauf meldet; Speichern im laufenden Training zählt nicht.
+  - Lange Listen in `LazyVStack` und mit reinen Werten als Zeilen-Eingabe (z. B. `HistoryEntry`), damit Zeilen beim Neuzeichnen keine Sätze lesen.
+  - Schnell wechselnde Werte (Puls, Timer, Live-Activity-Stand) nur in der kleinsten View lesen, die sie zeigt, nie im `RootView` oder in einer Seite mit vielen Karten (`LiveSetDock`, `WorkoutObservers`).
+  - Tab-Startseiten hängen im `RootView` als eigene Views mit nur `AppContainer`/`AppRouter` als Eingabe (App/AppTabs.swift), damit SwiftUI sie beim Neuzeichnen des `RootView` überspringt.
+  - Was die Übungskarten im Training je Zeichnen brauchen (letzte Einheiten, Schmerznotizen), cacht der `WorkoutEditor`.
 
 ---
 

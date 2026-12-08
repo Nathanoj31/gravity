@@ -1,41 +1,32 @@
 import SwiftUI
 
-/// Platzhalter-Karte für leere Zustände: zeigt, wie eine Übungskarte später aussieht.
+/// Platzhalter-Karte für leere Zustände und beim Laden: zeigt, wie eine Übungskarte später aussieht.
 public struct SkeletonCard: View {
     public init() {}
 
     public var body: some View {
         VStack(alignment: .leading, spacing: GravitySpacing.medium) {
             HStack(spacing: GravitySpacing.small) {
-                block(width: 44, height: 44, radius: 12)
+                SkeletonBlock(width: 44, height: 44, radius: 12)
                 VStack(alignment: .leading, spacing: GravitySpacing.xSmall) {
-                    block(width: 170, height: 12)
-                    block(width: 100, height: 10)
+                    SkeletonBlock(width: 170, height: 12)
+                    SkeletonBlock(width: 100, height: 10)
                 }
                 Spacer()
-                Circle().fill(Self.fill).frame(width: 36, height: 36)
+                SkeletonCircle(size: 36)
             }
             HStack(spacing: GravitySpacing.xSmall) {
-                block(height: 38, radius: 12)
-                block(height: 38, radius: 12)
+                SkeletonBlock(height: 38, radius: 12)
+                SkeletonBlock(height: 38, radius: 12)
             }
             HStack(spacing: GravitySpacing.xSmall) {
-                block(height: 10)
-                block(height: 10)
+                SkeletonBlock(height: 10)
+                SkeletonBlock(height: 10)
             }
         }
         .padding(GravitySpacing.medium)
         .background(GravityColor.surface.opacity(0.55), in: .rect(cornerRadius: GravityRadius.tile, style: .continuous))
         .accessibilityHidden(true)
-    }
-
-    private static var fill: Color { .white.opacity(0.05) }
-
-    private func block(width: CGFloat? = nil, height: CGFloat, radius: CGFloat = 6) -> some View {
-        RoundedRectangle(cornerRadius: radius, style: .continuous)
-            .fill(Self.fill)
-            .frame(width: width, height: height)
-            .frame(maxWidth: width == nil ? .infinity : nil, alignment: .leading)
     }
 }
 

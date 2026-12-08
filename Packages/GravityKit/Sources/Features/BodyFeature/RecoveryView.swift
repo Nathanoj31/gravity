@@ -76,6 +76,12 @@ struct RecoveryView: View {
     }
 
     var body: some View {
+        SkeletonGate(.detail, title: mode.title) {
+            page
+        }
+    }
+
+    @ViewBuilder private var page: some View {
         let snapshot = makeSnapshot()
         ScrollViewReader { proxy in
             DetailScreen(mode.title) {

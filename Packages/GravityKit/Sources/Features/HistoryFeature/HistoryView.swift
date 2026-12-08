@@ -23,6 +23,8 @@ public struct HistoryView: View {
     @AppStorage("history.hidesShortSessions") private var hidesShortSessions = false
     @State private var wrappedYear: WrappedYear?
     @State private var isConfirmingCleanup = false
+    /// Anzahl beim Tippen auf „Aufräumen“, damit der Dialog-Titel nicht bei jedem Zeichnen rechnet.
+    @State private var pendingCleanupCount = 0
     @State private var errorMessage: String?
 
     public init(repository: any WorkoutRepository, onAction: @escaping @MainActor (HistoryAction) -> Void) {
@@ -31,7 +33,8 @@ public struct HistoryView: View {
     }
 
     public var body: some View {
-        Group {
+        // Kalender und Liste rechnen beim ersten Zeichnen: so lange zeigt der Tab sofort ein Skeleton.
+        SkeletonGate(.list, title: "Verlauf") {
             if workouts.isEmpty {
                 PanelEmptyState(
                     "Noch keine Trainings",
@@ -72,7 +75,8 @@ public struct HistoryView: View {
     }
 
     private var list: some View {
-        let analytics = WorkoutAnalytics(workouts: workouts)
+        let analytics = WorkoutAnalytics.cached(workouts)
+        let index = self.index
         return GravityScreen("Verlauf") {
             TrainingCalendarCard(
                 days: analytics.trainingDays,
@@ -91,64 +95,43 @@ public struct HistoryView: View {
             if let year = WrappedYear.seasonalYear(available: analytics.reviewYears) {
                 WrappedTeaser(year: year) { wrappedYear = WrappedYear(year: year) }
             }
-            if !emptySessions.isEmpty || !shortSessions.isEmpty {
+            if !index.emptyWorkoutIDs.isEmpty || index.shortSessionCount > 0 {
                 HistoryCleanupPanel(
-                    emptyCount: emptySessions.count,
-                    shortCount: shortSessions.count,
+                    emptyCount: index.emptyWorkoutIDs.count,
+                    shortCount: index.shortSessionCount,
                     hidesShortSessions: $hidesShortSessions
-                ) { isConfirmingCleanup = true }
+                ) {
+                    pendingCleanupCount = index.emptyWorkoutIDs.count
+                    isConfirmingCleanup = true
+                }
             }
-            ForEach(monthSections.filter { !visible($0.workouts).isEmpty }, id: \.month) { section in
-                VStack(alignment: .leading, spacing: GravitySpacing.small) {
-                    HStack(alignment: .firstTextBaseline) {
-                        Text(GravityFormat.month(section.month))
-                            .font(GravityFont.sectionTitle)
-                            .foregroundStyle(GravityColor.textPrimary)
-                        Spacer()
-                        Text(monthSummary(section.workouts))
-                            .font(.footnote.weight(.medium))
-                            .monospacedDigit()
-                            .foregroundStyle(GravityColor.textTertiary)
-                    }
-                    .padding(.horizontal, GravitySpacing.xxSmall)
-                    ForEach(HistoryDay.group(visible(section.workouts))) { day in
-                        HistoryDaySection(day: day)
+            // Lazy: Nur sichtbare Monate werden gebaut, auch bei hunderten Trainings aus Health.
+            LazyVStack(alignment: .leading, spacing: GravitySpacing.large) {
+                ForEach(index.months) { month in
+                    let days = month.days(hidingShortSessions: hidesShortSessions)
+                    if !days.isEmpty {
+                        HistoryMonthSection(month: month, days: days)
                     }
                 }
             }
         }
     }
 
-    /// Trainings, die in der Liste stehen: Kurzeinheiten nur, wenn sie nicht ausgeblendet sind.
-    private func visible(_ workouts: [Workout]) -> [Workout] {
-        hidesShortSessions ? workouts.filter { !$0.isShortSession } : workouts
-    }
-
-    /// Live geloggte Trainings unter 5 Minuten.
-    private var shortSessions: [Workout] {
-        workouts.filter(\.isShortSession)
-    }
-
-    /// Kurzfassung eines Monats mit denselben Regeln wie Kalender und Home, z. B. „8 Trainingstage · 6 h 40 min“.
-    /// Abgebrochene Trainings und Spaziergänge aus Health zählen nicht mit.
-    private func monthSummary(_ workouts: [Workout]) -> String {
-        let counted = workouts.filter(\.countsAsTraining)
-        let days = Set(counted.map { Calendar.gravity.startOfDay(for: $0.startedAt) }).count
-        let duration = counted.reduce(0) { $0 + $1.duration() }
-        guard days > 0 else { return String(localized: "Kein Gym-Training") }
-        let daysText = days == 1 ? String(localized: "1 Trainingstag") : String(localized: "\(days) Trainingstage")
-        return "\(daysText) · \(GravityFormat.duration(duration))"
+    /// Fertige Liste aus dem Cache: Monate, Tage und Zeilen als Werte.
+    private var index: HistoryIndex {
+        HistoryIndex.cached(workouts)
     }
 
     /// Abgebrochene Trainings ohne einen abgehakten Satz.
     private var emptySessions: [Workout] {
-        workouts.filter(\.isEmptySession)
+        let ids = Set(index.emptyWorkoutIDs)
+        return workouts.filter { ids.contains($0.id) }
     }
 
     private var cleanupTitle: String {
-        emptySessions.count == 1
+        pendingCleanupCount == 1
             ? String(localized: "1 leeres Training löschen?")
-            : String(localized: "\(emptySessions.count) leere Trainings löschen?")
+            : String(localized: "\(pendingCleanupCount) leere Trainings löschen?")
     }
 
     private func deleteEmptySessions() {
@@ -159,14 +142,6 @@ public struct HistoryView: View {
         } catch {
             errorMessage = error.localizedDescription
         }
-    }
-
-    private var monthSections: [(month: Date, workouts: [Workout])] {
-        let calendar = Calendar.gravity
-        let grouped = Dictionary(grouping: workouts) { workout in
-            calendar.dateInterval(of: .month, for: workout.startedAt)?.start ?? workout.startedAt
-        }
-        return grouped.keys.sorted(by: >).map { (month: $0, workouts: grouped[$0] ?? []) }
     }
 }
 

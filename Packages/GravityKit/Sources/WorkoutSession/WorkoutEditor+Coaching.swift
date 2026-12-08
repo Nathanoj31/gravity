@@ -2,6 +2,7 @@ import Domain
 import Foundation
 import Persistence
 import ProgressionEngine
+import SwiftData
 
 /// Zielwerte einer Übung im Training: aus dem Plan-Tag, sonst von der Übung.
 public struct ExerciseTarget: Sendable {
@@ -194,13 +195,22 @@ public extension WorkoutEditor {
     func activePainNotes(for entry: WorkoutExercise) -> [PainNote] {
         guard let exercise = entry.exercise, let context = exercise.modelContext else { return [] }
         let muscles = exercise.muscles(.primary).union(exercise.muscles(.secondary))
-        guard !muscles.isEmpty, let notes = try? context.fetch(GravityQueries.activePainNotes) else { return [] }
-        return notes.filter { $0.affects(muscles) }
+        guard !muscles.isEmpty else { return [] }
+        return activePainNotes(in: context).filter { $0.affects(muscles) }
+    }
+
+    private func activePainNotes(in context: ModelContext) -> [PainNote] {
+        if let cached = painNotesCache, cached.revision == revision { return cached.notes }
+        let notes = (try? context.fetch(GravityQueries.activePainNotes)) ?? []
+        painNotesCache = (revision, notes)
+        return notes
     }
 
     /// Arbeitssätze der letzten Einheiten auf demselben Gerät, neueste zuerst.
     private func recentResults(for entry: WorkoutExercise, limit: Int) -> [[WorkingSetResult]] {
         guard let exercise = entry.exercise else { return [] }
+        let key = "\(entry.id)|\(exercise.id)|\(entry.variant?.id.uuidString ?? "-")"
+        if let cached = recentResultsCache[key] { return Array(cached.prefix(limit)) }
         let sessions = (exercise.workoutExercises ?? [])
             .filter { other in
                 guard let otherWorkout = other.workout, otherWorkout.endedAt != nil, otherWorkout.id != workout.id,
@@ -218,6 +228,7 @@ public extension WorkoutEditor {
                     }
             }
             .filter { !$0.isEmpty }
+        recentResultsCache[key] = sessions
         return Array(sessions.prefix(limit))
     }
 }

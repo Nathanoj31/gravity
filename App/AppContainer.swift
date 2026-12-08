@@ -52,6 +52,8 @@ final class AppContainer {
         }
 
         let context = modelContainer.mainContext
+        // Auswertungen merken sich ihr Ergebnis, bis sich der abgeschlossene Verlauf ändert (AnalyticsCache).
+        WorkoutHistoryRevision.shared.observe(context)
         exercises = SwiftDataExerciseRepository(context: context)
         workouts = SwiftDataWorkoutRepository(context: context)
         bodyMeasurements = SwiftDataBodyMeasurementRepository(context: context)

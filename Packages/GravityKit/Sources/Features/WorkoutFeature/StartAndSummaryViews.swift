@@ -119,7 +119,14 @@ struct WorkoutSummaryView: View {
     @AppStorage(AnalyticsSettings.weeklyTargetKey) private var weeklyTarget = AnalyticsSettings.defaultWeeklyTarget
 
     var body: some View {
-        let analytics = WorkoutAnalytics(workouts: workouts)
+        // Nach „Fertigstellen“ rechnet die Zusammenfassung alle Bestleistungen neu: so lange das Skeleton.
+        SkeletonGate(.detail) {
+            page
+        }
+    }
+
+    @ViewBuilder private var page: some View {
+        let analytics = WorkoutAnalytics.cached(workouts)
         let digest = analytics.digest(for: summary.workoutID)
         let score = analytics.sessionScore(for: summary.workoutID, weeklyTarget: weeklyTarget)
         let isShort = digest?.isShortSession ?? false

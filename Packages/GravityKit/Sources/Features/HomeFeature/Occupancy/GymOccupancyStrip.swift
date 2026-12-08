@@ -25,6 +25,7 @@ struct GymOccupancyStrip: View {
                         .font(.headline)
                         .monospacedDigit()
                         .foregroundStyle(GravityColor.textPrimary)
+                        .skeleton(isLoading)
                     if let current = model.week?.current {
                         Text(current.levelText)
                             .font(.subheadline.weight(.semibold))
@@ -68,9 +69,17 @@ struct GymOccupancyStrip: View {
         }
     }
 
+    /// Solange die Werte laden, steht ein schimmernder Platzhalter statt „…“.
+    private var isLoading: Bool {
+        switch model.state {
+        case .idle, .loading: true
+        default: false
+        }
+    }
+
     private var valueText: String {
         switch model.state {
-        case .idle, .loading: "…"
+        case .idle, .loading: "00 %"
         case .unavailable: String(localized: "Nicht verfügbar")
         case .loaded(let week): week.current.map { "\($0.percentage) %" } ?? String(localized: "Geschlossen")
         }

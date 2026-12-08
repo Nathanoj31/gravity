@@ -18,7 +18,7 @@ struct WrappedView: View {
     }
 
     var body: some View {
-        let analytics = WorkoutAnalytics(workouts: workouts)
+        let analytics = WorkoutAnalytics.cached(workouts)
         let years = analytics.reviewYears
         ZStack(alignment: .top) {
             GravityColor.background.ignoresSafeArea()

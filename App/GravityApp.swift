@@ -12,6 +12,8 @@ struct GravityApp: App {
     var body: some Scene {
         WindowGroup {
             RootView(router: router, container: container)
+                // Logo und Name statt Schwarz, bis die erste Seite steht (danach Skeletons).
+                .launchSplash()
                 .gravityTheme(accent: accent.color)
                 .modelContainer(container.modelContainer)
         }

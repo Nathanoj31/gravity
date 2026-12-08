@@ -27,41 +27,16 @@ struct RootView: View {
     var body: some View {
         TabView(selection: $router.selectedTab) {
             Tab("Home", systemImage: "house.fill", value: AppTab.home) {
-                tabRoot(.home) {
-                    HomeView(
-                        occupancy: container.occupancy,
-                        loadFitness: { await container.health.fitnessData(for: $0) },
-                        onAction: { router.handle($0) }
-                    )
-                }
+                tabRoot(.home) { HomeTab(container: container, router: router) }
             }
             Tab("Training", systemImage: "dumbbell.fill", value: AppTab.training) {
-                tabRoot(.training) {
-                    TrainingView(
-                        hasActiveWorkout: container.session.isActive,
-                        repository: container.plans,
-                        exerciseRepository: container.exercises,
-                        library: container.exerciseLibrary
-                    ) { router.handle($0) }
-                }
+                tabRoot(.training) { TrainingTab(container: container, router: router) }
             }
             Tab("Verlauf", systemImage: "chart.bar.xaxis", value: AppTab.history) {
-                tabRoot(.history) {
-                    HistoryView(repository: container.workouts) { action in
-                        if case .workout(let detail) = action {
-                            handleWorkoutDetail(detail)
-                        } else {
-                            router.handle(action)
-                        }
-                    }
-                }
+                tabRoot(.history) { HistoryTab(container: container, router: router) }
             }
             Tab("Körper", systemImage: "figure.stand", value: AppTab.body) {
-                tabRoot(.body) {
-                    BodyView(measurements: container.bodyMeasurements, painNotes: container.painNotes) {
-                        syncHealth()
-                    }
-                }
+                tabRoot(.body) { BodyTab(container: container) }
             }
             Tab(value: AppTab.search, role: .search) {
                 NavigationStack(path: router.path(for: .search)) {
@@ -71,6 +46,8 @@ struct RootView: View {
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
+        // Live Activity und Pausen-Haptik in einer eigenen View, damit Puls und Sätze nicht die ganze App neu zeichnen.
+        .background { WorkoutObservers(container: container) }
         .runningWorkoutAccessory(isActive: container.session.isActive) {
             RunningWorkoutAccessory(session: container.session) { router.openWorkout() }
         }
@@ -96,7 +73,6 @@ struct RootView: View {
                 router.isWorkoutPresented = false
             }
         }
-        .gravityHaptic(.restFinished, trigger: container.session.restFinishedCount)
         .onChange(of: container.session.isActive, initial: true) { wasActive, isActive in
             router.hasActiveWorkout = isActive
             // Puls nur während eines Trainings abfragen.
@@ -107,7 +83,7 @@ struct RootView: View {
             }
             // Abgeschlossenes Training nach Apple Health schreiben (DA-02).
             if wasActive && !isActive {
-                syncHealth()
+                container.syncHealth()
             }
         }
         .onOpenURL { url in
@@ -115,13 +91,6 @@ struct RootView: View {
             if !container.music.handleOpenURL(url) {
                 router.handle(url: url)
             }
-        }
-        // Live Activity nur bei Zustandswechseln aktualisieren (SY-01, SY-02).
-        .onChange(
-            of: WorkoutActivityMapper.snapshot(for: container.session, heartRate: container.heartRate.latest),
-            initial: true
-        ) { _, snapshot in
-            container.liveActivity.sync(snapshot)
         }
         // Kurzbefehl „Training starten“ und Check-in-Mitteilung (SY-03, SY-04).
         .onChange(of: LaunchRequests.shared.pendingStart, initial: true) { _, start in
@@ -134,7 +103,7 @@ struct RootView: View {
                 Task { await container.backups.runAutomaticBackupIfDue() }
             } else if phase == .active {
                 container.music.appDidBecomeActive()
-                syncHealth()
+                container.syncHealth()
             }
         }
         .task {
@@ -148,11 +117,6 @@ struct RootView: View {
 
     private var onboardingBinding: Binding<Bool> {
         Binding { !hasCompletedOnboarding && !router.isWorkoutPresented } set: { _ in }
-    }
-
-    /// Gleicht mit Apple Health ab, falls eingeschaltet (DA-02, DA-03). Ohne Freigabe passiert nichts.
-    private func syncHealth() {
-        Task { await container.health.sync() }
     }
 
     /// Navigations-Stack eines Tabs mit dem Profil-Button oben rechts.
@@ -193,18 +157,9 @@ extension RootView {
                     workout: workout,
                     repository: container.workouts,
                     loadHealthMetrics: { await container.health.metrics(for: $0) },
-                    onAction: handleWorkoutDetail
+                    onAction: { container.handle($0, router: router) }
                 )
             }
-        }
-    }
-
-    /// Vorlagen speichert der Container, alles andere setzt der Router um.
-    private func handleWorkoutDetail(_ action: WorkoutDetailAction) {
-        if case .saveTemplate(let workout, let name) = action {
-            container.saveTemplate(from: workout, named: name)
-        } else {
-            router.handle(action)
         }
     }
 

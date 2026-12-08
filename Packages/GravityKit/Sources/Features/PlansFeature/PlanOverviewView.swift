@@ -26,6 +26,12 @@ struct PlanOverviewView: View {
     @State private var revision = 0
 
     var body: some View {
+        SkeletonGate(.detail, title: plan.name) {
+            page
+        }
+    }
+
+    @ViewBuilder private var page: some View {
         let days = plan.orderedDays
         let nextDay = repository.nextDay(of: plan)
         DetailScreen(plan.name) {

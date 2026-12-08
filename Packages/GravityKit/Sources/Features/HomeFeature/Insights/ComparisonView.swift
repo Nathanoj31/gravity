@@ -59,7 +59,13 @@ struct ComparisonView: View {
     @State private var period: ComparisonPeriod = .week
 
     var body: some View {
-        let analytics = WorkoutAnalytics(workouts: workouts)
+        SkeletonGate(.detail, title: "Vergleich") {
+            page
+        }
+    }
+
+    @ViewBuilder private var page: some View {
+        let analytics = WorkoutAnalytics.cached(workouts)
         let comparison = period.comparison(in: analytics, now: .now)
         DetailScreen("Vergleich") {
             Picker("Zeitraum", selection: $period) {
