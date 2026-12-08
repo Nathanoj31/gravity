@@ -30,7 +30,7 @@ struct PreferencesSection: View {
         }
 
         GravityPanel(
-            footer: "An: Übersichten wie Home, Training und Übungen liegen auf dem Sternenhimmel wie die Skills. Aus: grauer Kopfbereich wie vorher."
+            footer: "An: Übersichten wie Home und Übungen liegen auf dem Sternenhimmel der Skills. Aus: grauer Kopf wie vorher."
         ) {
             PanelToggleRow(
                 title: String(localized: "Sternenhimmel"),
