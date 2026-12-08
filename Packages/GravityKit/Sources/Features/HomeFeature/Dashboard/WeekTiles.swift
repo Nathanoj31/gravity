@@ -5,9 +5,9 @@ import Foundation
 import InsightsEngine
 import SwiftUI
 
-// Kacheln im Stil von Bevels Wochenvergleich: aufsummierte Linie dieser Woche gegen die gestrichelte Vorwoche.
+// Kacheln im Stil von Bevels Wochenvergleich: aufsummierte Linie der letzten 7 Tage gegen die 7 Tage davor.
 
-/// Aufsummierte Wochenwerte und der Vergleich zum gleichen Wochentag der Vorwoche.
+/// Aufsummierte Werte der letzten 7 Tage (heute rechts) gegen die 7 Tage davor.
 @MainActor
 struct WeekProgress {
     let current: [Double]
@@ -23,7 +23,7 @@ struct WeekProgress {
         current.last ?? 0
     }
 
-    /// Veränderung gegenüber der Vorwoche bis zum selben Wochentag; `nil` ohne Wert in der Vorwoche.
+    /// Veränderung gegenüber den 7 Tagen davor; `nil` ohne Wert dort.
     var change: Double? {
         guard !current.isEmpty, current.count <= previous.count else { return nil }
         return Comparison.change(total, from: previous[current.count - 1])
@@ -37,7 +37,7 @@ struct WeekProgress {
     @ViewBuilder
     func chart(color: Color) -> some View {
         if total == 0, (previous.last ?? 0) == 0 {
-            TileChartHint("Diese Woche noch nichts")
+            TileChartHint("In 7 Tagen noch nichts")
         } else {
             MiniLineChart(values: current, comparison: previous, color: color)
         }
@@ -51,7 +51,7 @@ struct TotalSetsTile: DashboardTile {
     let id = "totalSets"
     let title = "Gesamt-Sätze"
     let section = DashboardSection.strength
-    let summary = "Alle Arbeitssätze dieser Woche, Tag für Tag aufsummiert. Die gestrichelte Linie ist die Vorwoche."
+    let summary = "Alle Arbeitssätze der letzten 7 Tage, Tag für Tag aufsummiert. Die graue Linie sind die 7 Tage davor."
 
     func destination(_ data: DashboardData) -> DashboardDestination? {
         .route(.muscleVolume)
@@ -64,7 +64,7 @@ struct TotalSetsTile: DashboardTile {
         return AnyView(GravityTile(
             title: title,
             value: GravityFormat.count(Int(progress.total), "Satz", "Sätze"),
-            subtitle: progress.subtitle(fallback: "Diese Woche"),
+            subtitle: progress.subtitle(fallback: "Letzte 7 Tage"),
             subtitleColor: progress.change.map(DashboardFormat.changeColor),
             accent: GravityColor.Data.strength
         ) {
@@ -141,7 +141,7 @@ struct ActiveDurationTile: DashboardTile {
     let id = "activeDuration"
     let title = "Aktive Dauer"
     let section = DashboardSection.consistency
-    let summary = "Summe deiner Trainingszeit in dieser Woche, Tag für Tag aufsummiert. Die gestrichelte Linie ist die Vorwoche."
+    let summary = "Summe deiner Trainingszeit der letzten 7 Tage, Tag für Tag aufsummiert. Die graue Linie sind die 7 Tage davor."
 
     func destination(_ data: DashboardData) -> DashboardDestination? {
         .route(.trainingTime)
@@ -154,7 +154,7 @@ struct ActiveDurationTile: DashboardTile {
         return AnyView(GravityTile(
             title: title,
             value: progress.total > 0 ? GravityFormat.duration(progress.total) : "–",
-            subtitle: progress.subtitle(fallback: "Diese Woche"),
+            subtitle: progress.subtitle(fallback: "Letzte 7 Tage"),
             subtitleColor: progress.change.map(DashboardFormat.changeColor),
             accent: GravityColor.Data.cardio
         ) {

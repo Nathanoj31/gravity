@@ -31,8 +31,8 @@ struct ActiveEnergyTile: DashboardTile {
     let id = "activeEnergy"
     let title = "Aktive Energie"
     let section = DashboardSection.fitness
-    let summary = "Kalorien, die Apple Health während deiner Trainings dieser Woche misst, Tag für Tag aufsummiert. "
-        + "Die gestrichelte Linie ist die Vorwoche."
+    let summary = "Kalorien, die Apple Health während deiner Trainings der letzten 7 Tage misst, Tag für Tag aufsummiert. "
+        + "Die graue Linie sind die 7 Tage davor."
 
     func makeView(_ data: DashboardData) -> AnyView {
         guard let fitness = data.fitness else {
@@ -45,7 +45,7 @@ struct ActiveEnergyTile: DashboardTile {
         return AnyView(GravityTile(
             title: title,
             value: "\(GravityFormat.number(progress.total.rounded(), maxFractionDigits: 0)) kcal",
-            subtitle: progress.subtitle(fallback: "Diese Woche"),
+            subtitle: progress.subtitle(fallback: "Letzte 7 Tage"),
             subtitleColor: progress.change.map(DashboardFormat.changeColor),
             accent: GravityColor.Data.energy,
             showsDisclosure: false
