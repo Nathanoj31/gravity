@@ -133,7 +133,7 @@ struct SupersetLink: View {
             MoveDropIndicator(isTargeted: isMoveTarget)
         }
         .contentShape(.rect)
-        .exerciseDropTarget(editor: editor, tracker: dragTracker, isTargeted: $isMoveTarget) { dragged in
+        .exerciseDropTarget(editor: editor, tracker: tracker, isTargeted: $isMoveTarget) { dragged in
             editor.move(dragged, before: entry)
         }
         .animation(.snappy, value: isMoveTarget)
