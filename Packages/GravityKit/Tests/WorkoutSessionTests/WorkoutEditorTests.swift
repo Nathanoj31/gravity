@@ -215,13 +215,15 @@ struct WorkoutEditorInputTests {
         let (editor, entry) = try makeLive()
         let group = try #require(entry.setGroups.first)
         editor.apply(SetValues(weight: 47.5, reps: 10), to: group)
-        let hint = try #require(editor.unavailableWeight(in: try #require(entry.setGroups.first), of: entry))
+        let edited = try #require(entry.setGroups.first)
+        let hint = try #require(editor.unavailableWeight(in: edited, of: entry))
         #expect(hint.below == 45)
         #expect(hint.above == 50)
 
         editor.replaceWeight(in: try #require(entry.setGroups.first), of: entry, with: 50)
         #expect(entry.setGroups.first?.sets.first?.weight == 50)
-        #expect(editor.unavailableWeight(in: try #require(entry.setGroups.first), of: entry) == nil)
+        let replaced = try #require(entry.setGroups.first)
+        #expect(editor.unavailableWeight(in: replaced, of: entry) == nil)
     }
 
     @Test func addWeightSuggestionUsesNextRealStage() throws {
