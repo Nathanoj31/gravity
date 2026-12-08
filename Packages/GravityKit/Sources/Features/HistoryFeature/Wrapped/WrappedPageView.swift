@@ -192,7 +192,7 @@ struct WrappedVolumePage: View {
         VStack(alignment: .leading, spacing: GravitySpacing.small) {
             WrappedEyebrow(text: "Bewegtes Gewicht", isActive: context.isActive)
             WrappedNumber(
-                value: isMetric ? review.volume / 1_000 : unit.value(fromKilograms: review.volume).rounded(),
+                value: isMetric ? review.volume / 1_000 : (review.volume * unit.perKilogram).rounded(),
                 fractionDigits: isMetric ? 1 : 0,
                 isActive: context.isActive
             )
