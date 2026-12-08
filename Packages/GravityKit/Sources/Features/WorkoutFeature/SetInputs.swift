@@ -21,12 +21,12 @@ struct SetInputs: View {
     var isCompleted = false
     /// Satz, an dem das Training gerade steht: Felder mit weißer Kontur.
     var isCurrent = false
-    /// Gewichte des Geräts: Wischen und Scroll-Rad springen nur auf diese Stufen (EX-07).
+    /// Gewichte des Geräts: Das Scroll-Rad zeigt nur diese Stufen (EX-07).
     var weights: AvailableWeights?
-    /// Wischen ändert Werte direkt (Eingabe „Wischen“).
-    var isDraggable = false
-    /// Eingabe „Ziffernblock“: ein Tipp öffnet den Ziffernblock für den ganzen Satz bei diesem Feld.
+    /// Ein Tipp öffnet den Ziffernblock für den ganzen Satz bei diesem Feld (WO-04).
     var onTapField: (@MainActor (SetField) -> Void)?
+    /// Öffnet den Halte-Timer bei Zeit-Übungen (CA-02); `nil` blendet den Knopf aus.
+    var onHoldTimer: (@MainActor () -> Void)?
     let onChange: @MainActor (_ change: (inout SetValues) -> Void) -> Void
 
     var body: some View {
@@ -40,7 +40,11 @@ struct SetInputs: View {
         case .assistedBodyweight:
             pair(field(.weight(step: weightStep), \.assistWeight, prefix: "−", tap: .load), field(.reps, \.reps))
         case .duration:
-            field(.seconds, \.durationSeconds, tap: nil)
+            if let onHoldTimer {
+                pair(field(.seconds, \.durationSeconds, tap: nil), HoldTimerButton(action: onHoldTimer))
+            } else {
+                field(.seconds, \.durationSeconds, tap: nil)
+            }
         case .cardio:
             CardioInputs(values: values, placeholder: placeholder, isCompleted: isCompleted, isCurrent: isCurrent, onChange: onChange)
         }
@@ -72,7 +76,6 @@ struct SetInputs: View {
             isCompleted: isCompleted,
             isCurrent: isCurrent,
             weights: tap == .load ? weights : nil,
-            isDraggable: isDraggable,
             onTap: tapAction(tap)
         ) { newValue in
             onChange { $0[keyPath: keyPath] = newValue }
@@ -86,7 +89,6 @@ struct SetInputs: View {
             placeholder: placeholder?[keyPath: keyPath].map { Double($0) },
             isCompleted: isCompleted,
             isCurrent: isCurrent,
-            isDraggable: isDraggable,
             onTap: tapAction(.reps)
         ) { newValue in
             onChange { $0[keyPath: keyPath] = newValue.map { Int($0.rounded()) } }
@@ -159,5 +161,22 @@ struct CardioInputs: View {
                 onChange { $0.level = newValue.map { Int($0.rounded()) } }
             }
         }
+    }
+}
+
+/// Knopf neben der Haltezeit: startet die Stoppuhr (CA-02).
+struct HoldTimerButton: View {
+    let action: @MainActor () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Label("Halten", systemImage: "stopwatch")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(GravityColor.textPrimary)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .background(GravityColor.surfaceElevated, in: .rect(cornerRadius: GravityRadius.icon, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint(Text("Startet die Stoppuhr für diesen Satz"))
     }
 }

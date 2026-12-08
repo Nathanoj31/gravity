@@ -1,7 +1,7 @@
 import SwiftData
 
 /// Aktuelle Schema-Version. Beim Anlegen einer neuen Version hier umstellen.
-public typealias CurrentSchema = SchemaV2
+public typealias CurrentSchema = SchemaV4
 
 /// Migrationsplan für alle Schema-Versionen (NF-09).
 ///
@@ -12,15 +12,26 @@ public typealias CurrentSchema = SchemaV2
 /// 4. Migrationstest in `PersistenceTests` ergänzen.
 public enum GravityMigrationPlan: SchemaMigrationPlan {
     public static var schemas: [any VersionedSchema.Type] {
-        [SchemaV1.self, SchemaV2.self]
+        [SchemaV1.self, SchemaV2.self, SchemaV3.self, SchemaV4.self]
     }
 
     public static var stages: [MigrationStage] {
-        [v1ToV2]
+        [v1ToV2, v2ToV3, v3ToV4]
     }
 
     /// V2 ergänzt nur optionale Felder: Geräte-Gewichte je Variante und Teilwiederholungen je Satz.
     static var v1ToV2: MigrationStage {
         .lightweight(fromVersion: SchemaV1.self, toVersion: SchemaV2.self)
+    }
+
+    /// V3 ergänzt nur optionale Felder: Geräte-Einstellungen (Sitz, Lehne …) je Übung und Variante.
+    static var v2ToV3: MigrationStage {
+        .lightweight(fromVersion: SchemaV2.self, toVersion: SchemaV3.self)
+    }
+
+    /// V4 ergänzt nur optionale Felder: Griff, Sauberkeit, Band und Weste je Satz, angelegte Zusatzlast je Training
+    /// und Skill-Stufe je Übung (Calisthenics).
+    static var v3ToV4: MigrationStage {
+        .lightweight(fromVersion: SchemaV3.self, toVersion: SchemaV4.self)
     }
 }

@@ -41,6 +41,10 @@ public protocol ExerciseRepository: AnyObject {
     /// - Returns: Anzahl neu angelegter Übungen.
     @discardableResult
     func seedBuiltInExercises(_ drafts: [ExerciseDraft]) throws -> Int
+    /// Verknüpft Übungen per Name mit Skill-Stufen (Name → `SkillStage.id`, CA-01).
+    /// Eine bereits gesetzte Stufe bleibt unverändert. Gibt die Zahl neu verknüpfter Übungen zurück.
+    @discardableResult
+    func linkSkillStages(_ stages: [String: String]) throws -> Int
 }
 
 public enum ExerciseRepositoryError: Error, Equatable {
@@ -123,6 +127,19 @@ public final class SwiftDataExerciseRepository: ExerciseRepository {
         return missing.count
     }
 
+    @discardableResult
+    public func linkSkillStages(_ stages: [String: String]) throws -> Int {
+        let byName = Dictionary(stages.map { (TextSearch.normalized($0.key), $0.value) }) { first, _ in first }
+        var linked = 0
+        for exercise in try exercises(includeArchived: true) where exercise.skillStageRaw == nil {
+            guard let stage = byName[TextSearch.normalized(exercise.name)] else { continue }
+            exercise.skillStageRaw = stage
+            linked += 1
+        }
+        try context.save()
+        return linked
+    }
+
     /// Überträgt die Felder des Entwurfs. Muskeln werden komplett ersetzt.
     private func apply(_ draft: ExerciseDraft, to exercise: Exercise) {
         exercise.name = draft.trimmedName
@@ -162,6 +179,7 @@ extension SwiftDataExerciseRepository {
         target.maximumWeight = draft.maximumWeight
         target.addOnWeight = draft.addOnWeight
         target.customWeightsRaw = draft.customWeights.isEmpty ? nil : AvailableWeights.storageString(draft.customWeights)
+        target.machineSettingsRaw = draft.machineSettings.storageString
         try context.save()
         return target
     }

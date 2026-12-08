@@ -108,6 +108,7 @@ struct RootView: View {
         .onChange(of: scenePhase) { _, phase in
             if phase == .background {
                 container.music.appWillResignActive()
+                container.refreshMaxTestReminder()
                 Task { await container.backups.runAutomaticBackupIfDue() }
             } else if phase == .active {
                 container.music.appDidBecomeActive()
@@ -155,6 +156,10 @@ extension RootView {
         switch destination {
         case .exercises:
             ExerciseListView(repository: container.exercises)
+        case .skills:
+            SkillTreeView(repository: container.exercises, canStartMaxTest: !container.session.isActive) {
+                router.openWorkout(.maxTest)
+            }
         case .exercise(let id):
             if let exercise = try? container.exercises.exercise(withID: id) {
                 ExerciseDetailView(exercise: exercise, repository: container.exercises)

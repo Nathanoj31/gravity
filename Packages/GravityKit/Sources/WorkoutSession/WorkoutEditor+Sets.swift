@@ -20,7 +20,9 @@ public extension WorkoutEditor {
 
     func addSet(to entry: WorkoutExercise) {
         perform {
-            try workouts.addSet(to: entry, type: .working, sides: sides(for: entry.exercise))
+            let created = try workouts.addSet(to: entry, type: .working, sides: sides(for: entry.exercise))
+            carryTechnique(to: created, in: entry)
+            try workouts.save()
         }
     }
 
@@ -92,6 +94,9 @@ public extension WorkoutEditor {
                 }
                 if set.participant == .user {
                     set.bodyweightSnapshot = set.bodyweightSnapshot ?? bodyweight
+                }
+                if let kind = entry.exercise?.kind {
+                    normalizeHiddenLoad(of: set, kind: kind)
                 }
                 set.completedAt = completionDate
             }

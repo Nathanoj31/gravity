@@ -168,7 +168,16 @@ final class AppContainer {
         case .repeatWorkout(let id):
             guard let workout = try? workouts.workout(withID: id) else { return nil }
             return WorkoutBlueprint(repeating: workout)
+        case .maxTest:
+            let all = (try? exercises.exercises(includeArchived: false)) ?? []
+            return WorkoutBlueprint(maxTest: MaxTestSupport.exercises(from: all))
         }
+    }
+
+    /// Plant die Erinnerung an den nächsten Max-Test neu (CA-09), z. B. wenn die App in den Hintergrund geht.
+    func refreshMaxTestReminder() {
+        let all = (try? exercises.exercises(includeArchived: true)) ?? []
+        notifications.scheduleMaxTestReminder(at: MaxTestSupport.nextDue(exercises: all))
     }
 
     /// Speichert ein Training als Vorlage (PL-04). Fehler sind hier unkritisch: Die Vorlage fehlt dann nur.
@@ -189,6 +198,9 @@ final class AppContainer {
         guard defaults.integer(forKey: key) < BuiltInExerciseCatalog.version else { return }
         do {
             try exercises.seedBuiltInExercises(BuiltInExerciseCatalog.all)
+            // Stufen der Skill-Progressionen an die Übungen hängen, auch an schon vorhandene wie „Klimmzüge“ (CA-01).
+            let stages = SkillCatalog.all.flatMap(\.stages)
+            try exercises.linkSkillStages(Dictionary(stages.map { ($0.name, $0.id) }) { first, _ in first })
             defaults.set(BuiltInExerciseCatalog.version, forKey: key)
         } catch {
             // Beim nächsten Start erneut versuchen; die App bleibt ohne Grundliste nutzbar.

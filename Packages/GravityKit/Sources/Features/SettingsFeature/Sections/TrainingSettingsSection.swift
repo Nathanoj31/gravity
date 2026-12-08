@@ -3,27 +3,17 @@ import DesignSystem
 import SwiftUI
 import WorkoutSession
 
-/// Ablauf im Training: Wochenziel, Wochen-Rückblick, Spindnummer, Display, Haptik.
+/// Ablauf im Training: Wochenziel, Wochen-Rückblick, Spindnummer, Aufwärmsätze, Display, Haptik.
 struct WorkoutPreferencesSection: View {
     @AppStorage(AnalyticsSettings.weeklyTargetKey) private var weeklyTarget = AnalyticsSettings.defaultWeeklyTarget
     @AppStorage(WeekStorySettings.isReminderEnabledKey) private var isWeekStoryReminderOn = true
     @AppStorage(WorkoutPreferences.asksForLockerKey) private var asksForLocker = true
     @AppStorage(WorkoutPreferences.keepsScreenAwakeKey) private var keepsScreenAwake = false
+    @AppStorage(WorkoutPreferences.addsWarmupsKey) private var addsWarmups = true
     @AppStorage(GravityHaptic.isEnabledKey) private var isHapticsEnabled = true
-    @AppStorage(WorkoutPreferences.setInputModeKey) private var setInputMode = SetInputMode.swipe
 
     var body: some View {
         GravityPanel {
-            PanelPickerRow(
-                title: "Satz-Eingabe",
-                systemImage: "hand.draw.fill",
-                tint: GravityColor.accent,
-                selection: $setInputMode
-            ) {
-                ForEach(SetInputMode.allCases, id: \.self) { mode in
-                    Text(mode.title).tag(mode)
-                }
-            }
             PanelStepperRow(
                 title: "Wochenziel",
                 systemImage: "target",
@@ -45,6 +35,13 @@ struct WorkoutPreferencesSection: View {
                 systemImage: "lock.fill",
                 tint: GravityColor.warning,
                 isOn: $asksForLocker
+            )
+            PanelToggleRow(
+                title: "Aufwärmsätze vorschlagen",
+                subtitle: "1–2 Sätze vor der ersten Übung je Muskel, zählen nicht in die Statistik",
+                systemImage: "flame.fill",
+                tint: GravityColor.accent,
+                isOn: $addsWarmups
             )
             PanelToggleRow(
                 title: "Display anlassen",

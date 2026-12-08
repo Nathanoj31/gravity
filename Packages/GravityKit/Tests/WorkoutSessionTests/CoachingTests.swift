@@ -107,7 +107,10 @@ struct CoachingTests {
     }
 
     @Test func warmupsGoBeforeWorkingSets() throws {
-        let squat = try exercises.save(ExerciseDraft(name: "Kniebeuge", equipment: .barbell), to: nil)
+        let squat = try exercises.save(
+            ExerciseDraft(name: "Kniebeuge", equipment: .barbell, primaryMuscles: [.quads, .glutes]),
+            to: nil
+        )
         let live = try liveWorkout()
         live.add(squat)
         let entry = try #require(live.exercises.first)
@@ -116,11 +119,72 @@ struct CoachingTests {
         }
         live.addWarmups(to: entry)
 
+        // Höchstens zwei Aufwärmsätze für Grundübungen.
         let groups = entry.setGroups
-        #expect(groups.map(\.type) == [.warmup, .warmup, .warmup, .warmup, .working])
-        #expect(groups.compactMap { $0.sets.first?.weight } == [20, 40, 60, 80, 100])
+        #expect(groups.map(\.type) == [.warmup, .warmup, .working])
+        #expect(groups.compactMap { $0.sets.first?.weight } == [50, 75, 100])
         live.addWarmups(to: entry)
-        #expect(entry.setGroups.count == 5)
+        #expect(entry.setGroups.count == 3)
+    }
+
+    @Test func automaticWarmupsOnlyBeforeFirstExercisePerMuscle() throws {
+        let bench = try exercises.save(ExerciseDraft(name: "Bankdrücken", equipment: .barbell, primaryMuscles: [.chest]), to: nil)
+        let incline = try exercises.save(ExerciseDraft(name: "Schrägbank", equipment: .dumbbell, primaryMuscles: [.chest]), to: nil)
+        let curls = try exercises.save(ExerciseDraft(name: "Curls", equipment: .dumbbell, primaryMuscles: [.biceps]), to: nil)
+        try logPrevious(bench, weight: 80, reps: [8, 8], rir: 2)
+        try logPrevious(incline, weight: 30, reps: [10], rir: 2)
+        try logPrevious(curls, weight: 15, reps: [10], rir: 2)
+
+        let live = try liveWorkout()
+        live.addsWarmupsAutomatically = true
+        live.add(bench)
+        live.add(incline)
+        live.add(curls)
+
+        let warmups = live.exercises.map { entry in entry.setGroups.count { $0.type == .warmup } }
+        // Bankdrücken zwei (Grundübung), Schrägbank keine (Brust ist warm), Curls einen (Isolation).
+        #expect(warmups == [2, 0, 1])
+
+        // Nicht gemachte Aufwärmsätze verschwinden beim Beenden.
+        let first = try #require(live.exercises.first)
+        live.toggleCompletion(of: try #require(first.setGroups.first), in: first)
+        live.removeOpenWarmups()
+        #expect(live.exercises.map { entry in entry.setGroups.count { $0.type == .warmup } } == [1, 0, 0])
+    }
+
+    @Test func dragJoinsSupersetAndMovesExercises() throws {
+        let rows = try exercises.save(ExerciseDraft(name: "Rudern"), to: nil)
+        let press = try exercises.save(ExerciseDraft(name: "Drücken"), to: nil)
+        let curls = try exercises.save(ExerciseDraft(name: "Curls"), to: nil)
+        let dips = try exercises.save(ExerciseDraft(name: "Dips"), to: nil)
+        let live = try liveWorkout()
+        for exercise in [rows, press, curls, dips] {
+            live.add(exercise)
+        }
+        let names = { live.exercises.map { $0.exercise?.name ?? "" } }
+        let entry = { (name: String) in try #require(live.exercises.first { $0.exercise?.name == name }) }
+
+        // Dips auf Rudern ziehen: Dips rückt direkt hinter Rudern, beide bilden einen Supersatz.
+        live.joinSuperset(try entry("Dips"), with: try entry("Rudern"))
+        #expect(names() == ["Rudern", "Dips", "Drücken", "Curls"])
+        #expect(live.continuesSuperset(try entry("Rudern")))
+
+        // Ein dritter kommt ans Ende der Gruppe.
+        live.joinSuperset(try entry("Curls"), with: try entry("Rudern"))
+        #expect(names() == ["Rudern", "Dips", "Curls", "Drücken"])
+        #expect(live.continuesSuperset(try entry("Dips")))
+
+        // Gerät frei: Drücken vor die Gruppe ziehen, ohne sie zu zerreißen.
+        live.move(try entry("Drücken"), before: try entry("Dips"))
+        #expect(names() == ["Drücken", "Rudern", "Dips", "Curls"])
+        #expect(try entry("Drücken").supersetGroup == nil)
+
+        // Aus der Gruppe ans Ende: Rest bleibt verbunden, Einzelne verlieren ihre Gruppe.
+        live.moveToEnd(try entry("Rudern"))
+        #expect(names() == ["Drücken", "Dips", "Curls", "Rudern"])
+        #expect(live.continuesSuperset(try entry("Dips")))
+        live.moveToEnd(try entry("Dips"))
+        #expect(try entry("Curls").supersetGroup == nil)
     }
 
     @Test func busyMachineAndReplacement() throws {

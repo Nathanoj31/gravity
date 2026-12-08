@@ -55,6 +55,12 @@ public extension Workout {
         return sets.allSatisfy { $0.kind == .cardio }
     }
 
+    /// Angelegte Weste oder Gürtel (CA-06); gilt für alle folgenden Bodyweight-Sätze.
+    var wornLoad: WornLoad? {
+        get { WornLoad(rawValue: wornLoadRaw) }
+        set { wornLoadRaw = newValue?.rawValue }
+    }
+
     /// Anzeigename: eigener Titel oder die ersten Übungen.
     var displayTitle: String {
         if let title, !title.isEmpty { return title }
@@ -162,7 +168,34 @@ public extension SetEntry {
     }
 
     func logged(kind: ExerciseKind) -> LoggedSet {
-        LoggedSet(kind: kind, type: type, side: side, participant: participant, values: values, bodyweight: bodyweightSnapshot)
+        LoggedSet(
+            kind: kind,
+            type: type,
+            side: side,
+            participant: participant,
+            values: values,
+            bodyweight: bodyweightSnapshot,
+            technique: technique
+        )
+    }
+
+    /// Griff, Sauberkeit, Band und Weste (CA-04, CA-06 bis CA-08). Setzen schreibt alle Felder zurück;
+    /// die kg von Band und Weste stehen in den Messwerten (`assistWeight`, `addedWeight`).
+    var technique: SetTechnique {
+        get {
+            SetTechnique(
+                grip: gripRaw.flatMap(Grip.init(rawValue:)),
+                quality: repQualityRaw.flatMap(RepQuality.init(rawValue:)) ?? .clean,
+                band: bandRaw.flatMap(ResistanceBand.init(rawValue:)),
+                wornLoad: wornLoadRaw.flatMap(WornLoadKind.init(rawValue:))
+            )
+        }
+        set {
+            gripRaw = newValue.grip?.rawValue
+            repQualityRaw = newValue.quality == .clean ? nil : newValue.quality.rawValue
+            bandRaw = newValue.band?.rawValue
+            wornLoadRaw = newValue.wornLoad?.rawValue
+        }
     }
 }
 

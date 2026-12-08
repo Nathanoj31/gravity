@@ -78,6 +78,7 @@ Schwebende, halbtransparente Pill-Leiste unten (siehe `design.md`, Referenz 1 un
 | EX-09 | **Übungs-Detailseite:** Verlauf (Charts), Bestleistungen je Art, geschätztes 1RM, Notizen, Geräte-Varianten, letzte Einheiten | P1 |
 | EX-10 | **Ersatzübungen:** pro Übung Alternativen hinterlegen; zusätzlich Vorschläge nach gleichen primären Muskeln | P1 |
 | EX-11 | Unilaterale Übungen markieren (siehe WO-08) | P1★ |
+| EX-12 | **Geräte-Einstellungen** je Gerät bzw. Übung als feste Felder (Name + Wert, z. B. „Sitz 4“, „Lehne 2“; Vorschläge Sitz, Lehne, Polster …). Erscheinen im Training an der Übung und in der Pause vor der Übung; im Training über „…“ › Geräte-Einstellungen änderbar (Schema V3) | P1 |
 
 ### 3.2 Pläne, Splits und Mesozyklen (PL)
 
@@ -96,16 +97,16 @@ Schwebende, halbtransparente Pill-Leiste unten (siehe `design.md`, Referenz 1 un
 | WO-01 | Training starten aus Plan, aus Vorlage oder **frei** (leer, Übungen nach Bedarf hinzufügen) | P1 |
 | WO-02 | Beim Start optional **Spindnummer** eintragen; sie ist während des Trainings in Workout-Ansicht, „Läuft gerade“-Leiste und Live Activity sichtbar | P1 |
 | WO-03 | Sätze erfassen mit Gewicht, Wdh. und optional **RIR** (ein Tipp, 0–4+) | P1 |
-| WO-04 | **Schnelle Eingabe** (alle Wege kombiniert): Stepper mit Gerätschritten, Scroll-Rad/Wischen, Vorschlags-Chips („wie letztes Mal“, „+2,5 kg“, „+1 Wdh.“, Overload-Vorschlag), Satz mit einem Tipp „wie geplant erledigt“ abhaken; Zahlentastatur bleibt als Fallback | P1 |
-| WO-05 | **Platten-Eingabe** für Langhantel und plate-loaded Geräte: Scheiben pro Seite grafisch antippen, Gesamtgewicht wird berechnet; umgekehrt zeigt der **Plattenrechner** die Scheiben für ein Zielgewicht | P1 |
+| WO-04 | **Schnelle Eingabe** (alle Wege kombiniert): Stepper mit Gerätschritten, Scroll-Rad, Ziffernblock (WO-24), Vorschlags-Chips („wie letztes Mal“, „+2,5 kg“, „+1 Wdh.“, Overload-Vorschlag), Satz mit einem Tipp „wie geplant erledigt“ abhaken; Zahlentastatur bleibt als Fallback | P1 |
+| WO-05 | **Platten-Eingabe** für Langhantel und plate-loaded Geräte: Scheiben pro Seite grafisch antippen, Gesamtgewicht wird berechnet; umgekehrt zeigt der **Plattenrechner** die Scheiben für ein Zielgewicht. Unter dem aktuellen Satz und in der Pause stehen die Scheiben je Seite als **Grafik** in Wettkampffarben | P1 |
 | WO-06 | **„Letztes Mal“-Werte** neben jedem Satz (pro Gerät) und **Übernehmen per Tipp** (vom letzten Mal oder vom vorherigen Satz) | P1 |
 | WO-07 | **Satztypen:** Arbeitssatz, Aufwärmsatz, Dropset, Supersatz, Satz bis Versagen; Aufwärmsätze zählen nicht ins Arbeitsvolumen | P1 |
 | WO-08 | **Unilateral-Tracking:** bei einseitigen Übungen Werte getrennt für links und rechts; Auswertungen zeigen beide Seiten und den Unterschied | P1★ |
 | WO-09 | **Bodyweight + Zusatzgewicht:** das aktuelle Körpergewicht wird beim Satz gespeichert und für Volumen und 1RM eingerechnet | P1★ |
 | WO-10 | **Cardio im Training:** Geräte wie Laufband, Crosstrainer, Rudergerät, Rad mit Dauer, Distanz, Steigung, Geschwindigkeit, Watt, Stufe; Herzfrequenz aus Apple Health | P1 |
-| WO-11 | **Pausentimer** startet nach jedem abgehakten Satz automatisch; **läuft im Hintergrund weiter** und meldet das Ende per Mitteilung und Haptik | P1★ |
+| WO-11 | **Pausentimer** startet nach jedem abgehakten Satz automatisch; **läuft im Hintergrund weiter** und meldet das Ende per Mitteilung und Haptik. Die Pause zeigt, was als Nächstes kommt: Übung, Satz, Gewicht × Wdh., Geräte-Einstellungen (EX-12) und Scheiben | P1★ |
 | WO-12 | **Smarte Satzpausen:** Standardpause hängt von Übung und Satztyp ab (z. B. schwere Grundübung 3 min, Isolation 90 s, im Supersatz keine Pause zwischen den Übungen); manuell ±15 s anpassbar | P1 |
-| WO-13 | **„Gerät belegt“:** aktuelle Übung mit einem Tipp nach hinten schieben, nächste vorziehen; Reihenfolge per Drag & Drop änderbar | P1 |
+| WO-13 | **„Gerät belegt“:** aktuelle Übung mit einem Tipp nach hinten schieben, eine andere vorziehen („Jetzt machen“) oder tauschen; Reihenfolge per Drag & Drop änderbar (Karte zwischen zwei Übungen ziehen), Drag auf eine andere Karte verbindet beide zum Supersatz | P1 |
 | WO-14 | **Ersatzübung im Training:** Übung per Tipp gegen eine Alternative tauschen (EX-10) | P1 |
 | WO-15 | **Aufwärm-Rechner:** schlägt Aufwärmsätze aus dem geplanten Arbeitsgewicht vor (siehe 4.5) | P1 |
 | WO-16 | **Kalibrierung:** bei neuer Übung bzw. neuem Gerät ohne Verlauf ein Startgewicht über kurze Test-Sätze ermitteln (siehe 4.6) | P1 |
@@ -116,7 +117,7 @@ Schwebende, halbtransparente Pill-Leiste unten (siehe `design.md`, Referenz 1 un
 | WO-21 | **Nachtragen:** Training oder einzelne Sätze nachträglich mit Datum/Uhrzeit erfassen oder bearbeiten | P1 |
 | WO-22 | Ein laufendes Training übersteht App-Beenden, Absturz und Neustart des iPhones ohne Datenverlust | P1★ |
 | WO-23 | **Musiksteuerung (Spotify)** in der Workout-Ansicht: Titel anzeigen, Play/Pause, vor/zurück | P1 |
-| WO-24 | **Satz-Eingabe umschaltbar** (Einstellungen › Training): *Wischen* (waagrecht über den Wert, Stufe für Stufe mit Haptik; Tipp öffnet Scroll-Rad) oder *Ziffernblock* für den ganzen Satz (Gewicht → Weiter → Wdh. → Abhaken) | P1 |
+| WO-24 | **Satz-Eingabe per Ziffernblock** für den ganzen Satz (Gewicht → Weiter → Wdh. → Abhaken). Wischen über den Wert wurde getestet und wieder entfernt (zu umständlich, Entscheidung 08.12.2026) | P1 |
 | WO-25 | Nach dem Haken scrollt die Liste zum nächsten Satz, im Supersatz zur nächsten Übung der Gruppe | P1 |
 | WO-26 | **Rückgängig** für Abhaken, Satz löschen und Übung entfernen (Leiste über der Satzleiste, 5 s) | P1 |
 | WO-27 | **Hinweis auf unpassende Gewichte:** Ein Gewicht, das es am Gerät nicht gibt (EX-07), wird markiert, mit den nächsten Stufen zum Antippen | P1 |
@@ -188,6 +189,23 @@ Umfang wie hier beschrieben; Jonathan meldet, wenn etwas fehlt. Neue Auswertunge
 | SE-05 | Spotify verbinden/trennen | P1 |
 | SE-06 | **Onboarding** beim ersten Start: Einheiten, Körpergewicht, Apple-Health-Zugriff, Mitteilungen, optional Import | P1 |
 
+### 3.9 Calisthenics (CA)
+
+Jonathan trainiert Gym und Calisthenics gemischt (Entscheidung 08.12.2026).
+
+| ID | Anforderung | Prio |
+|---|---|---|
+| CA-01 | **Skill-Progressionen:** Skills mit Stufen (z. B. Tuck → Advanced Tuck → Straddle → Planche), je Stufe ein Ziel (z. B. 3 × 15 s). Gravity zeigt die aktuelle Stufe und wann die nächste dran ist | P1 |
+| CA-02 | **Halte-Timer:** Bei Zeit-Übungen startet „Halten“ eine bildschirmfüllende Stoppuhr (3 s Countdown, Ring bis zur Zielzeit, Vibration beim Ziel). Ein Tipp stoppt, speichert die Zeit und hakt den Satz ab | P1 |
+| CA-03 | **Gesamtlast:** Körpergewicht (aus Health bzw. Messwerten) + Zusatz − Unterstützung zählt bei allen Körpergewichtsübungen in Volumen, 1RM und Bestleistungen (Abschnitt 4.8) | P1 |
+| CA-04 | **Band-Assistenz:** Band (Gelb, Rot, Schwarz, Lila, Grün, Blau) je Übung wählbar; die ungefähre Hilfe in kg zählt als Unterstützung | P1 |
+| CA-05 | **Skill-Baum:** Übersicht aller Skills und freigeschalteten Stufen im Weltraum-Look | P1 |
+| CA-06 | **Weste/Gürtel:** Einmal im Training anlegen (kg), gilt dann für alle offenen und folgenden Sätze von Körpergewichtsübungen; Ablegen per Kapsel im Trainingskopf | P1 |
+| CA-07 | **Griff-Varianten** am Satz (Standard, eng, weit, Kammgriff, neutral, falscher Griff) statt eigener Übungen; je Übung wählbar, je Satz abweichend; Bestleistungen getrennt je Griff | P1 |
+| CA-08 | **Wdh.-Qualität:** Satz als „mit Schwung/Kipping“ markieren (Langdruck auf den Haken). Zählt ins Volumen, aber nie als Bestleistung oder für eine Skill-Stufe | P1 |
+| CA-09 | **Max-Test-Tage:** Erinnerung alle paar Wochen an einen Test (max. Wdh., längster Hold) mit Verlauf | P1 |
+| CA-10 | **EMOM/AMRAP-Timer** für Zirkel im Training | P1 |
+
 ---
 
 ## 4. Berechnungen und Regeln
@@ -227,7 +245,7 @@ Ein Hinweis ist nur ein Vorschlag; er lässt sich ausblenden.
 
 ### 4.5 Aufwärm-Rechner
 
-Standard bei Langhantel-Grundübungen: leere Stange × 10, 40 % × 8, 60 % × 5, 80 % × 3 (gerundet auf verfügbare Scheiben). Bei Maschinen und Isolationsübungen 1–2 Sätze (50 %, 75 %). Schema einstellbar.
+Höchstens zwei Aufwärmsätze (Jonathans Wunsch, 08.12.2026): Grundübungen 50 % × 8 und 75 % × 4, Isolationsübungen 60 % × 8, gerundet auf verfügbare Scheiben bzw. den Gerätschritt. Im Live-Training legt Gravity sie automatisch vor der ersten Übung je Muskel an (abschaltbar in den Einstellungen). Nicht gemachte Aufwärmsätze werden beim Beenden entfernt.
 
 ### 4.6 Kalibrierung
 
@@ -239,7 +257,7 @@ Für neue Übungen bzw. Geräte: mit leichtem Gewicht starten, nach jedem Test-S
 
 ### 4.8 Bodyweight-Volumen
 
-`Volumen = (Körpergewicht + Zusatzgewicht − Unterstützung) × Wdh.` Das Körpergewicht wird beim Satz gespeichert (letzter Wert vor dem Training).
+`Volumen = (Körpergewicht + Zusatzgewicht − Unterstützung) × Wdh.` Das Körpergewicht wird beim Satz gespeichert (letzter Wert vor dem Training). Gilt für alle Körpergewichtsübungen, auch reine Bodyweight-Übungen mit Weste (Zusatz) oder Band (Unterstützung) (CA-03).
 
 ---
 

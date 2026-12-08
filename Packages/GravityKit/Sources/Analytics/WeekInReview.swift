@@ -198,7 +198,7 @@ public extension WorkoutAnalytics {
 
     /// Reihenfolge, in der Bestleistungen genannt werden: was sich am meisten nach Kraft anfühlt, zuerst.
     private static let recordOrder: [PersonalRecordKind] = [
-        .bestOneRepMax, .heaviestWeight, .mostReps, .bestSetVolume, .bestSessionVolume,
+        .bestOneRepMax, .heaviestWeight, .longestHold, .mostReps, .bestSetVolume, .bestSessionVolume,
     ]
 
     // MARK: - Übungen

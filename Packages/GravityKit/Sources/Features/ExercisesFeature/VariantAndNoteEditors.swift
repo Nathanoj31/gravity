@@ -39,6 +39,7 @@ struct VariantEditorView: View {
                     }
                 }
                 VariantWeightsSection(draft: $draft)
+                MachineSettingsSection(settings: $draft.machineSettings)
             }
             .navigationTitle(variant == nil ? "Neues Gerät" : "Gerät bearbeiten")
             .navigationBarTitleDisplayMode(.inline)

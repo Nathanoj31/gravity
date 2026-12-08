@@ -51,6 +51,13 @@ public struct ExerciseHistory {
         PersonalRecordFinder().records(in: sessions)
     }
 
+    /// Bestleistungen je Griff (CA-07), Standardgriff zuerst. Leer, wenn es keine gewerteten Sätze gibt.
+    public var recordsByGrip: [(grip: Grip?, records: PersonalRecords)] {
+        let byGrip = PersonalRecordFinder().recordsByGrip(in: sessions)
+        let order: [Grip?] = [nil] + Grip.allCases.map { $0 }
+        return order.compactMap { grip in byGrip[grip].map { (grip: grip, records: $0) } }
+    }
+
     /// Bestes geschätztes 1RM je Einheit (AN-02).
     public var oneRepMaxSeries: [DatedValue] {
         let rule = OneRepMax()

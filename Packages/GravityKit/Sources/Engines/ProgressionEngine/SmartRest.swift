@@ -56,7 +56,7 @@ public struct SmartRestPolicy: Hashable, Sendable {
         switch type {
         case .warmup: return warmupSeconds
         case .drop: return dropSetSeconds
-        case .working, .failure: break
+        case .working, .failure, .maxTest: break
         }
         if let exerciseDefault { return exerciseDefault }
         switch demand {

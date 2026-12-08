@@ -2,6 +2,7 @@ import DesignSystem
 import Domain
 import HealthService
 import Persistence
+import ProgressionEngine
 import SwiftUI
 import WorkoutSession
 
@@ -22,7 +23,7 @@ struct CurrentSetDock: View {
         let entry = editor.currentExercise
         Group {
             if let timer = session.restTimer {
-                RestDockContent(session: session, timer: timer, upcoming: upcomingText(for: entry))
+                RestDockContent(session: session, timer: timer, upcoming: editor.upcomingSet())
             } else if isWorkoutDone {
                 doneContent
             } else if let entry {
@@ -89,16 +90,6 @@ struct CurrentSetDock: View {
         guard let values = editor.nextValues(in: entry) else { return position.label }
         let text = SetValuesFormat.describe(values, kind: entry.exercise?.kind ?? .weightReps, includesRIR: false)
         return "\(position.label) · \(text)"
-    }
-
-    /// „Bankdrücken · Satz 2 von 4“ während der Pause.
-    private func upcomingText(for entry: WorkoutExercise?) -> String? {
-        guard let entry, let name = entry.exercise?.name else { return nil }
-        let position = editor.setPosition(in: entry)
-        if position == .allDone {
-            return editor.upcomingExercise(after: entry)?.exercise?.name
-        }
-        return "\(name) · \(position.label)"
     }
 }
 
@@ -183,11 +174,12 @@ private struct HeartRateBadge: View {
 }
 
 /// Pausen-Inhalt der Leiste: „Pause“ mit Countdown, ±15 s, Fortschrittsbalken und darunter vollständig,
-/// was als Nächstes kommt. Rechts der Knopf zum Überspringen.
+/// was als Nächstes kommt: Übung, Satz, Gewicht, Geräte-Einstellungen und Scheiben, damit man in der Pause
+/// schon alles vorbereiten kann (EX-12, WO-05). Rechts der Knopf zum Überspringen.
 private struct RestDockContent: View {
     let session: WorkoutSessionController
     let timer: RestTimer
-    let upcoming: String?
+    let upcoming: UpcomingSet?
 
     var body: some View {
         HStack(spacing: GravitySpacing.xSmall) {
@@ -216,11 +208,7 @@ private struct RestDockContent: View {
                     .tint(GravityColor.textPrimary)
                     .accessibilityHidden(true)
                     if let upcoming {
-                        Text("Als Nächstes: \(upcoming)")
-                            .font(.footnote.weight(.medium))
-                            .foregroundStyle(GravityColor.textSecondary)
-                            .lineLimit(2)
-                            .fixedSize(horizontal: false, vertical: true)
+                        UpcomingSetInfo(upcoming: upcoming)
                     }
                 }
                 .padding(.vertical, GravitySpacing.xxSmall)
@@ -245,5 +233,47 @@ private struct RestDockContent: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(seconds < 0 ? "15 Sekunden weniger" : "15 Sekunden mehr")
+    }
+}
+
+/// „Als Nächstes“ in der Pause: Übung und Satz, darunter Gewicht × Wdh. und Geräte-Einstellungen,
+/// bei Scheiben-Übungen die Scheiben als Grafik.
+private struct UpcomingSetInfo: View {
+    let upcoming: UpcomingSet
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: GravitySpacing.xxSmall) {
+            Text("Als Nächstes: \(title)")
+                .font(.footnote.weight(.medium))
+                .foregroundStyle(GravityColor.textSecondary)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+            if let detail {
+                Text(detail)
+                    .font(.footnote.weight(.semibold).monospacedDigit())
+                    .foregroundStyle(GravityColor.textPrimary)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if let plates = upcoming.plates {
+                PlateStackView(platesPerSide: plates.platesPerSide, scale: 0.75)
+            }
+        }
+    }
+
+    /// „Bankdrücken · Satz 2 von 4“.
+    private var title: String {
+        let name = upcoming.entry.exercise?.name ?? String(localized: "Übung")
+        return "\(name) · \(upcoming.position.label)"
+    }
+
+    /// „80 kg × 8 · Sitz 4 · Lehne 2“; Einstellungen nur, wenn welche hinterlegt sind.
+    private var detail: String? {
+        let kind = upcoming.entry.exercise?.kind ?? .weightReps
+        let values = upcoming.values.map { SetValuesFormat.describe($0, kind: kind, includesRIR: false) }
+        let parts = [values, upcoming.machineSettings.isEmpty ? nil : upcoming.machineSettings.summary]
+            .compactMap { $0 }
+            .filter { !$0.isEmpty }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 }

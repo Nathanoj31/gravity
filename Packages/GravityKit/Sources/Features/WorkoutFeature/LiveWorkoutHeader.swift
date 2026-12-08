@@ -18,6 +18,7 @@ struct LiveWorkoutHeader: View {
     @State private var isEditingLocker = false
     @State private var isEditingPartner = false
     @State private var partnerText = ""
+    @State private var isShowingIntervalTimer = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: GravitySpacing.medium) {
@@ -43,6 +44,9 @@ struct LiveWorkoutHeader: View {
         .padding(.top, GravitySpacing.xSmall)
         .sheet(isPresented: $isEditingLocker) {
             LockerEditSheet(editor: editor)
+        }
+        .fullScreenCover(isPresented: $isShowingIntervalTimer) {
+            IntervalTimerView { summary in editor.logInterval(summary) }
         }
         .alert("Trainingspartner", isPresented: $isEditingPartner) {
             TextField("Name", text: $partnerText)
@@ -72,6 +76,10 @@ struct LiveWorkoutHeader: View {
                 Button(editor.workout.lockerNumber == nil ? "Spindnummer eintragen" : "Spindnummer ändern", systemImage: "lock") {
                     isEditingLocker = true
                 }
+            }
+            Section {
+                WornLoadMenuItems(editor: editor)
+                Button("EMOM/AMRAP-Timer", systemImage: "timer") { isShowingIntervalTimer = true }
             }
             Section {
                 Button("Training beenden…", systemImage: "flag.checkered") { onFinish() }
@@ -107,6 +115,15 @@ struct LiveWorkoutHeader: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text("Spind \(locker)"))
                 .accessibilityHint(Text("Spindnummer ändern"))
+            }
+            if let load = editor.wornLoad {
+                // Angelegte Weste/Gürtel bleibt sichtbar, ein Tipp legt sie ab (CA-06).
+                Menu {
+                    Button("\(WornLoadText.title(load)) ablegen", systemImage: "minus.circle") { editor.putOn(nil) }
+                } label: {
+                    HeaderChip(title: WornLoadText.title(load), systemImage: WornLoadText.icon(load.kind))
+                }
+                .accessibilityLabel(Text("\(WornLoadText.title(load)) angelegt"))
             }
             if groups > 0 {
                 HeaderChip(

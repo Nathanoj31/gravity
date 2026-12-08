@@ -15,9 +15,12 @@ struct WorkoutExerciseList: View {
 
     @State private var isPicking = false
     @State private var noteEntry: WorkoutExercise?
-    @State private var replacingEntry: WorkoutExercise?
+    @State private var swappingEntry: WorkoutExercise?
+    @State private var isEndTargeted = false
+    @State private var dragTracker = ExerciseDragTracker()
     @State private var platesEntry: WorkoutExercise?
     @State private var lastTimeEntry: WorkoutExercise?
+    @State private var settingsEntry: WorkoutExercise?
 
     var body: some View {
         let current = editor.mode == .live ? editor.currentExercise : nil
@@ -25,14 +28,17 @@ struct WorkoutExerciseList: View {
         VStack(spacing: 0) {
             ForEach(exercises) { entry in
                 if entry.id != exercises.first?.id {
-                    SupersetLink(editor: editor, entry: entry)
+                    SupersetLink(editor: editor, tracker: dragTracker, entry: entry)
+                } else if exercises.count > 1 {
+                    ExerciseDropGap(editor: editor, tracker: dragTracker, before: entry)
                 }
-                ExerciseCard(editor: editor, entry: entry, isCurrent: entry.id == current?.id) { action in
+                ExerciseCard(editor: editor, entry: entry, isCurrent: entry.id == current?.id, dragTracker: dragTracker) { action in
                     switch action {
                     case .editNote(let entry): noteEntry = entry
-                    case .replace(let entry): replacingEntry = entry
+                    case .swap(let entry): swappingEntry = entry
                     case .plates(let entry): platesEntry = entry
                     case .lastTime(let entry): lastTimeEntry = entry
+                    case .machineSettings(let entry): settingsEntry = entry
                     }
                 }
             }
@@ -50,8 +56,16 @@ struct WorkoutExerciseList: View {
                 }
                 .padding(.top, GravitySpacing.xLarge)
             } else {
-                AddExerciseButton { isPicking = true }
-                    .padding(.top, GravitySpacing.medium)
+                VStack(spacing: GravitySpacing.xSmall) {
+                    MoveDropIndicator(isTargeted: isEndTargeted)
+                    AddExerciseButton { isPicking = true }
+                }
+                .padding(.top, GravitySpacing.xSmall)
+                // Eine gezogene Übung hier loslassen schiebt sie ans Ende.
+                .exerciseDropTarget(editor: editor, tracker: dragTracker, isTargeted: $isEndTargeted) { dragged in
+                    editor.moveToEnd(dragged)
+                }
+                .animation(.snappy, value: isEndTargeted)
             }
         }
         .gravityHaptic(.setCompleted, trigger: editor.completedSetCount)
@@ -61,11 +75,9 @@ struct WorkoutExerciseList: View {
         .sheet(item: $noteEntry) { entry in
             WorkoutNoteSheet(entry: entry, repository: exerciseRepository)
         }
-        .sheet(item: $replacingEntry) { entry in
+        .sheet(item: $swappingEntry) { entry in
             let all = (try? exerciseRepository.exercises(includeArchived: false)) ?? []
-            ReplacementSheet(entry: entry, candidates: entry.exercise?.replacementCandidates(among: all) ?? []) { exercise in
-                editor.replace(entry, with: exercise)
-            }
+            SwapExerciseSheet(editor: editor, entry: entry, candidates: entry.exercise?.replacementCandidates(among: all) ?? [])
         }
         .sheet(item: $platesEntry) { entry in
             if let calculator = editor.plateCalculator(for: entry) {
@@ -79,15 +91,21 @@ struct WorkoutExerciseList: View {
                 performance: editor.lastPerformance(for: entry)
             )
         }
+        .sheet(item: $settingsEntry) { entry in
+            MachineSettingsSheet(editor: editor, entry: entry)
+        }
         .errorAlert(Binding { editor.errorMessage } set: { editor.errorMessage = $0 })
     }
 }
 
 /// Verbindung zwischen zwei Übungskarten. Ein Tipp verbindet sie zum Supersatz bzw. löst ihn (WO-05).
+/// Eine hierher gezogene Übung wird zwischen die beiden Karten verschoben.
 struct SupersetLink: View {
     let editor: WorkoutEditor
+    let tracker: ExerciseDragTracker
     /// Die untere der beiden Übungen.
     let entry: WorkoutExercise
+    @State private var isMoveTarget = false
 
     var body: some View {
         let isLinked = editor.isLinkedToPrevious(entry)
@@ -111,6 +129,14 @@ struct SupersetLink: View {
         }
         .padding(.vertical, GravitySpacing.xSmall)
         .padding(.horizontal, GravitySpacing.large)
+        .overlay {
+            MoveDropIndicator(isTargeted: isMoveTarget)
+        }
+        .contentShape(.rect)
+        .exerciseDropTarget(editor: editor, tracker: tracker, isTargeted: $isMoveTarget) { dragged in
+            editor.move(dragged, before: entry)
+        }
+        .animation(.snappy, value: isMoveTarget)
         .sensoryFeedback(.selection, trigger: isLinked)
     }
 

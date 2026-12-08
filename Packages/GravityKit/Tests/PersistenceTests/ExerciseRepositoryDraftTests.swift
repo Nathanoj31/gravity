@@ -95,3 +95,19 @@ struct ExerciseRepositoryDraftTests {
         #expect(count == BuiltInExerciseCatalog.all.count)
     }
 }
+
+@MainActor
+struct SkillStageLinkTests {
+    @Test func linksExistingExercisesOnlyOnce() throws {
+        let container = try GravityModelContainer.make(.inMemory)
+        let repository = SwiftDataExerciseRepository(context: container.mainContext)
+        let pullUps = try repository.save(ExerciseDraft(name: "Klimmzüge", kind: .weightedBodyweight, equipment: .bodyweight), to: nil)
+        let custom = try repository.save(ExerciseDraft(name: "Tuck Planche", kind: .duration, equipment: .bodyweight), to: nil)
+        custom.skillStageRaw = "eigene.stufe"
+
+        let linked = try repository.linkSkillStages(["klimmzüge": "pullup.full", "Tuck Planche": "planche.tuck"])
+        #expect(linked == 1)
+        #expect(pullUps.skillStageRaw == "pullup.full")
+        #expect(custom.skillStageRaw == "eigene.stufe")
+    }
+}

@@ -114,6 +114,7 @@ enum WeekStoryText {
         case .mostReps: "Meiste Wdh."
         case .bestSetVolume: "Bester Satz"
         case .bestSessionVolume: "Meistes Volumen"
+        case .longestHold: "Längstes Halten"
         }
     }
 

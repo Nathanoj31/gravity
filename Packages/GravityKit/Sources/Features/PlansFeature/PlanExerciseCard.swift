@@ -331,6 +331,7 @@ struct PlannedSetRow: View {
         case .warmup: "W"
         case .drop: "D"
         case .failure: "F"
+        case .maxTest: "T"
         }
     }
 
@@ -340,6 +341,7 @@ struct PlannedSetRow: View {
         case .warmup: GravityColor.warning
         case .drop: GravityColor.occupancy
         case .failure: GravityColor.negative
+        case .maxTest: GravityColor.highlight
         }
     }
 
