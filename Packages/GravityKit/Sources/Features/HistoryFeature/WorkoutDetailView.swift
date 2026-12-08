@@ -199,6 +199,13 @@ private struct WorkoutStatsGrid: View {
         if let records = digest?.personalRecords, records > 0 {
             items.append(StatItem("Bestleistungen", value: "\(records)", detail: String(localized: "Neue Rekorde")))
         }
+        if let rest = workout.restStatistics {
+            items.append(StatItem(
+                "Ø Pause",
+                value: GravityFormat.clock(rest.averageSeconds),
+                detail: String(localized: "Längste \(GravityFormat.clock(rest.longestSeconds))")
+            ))
+        }
         if totals.cardioSeconds > 0 {
             items.append(StatItem("Cardio", value: GravityFormat.duration(totals.cardioSeconds)))
         }

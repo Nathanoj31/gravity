@@ -21,12 +21,20 @@ struct SetGroupRow: View {
     /// Der Satz, an dem das Training gerade steht (aktuelle Übung, nächster offener Satz).
     var isActive = false
 
+    @AppStorage(WorkoutPreferences.setInputModeKey) private var inputMode = SetInputMode.swipe
+    @State private var keypadStart: SetField?
+
     private var kind: ExerciseKind {
         entry.exercise?.kind ?? .weightReps
     }
 
     private var tracksRIR: Bool {
         kind != .cardio && kind != .duration
+    }
+
+    /// Ziffernblock gibt es für Gewicht und Wdh.; Cardio und Zeit behalten ihre eigene Eingabe.
+    private var usesKeypad: Bool {
+        inputMode == .keypad && tracksRIR
     }
 
     var body: some View {
@@ -45,6 +53,9 @@ struct SetGroupRow: View {
                 checkButton
             }
             details
+        }
+        .sheet(item: $keypadStart) { field in
+            SetKeypadSheet(editor: editor, entry: entry, order: group.order, startField: field)
         }
         // Kein Kasten um den aktuellen Satz: Er ist wie die grünen erledigten Sätze an Nummer und Feldern
         // erkennbar (weiß gefüllte Nummer, weiße Kontur).
@@ -74,17 +85,58 @@ struct SetGroupRow: View {
                 placeholder: editor.placeholder(for: set, in: entry),
                 weightStep: entry.exercise?.weightStep(for: entry.variant) ?? 2.5,
                 isCompleted: group.isCompleted,
-                isCurrent: isActive
+                isCurrent: isActive,
+                weights: editor.availableWeights(for: entry),
+                isDraggable: inputMode == .swipe,
+                onTapField: usesKeypad && set.participant == .user ? { keypadStart = $0 } : nil
             ) { change in
                 editor.update(set, change)
             }
         }
     }
 
-    private var checkButton: some View {
+    /// Tipp hakt ab; langes Drücken bietet Dropset und Teilwiederholungen an (nur bei Kraftübungen).
+    @ViewBuilder private var checkButton: some View {
+        if tracksRIR && group.type != .warmup {
+            Menu {
+                Button("Dropset anhängen (−20 %)", systemImage: "arrow.down.right") {
+                    editor.addDropSet(after: group, in: entry)
+                }
+                Picker(selection: Binding { partialReps ?? 0 } set: { editor.setPartialReps($0, for: group) }) {
+                    Text("Keine").tag(0)
+                    ForEach(1...5, id: \.self) { Text("+\($0)").tag($0) }
+                } label: {
+                    Label("Teil-Wdh.", systemImage: "plus.forwardslash.minus")
+                }
+                .pickerStyle(.menu)
+            } label: {
+                checkLabel
+            } primaryAction: {
+                editor.toggleCompletion(of: group, in: entry)
+            }
+            .accessibilityLabel(group.isCompleted ? "Satz wieder öffnen" : "Satz abhaken")
+            .accessibilityHint(Text("Lang drücken für Dropset und Teilwiederholungen"))
+        } else {
+            plainCheckButton
+        }
+    }
+
+    private var partialReps: Int? {
+        group.userSets.first?.partialReps
+    }
+
+    private var plainCheckButton: some View {
         Button {
             editor.toggleCompletion(of: group, in: entry)
         } label: {
+            checkLabel
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(group.isCompleted ? "Satz wieder öffnen" : "Satz abhaken")
+    }
+
+    private var checkLabel: some View {
+        Group {
             Image(systemName: "checkmark")
                 .font(.body.weight(.bold))
                 .foregroundStyle(checkForeground)
@@ -102,8 +154,6 @@ struct SetGroupRow: View {
                 }
                 .contentShape(.circle)
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(group.isCompleted ? "Satz wieder öffnen" : "Satz abhaken")
     }
 
     private var checkBorder: Color {
@@ -117,6 +167,31 @@ struct SetGroupRow: View {
     }
 
     @ViewBuilder private var details: some View {
+        if let unavailable = editor.unavailableWeight(in: group, of: entry) {
+            UnavailableWeightHint(unavailable: unavailable) { weight in
+                editor.replaceWeight(in: group, of: entry, with: weight)
+            }
+            .padding(.leading, 44)
+        }
+        if let partialReps {
+            Button {
+                editor.setPartialReps(nil, for: group)
+            } label: {
+                HStack(spacing: 4) {
+                    Text("+\(partialReps) Teil-Wdh.")
+                    Image(systemName: "xmark")
+                        .font(.caption2.weight(.bold))
+                }
+                    .font(.footnote.weight(.semibold).monospacedDigit())
+                    .foregroundStyle(GravityColor.textSecondary)
+                    .padding(.horizontal, GravitySpacing.small)
+                    .padding(.vertical, 5)
+                    .background(GravityColor.surfaceElevated, in: .capsule)
+            }
+            .buttonStyle(.plain)
+            .padding(.leading, 44)
+            .accessibilityLabel(Text("\(partialReps) Teilwiederholungen, entfernen"))
+        }
         if isNext {
             suggestionChips
         }

@@ -54,4 +54,38 @@ public extension WorkoutEditor {
         let kind = entry.exercise?.kind ?? .weightReps
         return set.values.isEmpty(for: kind) ? placeholder(for: set, in: entry) : set.values
     }
+
+    /// Wohin die Liste nach einem Haken scrollt: Übung und Satz, die als Nächstes dran sind.
+    ///
+    /// Im Supersatz ist das die nächste Übung der Gruppe mit offenem Satz (A, B, A, B …),
+    /// sonst der nächste offene Satz der aktuellen Übung.
+    func nextSetAfterCompletion() -> (entryID: UUID, order: Int)? {
+        let ordered = exercises
+        if let completedID = lastCompletedEntryID,
+           let index = ordered.firstIndex(where: { $0.id == completedID }),
+           let group = ordered[index].supersetGroup {
+            let members = supersetMembers(around: index, group: group, in: ordered)
+            if let position = members.firstIndex(where: { $0.id == completedID }) {
+                let rotated = Array(members[(position + 1)...]) + Array(members[...position])
+                if let entry = rotated.first(where: { nextOpenGroup(in: $0) != nil }), let next = nextOpenGroup(in: entry) {
+                    return (entry.id, next.order)
+                }
+            }
+        }
+        guard let entry = currentExercise, let next = nextOpenGroup(in: entry) else { return nil }
+        return (entry.id, next.order)
+    }
+
+    /// Zusammenhängende Übungen mit derselben Supersatz-Nummer um `index`.
+    private func supersetMembers(around index: Int, group: Int, in ordered: [WorkoutExercise]) -> [WorkoutExercise] {
+        var start = index
+        while start > 0, ordered[start - 1].supersetGroup == group {
+            start -= 1
+        }
+        var end = index
+        while end + 1 < ordered.count, ordered[end + 1].supersetGroup == group {
+            end += 1
+        }
+        return Array(ordered[start...end])
+    }
 }

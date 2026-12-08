@@ -62,6 +62,11 @@ struct ExerciseVariantRecord: Codable, Sendable, Equatable {
     var weightStep: Double
     var barWeight: Double?
     var isPlateLoaded: Bool
+    /// Geräte-Gewichte, seit Schema V2; fehlen in älteren Backups.
+    var minimumWeight: Double?
+    var maximumWeight: Double?
+    var addOnWeight: Double?
+    var customWeights: String?
     var conversionFactor: Double
     var conversionOffset: Double
     var isArchived: Bool
@@ -75,6 +80,10 @@ struct ExerciseVariantRecord: Codable, Sendable, Equatable {
         weightStep = model.weightStep
         barWeight = model.barWeight
         isPlateLoaded = model.isPlateLoaded
+        minimumWeight = model.minimumWeight
+        maximumWeight = model.maximumWeight
+        addOnWeight = model.addOnWeight
+        customWeights = model.customWeightsRaw
         conversionFactor = model.conversionFactor
         conversionOffset = model.conversionOffset
         isArchived = model.isArchived
@@ -87,6 +96,10 @@ struct ExerciseVariantRecord: Codable, Sendable, Equatable {
         model.equipmentRaw = equipment
         model.barWeight = barWeight
         model.isPlateLoaded = isPlateLoaded
+        model.minimumWeight = minimumWeight
+        model.maximumWeight = maximumWeight
+        model.addOnWeight = addOnWeight
+        model.customWeightsRaw = customWeights
         model.conversionFactor = conversionFactor
         model.conversionOffset = conversionOffset
         model.isArchived = isArchived

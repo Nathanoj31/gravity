@@ -43,5 +43,28 @@ public struct ExtendRestIntent: LiveActivityIntent {
     }
 }
 
+/// −1 bzw. +1 Wdh. für den nächsten Satz aus der Live Activity, ohne das iPhone zu entsperren.
+public struct AdjustRepsIntent: LiveActivityIntent {
+    public static let title: LocalizedStringResource = "Wiederholungen ändern"
+    public static let isDiscoverable = false
+
+    @Parameter(title: "Änderung")
+    public var delta: Int
+
+    public init() {
+        delta = 1
+    }
+
+    public init(delta: Int) {
+        self.delta = delta
+    }
+
+    @MainActor
+    public func perform() async throws -> some IntentResult {
+        WorkoutActivityCommands.handler?(.adjustReps(delta))
+        return .result()
+    }
+}
+
 /// Macht die Intents dieses Package für App und Widget-Extension auffindbar (App Intents in Swift Packages).
 public struct LiveActivityIntentsPackage: AppIntentsPackage {}

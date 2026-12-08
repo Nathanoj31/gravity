@@ -67,6 +67,39 @@ public struct LiveWorkoutView: View {
     }
 
     private func content(_ editor: WorkoutEditor) -> some View {
+        ScrollViewReader { proxy in
+            scrollContent(editor)
+                // Nach dem Haken rückt der nächste Satz ins Bild, im Supersatz die nächste Übung der Gruppe.
+                .onChange(of: editor.completedSetCount) {
+                    guard let target = editor.nextSetAfterCompletion() else { return }
+                    withAnimation(.snappy(duration: 0.45)) {
+                        proxy.scrollTo(SetRowID.make(entry: target.entryID, order: target.order), anchor: UnitPoint(x: 0.5, y: 0.35))
+                    }
+                }
+        }
+        .overlay(alignment: .bottom) {
+            UndoBar(editor: editor)
+                .padding(.horizontal, GravitySpacing.screenHorizontal)
+                .padding(.bottom, GravitySpacing.small)
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            LiveSetDock(session: session, editor: editor, heartRate: heartRate) { isConfirmingFinish = true }
+                .padding(.horizontal, GravitySpacing.screenHorizontal)
+                .padding(.bottom, GravitySpacing.xSmall)
+        }
+        .toolbar(.hidden, for: .navigationBar)
+        .sheet(isPresented: $isConfirmingFinish) {
+            FinishWorkoutSheet(editor: editor) {
+                isConfirmingFinish = false
+                finish()
+            } onDiscard: {
+                isConfirmingFinish = false
+                discard()
+            }
+        }
+    }
+
+    private func scrollContent(_ editor: WorkoutEditor) -> some View {
         ScrollView {
             VStack(spacing: 0) {
                 LiveWorkoutHeader(
@@ -99,21 +132,6 @@ public struct LiveWorkoutView: View {
         // bis unter die Statusleiste reicht. Ein fester heller Streifen hier lag sonst als Kasten hinter
         // der Musikleiste.
         .background(GravityColor.background.ignoresSafeArea())
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            LiveSetDock(session: session, editor: editor, heartRate: heartRate) { isConfirmingFinish = true }
-                .padding(.horizontal, GravitySpacing.screenHorizontal)
-                .padding(.bottom, GravitySpacing.xSmall)
-        }
-        .toolbar(.hidden, for: .navigationBar)
-        .sheet(isPresented: $isConfirmingFinish) {
-            FinishWorkoutSheet(editor: editor) {
-                isConfirmingFinish = false
-                finish()
-            } onDiscard: {
-                isConfirmingFinish = false
-                discard()
-            }
-        }
     }
 
     private func finish() {
@@ -163,5 +181,51 @@ private struct FinishWorkoutButton: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Training fertigstellen")
+    }
+}
+
+/// „Satz gelöscht · Rückgängig“ über der Satzleiste, ein paar Sekunden lang nach Abhaken, Löschen oder Entfernen.
+private struct UndoBar: View {
+    let editor: WorkoutEditor
+
+    /// So lange bleibt die Leiste stehen.
+    static let duration: Duration = .seconds(5)
+
+    var body: some View {
+        ZStack {
+            if let pending = editor.pendingUndo {
+                HStack(spacing: GravitySpacing.small) {
+                    Text(pending.message)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(GravityColor.textPrimary)
+                        .lineLimit(1)
+                    Spacer(minLength: GravitySpacing.xSmall)
+                    Button {
+                        withAnimation(.snappy) { editor.undo() }
+                    } label: {
+                        Label("Rückgängig", systemImage: "arrow.uturn.backward")
+                            .font(.subheadline.weight(.bold))
+                            .foregroundStyle(GravityColor.textPrimary)
+                            .padding(.horizontal, GravitySpacing.small)
+                            .frame(minHeight: 36)
+                            .background(GravityColor.surfaceElevated, in: .capsule)
+                    }
+                    .buttonStyle(.plain)
+                }
+                .padding(.leading, GravitySpacing.medium)
+                .padding(.trailing, GravitySpacing.xSmall)
+                .padding(.vertical, GravitySpacing.xSmall)
+                .background(GravityColor.surface, in: .capsule)
+                .overlay(Capsule().strokeBorder(GravityColor.hairline, lineWidth: 1))
+                .shadow(color: .black.opacity(0.4), radius: 12, y: 4)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+                .task(id: pending.id) {
+                    try? await Task.sleep(for: Self.duration)
+                    guard !Task.isCancelled else { return }
+                    withAnimation(.snappy) { editor.dismissUndo(pending.id) }
+                }
+            }
+        }
+        .animation(.snappy, value: editor.pendingUndo?.id)
     }
 }

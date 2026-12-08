@@ -158,6 +158,10 @@ extension SwiftDataExerciseRepository {
         target.weightStep = draft.weightStep
         target.barWeight = draft.barWeight
         target.isPlateLoaded = draft.isPlateLoaded
+        target.minimumWeight = draft.minimumWeight
+        target.maximumWeight = draft.maximumWeight
+        target.addOnWeight = draft.addOnWeight
+        target.customWeightsRaw = draft.customWeights.isEmpty ? nil : AvailableWeights.storageString(draft.customWeights)
         try context.save()
         return target
     }

@@ -28,6 +28,8 @@ public enum WorkoutActivityCommand: Sendable {
     case skipRest
     /// Pause um 15 Sekunden verlängern.
     case extendRest
+    /// Wdh. des nächsten Satzes ändern, z. B. −1 oder +1.
+    case adjustReps(Int)
 }
 
 /// Verbindung zwischen den Intents und dem laufenden Training. Die App setzt `handler` beim Start.

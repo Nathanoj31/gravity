@@ -25,7 +25,15 @@ public extension WorkoutEditor {
     }
 
     func delete(_ group: SetGroup) {
+        guard let entry = group.sets.first?.workoutExercise else {
+            perform { try workouts.delete(group.sets) }
+            return
+        }
+        let snapshot = RemovedSetGroup(group)
         perform { try workouts.delete(group.sets) }
+        offerUndo(String(localized: "Satz gelöscht")) { editor in
+            editor.restore(snapshot, in: entry)
+        }
     }
 
     func setType(_ type: SetType, for group: SetGroup) {
@@ -73,6 +81,7 @@ public extension WorkoutEditor {
             return
         }
 
+        let before = group.sets.map { ($0, $0.values, $0.bodyweightSnapshot) }
         let completionDate = mode == .live ? Date.now : workout.startedAt
         let usesBodyweight = entry.exercise?.kind.usesBodyweight == true
         let bodyweight = usesBodyweight ? currentBodyweight : nil
@@ -89,6 +98,18 @@ public extension WorkoutEditor {
             try workouts.save()
         }
         markCompleted(group, in: entry)
+        offerUndo(String(localized: "Satz abgehakt")) { editor in
+            // Genau den Stand vor dem Haken zurück: leere Felder wieder leer, kein Zeitstempel, keine Pause.
+            editor.perform {
+                for (set, values, bodyweight) in before {
+                    set.values = values
+                    set.bodyweightSnapshot = bodyweight
+                    set.completedAt = nil
+                }
+                try editor.workouts.save()
+            }
+            editor.onUndoCompletion?()
+        }
     }
 
     // MARK: Werte vom letzten Mal und Vorschläge
@@ -161,7 +182,8 @@ public extension WorkoutEditor {
             lastTime: lastPerformance(for: entry).values(at: index, side: set.side),
             weightStep: exercise.weightStep(for: entry.variant),
             allowsFinerSteps: allowsFinerWeightSteps(entry),
-            placeholder: placeholder(for: set, in: entry)
+            placeholder: placeholder(for: set, in: entry),
+            availableWeights: availableWeights(for: entry)
         )
     }
 

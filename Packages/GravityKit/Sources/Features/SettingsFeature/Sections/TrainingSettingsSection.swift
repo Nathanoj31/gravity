@@ -9,9 +9,20 @@ struct WorkoutPreferencesSection: View {
     @AppStorage(WorkoutPreferences.asksForLockerKey) private var asksForLocker = true
     @AppStorage(WorkoutPreferences.keepsScreenAwakeKey) private var keepsScreenAwake = false
     @AppStorage(GravityHaptic.isEnabledKey) private var isHapticsEnabled = true
+    @AppStorage(WorkoutPreferences.setInputModeKey) private var setInputMode = SetInputMode.swipe
 
     var body: some View {
         GravityPanel {
+            PanelPickerRow(
+                title: "Satz-Eingabe",
+                systemImage: "hand.draw.fill",
+                tint: GravityColor.accent,
+                selection: $setInputMode
+            ) {
+                ForEach(SetInputMode.allCases, id: \.self) { mode in
+                    Text(mode.title).tag(mode)
+                }
+            }
             PanelStepperRow(
                 title: "Wochenziel",
                 systemImage: "target",

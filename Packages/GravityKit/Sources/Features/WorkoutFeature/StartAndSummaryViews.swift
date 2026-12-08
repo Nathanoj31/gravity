@@ -178,6 +178,9 @@ struct WorkoutSummaryView: View {
         if records > 0 {
             items.append(StatItem(String(localized: "Bestleistungen"), value: "\(records)"))
         }
+        if let rest = summary.rest {
+            items.append(StatItem(String(localized: "Ø Pause"), value: GravityFormat.clock(rest.averageSeconds)))
+        }
         if totals.cardioSeconds > 0 {
             items.append(StatItem(String(localized: "Cardio"), value: GravityFormat.duration(totals.cardioSeconds)))
         }

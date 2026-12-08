@@ -144,6 +144,9 @@ public final class WorkoutSessionController {
                 startRest(seconds: seconds)
             }
         }
+        editor.onUndoCompletion = { [weak self] in
+            self?.clearRest()
+        }
         self.editor = editor
         return editor
     }
@@ -151,6 +154,7 @@ public final class WorkoutSessionController {
     private func detach() {
         clearRest()
         editor?.onGroupCompleted = nil
+        editor?.onUndoCompletion = nil
         editor = nil
     }
 

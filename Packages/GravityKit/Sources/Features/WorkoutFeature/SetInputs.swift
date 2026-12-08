@@ -3,6 +3,15 @@ import Domain
 import Persistence
 import SwiftUI
 
+/// Feld eines Satzes, bei dem der Ziffernblock beginnt.
+enum SetField: Hashable, Identifiable {
+    /// Gewicht, Zusatzgewicht oder Unterstützung.
+    case load
+    case reps
+
+    var id: Self { self }
+}
+
 /// Eingabefelder eines Satzes, passend zum Übungstyp (EX-03, WO-03, WO-09, WO-10).
 struct SetInputs: View {
     let kind: ExerciseKind
@@ -12,23 +21,34 @@ struct SetInputs: View {
     var isCompleted = false
     /// Satz, an dem das Training gerade steht: Felder mit weißer Kontur.
     var isCurrent = false
+    /// Gewichte des Geräts: Wischen und Scroll-Rad springen nur auf diese Stufen (EX-07).
+    var weights: AvailableWeights?
+    /// Wischen ändert Werte direkt (Eingabe „Wischen“).
+    var isDraggable = false
+    /// Eingabe „Ziffernblock“: ein Tipp öffnet den Ziffernblock für den ganzen Satz bei diesem Feld.
+    var onTapField: (@MainActor (SetField) -> Void)?
     let onChange: @MainActor (_ change: (inout SetValues) -> Void) -> Void
 
     var body: some View {
         switch kind {
         case .weightReps:
-            pair(field(.weight(step: weightStep), \.weight), field(.reps, \.reps))
+            pair(field(.weight(step: weightStep), \.weight, tap: .load), field(.reps, \.reps))
         case .bodyweight:
             field(.reps, \.reps)
         case .weightedBodyweight:
-            pair(field(.weight(step: weightStep), \.addedWeight, prefix: "+"), field(.reps, \.reps))
+            pair(field(.weight(step: weightStep), \.addedWeight, prefix: "+", tap: .load), field(.reps, \.reps))
         case .assistedBodyweight:
-            pair(field(.weight(step: weightStep), \.assistWeight, prefix: "−"), field(.reps, \.reps))
+            pair(field(.weight(step: weightStep), \.assistWeight, prefix: "−", tap: .load), field(.reps, \.reps))
         case .duration:
-            field(.seconds, \.durationSeconds)
+            field(.seconds, \.durationSeconds, tap: nil)
         case .cardio:
             CardioInputs(values: values, placeholder: placeholder, isCompleted: isCompleted, isCurrent: isCurrent, onChange: onChange)
         }
+    }
+
+    private func tapAction(_ field: SetField?) -> (@MainActor () -> Void)? {
+        guard let field, let onTapField else { return nil }
+        return { onTapField(field) }
     }
 
     private func pair(_ first: some View, _ second: some View) -> some View {
@@ -38,14 +58,22 @@ struct SetInputs: View {
         }
     }
 
-    private func field(_ metric: MetricKind, _ keyPath: WritableKeyPath<SetValues, Double?>, prefix: String? = nil) -> some View {
+    private func field(
+        _ metric: MetricKind,
+        _ keyPath: WritableKeyPath<SetValues, Double?>,
+        prefix: String? = nil,
+        tap: SetField?
+    ) -> some View {
         ValueField(
             metric,
             value: values[keyPath: keyPath],
             placeholder: placeholder?[keyPath: keyPath],
             prefix: prefix,
             isCompleted: isCompleted,
-            isCurrent: isCurrent
+            isCurrent: isCurrent,
+            weights: tap == .load ? weights : nil,
+            isDraggable: isDraggable,
+            onTap: tapAction(tap)
         ) { newValue in
             onChange { $0[keyPath: keyPath] = newValue }
         }
@@ -57,7 +85,9 @@ struct SetInputs: View {
             value: values[keyPath: keyPath].map { Double($0) },
             placeholder: placeholder?[keyPath: keyPath].map { Double($0) },
             isCompleted: isCompleted,
-            isCurrent: isCurrent
+            isCurrent: isCurrent,
+            isDraggable: isDraggable,
+            onTap: tapAction(.reps)
         ) { newValue in
             onChange { $0[keyPath: keyPath] = newValue.map { Int($0.rounded()) } }
         }

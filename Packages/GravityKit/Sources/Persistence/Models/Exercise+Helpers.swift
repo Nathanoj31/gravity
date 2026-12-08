@@ -35,6 +35,24 @@ public extension Exercise {
     func weightStep(for variant: ExerciseVariant?) -> Double {
         variant?.weightStep ?? equipment.defaultWeightStep
     }
+
+    /// Gewichte, die es für diese Übung auf dem Gerät gibt (EX-07).
+    ///
+    /// Mit Gerät gelten dessen Angaben. Ohne Gerät: Langhantel = Stange plus Scheiben,
+    /// plate-loaded = Scheiben, sonst der übliche Schritt des Equipments.
+    /// - Parameters:
+    ///   - plates: verfügbare Scheiben (Gewicht, Paare) aus den Einstellungen.
+    ///   - barWeight: Gewicht der Langhantelstange aus den Einstellungen.
+    func availableWeights(for variant: ExerciseVariant?, plates: [(weight: Double, pairs: Int)], barWeight: Double) -> AvailableWeights {
+        if let variant {
+            return variant.draft.availableWeights(plates: plates)
+        }
+        switch equipment {
+        case .barbell: return .plates(base: barWeight, plates: plates)
+        case .plateLoaded: return .plates(base: 0, plates: plates)
+        default: return .continuous(step: equipment.defaultWeightStep)
+        }
+    }
 }
 
 public extension ExerciseVariant {
@@ -44,7 +62,11 @@ public extension ExerciseVariant {
             equipment: equipment,
             weightStep: weightStep,
             barWeight: barWeight,
-            isPlateLoaded: isPlateLoaded
+            isPlateLoaded: isPlateLoaded,
+            minimumWeight: minimumWeight,
+            maximumWeight: maximumWeight,
+            addOnWeight: addOnWeight,
+            customWeights: AvailableWeights.parseList(customWeightsRaw ?? "")
         )
     }
 }

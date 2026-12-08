@@ -29,6 +29,7 @@ public enum QuickInputSuggestions {
     ///   - allowsFinerSteps: ob kleinere Schritte als der Gerätschritt möglich sind (z. B. Zusatzscheiben).
     ///     Bei Kurz- und Kettlebells gibt es nur die festen Gewichte, dort `false`.
     ///   - placeholder: grau angezeigte Werte, die Abhaken übernimmt (z. B. das Tagesziel).
+    ///   - availableWeights: Gewichte des Geräts. Mit fester Liste ist „+ Gewicht“ immer die nächste echte Stufe.
     public static func make(
         kind: ExerciseKind,
         current: SetValues,
@@ -36,7 +37,8 @@ public enum QuickInputSuggestions {
         lastTime: SetValues?,
         weightStep: Double,
         allowsFinerSteps: Bool = true,
-        placeholder: SetValues? = nil
+        placeholder: SetValues? = nil,
+        availableWeights: AvailableWeights? = nil
     ) -> [SetSuggestion] {
         var result: [SetSuggestion] = []
         // Was beim Abhaken ohnehin eingetragen würde, braucht keinen eigenen Chip.
@@ -50,9 +52,15 @@ public enum QuickInputSuggestions {
         guard kind != .cardio, kind != .duration else { return result }
 
         let base = current.isEmpty(for: kind) ? (placeholder ?? previousSet ?? lastTime ?? current) : current
-        let step = WeightIncrement.suggested(for: base.loadForIncrement(kind: kind), deviceStep: weightStep, allowsFinerSteps: allowsFinerSteps)
-        if let increased = increasedWeight(base, kind: kind, step: step) {
-            result.append(SetSuggestion(kind: .addWeight(step), values: increased))
+        if let availableWeights, availableWeights.isFixed {
+            if let stage = nextStage(base, kind: kind, weights: availableWeights) {
+                result.append(SetSuggestion(kind: .addWeight(stage.delta), values: stage.values))
+            }
+        } else {
+            let step = WeightIncrement.suggested(for: base.loadForIncrement(kind: kind), deviceStep: weightStep, allowsFinerSteps: allowsFinerSteps)
+            if let increased = increasedWeight(base, kind: kind, step: step) {
+                result.append(SetSuggestion(kind: .addWeight(step), values: increased))
+            }
         }
         if let reps = base.reps {
             var values = base
@@ -60,6 +68,29 @@ public enum QuickInputSuggestions {
             result.append(SetSuggestion(kind: .addRep, values: values))
         }
         return result
+    }
+
+    /// Nächste echte Stufe des Geräts und der Abstand dorthin. Bei Unterstützung heißt „schwerer“ weniger Hilfe.
+    private static func nextStage(_ values: SetValues, kind: ExerciseKind, weights: AvailableWeights) -> (values: SetValues, delta: Double)? {
+        var result = values
+        switch kind {
+        case .weightReps:
+            guard let weight = values.weight, let next = weights.next(after: weight) else { return nil }
+            result.weight = next
+            return (result, next - weight)
+        case .weightedBodyweight:
+            let added = values.addedWeight ?? 0
+            guard let next = weights.next(after: added) else { return nil }
+            result.addedWeight = next
+            return (result, next - added)
+        case .assistedBodyweight:
+            guard let assist = values.assistWeight, assist > 0 else { return nil }
+            let lower = weights.previous(before: assist) ?? 0
+            result.assistWeight = lower
+            return (result, assist - lower)
+        case .bodyweight, .duration, .cardio:
+            return nil
+        }
     }
 
     private static func increasedWeight(_ values: SetValues, kind: ExerciseKind, step: Double) -> SetValues? {

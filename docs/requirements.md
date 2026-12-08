@@ -73,7 +73,7 @@ Schwebende, halbtransparente Pill-Leiste unten (siehe `design.md`, Referenz 1 un
 | EX-04 | **Suchfeld und Favoriten** für Übungen, überall wo Übungen gewählt werden | P1★ |
 | EX-05 | **Maschinen-Varianten:** pro Übung mehrere Geräte (z. B. zwei Butterfly-Maschinen verschiedener Marken). Verlauf, „letztes Mal“-Werte und Vorschläge gelten pro Gerät | P1 |
 | EX-06 | Umrechnung zwischen Geräte-Varianten (Faktor und Versatz), optional per Vergleichssatz kalibrierbar, damit Verlauf und 1RM vergleichbar sind | P1 |
-| EX-07 | Equipment-Angaben pro Übung/Gerät: Stangengewicht, Gewichtsschritte (z. B. 2,5 kg oder Steckgewicht 5 kg), plate-loaded ja/nein | P1 |
+| EX-07 | Equipment-Angaben pro Übung/Gerät: Stangengewicht, Gewichtsschritte (z. B. 2,5 kg oder Steckgewicht 5 kg), plate-loaded ja/nein. **Gewichte je Gerät** (Schema V2): Steckgewicht von/bis mit Schritt und optionalem Zusatzgewicht, eigene Liste für unregelmäßige Stufen oder Leergewicht + Scheiben. Wischen, „+ Gewicht“, Dropsets und der Hinweis auf unpassende Gewichte nutzen nur diese Stufen | P1 |
 | EX-08 | **Trainingsnotizen** pro Übung bzw. Gerät (z. B. Sitzeinstellung), werden beim nächsten Mal angezeigt | P1 |
 | EX-09 | **Übungs-Detailseite:** Verlauf (Charts), Bestleistungen je Art, geschätztes 1RM, Notizen, Geräte-Varianten, letzte Einheiten | P1 |
 | EX-10 | **Ersatzübungen:** pro Übung Alternativen hinterlegen; zusätzlich Vorschläge nach gleichen primären Muskeln | P1 |
@@ -116,13 +116,19 @@ Schwebende, halbtransparente Pill-Leiste unten (siehe `design.md`, Referenz 1 un
 | WO-21 | **Nachtragen:** Training oder einzelne Sätze nachträglich mit Datum/Uhrzeit erfassen oder bearbeiten | P1 |
 | WO-22 | Ein laufendes Training übersteht App-Beenden, Absturz und Neustart des iPhones ohne Datenverlust | P1★ |
 | WO-23 | **Musiksteuerung (Spotify)** in der Workout-Ansicht: Titel anzeigen, Play/Pause, vor/zurück | P1 |
+| WO-24 | **Satz-Eingabe umschaltbar** (Einstellungen › Training): *Wischen* (waagrecht über den Wert, Stufe für Stufe mit Haptik; Tipp öffnet Scroll-Rad) oder *Ziffernblock* für den ganzen Satz (Gewicht → Weiter → Wdh. → Abhaken) | P1 |
+| WO-25 | Nach dem Haken scrollt die Liste zum nächsten Satz, im Supersatz zur nächsten Übung der Gruppe | P1 |
+| WO-26 | **Rückgängig** für Abhaken, Satz löschen und Übung entfernen (Leiste über der Satzleiste, 5 s) | P1 |
+| WO-27 | **Hinweis auf unpassende Gewichte:** Ein Gewicht, das es am Gerät nicht gibt (EX-07), wird markiert, mit den nächsten Stufen zum Antippen | P1 |
+| WO-28 | Langes Drücken auf den Haken: **Dropset anhängen** (ca. −20 %, auf echte Stufe gerundet) und **Teilwiederholungen** (+1 bis +5; zählen nicht ins Volumen/1RM) | P1 |
+| WO-29 | **Echte Pausen:** Abstand zwischen zwei Haken minus geschätzter Satzdauer (3 s je Wdh.), Ø und längste Pause in Zusammenfassung und Trainingsdetail | P1 |
 
 ### 3.4 System-Integration (SY)
 
 | ID | Anforderung | Prio |
 |---|---|---|
 | SY-01 | **Live Activity** auf dem Sperrbildschirm: aktuelle Übung, nächster Satz, Pausen-Countdown, Spindnummer | P1★ |
-| SY-02 | **Dynamic Island:** kompakt Pausen-Countdown, erweitert wie SY-01 inkl. „Satz erledigt“- bzw. „Pause überspringen“-Button | P1★ |
+| SY-02 | **Dynamic Island:** kompakt Pausen-Countdown, erweitert wie SY-01 inkl. „Satz erledigt“- bzw. „Pause überspringen“-Button, dazu −1/+1 Wdh. für den nächsten Satz | P1★ |
 | SY-03 | **Kurzbefehl „Training starten“** (App Intent, optional mit Plan/Split-Tag) – nutzbar für eine Kurzbefehle-Automation per NFC-Sticker im Gym | P1 |
 | SY-04 | **Gym-Check-in-Erinnerung:** in der Nähe des Gyms eine Mitteilung „Training starten?“ – **kein automatischer Start** (Gym liegt im selben Gebäude wie ein Supermarkt). An-/abschaltbar, Gym-Standort in den Einstellungen | P1 |
 | SY-05 | **Gym-Auslastung** (Fitness First Ettlingen) von der Website abrufen: aktuelle Auslastung in % als Kachel, dazu Tagesverlauf pro Stunde (vergangen, aktuell, voraussichtlich) für jeden Wochentag. Bei Fehler oder geändertem Format „nicht verfügbar“ anzeigen, ohne dass etwas anderes beeinträchtigt wird. Technik siehe Abschnitt 7 | P1 |

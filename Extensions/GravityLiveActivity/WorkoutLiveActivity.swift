@@ -211,6 +211,23 @@ private struct ActionButtons: View {
                 }
                 .accessibilityLabel("Pause überspringen")
             } else if state.exerciseSetsDone < state.exerciseSetsTotal {
+                // Wdh. anpassen, bevor der Satz abgehakt wird, ohne das iPhone zu entsperren.
+                if state.nextSet != nil {
+                    Button(intent: AdjustRepsIntent(delta: -1)) {
+                        Text("−1")
+                            .font(.subheadline.weight(.bold).monospacedDigit())
+                            .frame(width: 40, height: 46)
+                            .background(ActivityColor.button, in: .circle)
+                    }
+                    .accessibilityLabel("Eine Wiederholung weniger")
+                    Button(intent: AdjustRepsIntent(delta: 1)) {
+                        Text("+1")
+                            .font(.subheadline.weight(.bold).monospacedDigit())
+                            .frame(width: 40, height: 46)
+                            .background(ActivityColor.button, in: .circle)
+                    }
+                    .accessibilityLabel("Eine Wiederholung mehr")
+                }
                 Button(intent: CompleteSetIntent()) {
                     Image(systemName: "checkmark")
                         .font(.headline.weight(.bold))
