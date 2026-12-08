@@ -6,6 +6,7 @@ import UserNotifications
 @MainActor
 public final class UserNotificationScheduler: NotificationScheduling {
     private static let restEndIdentifier = "gravity.rest-end"
+    private static let weekStoryIdentifier = "gravity.week-story"
     private static let maxTestIdentifier = "gravity.max-test"
 
     public init() {}
@@ -39,6 +40,30 @@ public final class UserNotificationScheduler: NotificationScheduling {
         let center = UNUserNotificationCenter.current()
         center.removePendingNotificationRequests(withIdentifiers: [Self.restEndIdentifier])
         center.removeDeliveredNotifications(withIdentifiers: [Self.restEndIdentifier])
+    }
+
+    public func scheduleWeekStory(at date: Date, title: String, body: String) {
+        let calendar = Calendar.current
+        guard date.timeIntervalSinceNow >= 1 else {
+            cancelWeekStory()
+            return
+        }
+        let content = UNMutableNotificationContent()
+        content.title = title
+        content.body = body
+        content.sound = .default
+        content.categoryIdentifier = WeekStoryNotification.categoryIdentifier
+        content.interruptionLevel = .active
+
+        let components = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: date)
+        let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
+        // Gleiche Kennung ersetzt eine bereits geplante Mitteilung mit veralteten Zahlen.
+        let request = UNNotificationRequest(identifier: Self.weekStoryIdentifier, content: content, trigger: trigger)
+        UNUserNotificationCenter.current().add(request, withCompletionHandler: nil)
+    }
+
+    public func cancelWeekStory() {
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [Self.weekStoryIdentifier])
     }
 
     public func scheduleMaxTestReminder(at date: Date?) {

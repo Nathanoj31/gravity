@@ -1,4 +1,5 @@
 import LocationService
+import NotificationService
 import UIKit
 import UserNotifications
 
@@ -19,17 +20,25 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         didReceive response: UNNotificationResponse
     ) async {
         let category = response.notification.request.content.categoryIdentifier
-        guard category == CheckInNotification.categoryIdentifier,
-              response.actionIdentifier != UNNotificationDismissActionIdentifier
-        else { return }
-        await MainActor.run { LaunchRequests.shared.requestWorkout() }
+        guard response.actionIdentifier != UNNotificationDismissActionIdentifier else { return }
+        switch category {
+        case CheckInNotification.categoryIdentifier:
+            await MainActor.run { LaunchRequests.shared.requestWorkout() }
+        case WeekStoryNotification.categoryIdentifier:
+            await MainActor.run { LaunchRequests.shared.requestWeekStory() }
+        default:
+            break
+        }
     }
 
-    /// Im Vordergrund zeigt nur die Check-in-Erinnerung ein Banner; das Pausenende meldet die App selbst.
+    /// Im Vordergrund zeigen Check-in und Wochen-Rückblick ein Banner; das Pausenende meldet die App selbst.
     nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         willPresent notification: UNNotification
     ) async -> UNNotificationPresentationOptions {
-        notification.request.content.categoryIdentifier == CheckInNotification.categoryIdentifier ? [.banner, .sound] : []
+        switch notification.request.content.categoryIdentifier {
+        case CheckInNotification.categoryIdentifier, WeekStoryNotification.categoryIdentifier: [.banner, .sound]
+        default: []
+        }
     }
 }

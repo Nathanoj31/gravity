@@ -165,6 +165,7 @@ Umfang wie hier beschrieben; Jonathan meldet, wenn etwas fehlt. Neue Auswertunge
 | AN-12 | **Gravity Wrapped:** Jahresrückblick als Karten-Story (Trainings, Stunden, Volumen, Top-Übungen, Bestleistungen, längster Streak, Lieblings-Trainingszeit) | P1 |
 | AN-13 | **Deload-Hinweis** im Home-Dashboard (siehe 4.4) | P1 |
 | AN-14 | **Herz & Fitness** (aus Health, wie Bevel): aktive Energie der Trainings und aktive Dauer als aufsummierte letzte 7 Tage (heute rechts) gegen die 7 Tage davor, VO₂max (Einstufung nach Alter/Geschlecht, ACSM-Richtwerte), Ruhepuls (30 Tage), Pulszonen 1–5 der Trainings (Anteil von HFmax = 208 − 0,7 × Alter). Dazu Gesamt-Sätze, Bestleistungen im Monat und Muskel-Balance Push/Pull/Beine (4 Wochen). Keine Ernährung, kein Schlaf, keine HRV | P1 |
+| AN-15 | **Wochen-Rückblick als Story:** Mini-Wrapped je Kalenderwoche (Trainingstage und Wochenziel, Volumen gegen Vorwoche, Bestleistungen, Muskel und Übung der Woche, Cardio, Serie, Teilen-Karte). Karte auf Home sonntags und montags, Mitteilung sonntags 19 Uhr (abschaltbar), „Als Story ansehen“ im Wochenrückblick | P1 |
 
 ### 3.7 Daten (DA)
 

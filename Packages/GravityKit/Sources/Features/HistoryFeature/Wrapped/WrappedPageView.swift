@@ -6,12 +6,12 @@ import SwiftUI
 /// Alles, was eine Seite zum Zeichnen braucht.
 struct WrappedContext {
     let review: YearInReview
-    let theme: WrappedTheme
+    let theme: StoryTheme
     let isActive: Bool
     let weeklyTarget: Int
 }
 
-/// Eine Vollbild-Seite: kräftige Farbfläche, Formen im Hintergrund, Inhalt der Seite darüber.
+/// Inhalt einer Vollbild-Seite. Farbfläche, Formen und Abstände setzt der `StoryPager`.
 struct WrappedPageView: View {
     let page: WrappedPage
     let context: WrappedContext
@@ -19,19 +19,7 @@ struct WrappedPageView: View {
     var onClose: () -> Void = {}
 
     var body: some View {
-        ZStack {
-            WrappedBackdrop(
-                theme: context.theme,
-                seed: WrappedPage.allCases.firstIndex(of: page) ?? 0,
-                isActive: context.isActive
-            )
-            content
-                .foregroundStyle(context.theme.ink)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-                .padding(.horizontal, 28)
-                .padding(.top, 112)
-                .padding(.bottom, 48)
-        }
+        content
     }
 
     @ViewBuilder private var content: some View {
@@ -65,15 +53,15 @@ struct WrappedIntroPage: View {
                 .rotationEffect(.degrees(context.isActive ? 0 : -40))
                 .scaleEffect(context.isActive ? 1 : 0.6)
                 .animation(.spring(duration: 1.1, bounce: 0.35), value: context.isActive)
-            WrappedEyebrow(text: "Gravity Wrapped", isActive: context.isActive)
+            StoryEyebrow(text: "Gravity Wrapped", isActive: context.isActive)
             Text(String(context.review.year))
-                .font(WrappedFont.giant)
+                .font(StoryFont.giant)
                 .minimumScaleFactor(0.5)
                 .lineLimit(1)
-                .wrappedReveal(context.isActive, delay: 0.15)
+                .storyReveal(context.isActive, delay: 0.15)
             Text("Dein Trainingsjahr in Zahlen, Rekorden und Gewohnheiten.")
-                .font(WrappedFont.statement)
-                .wrappedReveal(context.isActive, delay: 0.35)
+                .font(StoryFont.statement)
+                .storyReveal(context.isActive, delay: 0.35)
             Spacer()
             HStack(spacing: GravitySpacing.xSmall) {
                 Image(systemName: "chevron.up")
@@ -83,7 +71,7 @@ struct WrappedIntroPage: View {
             .font(.subheadline.weight(.bold))
             .opacity(0.8)
             .frame(maxWidth: .infinity)
-            .wrappedReveal(context.isActive, delay: 0.9)
+            .storyReveal(context.isActive, delay: 0.9)
         }
     }
 }
@@ -94,25 +82,25 @@ struct WrappedWorkoutsPage: View {
     var body: some View {
         let review = context.review
         VStack(alignment: .leading, spacing: GravitySpacing.small) {
-            WrappedEyebrow(text: "So oft warst du da", isActive: context.isActive)
-            WrappedNumber(value: Double(review.workouts), isActive: context.isActive)
-                .font(WrappedFont.giant)
+            StoryEyebrow(text: "So oft warst du da", isActive: context.isActive)
+            StoryNumber(value: Double(review.workouts), isActive: context.isActive)
+                .font(StoryFont.giant)
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
             Text(review.workouts == 1 ? "Training" : "Trainings")
-                .font(WrappedFont.title)
-                .wrappedReveal(context.isActive, delay: 0.3)
+                .font(StoryFont.title)
+                .storyReveal(context.isActive, delay: 0.3)
             Text(statement(review))
-                .font(WrappedFont.statement)
+                .font(StoryFont.statement)
                 .fixedSize(horizontal: false, vertical: true)
-                .wrappedReveal(context.isActive, delay: 0.55)
+                .storyReveal(context.isActive, delay: 0.55)
             Spacer(minLength: GravitySpacing.medium)
             if let month = review.busiestMonth {
                 Text("Stärkster Monat: \(WrappedText.monthName(month))")
-                    .font(WrappedFont.body)
-                    .wrappedReveal(context.isActive, delay: 0.7)
+                    .font(StoryFont.body)
+                    .storyReveal(context.isActive, delay: 0.7)
             }
-            WrappedColumns(
+            StoryColumns(
                 values: review.monthlyWorkouts,
                 labels: WrappedText.monthShort,
                 highlight: review.busiestMonth.map { $0 - 1 },
@@ -139,28 +127,28 @@ struct WrappedTimePage: View {
     var body: some View {
         let review = context.review
         VStack(alignment: .leading, spacing: GravitySpacing.small) {
-            WrappedEyebrow(text: "Zeit unter der Hantel", isActive: context.isActive)
-            WrappedNumber(value: review.hours.rounded(), isActive: context.isActive)
-                .font(WrappedFont.giant)
+            StoryEyebrow(text: "Zeit unter der Hantel", isActive: context.isActive)
+            StoryNumber(value: review.hours.rounded(), isActive: context.isActive)
+                .font(StoryFont.giant)
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
             Text(review.hours.rounded() == 1 ? "Stunde" : "Stunden")
-                .font(WrappedFont.title)
-                .wrappedReveal(context.isActive, delay: 0.3)
+                .font(StoryFont.title)
+                .storyReveal(context.isActive, delay: 0.3)
             Text(daysText(review.hours))
-                .font(WrappedFont.statement)
+                .font(StoryFont.statement)
                 .fixedSize(horizontal: false, vertical: true)
-                .wrappedReveal(context.isActive, delay: 0.55)
+                .storyReveal(context.isActive, delay: 0.55)
             Spacer(minLength: GravitySpacing.medium)
             VStack(spacing: 0) {
-                WrappedFactRow(title: "Ø pro Training", value: GravityFormat.duration(review.averageDuration), theme: context.theme)
-                WrappedFactRow(
+                StoryFactRow(title: "Ø pro Training", value: GravityFormat.duration(review.averageDuration), theme: context.theme)
+                StoryFactRow(
                     title: "Arbeitssätze",
                     value: GravityFormat.number(Double(review.workingSets), maxFractionDigits: 0),
                     theme: context.theme
                 )
                 if let longest = review.longestSession {
-                    WrappedFactRow(
+                    StoryFactRow(
                         title: "Längstes Training",
                         value: GravityFormat.duration(longest.duration),
                         detail: [longest.title, GravityFormat.day(longest.date)].compactMap { $0 }.joined(separator: " · "),
@@ -168,7 +156,7 @@ struct WrappedTimePage: View {
                     )
                 }
             }
-            .wrappedReveal(context.isActive, delay: 0.8)
+            .storyReveal(context.isActive, delay: 0.8)
         }
     }
 
@@ -188,56 +176,35 @@ struct WrappedVolumePage: View {
         let review = context.review
         let unit = GravityUnits.weight
         let isMetric = unit == .kilograms
-        let comparison = WrappedText.volumeComparison(review.volume)
+        let comparison = StoryComparison.volume(review.volume)
         VStack(alignment: .leading, spacing: GravitySpacing.small) {
-            WrappedEyebrow(text: "Bewegtes Gewicht", isActive: context.isActive)
-            WrappedNumber(
+            StoryEyebrow(text: "Bewegtes Gewicht", isActive: context.isActive)
+            StoryNumber(
                 value: isMetric ? review.volume / 1_000 : (review.volume * unit.perKilogram).rounded(),
                 fractionDigits: isMetric ? 1 : 0,
                 isActive: context.isActive
             )
-            .font(WrappedFont.giant)
+            .font(StoryFont.giant)
             .lineLimit(1)
             .minimumScaleFactor(0.4)
             Text(isMetric ? "Tonnen" : unit.symbol)
-                .font(WrappedFont.title)
-                .wrappedReveal(context.isActive, delay: 0.3)
+                .font(StoryFont.title)
+                .storyReveal(context.isActive, delay: 0.3)
             Text("So schwer wie \(GravityFormat.number(comparison.count, maxFractionDigits: 1)) \(comparison.name).")
-                .font(WrappedFont.statement)
-                .wrappedReveal(context.isActive, delay: 0.55)
-            WrappedEmojiPile(emoji: comparison.emoji, count: Int(comparison.count.rounded()), isActive: context.isActive)
+                .font(StoryFont.statement)
+                .storyReveal(context.isActive, delay: 0.55)
+            StoryEmojiPile(emoji: comparison.emoji, count: Int(comparison.count.rounded()), isActive: context.isActive)
             Spacer(minLength: GravitySpacing.small)
             if let biggest = review.biggestSession {
-                WrappedFactRow(
+                StoryFactRow(
                     title: "Größtes Training",
                     value: GravityFormat.volume(biggest.volume),
                     detail: [biggest.title, GravityFormat.day(biggest.date)].compactMap { $0 }.joined(separator: " · "),
                     theme: context.theme
                 )
-                .wrappedReveal(context.isActive, delay: 1.1)
+                .storyReveal(context.isActive, delay: 1.1)
             }
         }
-    }
-}
-
-/// Vergleichsobjekte, die nacheinander aufploppen (höchstens 24).
-struct WrappedEmojiPile: View {
-    let emoji: String
-    let count: Int
-    let isActive: Bool
-
-    var body: some View {
-        let shown = min(max(count, 1), 24)
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 8), alignment: .leading, spacing: 4) {
-            ForEach(0..<shown, id: \.self) { index in
-                Text(emoji)
-                    .font(.system(size: 30))
-                    .scaleEffect(isActive ? 1 : 0.2)
-                    .opacity(isActive ? 1 : 0)
-                    .animation(.spring(duration: 0.5, bounce: 0.5).delay(0.7 + Double(index) * 0.04), value: isActive)
-            }
-        }
-        .accessibilityHidden(true)
     }
 }
 
@@ -251,17 +218,17 @@ struct WrappedStreakPage: View {
             Image(systemName: "flame.fill")
                 .font(.system(size: 96, weight: .bold))
                 .symbolEffect(.breathe, options: .repeating, isActive: context.isActive)
-                .wrappedReveal(context.isActive)
-            WrappedEyebrow(text: "Längste Serie", isActive: context.isActive)
-            WrappedNumber(value: Double(weeks), isActive: context.isActive)
-                .font(WrappedFont.giant)
+                .storyReveal(context.isActive)
+            StoryEyebrow(text: "Längste Serie", isActive: context.isActive)
+            StoryNumber(value: Double(weeks), isActive: context.isActive)
+                .font(StoryFont.giant)
             Text(weeks == 1 ? "Woche am Stück" : "Wochen am Stück")
-                .font(WrappedFont.title)
-                .wrappedReveal(context.isActive, delay: 0.3)
+                .font(StoryFont.title)
+                .storyReveal(context.isActive, delay: 0.3)
             Text("Jede Woche \(GravityFormat.count(context.weeklyTarget, "Trainingstag", "Trainingstage")), ohne eine Lücke.")
-                .font(WrappedFont.statement)
+                .font(StoryFont.statement)
                 .fixedSize(horizontal: false, vertical: true)
-                .wrappedReveal(context.isActive, delay: 0.55)
+                .storyReveal(context.isActive, delay: 0.55)
             Spacer()
         }
     }
@@ -277,18 +244,18 @@ struct WrappedCardioPage: View {
             Spacer()
             Image(systemName: "figure.run")
                 .font(.system(size: 80, weight: .bold))
-                .wrappedReveal(context.isActive)
-            WrappedEyebrow(text: "Cardio", isActive: context.isActive)
-            WrappedNumber(value: meters / unit.meters, fractionDigits: 1, isActive: context.isActive)
-                .font(WrappedFont.giant)
+                .storyReveal(context.isActive)
+            StoryEyebrow(text: "Cardio", isActive: context.isActive)
+            StoryNumber(value: meters / unit.meters, fractionDigits: 1, isActive: context.isActive)
+                .font(StoryFont.giant)
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
             Text(unit.symbol)
-                .font(WrappedFont.title)
-                .wrappedReveal(context.isActive, delay: 0.3)
+                .font(StoryFont.title)
+                .storyReveal(context.isActive, delay: 0.3)
             Text(WrappedText.distanceComparison(meters))
-                .font(WrappedFont.statement)
-                .wrappedReveal(context.isActive, delay: 0.55)
+                .font(StoryFont.statement)
+                .storyReveal(context.isActive, delay: 0.55)
             Spacer()
         }
     }

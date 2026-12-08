@@ -3,6 +3,7 @@ import DesignSystem
 import Domain
 import GymOccupancyService
 import InsightsEngine
+import NotificationService
 import Persistence
 import ProgressionEngine
 import SwiftData
@@ -13,6 +14,7 @@ import SwiftUI
 public struct HomeView: View {
     private let onAction: @MainActor (HomeAction) -> Void
     private let loadFitness: @MainActor ([Workout]) async -> FitnessHealthData?
+    private let notifications: (any NotificationScheduling)?
 
     @Query(GravityQueries.finishedWorkouts) private var workouts: [Workout]
     @Query(GravityQueries.bodyMeasurements) private var measurements: [BodyMeasurement]
@@ -20,6 +22,8 @@ public struct HomeView: View {
     @AppStorage(AnalyticsSettings.weeklyTargetKey) private var weeklyTarget = AnalyticsSettings.defaultWeeklyTarget
     @AppStorage("dashboard.deloadDismissedUntil") private var deloadDismissedUntil: Double = 0
     @AppStorage(GymSettings.isOccupancyEnabledKey) private var showsOccupancy = true
+    @AppStorage(WeekStorySettings.isReminderEnabledKey) private var isWeekStoryReminderOn = true
+    @AppStorage(WeekStorySettings.lastSeenWeekKey) private var lastSeenWeekStory: Double = 0
     @State private var layout = DashboardLayout.load()
     @State private var isEditing = false
     @State private var occupancy: GymOccupancyModel
@@ -27,12 +31,15 @@ public struct HomeView: View {
 
     /// - Parameter loadFitness: Werte aus Apple Health für „Herz & Fitness“ zu den übergebenen Trainings
     ///   (Energie, Puls) sowie VO₂max und Ruhepuls; `nil` ohne Health-Abgleich.
+    /// - Parameter notifications: plant die Sonntags-Mitteilung zum Wochen-Rückblick; `nil` in Previews.
     public init(
         occupancy: any GymOccupancyProviding,
+        notifications: (any NotificationScheduling)? = nil,
         loadFitness: @escaping @MainActor ([Workout]) async -> FitnessHealthData? = { _ in nil },
         onAction: @escaping @MainActor (HomeAction) -> Void
     ) {
         _occupancy = State(initialValue: GymOccupancyModel(provider: occupancy))
+        self.notifications = notifications
         self.loadFitness = loadFitness
         self.onAction = onAction
     }
@@ -55,6 +62,16 @@ public struct HomeView: View {
             let start = Date.now.addingTimeInterval(-15 * 86_400)
             fitness = await loadFitness(workouts.filter { $0.startedAt >= start })
         }
+        // Sonntags-Mitteilung mit den Zahlen der laufenden Woche, nach jedem Training neu geplant.
+        .task(id: "\(workouts.count)-\(isWeekStoryReminderOn)-\(weeklyTarget)") {
+            guard let notifications else { return }
+            WeekStoryReminder.update(
+                notifications,
+                analytics: WorkoutAnalytics.cached(workouts),
+                weeklyTarget: weeklyTarget,
+                isEnabled: isWeekStoryReminderOn
+            )
+        }
     }
 
     @ViewBuilder private var dashboard: some View {
@@ -75,6 +92,7 @@ public struct HomeView: View {
                 .buttonStyle(.plain)
             }
         } content: {
+            weekStoryTeaser(data)
             deloadHint(data)
             if workouts.isEmpty {
                 Label("Die Kacheln füllen sich, sobald du Trainings loggst.", systemImage: "info.circle")
@@ -124,6 +142,24 @@ public struct HomeView: View {
                 .buttonStyle(.plain)
         case nil:
             tile.makeView(data)
+        }
+    }
+
+    /// Wochen-Rückblick als Story, sonntags und montags (AN-06).
+    @ViewBuilder
+    private func weekStoryTeaser(_ data: DashboardData) -> some View {
+        if let review = WeekStoryReminder.teaserReview(
+            data.analytics,
+            weeklyTarget: weeklyTarget,
+            lastSeenWeek: lastSeenWeekStory,
+            now: data.now
+        ) {
+            WeekStoryTeaser(review: review) {
+                onAction(.openWeekStory(review.weekStart))
+            } onDismiss: {
+                withAnimation { lastSeenWeekStory = review.weekStart.timeIntervalSince1970 }
+            }
+            .transition(.opacity)
         }
     }
 

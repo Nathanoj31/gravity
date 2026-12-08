@@ -26,40 +26,24 @@ struct WrappedSummaryPage: View {
                         item: shareImage,
                         preview: SharePreview("Gravity Wrapped \(String(context.review.year))", image: shareImage)
                     ) {
-                        capsule("Teilen", systemImage: "square.and.arrow.up", filled: true)
+                        StoryCapsuleLabel("Teilen", systemImage: "square.and.arrow.up", isFilled: true)
                     }
                 }
                 Button(action: onReplay) {
-                    capsule("Nochmal", systemImage: "arrow.counterclockwise", filled: false)
+                    StoryCapsuleLabel("Nochmal", systemImage: "arrow.counterclockwise")
                 }
                 Button(action: onClose) {
-                    capsule("Fertig", systemImage: "checkmark", filled: false)
+                    StoryCapsuleLabel("Fertig", systemImage: "checkmark")
                 }
             }
             .buttonStyle(.plain)
-            .wrappedReveal(context.isActive, delay: 0.5)
+            .storyReveal(context.isActive, delay: 0.5)
         }
         .task(id: context.review) { renderShareImage() }
     }
 
-    private func capsule(_ title: String, systemImage: String, filled: Bool) -> some View {
-        Label(title, systemImage: systemImage)
-            .font(.subheadline.weight(.bold))
-            .lineLimit(1)
-            .padding(.horizontal, GravitySpacing.medium)
-            .frame(maxWidth: .infinity, minHeight: 48)
-            .foregroundStyle(filled ? Color.black : Color.white)
-            .background(filled ? Color.white : Color.white.opacity(0.14), in: .capsule)
-            .contentShape(.capsule)
-    }
-
-    /// Rendert die Karte einmal als Bild in Story-Format (1080 × 1680 px).
     private func renderShareImage() {
-        let renderer = ImageRenderer(content: WrappedShareCard(review: context.review).frame(width: 360, height: 560))
-        renderer.scale = 3
-        if let image = renderer.uiImage {
-            shareImage = Image(uiImage: image)
-        }
+        shareImage = StoryShareImage.render(WrappedShareCard(review: context.review))
     }
 }
 

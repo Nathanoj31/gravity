@@ -180,3 +180,10 @@ Vorbild ist Bevels Fitness-Übersicht. Nachgebaut wird nur der Stil; keine Bevel
   - `.cards`: gestapelte Übungskarten (Live-Training)
 - **Einzelne Werte, die später kommen** (Apple Health, Gym-Auslastung): `.skeleton(isLoading)` auf den Bereich statt `ProgressView` oder „…“. Eigene Platzhalter aus `SkeletonBlock`, `SkeletonCircle`, `SkeletonTile`, `SkeletonRowsPanel`, `SkeletonPanel` bauen und einmal `.skeletonShimmer()` darüberlegen.
 - Kein Drehrad (`ProgressView`) für Seiteninhalte. Ausnahme: kurze Aktionen in Knöpfen (z. B. Spotify verbinden).
+
+## 10. Stories (Gravity Wrapped, Wochen-Rückblick)
+
+- Rückblicke als Story bauen auf `StoryPager` (DesignSystem/Story) auf: Vollbild-Farbseiten, vertikal wischen, Antippen blättert weiter, Kopfzeile mit Fortschritt und Schließen. Die Seiten zeichnen nur ihren Inhalt und bekommen `isActive`, damit Zahlen und Grafiken erst loslaufen, wenn die Seite im Bild ist.
+- Bausteine: `StoryTheme` (Seitenfarben), `StoryEyebrow`, `StoryNumber` (zählt hoch), `StoryFont`, `.storyReveal(_:delay:)`, `StoryFactRow`, `StoryColumns`, `StoryShareBar`, `StoryEmojiPile` + `StoryComparison.volume`, `StoryCapsuleLabel` und `StoryShareImage` für die Teilen-Karte auf der letzten Seite.
+- Hier sind kräftige Farben ausdrücklich erlaubt; die Farbregeln aus Abschnitt 1 gelten für die normale App, nicht für Story-Seiten.
+- Wochen-Rückblick (AN-15): `WeekStoryView` in HomeFeature/WeekStory, Daten aus `WorkoutAnalytics.weekInReview`. Home-Karte nur sonntags und montags, bis sie angesehen oder ausgeblendet ist.
