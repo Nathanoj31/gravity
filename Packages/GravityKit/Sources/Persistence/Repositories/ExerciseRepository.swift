@@ -162,6 +162,7 @@ extension SwiftDataExerciseRepository {
         target.maximumWeight = draft.maximumWeight
         target.addOnWeight = draft.addOnWeight
         target.customWeightsRaw = draft.customWeights.isEmpty ? nil : AvailableWeights.storageString(draft.customWeights)
+        target.machineSettingsRaw = draft.machineSettings.storageString
         try context.save()
         return target
     }

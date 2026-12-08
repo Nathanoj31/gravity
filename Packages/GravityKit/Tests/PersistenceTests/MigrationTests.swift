@@ -4,7 +4,7 @@ import Persistence
 import SwiftData
 import Testing
 
-/// Prüft, dass eine Datenbank aus Schema V1 ohne Datenverlust auf V2 migriert (NF-09).
+/// Prüft, dass ältere Datenbanken ohne Datenverlust auf die aktuelle Version migrieren (NF-09).
 @MainActor
 struct MigrationTests {
     @Test func migratesV1StoreToV2() throws {
@@ -43,10 +43,42 @@ struct MigrationTests {
         #expect(variant.exercise?.name == "Butterfly")
         #expect(variant.minimumWeight == nil)
         #expect(variant.customWeightsRaw == nil)
+        #expect(variant.machineSettingsRaw == nil)
 
         let set = try #require(try context.fetch(FetchDescriptor<SetEntry>()).first)
         #expect(set.weight == 40)
         #expect(set.reps == 10)
         #expect(set.partialReps == nil)
+    }
+
+    @Test func migratesV2StoreToV3() throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "gravity-migration-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appending(path: "Gravity.store")
+
+        do {
+            let schema = Schema(versionedSchema: SchemaV2.self)
+            let configuration = ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)
+            let container = try ModelContainer(for: schema, configurations: [configuration])
+            let context = container.mainContext
+            let exercise = SchemaV2.Exercise(name: "Beinpresse", equipment: .machine)
+            let variant = SchemaV2.ExerciseVariant(name: "Marke B", weightStep: 5)
+            variant.customWeightsRaw = "10;20;35"
+            context.insert(exercise)
+            context.insert(variant)
+            variant.exercise = exercise
+            try context.save()
+        }
+
+        let schema = Schema(versionedSchema: CurrentSchema.self)
+        let configuration = ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)
+        let container = try ModelContainer(for: schema, migrationPlan: GravityMigrationPlan.self, configurations: [configuration])
+        let context = container.mainContext
+
+        let variant = try #require(try context.fetch(FetchDescriptor<ExerciseVariant>()).first)
+        #expect(variant.customWeightsRaw == "10;20;35")
+        #expect(variant.machineSettingsRaw == nil)
+        #expect(variant.exercise?.machineSettingsRaw == nil)
     }
 }

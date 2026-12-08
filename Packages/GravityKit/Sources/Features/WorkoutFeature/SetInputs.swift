@@ -21,11 +21,9 @@ struct SetInputs: View {
     var isCompleted = false
     /// Satz, an dem das Training gerade steht: Felder mit weißer Kontur.
     var isCurrent = false
-    /// Gewichte des Geräts: Wischen und Scroll-Rad springen nur auf diese Stufen (EX-07).
+    /// Gewichte des Geräts: Das Scroll-Rad zeigt nur diese Stufen (EX-07).
     var weights: AvailableWeights?
-    /// Wischen ändert Werte direkt (Eingabe „Wischen“).
-    var isDraggable = false
-    /// Eingabe „Ziffernblock“: ein Tipp öffnet den Ziffernblock für den ganzen Satz bei diesem Feld.
+    /// Ein Tipp öffnet den Ziffernblock für den ganzen Satz bei diesem Feld (WO-04).
     var onTapField: (@MainActor (SetField) -> Void)?
     let onChange: @MainActor (_ change: (inout SetValues) -> Void) -> Void
 
@@ -72,7 +70,6 @@ struct SetInputs: View {
             isCompleted: isCompleted,
             isCurrent: isCurrent,
             weights: tap == .load ? weights : nil,
-            isDraggable: isDraggable,
             onTap: tapAction(tap)
         ) { newValue in
             onChange { $0[keyPath: keyPath] = newValue }
@@ -86,7 +83,6 @@ struct SetInputs: View {
             placeholder: placeholder?[keyPath: keyPath].map { Double($0) },
             isCompleted: isCompleted,
             isCurrent: isCurrent,
-            isDraggable: isDraggable,
             onTap: tapAction(.reps)
         ) { newValue in
             onChange { $0[keyPath: keyPath] = newValue.map { Int($0.rounded()) } }

@@ -26,7 +26,7 @@ struct ExerciseCard: View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: GravitySpacing.small) {
                 header
-                VariantMenu(editor: editor, entry: entry)
+                equipmentRow
                 notes
                 if editor.mode == .live {
                     CoachingHints(editor: editor, entry: entry)
@@ -76,6 +76,26 @@ struct ExerciseCard: View {
         .font(.subheadline.weight(.medium))
         .foregroundStyle(GravityColor.textTertiary)
         .lineLimit(1)
+    }
+
+    /// Gerät und, falls hinterlegt, seine Einstellungen („Sitz 4 · Lehne 2“). Ein Tipp auf die Einstellungen ändert sie.
+    @ViewBuilder private var equipmentRow: some View {
+        let settings = editor.machineSettings(for: entry)
+        let hasVariants = !(entry.exercise?.activeVariants.isEmpty ?? true)
+        if hasVariants || !settings.isEmpty {
+            HStack(spacing: GravitySpacing.xSmall) {
+                VariantMenu(editor: editor, entry: entry)
+                if !settings.isEmpty {
+                    Button {
+                        onAction(.machineSettings(entry))
+                    } label: {
+                        CardChip(title: settings.summary, systemImage: "slider.horizontal.3")
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text("Geräte-Einstellungen: \(settings.summary)"))
+                }
+            }
+        }
     }
 
     @ViewBuilder private var notes: some View {
@@ -192,9 +212,10 @@ enum ExerciseCardAction {
     case replace(WorkoutExercise)
     case plates(WorkoutExercise)
     case lastTime(WorkoutExercise)
+    case machineSettings(WorkoutExercise)
 }
 
-/// Aktionen einer Übung: Supersatz, Reihenfolge, „Gerät belegt“, Ersatz, Aufwärmen, Platten, Notiz, Entfernen
+/// Aktionen einer Übung: Supersatz, Reihenfolge, „Gerät belegt“, Ersatz, Aufwärmen, Platten, Einstellungen, Notiz, Entfernen
 /// (WO-05, WO-07, WO-13 bis WO-15, EX-08).
 struct ExerciseActionsMenu: View {
     let editor: WorkoutEditor
@@ -236,6 +257,7 @@ struct ExerciseActionsMenu: View {
                 if !editor.lastPerformance(for: entry).groups.isEmpty {
                     Button("Letztes Mal ansehen", systemImage: "clock.arrow.circlepath") { onAction(.lastTime(entry)) }
                 }
+                Button("Geräte-Einstellungen", systemImage: "slider.horizontal.3") { onAction(.machineSettings(entry)) }
                 Button("Notiz", systemImage: "note.text") { onAction(.editNote(entry)) }
             }
             Button("Übung entfernen", systemImage: "trash", role: .destructive) { isConfirmingRemoval = true }
