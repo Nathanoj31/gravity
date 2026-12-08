@@ -18,6 +18,7 @@ struct WorkoutExerciseList: View {
     @State private var replacingEntry: WorkoutExercise?
     @State private var platesEntry: WorkoutExercise?
     @State private var lastTimeEntry: WorkoutExercise?
+    @State private var settingsEntry: WorkoutExercise?
 
     var body: some View {
         let current = editor.mode == .live ? editor.currentExercise : nil
@@ -33,6 +34,7 @@ struct WorkoutExerciseList: View {
                     case .replace(let entry): replacingEntry = entry
                     case .plates(let entry): platesEntry = entry
                     case .lastTime(let entry): lastTimeEntry = entry
+                    case .machineSettings(let entry): settingsEntry = entry
                     }
                 }
             }
@@ -78,6 +80,9 @@ struct WorkoutExerciseList: View {
                 kind: entry.exercise?.kind ?? .weightReps,
                 performance: editor.lastPerformance(for: entry)
             )
+        }
+        .sheet(item: $settingsEntry) { entry in
+            MachineSettingsSheet(editor: editor, entry: entry)
         }
         .errorAlert(Binding { editor.errorMessage } set: { editor.errorMessage = $0 })
     }

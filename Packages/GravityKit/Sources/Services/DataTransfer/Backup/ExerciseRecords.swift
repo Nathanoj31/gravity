@@ -18,6 +18,8 @@ struct ExerciseRecord: Codable, Sendable, Equatable {
     var repRangeLower: Int?
     var repRangeUpper: Int?
     var targetRIR: Int?
+    /// Geräte-Einstellungen (Sitz, Lehne …), seit Schema V3; fehlen in älteren Backups.
+    var machineSettings: String?
     var createdAt: Date
 
     init(_ model: Exercise) {
@@ -33,6 +35,7 @@ struct ExerciseRecord: Codable, Sendable, Equatable {
         repRangeLower = model.repRangeLower
         repRangeUpper = model.repRangeUpper
         targetRIR = model.targetRIR
+        machineSettings = model.machineSettingsRaw
         createdAt = model.createdAt
     }
 
@@ -49,6 +52,7 @@ struct ExerciseRecord: Codable, Sendable, Equatable {
         model.repRangeLower = repRangeLower
         model.repRangeUpper = repRangeUpper
         model.targetRIR = targetRIR
+        model.machineSettingsRaw = machineSettings
         model.createdAt = createdAt
         return model
     }
@@ -67,6 +71,8 @@ struct ExerciseVariantRecord: Codable, Sendable, Equatable {
     var maximumWeight: Double?
     var addOnWeight: Double?
     var customWeights: String?
+    /// Geräte-Einstellungen (Sitz, Lehne …), seit Schema V3.
+    var machineSettings: String?
     var conversionFactor: Double
     var conversionOffset: Double
     var isArchived: Bool
@@ -84,6 +90,7 @@ struct ExerciseVariantRecord: Codable, Sendable, Equatable {
         maximumWeight = model.maximumWeight
         addOnWeight = model.addOnWeight
         customWeights = model.customWeightsRaw
+        machineSettings = model.machineSettingsRaw
         conversionFactor = model.conversionFactor
         conversionOffset = model.conversionOffset
         isArchived = model.isArchived
@@ -100,6 +107,7 @@ struct ExerciseVariantRecord: Codable, Sendable, Equatable {
         model.maximumWeight = maximumWeight
         model.addOnWeight = addOnWeight
         model.customWeightsRaw = customWeights
+        model.machineSettingsRaw = machineSettings
         model.conversionFactor = conversionFactor
         model.conversionOffset = conversionOffset
         model.isArchived = isArchived

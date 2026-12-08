@@ -1,6 +1,7 @@
 import DesignSystem
 import Domain
 import Persistence
+import ProgressionEngine
 import SwiftUI
 import WorkoutSession
 
@@ -21,7 +22,6 @@ struct SetGroupRow: View {
     /// Der Satz, an dem das Training gerade steht (aktuelle Übung, nächster offener Satz).
     var isActive = false
 
-    @AppStorage(WorkoutPreferences.setInputModeKey) private var inputMode = SetInputMode.swipe
     @State private var keypadStart: SetField?
 
     private var kind: ExerciseKind {
@@ -34,7 +34,7 @@ struct SetGroupRow: View {
 
     /// Ziffernblock gibt es für Gewicht und Wdh.; Cardio und Zeit behalten ihre eigene Eingabe.
     private var usesKeypad: Bool {
-        inputMode == .keypad && tracksRIR
+        tracksRIR
     }
 
     var body: some View {
@@ -87,7 +87,6 @@ struct SetGroupRow: View {
                 isCompleted: group.isCompleted,
                 isCurrent: isActive,
                 weights: editor.availableWeights(for: entry),
-                isDraggable: inputMode == .swipe,
                 onTapField: keypadAction(for: set)
             ) { change in
                 editor.update(set, change)
@@ -95,7 +94,7 @@ struct SetGroupRow: View {
         }
     }
 
-    /// Im Ziffernblock-Modus öffnet ein Tipp auf Jonathans Felder den Ziffernblock; Partnerwerte behalten das Scroll-Rad.
+    /// Ein Tipp öffnet auf Jonathans Felder den Ziffernblock; Partnerwerte behalten das Scroll-Rad.
     private func keypadAction(for set: SetEntry) -> (@MainActor (SetField) -> Void)? {
         guard usesKeypad, set.participant == .user else { return nil }
         return { field in keypadStart = field }
@@ -197,6 +196,12 @@ struct SetGroupRow: View {
             .buttonStyle(.plain)
             .padding(.leading, 44)
             .accessibilityLabel(Text("\(partialReps) Teilwiederholungen, entfernen"))
+        }
+        if isActive, let plates = editor.plateLoad(for: entry, weight: editor.nextValues(in: entry)?.weight) {
+            // Was auf die Stange kommt, als Grafik direkt unter dem aktuellen Satz (WO-05).
+            PlateStackView(platesPerSide: plates.platesPerSide)
+                .padding(.leading, 44)
+                .transition(.opacity)
         }
         if isNext {
             suggestionChips

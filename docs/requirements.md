@@ -78,6 +78,7 @@ Schwebende, halbtransparente Pill-Leiste unten (siehe `design.md`, Referenz 1 un
 | EX-09 | **Übungs-Detailseite:** Verlauf (Charts), Bestleistungen je Art, geschätztes 1RM, Notizen, Geräte-Varianten, letzte Einheiten | P1 |
 | EX-10 | **Ersatzübungen:** pro Übung Alternativen hinterlegen; zusätzlich Vorschläge nach gleichen primären Muskeln | P1 |
 | EX-11 | Unilaterale Übungen markieren (siehe WO-08) | P1★ |
+| EX-12 | **Geräte-Einstellungen** je Gerät bzw. Übung als feste Felder (Name + Wert, z. B. „Sitz 4“, „Lehne 2“; Vorschläge Sitz, Lehne, Polster …). Erscheinen im Training an der Übung und in der Pause vor der Übung; im Training über „…“ › Geräte-Einstellungen änderbar (Schema V3) | P1 |
 
 ### 3.2 Pläne, Splits und Mesozyklen (PL)
 
@@ -96,14 +97,14 @@ Schwebende, halbtransparente Pill-Leiste unten (siehe `design.md`, Referenz 1 un
 | WO-01 | Training starten aus Plan, aus Vorlage oder **frei** (leer, Übungen nach Bedarf hinzufügen) | P1 |
 | WO-02 | Beim Start optional **Spindnummer** eintragen; sie ist während des Trainings in Workout-Ansicht, „Läuft gerade“-Leiste und Live Activity sichtbar | P1 |
 | WO-03 | Sätze erfassen mit Gewicht, Wdh. und optional **RIR** (ein Tipp, 0–4+) | P1 |
-| WO-04 | **Schnelle Eingabe** (alle Wege kombiniert): Stepper mit Gerätschritten, Scroll-Rad/Wischen, Vorschlags-Chips („wie letztes Mal“, „+2,5 kg“, „+1 Wdh.“, Overload-Vorschlag), Satz mit einem Tipp „wie geplant erledigt“ abhaken; Zahlentastatur bleibt als Fallback | P1 |
-| WO-05 | **Platten-Eingabe** für Langhantel und plate-loaded Geräte: Scheiben pro Seite grafisch antippen, Gesamtgewicht wird berechnet; umgekehrt zeigt der **Plattenrechner** die Scheiben für ein Zielgewicht | P1 |
+| WO-04 | **Schnelle Eingabe** (alle Wege kombiniert): Stepper mit Gerätschritten, Scroll-Rad, Ziffernblock (WO-24), Vorschlags-Chips („wie letztes Mal“, „+2,5 kg“, „+1 Wdh.“, Overload-Vorschlag), Satz mit einem Tipp „wie geplant erledigt“ abhaken; Zahlentastatur bleibt als Fallback | P1 |
+| WO-05 | **Platten-Eingabe** für Langhantel und plate-loaded Geräte: Scheiben pro Seite grafisch antippen, Gesamtgewicht wird berechnet; umgekehrt zeigt der **Plattenrechner** die Scheiben für ein Zielgewicht. Unter dem aktuellen Satz und in der Pause stehen die Scheiben je Seite als **Grafik** in Wettkampffarben | P1 |
 | WO-06 | **„Letztes Mal“-Werte** neben jedem Satz (pro Gerät) und **Übernehmen per Tipp** (vom letzten Mal oder vom vorherigen Satz) | P1 |
 | WO-07 | **Satztypen:** Arbeitssatz, Aufwärmsatz, Dropset, Supersatz, Satz bis Versagen; Aufwärmsätze zählen nicht ins Arbeitsvolumen | P1 |
 | WO-08 | **Unilateral-Tracking:** bei einseitigen Übungen Werte getrennt für links und rechts; Auswertungen zeigen beide Seiten und den Unterschied | P1★ |
 | WO-09 | **Bodyweight + Zusatzgewicht:** das aktuelle Körpergewicht wird beim Satz gespeichert und für Volumen und 1RM eingerechnet | P1★ |
 | WO-10 | **Cardio im Training:** Geräte wie Laufband, Crosstrainer, Rudergerät, Rad mit Dauer, Distanz, Steigung, Geschwindigkeit, Watt, Stufe; Herzfrequenz aus Apple Health | P1 |
-| WO-11 | **Pausentimer** startet nach jedem abgehakten Satz automatisch; **läuft im Hintergrund weiter** und meldet das Ende per Mitteilung und Haptik | P1★ |
+| WO-11 | **Pausentimer** startet nach jedem abgehakten Satz automatisch; **läuft im Hintergrund weiter** und meldet das Ende per Mitteilung und Haptik. Die Pause zeigt, was als Nächstes kommt: Übung, Satz, Gewicht × Wdh., Geräte-Einstellungen (EX-12) und Scheiben | P1★ |
 | WO-12 | **Smarte Satzpausen:** Standardpause hängt von Übung und Satztyp ab (z. B. schwere Grundübung 3 min, Isolation 90 s, im Supersatz keine Pause zwischen den Übungen); manuell ±15 s anpassbar | P1 |
 | WO-13 | **„Gerät belegt“:** aktuelle Übung mit einem Tipp nach hinten schieben, nächste vorziehen; Reihenfolge per Drag & Drop änderbar | P1 |
 | WO-14 | **Ersatzübung im Training:** Übung per Tipp gegen eine Alternative tauschen (EX-10) | P1 |
@@ -116,7 +117,7 @@ Schwebende, halbtransparente Pill-Leiste unten (siehe `design.md`, Referenz 1 un
 | WO-21 | **Nachtragen:** Training oder einzelne Sätze nachträglich mit Datum/Uhrzeit erfassen oder bearbeiten | P1 |
 | WO-22 | Ein laufendes Training übersteht App-Beenden, Absturz und Neustart des iPhones ohne Datenverlust | P1★ |
 | WO-23 | **Musiksteuerung (Spotify)** in der Workout-Ansicht: Titel anzeigen, Play/Pause, vor/zurück | P1 |
-| WO-24 | **Satz-Eingabe umschaltbar** (Einstellungen › Training): *Wischen* (waagrecht über den Wert, Stufe für Stufe mit Haptik; Tipp öffnet Scroll-Rad) oder *Ziffernblock* für den ganzen Satz (Gewicht → Weiter → Wdh. → Abhaken) | P1 |
+| WO-24 | **Satz-Eingabe per Ziffernblock** für den ganzen Satz (Gewicht → Weiter → Wdh. → Abhaken). Wischen über den Wert wurde getestet und wieder entfernt (zu umständlich, Entscheidung 08.12.2026) | P1 |
 | WO-25 | Nach dem Haken scrollt die Liste zum nächsten Satz, im Supersatz zur nächsten Übung der Gruppe | P1 |
 | WO-26 | **Rückgängig** für Abhaken, Satz löschen und Übung entfernen (Leiste über der Satzleiste, 5 s) | P1 |
 | WO-27 | **Hinweis auf unpassende Gewichte:** Ein Gewicht, das es am Gerät nicht gibt (EX-07), wird markiert, mit den nächsten Stufen zum Antippen | P1 |

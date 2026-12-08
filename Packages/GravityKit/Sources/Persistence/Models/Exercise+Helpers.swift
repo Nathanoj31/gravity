@@ -31,6 +31,21 @@ public extension Exercise {
             .sorted { $0.updatedAt > $1.updatedAt }
     }
 
+    /// Geräte-Einstellungen wie Sitz oder Lehne (EX-12): die des gewählten Geräts, ohne Gerät die der Übung.
+    func machineSettings(for variant: ExerciseVariant?) -> MachineSettings {
+        guard let variant else { return MachineSettings(storage: machineSettingsRaw) }
+        return MachineSettings(storage: variant.machineSettingsRaw)
+    }
+
+    /// Speichert die Geräte-Einstellungen am gewählten Gerät bzw. ohne Gerät an der Übung.
+    func setMachineSettings(_ settings: MachineSettings, for variant: ExerciseVariant?) {
+        if let variant {
+            variant.machineSettingsRaw = settings.storageString
+        } else {
+            machineSettingsRaw = settings.storageString
+        }
+    }
+
     /// Gewichtsschritt für Stepper und Vorschläge (EX-07).
     func weightStep(for variant: ExerciseVariant?) -> Double {
         variant?.weightStep ?? equipment.defaultWeightStep
@@ -66,7 +81,8 @@ public extension ExerciseVariant {
             minimumWeight: minimumWeight,
             maximumWeight: maximumWeight,
             addOnWeight: addOnWeight,
-            customWeights: AvailableWeights.parseList(customWeightsRaw ?? "")
+            customWeights: AvailableWeights.parseList(customWeightsRaw ?? ""),
+            machineSettings: MachineSettings(storage: machineSettingsRaw)
         )
     }
 }

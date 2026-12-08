@@ -54,6 +54,8 @@ public struct VariantDraft: Hashable, Sendable {
     public var addOnWeight: Double?
     /// Eigene Gewichtsliste für unregelmäßige Steckgewichte; leer = Bereich bzw. Schritt gilt.
     public var customWeights: [Double]
+    /// Einstellungen am Gerät wie Sitz oder Lehne (EX-12).
+    public var machineSettings: MachineSettings
 
     public init(
         name: String = "",
@@ -64,7 +66,8 @@ public struct VariantDraft: Hashable, Sendable {
         minimumWeight: Double? = nil,
         maximumWeight: Double? = nil,
         addOnWeight: Double? = nil,
-        customWeights: [Double] = []
+        customWeights: [Double] = [],
+        machineSettings: MachineSettings = MachineSettings()
     ) {
         self.name = name
         self.equipment = equipment
@@ -75,6 +78,7 @@ public struct VariantDraft: Hashable, Sendable {
         self.maximumWeight = maximumWeight
         self.addOnWeight = addOnWeight
         self.customWeights = customWeights
+        self.machineSettings = machineSettings
     }
 
     /// Gewichte, die das Gerät damit hat. Scheiben kommen aus den Einstellungen (SE-03).
