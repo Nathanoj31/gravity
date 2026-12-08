@@ -81,19 +81,22 @@ private struct PlateStyle {
     let height: CGFloat
 
     init(weight: Double) {
-        let style: (hex: UInt32, width: CGFloat, height: CGFloat) = switch weight {
-        case 24.9...: (0xD9433B, 9, Self.maxHeight)
-        case 19.9...: (0x3D6FD8, 8, Self.maxHeight)
-        case 14.9...: (0xE8C22F, 7, 36)
-        case 9.9...: (0x3FA35B, 6, 31)
-        case 4.9...: (0xEDEDED, 5, 25)
-        case 2.4...: (0xC0392B, 4, 20)
-        case 1.2...: (0xB8BCC4, 4, 17)
-        default: (0x8A8E96, 3, 14)
+        switch weight {
+        case 24.9...: self.init(hex: 0xD9433B, width: 9, height: Self.maxHeight)
+        case 19.9...: self.init(hex: 0x3D6FD8, width: 8, height: Self.maxHeight)
+        case 14.9...: self.init(hex: 0xE8C22F, width: 7, height: 36)
+        case 9.9...: self.init(hex: 0x3FA35B, width: 6, height: 31)
+        case 4.9...: self.init(hex: 0xEDEDED, width: 5, height: 25)
+        case 2.4...: self.init(hex: 0xC0392B, width: 4, height: 20)
+        case 1.2...: self.init(hex: 0xB8BCC4, width: 4, height: 17)
+        default: self.init(hex: 0x8A8E96, width: 3, height: 14)
         }
-        color = Color(hex: style.hex)
-        width = style.width
-        height = style.height
+    }
+
+    private init(hex: UInt32, width: CGFloat, height: CGFloat) {
+        color = Color(hex: hex)
+        self.width = width
+        self.height = height
     }
 }
 
