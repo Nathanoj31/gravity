@@ -52,6 +52,8 @@ struct DashboardData {
     /// Körpergewicht, älteste zuerst.
     let bodyWeights: [DatedValue]
     let weeklyTarget: Int
+    /// Geplante Ruhetage: senken das Wochenziel bei längeren Pausen und brechen die Serie nicht.
+    var restDays = PlannedRestDays()
     /// Werte aus Apple Health für „Herz & Fitness“; `nil` ohne Health-Abgleich oder solange sie laden.
     var fitness: FitnessHealthData?
     let now: Date
@@ -62,7 +64,12 @@ struct DashboardData {
 
     /// Trainingstage dieser Woche gegen das Wochenziel.
     var weeklyGoal: WeeklyGoalProgress {
-        analytics.weeklyGoal(target: weeklyTarget, now: now)
+        analytics.weeklyGoal(target: weeklyTarget, restDays: restDays, now: now)
+    }
+
+    /// Serie in Wochen, geplante Ruhetage eingerechnet.
+    var streaks: StreakResult {
+        analytics.streaks(weeklyTarget: weeklyTarget, restDays: restDays, now: now)
     }
 
     var lastWeek: DateInterval {

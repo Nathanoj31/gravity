@@ -86,9 +86,12 @@ public struct WorkoutAnalytics {
         PeriodStats(digests(in: interval), calendar: calendar)
     }
 
-    /// Fortschritt zum Wochenziel in der Woche von `date`.
-    public func weeklyGoal(target: Int, now: Date) -> WeeklyGoalProgress {
-        WeeklyGoalProgress(stats: stats(in: week(containing: now)), target: target)
+    /// Fortschritt zum Wochenziel in der Woche von `date`. Geplante Ruhetage senken das Ziel, wenn sonst zu wenige
+    /// Tage frei bleiben (`PlannedRestDays`).
+    public func weeklyGoal(target: Int, restDays: PlannedRestDays = PlannedRestDays(), now: Date) -> WeeklyGoalProgress {
+        let interval = week(containing: now)
+        let weekTarget = restDays.weeklyTarget(target, week: interval, calendar: calendar)
+        return WeeklyGoalProgress(stats: stats(in: interval), target: weekTarget)
     }
 
     public func week(containing date: Date) -> DateInterval {
@@ -119,8 +122,10 @@ public struct WorkoutAnalytics {
     // MARK: - Gym-Kalender (AN-05)
 
     /// Serie in Wochen mit erreichtem Ziel an Trainingstagen.
-    public func streaks(weeklyTarget: Int, now: Date) -> StreakResult {
-        StreakCalculator(weeklyTarget: weeklyTarget, calendar: calendar).streaks(for: digests.map(\.startedAt), now: now)
+    /// Geplante Ruhetage brechen sie nicht.
+    public func streaks(weeklyTarget: Int, restDays: PlannedRestDays = PlannedRestDays(), now: Date) -> StreakResult {
+        StreakCalculator(weeklyTarget: weeklyTarget, restDays: restDays, calendar: calendar)
+            .streaks(for: digests.map(\.startedAt), now: now)
     }
 
     /// Trainings je Tag.

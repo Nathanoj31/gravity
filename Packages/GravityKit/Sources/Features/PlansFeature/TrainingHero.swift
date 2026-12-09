@@ -18,7 +18,7 @@ enum NextWorkout {
 struct TrainingWeek {
     let days: [DayPillStrip.Day]
 
-    init(workouts: [Workout], now: Date = .now) {
+    init(workouts: [Workout], restDays: PlannedRestDays = PlannedRestDays(), now: Date = .now) {
         var calendar = Calendar(identifier: .gregorian)
         calendar.locale = GravityFormat.locale
         calendar.firstWeekday = 2
@@ -35,7 +35,8 @@ struct TrainingWeek {
                 dayOfMonth: calendar.component(.day, from: date),
                 workouts: counts[date] ?? 0,
                 isToday: date == today,
-                isFuture: date > today
+                isFuture: date > today,
+                isRestDay: restDays.contains(date, calendar: calendar)
             )
         }
     }

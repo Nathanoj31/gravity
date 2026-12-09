@@ -136,7 +136,7 @@ public extension WorkoutAnalytics {
     }
 
     /// Rückblick auf ein Kalenderjahr oder `nil`, wenn es darin kein Training gibt.
-    func yearInReview(_ year: Int, weeklyTarget: Int) -> YearInReview? {
+    func yearInReview(_ year: Int, weeklyTarget: Int, restDays: PlannedRestDays = PlannedRestDays.load()) -> YearInReview? {
         guard let start = calendar.date(from: DateComponents(year: year, month: 1, day: 1)),
               let end = calendar.date(byAdding: .year, value: 1, to: start),
               let previousStart = calendar.date(byAdding: .year, value: -1, to: start)
@@ -146,7 +146,7 @@ public extension WorkoutAnalytics {
         guard !yearDigests.isEmpty else { return nil }
         let yearWorkouts = workouts.filter { interval.contains($0.startedAt) }
 
-        let streak = StreakCalculator(weeklyTarget: weeklyTarget, calendar: calendar)
+        let streak = StreakCalculator(weeklyTarget: weeklyTarget, restDays: restDays, calendar: calendar)
             .streaks(for: yearDigests.map(\.startedAt), now: end.addingTimeInterval(-1))
         let time = TrainingTimeDistribution(digests: yearDigests, calendar: calendar)
         var months = Array(repeating: 0, count: 12)
