@@ -259,3 +259,46 @@ struct TrainingGoalsTests {
         #expect(GoalMetric.options(for: .cardio).isEmpty)
     }
 }
+
+struct SideDifferenceTests {
+    @Test func sameWeightComparesReps() throws {
+        let difference = try #require(SideDifference.between(
+            left: SetValues(weight: 20, reps: 10),
+            right: SetValues(weight: 20, reps: 8),
+            kind: .weightReps
+        ))
+        #expect(difference.measure == .reps)
+        #expect(difference.weakerSide == .right)
+        #expect(difference.gap == 2)
+        #expect(abs(difference.percent - 20) < 0.0001)
+        #expect(difference.isNotable)
+    }
+
+    @Test func differentWeightsCompareEstimatedStrength() throws {
+        let difference = try #require(SideDifference.between(
+            left: SetValues(weight: 20, reps: 10),
+            right: SetValues(weight: 22, reps: 10),
+            kind: .weightReps
+        ))
+        #expect(difference.measure == .strength)
+        #expect(difference.weakerSide == .left)
+        #expect(SideDifference.between(left: SetValues(reps: 8), right: SetValues(), kind: .bodyweight) == nil)
+        #expect(SideDifference.between(left: SetValues(reps: 8), right: SetValues(reps: 8), kind: .bodyweight)?.weakerSide == nil)
+    }
+
+    @Test func sessionSumsEachSide() throws {
+        let sets = [
+            LoggedSet(kind: .weightReps, side: .left, values: SetValues(weight: 20, reps: 10)),
+            LoggedSet(kind: .weightReps, side: .right, values: SetValues(weight: 20, reps: 9)),
+            LoggedSet(kind: .weightReps, side: .left, values: SetValues(weight: 20, reps: 10)),
+            LoggedSet(kind: .weightReps, side: .right, values: SetValues(weight: 20, reps: 8)),
+            LoggedSet(kind: .weightReps, type: .warmup, side: .right, values: SetValues(weight: 10, reps: 1)),
+        ]
+        let difference = try #require(SideDifference.session(sets))
+        #expect(difference.measure == .volume)
+        #expect(difference.left == 400)
+        #expect(difference.right == 340)
+        #expect(difference.weakerSide == .right)
+        #expect(SideDifference.session([LoggedSet(kind: .weightReps, values: SetValues(weight: 20, reps: 10))]) == nil)
+    }
+}

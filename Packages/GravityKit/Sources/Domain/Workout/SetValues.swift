@@ -78,6 +78,16 @@ public struct SetValues: Hashable, Codable, Sendable {
         }
     }
 
+    /// Leert das am Gerät eingestellte Gewicht (Gewicht, Zusatz oder Unterstützung).
+    public mutating func clearLoad(for kind: ExerciseKind) {
+        switch kind {
+        case .weightReps: weight = nil
+        case .weightedBodyweight: addedWeight = nil
+        case .assistedBodyweight: assistWeight = nil
+        case .bodyweight, .duration, .cardio: break
+        }
+    }
+
     /// Setzt das am Gerät eingestellte Gewicht; bei Übungen ohne Gewicht passiert nichts.
     public mutating func setLoad(_ load: Double, for kind: ExerciseKind) {
         switch kind {

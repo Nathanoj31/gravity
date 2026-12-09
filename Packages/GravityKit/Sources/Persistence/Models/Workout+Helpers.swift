@@ -219,3 +219,11 @@ public extension Workout {
         return RestStatistics(completions: completions)
     }
 }
+
+public extension SetGroup {
+    /// Linker und rechter Satz einer einseitigen Übung ohne Partnersatz (WO-08); sonst `nil`.
+    var unilateralPair: (left: SetEntry, right: SetEntry)? {
+        guard sets.count == 2, let left = set(for: .left), let right = set(for: .right) else { return nil }
+        return (left, right)
+    }
+}

@@ -47,9 +47,22 @@ struct SetGroupRow: View {
                 } onDelete: {
                     editor.delete(group)
                 }
-                VStack(spacing: GravitySpacing.xSmall) {
-                    ForEach(group.sets) { set in
-                        sideInputs(for: set)
+                if let pair = group.unilateralPair, UnilateralSetInputs.fits(kind, left: pair.left, right: pair.right) {
+                    UnilateralSetInputs(
+                        editor: editor,
+                        entry: entry,
+                        kind: kind,
+                        left: pair.left,
+                        right: pair.right,
+                        isCompleted: group.isCompleted,
+                        isCurrent: isActive,
+                        onTapField: keypadAction(for: pair.left)
+                    )
+                } else {
+                    VStack(spacing: GravitySpacing.xSmall) {
+                        ForEach(group.sets) { set in
+                            sideInputs(for: set)
+                        }
                     }
                 }
                 checkButton
@@ -200,6 +213,11 @@ struct SetGroupRow: View {
                 editor.replaceWeight(in: group, of: entry, with: weight)
             }
             .padding(.leading, 44)
+        }
+        if group.isCompleted, let pair = group.unilateralPair,
+           let difference = SideDifference.between(left: pair.left.values, right: pair.right.values, kind: kind) {
+            SideDifferenceChip(difference: difference)
+                .padding(.leading, 44)
         }
         if let partialReps {
             Button {
