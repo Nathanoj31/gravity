@@ -54,6 +54,15 @@ public struct ScreenBackground: View {
 }
 
 public extension View {
+    /// Zeigt diese Seite immer im Skills-Look, egal was unter Einstellungen › Darstellung gewählt ist:
+    /// Sternenhimmel und die passenden Panel-Flächen. Für Skills, Ziele und Abzeichen.
+    /// Gilt nur für den Inhalt darunter, nicht für Seiten, die von hier aus geöffnet werden.
+    func starFieldLook(_ isForced: Bool = true) -> some View {
+        transformEnvironment(\.showsStarField) { value in
+            if isForced { value = true }
+        }
+    }
+
     /// Legt den Seitenhintergrund hinter den Inhalt, z. B. hinter eine eigene `ScrollView` oder `List`.
     func screenBackground(_ backdrop: ScreenBackdrop = .overview) -> some View {
         background { ScreenBackground(backdrop) }

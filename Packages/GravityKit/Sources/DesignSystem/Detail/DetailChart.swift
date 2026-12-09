@@ -23,7 +23,7 @@ public enum DetailChartStyle: Sendable {
 }
 
 /// Großes Diagramm für Detailansichten: Achse rechts, feine Rasterlinien, Durchschnitt als
-/// gepunktete Linie mit Beschriftung und optional der vorherige Zeitraum als graue Vergleichslinie.
+/// gepunktete Linie (Beschriftung als Legende über dem Diagramm, nie auf der Linie) und optional der vorherige Zeitraum als graue Vergleichslinie.
 /// Antippen oder Ziehen zeigt den Wert eines Punkts.
 ///
 /// Linien-Diagramme beginnen nicht bei 0, sondern passen die Y-Achse eng an die Werte an,
@@ -70,6 +70,15 @@ public struct DetailChart: View {
     }
 
     public var body: some View {
+        VStack(alignment: .leading, spacing: GravitySpacing.xSmall) {
+            if showsAverage, let average = Self.average(of: points) {
+                ChartLegendItem("\(averageTitle) \(format(average))", color: color)
+            }
+            plot
+        }
+    }
+
+    private var plot: some View {
         chart
             .chartYAxis {
                 AxisMarks(position: .trailing, values: .automatic(desiredCount: 4)) { _ in
@@ -105,15 +114,6 @@ public struct DetailChart: View {
                 RuleMark(y: .value("Durchschnitt", average))
                     .foregroundStyle(color.opacity(0.7))
                     .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [2, 4]))
-                    .annotation(position: .top, alignment: .leading, spacing: 4) {
-                        Text("\(averageTitle) \(format(average))")
-                            .font(.caption.weight(.bold))
-                            .monospacedDigit()
-                            .foregroundStyle(GravityColor.background)
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 3)
-                            .background(color, in: .capsule)
-                    }
             }
 
             ForEach(comparison) { point in

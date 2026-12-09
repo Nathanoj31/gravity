@@ -27,7 +27,11 @@ public struct GoalsView: View {
             .sorted { $0.goal.createdAt < $1.goal.createdAt }
         let achieved = statuses.filter { $0.goal.achievedAt != nil || $0.newlyAchievedAt != nil }
             .sorted { $0.achievedDate > $1.achievedDate }
-        GravityScreen("Ziele") {
+        GravityScreen(String(localized: "Ziele"), backdrop: .starField) {
+            if !statuses.isEmpty {
+                GoalsSummaryHeader(open: open, achievedCount: achieved.count)
+            }
+        } content: {
             if statuses.isEmpty {
                 PanelEmptyState(
                     "Noch keine Ziele",
@@ -54,6 +58,7 @@ public struct GoalsView: View {
                 )
             }
         }
+        .navigationBarTitleDisplayMode(.large)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button("Ziel setzen", systemImage: "plus") { editing = .new(exercise: nil) }
@@ -88,6 +93,36 @@ public struct GoalsView: View {
                 }
             }
         }
+    }
+}
+
+/// Kopf im Skills-Look: geschaffte Ziele und das Ziel, das als Nächstes fällig ist.
+private struct GoalsSummaryHeader: View {
+    let open: [GoalStatus]
+    let achievedCount: Int
+
+    var body: some View {
+        let total = open.count + achievedCount
+        HeroCount(
+            "\(achievedCount)",
+            unit: String(localized: "von \(GravityFormat.count(total, "Ziel", "Zielen")) geschafft"),
+            caption: nextText
+        )
+    }
+
+    /// Das offene Ziel mit der frühesten Prognose, z. B. „Als Nächstes: Bankdrücken 100 kg, ca. Mitte März“.
+    private var nextText: String? {
+        let next = open.compactMap { status -> (GoalStatus, Date)? in
+            guard case .expected(let date, _) = status.progress.forecast else { return nil }
+            return (status, date)
+        }
+        .min { $0.1 < $1.1 }
+        guard let next else {
+            return open.isEmpty ? String(localized: "Alle Ziele geschafft. Zeit für ein neues!") : nil
+        }
+        let (status, date) = next
+        let title = GoalFormat.title(status.goal, exerciseName: status.exercise?.name, kind: status.exercise?.kind)
+        return String(localized: "Als Nächstes: \(title) · \(GoalFormat.approximate(date))")
     }
 }
 

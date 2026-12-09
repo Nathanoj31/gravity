@@ -34,54 +34,6 @@ struct ExerciseVolumeChart: View {
     }
 }
 
-/// Ein Balken mit Beschriftung links und Wert mit Einheit rechts.
-struct LabeledBar: Identifiable {
-    let id: String
-    let label: String
-    let value: String
-    /// Anteil am größten Wert der Liste, 0…1.
-    let fraction: Double
-    let color: Color
-}
-
-/// Waagerechte Balken: Name und Wert stehen in einer Zeile über dem Balken, damit nichts gequetscht
-/// oder abgeschnitten wird (statt Diagramm-Achsenbeschriftungen neben dem Balken).
-struct LabeledBarList: View {
-    let rows: [LabeledBar]
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: GravitySpacing.small) {
-            ForEach(rows) { row in
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack(alignment: .firstTextBaseline, spacing: GravitySpacing.xSmall) {
-                        Text(row.label)
-                            .font(.subheadline)
-                            .foregroundStyle(GravityColor.textPrimary)
-                            .lineLimit(2)
-                        Spacer(minLength: GravitySpacing.xSmall)
-                        Text(row.value)
-                            .font(.subheadline.weight(.semibold))
-                            .monospacedDigit()
-                            .foregroundStyle(GravityColor.textSecondary)
-                            .fixedSize()
-                    }
-                    GeometryReader { proxy in
-                        ZStack(alignment: .leading) {
-                            Capsule().fill(GravityColor.surfaceElevated)
-                            Capsule()
-                                .fill(row.color)
-                                .frame(width: max(proxy.size.width * min(max(row.fraction, 0), 1), 8))
-                        }
-                    }
-                    .frame(height: 8)
-                }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(row.label), \(row.value)")
-            }
-        }
-    }
-}
-
 /// Farben des Session-Scores: ab 80 grün, ab 60 gelb-orange, darunter orange-rot.
 enum SessionScoreStyle {
     static func color(for score: Int) -> Color {
