@@ -111,10 +111,10 @@ Schwebende, halbtransparente Pill-Leiste unten (siehe `design.md`, Referenz 1 un
 | WO-15 | **Aufwärm-Rechner:** schlägt Aufwärmsätze aus dem geplanten Arbeitsgewicht vor (siehe 4.5) | P1 |
 | WO-16 | **Kalibrierung:** bei neuer Übung bzw. neuem Gerät ohne Verlauf ein Startgewicht über kurze Test-Sätze ermitteln (siehe 4.6) | P1 |
 | WO-17 | **Trainingspartner-Modus:** zweite Wertereihe pro Satz für einen Partner (Name frei); Partnerwerte fließen nicht in Jonathans Statistik, sind aber im Training gespeichert | P1 |
-| WO-18 | Hinweise im Training: Trainingsnotiz der Übung, aktive Schmerznotiz (BO-06), Overload-Vorschlag (4.2) | P1 |
+| WO-18 | Hinweise im Training: Trainingsnotiz der Übung, aktive Schmerznotiz (BO-06), Overload-Vorschlag (4.2). Gleiches Gewicht (eine Wdh. mehr, halten) steht als Platzhalter im Satz; ein neues Gewicht (rauf/runter) nur als Chip „Heute 82,5 kg?“ am ersten Arbeitssatz, Tipp übernimmt, langer Druck blendet aus | P1 |
 | WO-19 | **Haptisches Feedback:** Satz abgehakt, Pausenende, neue Bestleistung, Training beendet | P1 |
 | WO-20 | Training beenden: Zusammenfassung mit Dauer, Volumen, Bestleistungen, Session-Score; Speichern in Apple Health als Workout | P1 |
-| WO-21 | **Nachtragen:** Training oder einzelne Sätze nachträglich mit Datum/Uhrzeit erfassen oder bearbeiten | P1 |
+| WO-21 | **Nachtragen:** Training oder einzelne Sätze nachträglich mit Datum/Uhrzeit erfassen oder bearbeiten; beim Anlegen optional Übungen und Sätze eines Plan-Tags oder früheren Trainings übernehmen | P1 |
 | WO-22 | Ein laufendes Training übersteht App-Beenden, Absturz und Neustart des iPhones ohne Datenverlust | P1★ |
 | WO-23 | **Musiksteuerung (Spotify)** in der Workout-Ansicht: Titel anzeigen, Play/Pause, vor/zurück | P1 |
 | WO-24 | **Satz-Eingabe per Ziffernblock** für den ganzen Satz (Gewicht → Weiter → Wdh. → Abhaken); Standard, alternativ Schnellknöpfe (WO-30). Wischen über den Wert wurde getestet und wieder entfernt (zu umständlich, Entscheidung 08.12.2026) | P1 |
@@ -130,7 +130,7 @@ Schwebende, halbtransparente Pill-Leiste unten (siehe `design.md`, Referenz 1 un
 | ID | Anforderung | Prio |
 |---|---|---|
 | SY-01 | **Live Activity** auf dem Sperrbildschirm: aktuelle Übung, nächster Satz, Pausen-Countdown, Spindnummer | P1★ |
-| SY-02 | **Dynamic Island:** kompakt Pausen-Countdown, erweitert wie SY-01 inkl. „Satz erledigt“- bzw. „Pause überspringen“-Button, dazu −1/+1 Wdh. für den nächsten Satz | P1★ |
+| SY-02 | **Dynamic Island:** kompakt Pausen-Countdown, erweitert wie SY-01 inkl. „Satz erledigt“- bzw. „Pause überspringen“-Button, dazu −1/+1 Wdh. für den nächsten Satz. Ein Tipp aktualisiert die Live Activity sofort (auch im Hintergrund), zum Pausenende erscheint der Haken wieder | P1★ |
 | SY-03 | **Kurzbefehl „Training starten“** (App Intent, optional mit Plan/Split-Tag) – nutzbar für eine Kurzbefehle-Automation per NFC-Sticker im Gym | P1 |
 | SY-04 | **Gym-Check-in-Erinnerung:** in der Nähe des Gyms eine Mitteilung „Training starten?“ – **kein automatischer Start** (Gym liegt im selben Gebäude wie ein Supermarkt). An-/abschaltbar, Gym-Standort in den Einstellungen | P1 |
 | SY-05 | **Gym-Auslastung** (Fitness First Ettlingen) von der Website abrufen: aktuelle Auslastung in % als Kachel, dazu Tagesverlauf pro Stunde (vergangen, aktuell, voraussichtlich) für jeden Wochentag. Bei Fehler oder geändertem Format „nicht verfügbar“ anzeigen, ohne dass etwas anderes beeinträchtigt wird. Technik siehe Abschnitt 7 | P1 |

@@ -10,7 +10,7 @@ public struct CompleteSetIntent: LiveActivityIntent {
 
     @MainActor
     public func perform() async throws -> some IntentResult {
-        WorkoutActivityCommands.handler?(.completeSet)
+        await WorkoutActivityCommands.handler?(.completeSet)
         return .result()
     }
 }
@@ -24,7 +24,7 @@ public struct SkipRestIntent: LiveActivityIntent {
 
     @MainActor
     public func perform() async throws -> some IntentResult {
-        WorkoutActivityCommands.handler?(.skipRest)
+        await WorkoutActivityCommands.handler?(.skipRest)
         return .result()
     }
 }
@@ -38,7 +38,7 @@ public struct ExtendRestIntent: LiveActivityIntent {
 
     @MainActor
     public func perform() async throws -> some IntentResult {
-        WorkoutActivityCommands.handler?(.extendRest)
+        await WorkoutActivityCommands.handler?(.extendRest)
         return .result()
     }
 }
@@ -61,7 +61,7 @@ public struct AdjustRepsIntent: LiveActivityIntent {
 
     @MainActor
     public func perform() async throws -> some IntentResult {
-        WorkoutActivityCommands.handler?(.adjustReps(delta))
+        await WorkoutActivityCommands.handler?(.adjustReps(delta))
         return .result()
     }
 }

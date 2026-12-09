@@ -202,8 +202,9 @@ extension RootView {
                 router.isWorkoutPresented = true
             }
         case .addPastWorkout:
-            AddPastWorkoutView(repository: container.workouts) {
-                router.present(.editWorkout($0.id))
+            AddPastWorkoutView(repository: container.workouts, sources: container.pastWorkoutSources()) { workout, source in
+                container.prefill(workout, from: source)
+                router.present(.editWorkout(workout.id))
             }
         case .editWorkout(let id):
             if let workout = try? container.workouts.workout(withID: id) {

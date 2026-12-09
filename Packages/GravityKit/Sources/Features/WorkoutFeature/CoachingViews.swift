@@ -22,7 +22,8 @@ struct CoachingHints: View {
             }
             if editor.needsCalibration(entry) {
                 calibration
-            } else if hasOpenWorkingSets, let suggestion = editor.overloadSuggestion(for: entry) {
+            } else if hasOpenWorkingSets, let suggestion = editor.overloadSuggestion(for: entry), !suggestion.changesWeight {
+                // Ein neues Gewicht steht als Angebot direkt am Satz (`ProgressionOfferRow`), nicht hier.
                 overload(suggestion)
             }
         }
@@ -66,6 +67,39 @@ struct CoachingHints: View {
 
     private var hasOpenWorkingSets: Bool {
         entry.setGroups.contains { !$0.isCompleted && $0.type != .warmup }
+    }
+}
+
+/// Angebot am ersten Arbeitssatz als erster Vorschlags-Chip: „↗ Heute 82,5 kg?“ (WO-18).
+///
+/// Bewusst nur ein Chip in der vorhandenen Vorschlagszeile, keine eigene Karte: Der Trainings-Screen soll
+/// nicht voller werden. Ein Tipp trägt das Gewicht in alle offenen Arbeitssätze ein, lange drücken blendet
+/// es aus. Nach dem ersten Arbeitssatz verschwindet es von selbst.
+struct ProgressionOfferChip: View {
+    let offer: ProgressionOffer
+    let onAccept: @MainActor () -> Void
+    let onDecline: @MainActor () -> Void
+
+    var body: some View {
+        SuggestionChip(title, systemImage: offer.direction == .heavier ? "arrow.up.right" : "arrow.down.right", action: onAccept)
+            .contextMenu {
+                Button("Vorschlag ausblenden", systemImage: "xmark", action: onDecline)
+            }
+            .accessibilityLabel(Text(title))
+            .accessibilityHint(Text("\(reason). Tippen übernimmt das Gewicht für alle offenen Sätze."))
+    }
+
+    private var title: String {
+        String(localized: "Heute \(GravityFormat.weight(offer.weight))?")
+    }
+
+    private var reason: String {
+        switch offer.direction {
+        case .heavier:
+            String(localized: "Letztes Mal \(GravityFormat.weight(offer.previousWeight)) × \(offer.targetReps) geschafft")
+        case .lighter:
+            String(localized: "Zweimal das Ziel verfehlt, einen Schritt leichter")
+        }
     }
 }
 

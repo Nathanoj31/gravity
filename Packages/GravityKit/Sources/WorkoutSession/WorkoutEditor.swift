@@ -36,6 +36,8 @@ public final class WorkoutEditor {
     /// Legt bei der ersten Übung je Muskel 1–2 Aufwärmsätze an (WO-15). Der `WorkoutSessionController`
     /// setzt den Schalter aus `WorkoutPreferences.addsWarmupsKey`.
     @ObservationIgnored public var addsWarmupsAutomatically = false
+    /// Übungen, bei denen der Progressions-Vorschlag weggetippt wurde. Gilt nur für dieses Training.
+    public internal(set) var declinedProgressionOffers: Set<UUID> = []
 
     let workouts: any WorkoutRepository
     private let bodyMeasurements: any BodyMeasurementRepository
