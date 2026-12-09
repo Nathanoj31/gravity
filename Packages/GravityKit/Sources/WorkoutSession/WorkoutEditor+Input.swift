@@ -99,14 +99,21 @@ public extension WorkoutEditor {
     // MARK: Live Activity (SY-02)
 
     /// Ändert die Wdh. des nächsten offenen Satzes, ausgehend vom eingetragenen Wert oder vom Platzhalter.
+    ///
+    /// Der Platzhalter wird dabei komplett übernommen (Gewicht, Zusatz usw.). Sonst wäre der Satz nach dem
+    /// Eintragen der Wdh. nicht mehr leer, der Platzhalter fiele weg und das Gewicht verschwände („– × 5“).
     func adjustRepsOfNextSet(by delta: Int) {
         guard let entry = currentExercise,
               let group = entry.setGroups.first(where: { !$0.isCompleted })
         else { return }
         perform {
             for set in group.userSets {
-                let base = set.reps ?? placeholder(for: set, in: entry)?.reps ?? 0
-                set.reps = max(base + delta, 0)
+                var values = set.values
+                if let shown = placeholder(for: set, in: entry) {
+                    values = values.filled(from: shown)
+                }
+                values.reps = max((values.reps ?? 0) + delta, 0)
+                set.values = values
             }
             try workouts.save()
         }
