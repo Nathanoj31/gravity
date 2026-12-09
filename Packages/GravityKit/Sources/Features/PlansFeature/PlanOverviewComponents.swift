@@ -1,47 +1,25 @@
 import DesignSystem
+import Domain
 import Persistence
 import SwiftUI
 
 // MARK: - Kennzahlen und Mesozyklus im Kopf
 
-/// Umfang des Plans als drei beschriftete Kennzahlen in einem Panel.
+/// Umfang des Plans als eine ruhige Textzeile (Variante 9A, 09.12.2026), z. B. „3 Tage · 14 Übungen · 48 Sätze“.
 struct PlanStats: View {
     let days: [PlanDay]
 
     var body: some View {
         let entries = days.flatMap(\.orderedExercises)
         let sets = entries.reduce(0) { $0 + $1.workingSetCount }
-        HStack(spacing: 0) {
-            stat(String(localized: "Trainingstage"), value: days.count)
-            divider
-            stat(String(localized: "Übungen"), value: entries.count)
-            divider
-            stat(String(localized: "Sätze"), value: sets)
-        }
-        .padding(.vertical, GravitySpacing.small)
-        .panelSurface()
-    }
-
-    private var divider: some View {
-        Rectangle()
-            .fill(GravityColor.hairline)
-            .frame(width: 1, height: 36)
-    }
-
-    private func stat(_ title: String, value: Int) -> some View {
-        VStack(spacing: 2) {
-            Text("\(value)")
-                .font(.title2.bold())
-                .monospacedDigit()
-                .foregroundStyle(GravityColor.textPrimary)
-            Text(title)
-                .font(.caption.weight(.medium))
-                .foregroundStyle(GravityColor.textSecondary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-        }
-        .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .combine)
+        Text([
+            GravityFormat.count(days.count, "Tag", "Tage"),
+            GravityFormat.count(entries.count, "Übung", "Übungen"),
+            GravityFormat.count(sets, "Satz", "Sätze"),
+        ].joined(separator: " · "))
+            .font(.subheadline)
+            .foregroundStyle(GravityColor.textSecondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -158,5 +136,31 @@ struct SupersetBlockView: View {
         .padding(.vertical, GravitySpacing.xxSmall)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Supersatz")
+    }
+}
+
+extension PlanExercise {
+    /// Kurzfassung der geplanten Sätze, z. B. „3 × 8–10 · 60 kg“ oder „4 × 10“; ohne Wdh.-Angabe „3 Sätze“.
+    /// Für die Tageskarte im Plan-Detail und die eingeklappte Übungskarte im Builder.
+    var setSummary: String {
+        let working = orderedSets.filter { $0.type != .warmup }
+        let count = working.count
+        guard count > 0 else { return String(localized: "Noch keine Sätze") }
+        var reps = Self.span(working.compactMap(\.targetReps))
+        if let range = effectiveRepRange {
+            reps = "\(range.lower)–\(range.upper)"
+        }
+        guard let reps else { return GravityFormat.count(count, "Satz", "Sätze") }
+        var text = "\(count) × \(reps)"
+        let weights = Set(working.compactMap(\.targetWeight))
+        if weights.count == 1, let weight = weights.first, weight > 0 {
+            text += " · \(GravityFormat.weight(weight))"
+        }
+        return text
+    }
+
+    private static func span(_ values: [Int]) -> String? {
+        guard let low = values.min(), let high = values.max() else { return nil }
+        return low == high ? "\(low)" : "\(low)–\(high)"
     }
 }

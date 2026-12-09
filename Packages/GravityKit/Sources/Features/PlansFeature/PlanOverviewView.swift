@@ -131,24 +131,18 @@ struct PlanOverviewView: View {
     @ViewBuilder
     private func hero(days: [PlanDay], nextDay: PlanDay?) -> some View {
         PlanStats(days: days)
+        if let nextDay {
+            PrimaryActionButton(String(localized: "\(nextDay.name) starten"), systemImage: "play.fill") {
+                onStart(nextDay)
+            }
+            .disabled(!canStart || nextDay.orderedExercises.isEmpty)
+        }
         if let mesocycle = plan.activeMesocycle, let index = mesocycle.weekIndex(at: .now) {
             MesocycleWeekCard(mesocycle: mesocycle, currentIndex: index) { newIndex in
                 run { try repository.setCurrentWeek(newIndex, of: mesocycle, now: .now) }
             } onEnd: {
                 run { try repository.end(mesocycle) }
             }
-        }
-        if let nextDay {
-            Button {
-                onStart(nextDay)
-            } label: {
-                Label("\(nextDay.name) starten", systemImage: "play.fill")
-                    .font(.headline)
-                    .frame(maxWidth: .infinity, minHeight: 50)
-            }
-            .buttonStyle(.glassProminent)
-            .buttonBorderShape(.capsule)
-            .disabled(!canStart || nextDay.orderedExercises.isEmpty)
         }
     }
 
@@ -264,8 +258,6 @@ struct ExercisePreviewRow: View {
     }
 
     private var summary: String {
-        let sets = entry.workingSetCount
-        guard let range = entry.effectiveRepRange else { return "\(sets) ×" }
-        return "\(sets) × \(range.lower)–\(range.upper)"
+        entry.setSummary
     }
 }

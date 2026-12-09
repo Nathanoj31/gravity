@@ -4,11 +4,12 @@ import Persistence
 import SwiftUI
 import WorkoutSession
 
-/// Griff und Band einer Körpergewichtsübung als Kapseln in der Übungskarte (CA-04, CA-07).
+/// Griff, Band und Weste einer Körpergewichtsübung als graue Textzeile in der Übungskarte
+/// (CA-04, CA-07, Variante 11A): „Obergriff · ● −15 kg · Weste 10 kg“.
 ///
-/// Ein Tipp öffnet die Auswahl; sie gilt für alle offenen Sätze der Übung. Eine angelegte Weste
-/// erscheint als ruhige Kapsel, abgelegt wird sie oben im Training.
-struct CalisthenicsChipRow: View {
+/// Ein Tipp auf Griff oder Band öffnet die Auswahl; sie gilt für alle offenen Sätze der Übung.
+/// Die Weste wird oben im Training an- und abgelegt.
+struct CalisthenicsInfoLine: View {
     let editor: WorkoutEditor
     let entry: WorkoutExercise
 
@@ -18,13 +19,13 @@ struct CalisthenicsChipRow: View {
 
     var body: some View {
         if kind.isCalisthenics {
-            HStack(spacing: GravitySpacing.xSmall) {
+            InfoLine {
                 gripMenu
                 if kind.supportsBand {
                     bandMenu
                 }
                 if kind.supportsWornLoad, let load = editor.wornLoad {
-                    CardChip(title: WornLoadText.title(load), systemImage: WornLoadText.icon(load.kind))
+                    Text(WornLoadText.title(load))
                         .accessibilityLabel(Text("\(load.kind.displayName) angelegt"))
                 }
             }
@@ -39,7 +40,7 @@ struct CalisthenicsChipRow: View {
                 ForEach(Grip.allCases, id: \.self) { Text($0.displayName).tag(Grip?.some($0)) }
             }
         } label: {
-            CardChip(title: Grip.displayName(grip), systemImage: "hand.raised")
+            InfoLineItem(Grip.displayName(grip))
         }
         .accessibilityLabel(Text("Griff: \(Grip.displayName(grip))"))
     }
@@ -54,35 +55,23 @@ struct CalisthenicsChipRow: View {
                 }
             }
         } label: {
-            BandChip(band: band)
+            InfoLineItem(Self.bandTitle(band)) {
+                if let band {
+                    Circle()
+                        .fill(band.color)
+                        .frame(width: 9, height: 9)
+                }
+            }
         }
         .accessibilityLabel(Text(band.map { "Band \($0.displayName)" } ?? String(localized: "Ohne Band")))
     }
 }
 
-/// Kapsel für das Band: farbiger Punkt in Bandfarbe, sonst „Band“ mit Symbol.
-struct BandChip: View {
-    let band: ResistanceBand?
-
-    var body: some View {
-        HStack(spacing: 6) {
-            if let band {
-                Circle()
-                    .fill(band.color)
-                    .frame(width: 10, height: 10)
-                Text("−\(GravityFormat.weight(band.assistKilograms))")
-                    .monospacedDigit()
-            } else {
-                Image(systemName: "point.topleft.down.to.point.bottomright.curvepath")
-                Text("Band")
-            }
-        }
-        .font(.footnote.weight(.semibold))
-        .foregroundStyle(GravityColor.textSecondary)
-        .lineLimit(1)
-        .padding(.horizontal, GravitySpacing.small)
-        .padding(.vertical, 7)
-        .background(GravityColor.surfaceElevated, in: .capsule)
+extension CalisthenicsInfoLine {
+    /// „Band Rot −15 kg“ bzw. „Ohne Band“.
+    static func bandTitle(_ band: ResistanceBand?) -> String {
+        guard let band else { return String(localized: "Ohne Band") }
+        return String(localized: "Band \(band.displayName) −\(GravityFormat.weight(band.assistKilograms))")
     }
 }
 

@@ -47,15 +47,16 @@ public struct RIRPicker: View {
         self.onSelect = onSelect
     }
 
+    /// Kleine Reihe ohne Überschrift (Variante 4A): „RIR 0 1 2 3 4+“, halb so hoch wie früher.
     public var body: some View {
-        VStack(alignment: .leading, spacing: GravitySpacing.xxSmall) {
-            Text("Wdh. in Reserve (RIR)")
+        HStack(spacing: 6) {
+            Text("RIR")
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(GravityColor.textSecondary)
-            HStack(spacing: GravitySpacing.xxSmall) {
-                ForEach(Self.values, id: \.self) { option in
-                    optionButton(option)
-                }
+                .foregroundStyle(GravityColor.textTertiary)
+                .padding(.trailing, 2)
+                .accessibilityLabel("Wiederholungen in Reserve")
+            ForEach(Self.values, id: \.self) { option in
+                optionButton(option)
             }
         }
         .sensoryFeedback(.selection, trigger: value)
@@ -67,11 +68,13 @@ public struct RIRPicker: View {
             onSelect(isSelected ? nil : option)
         } label: {
             Text(option == 4 ? "4+" : "\(option)")
-                .font(.system(.headline, design: .rounded).weight(.bold).monospacedDigit())
+                .font(.subheadline.weight(.bold).monospacedDigit())
                 .foregroundStyle(isSelected ? GravityColor.background : GravityColor.textSecondary)
-                .frame(maxWidth: .infinity, minHeight: 40)
+                .frame(width: 38, height: 32)
                 .background(isSelected ? GravityColor.textPrimary : GravityColor.surfaceElevated, in: .capsule)
-                .contentShape(.capsule)
+                // Trefferfläche bleibt 44 pt hoch, auch wenn die Kapsel kleiner aussieht.
+                .frame(height: 44)
+                .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .animation(.snappy, value: isSelected)

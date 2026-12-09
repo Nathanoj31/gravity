@@ -10,8 +10,9 @@ enum PlanCardAction {
     case editNote(ExerciseNote)
 }
 
-/// Übungskarte im Plan-Builder: Kopf mit Bild, Pause und Aktionen, Ziele, Notizen,
-/// Satz-Tabelle mit Zielgewicht und Wiederholungen je Satz (PL-01, PL-05, EX-08).
+/// Übungskarte im Plan-Builder (PL-01, PL-05, EX-08). Eingeklappt (Variante 12B, 09.12.2026) zeigt sie nur
+/// Bild, Name und die Kurzfassung der Sätze („3 × 8–10 · 60 kg“); ein Tipp klappt Ziele, Notizen und die
+/// Satz-Tabelle mit Zielgewicht und Wiederholungen je Satz auf.
 struct PlanExerciseCard: View {
     let entry: PlanExercise
     let index: Int
@@ -19,31 +20,40 @@ struct PlanExerciseCard: View {
     /// Ändert sich nach jeder Änderung im Builder, damit die Karte neu zeichnet.
     let revision: Int
     let repository: any PlanRepository
+    /// Teil eines Supersatz-Blocks: dann trägt der Block die Fläche, die Karte zeichnet keine eigene.
+    var isEmbedded = false
+    /// Mit der folgenden Übung als Supersatz verbunden; `nil`, wenn es keine folgende gibt.
+    var isLinkedWithNext: Bool?
+    @Binding var isExpanded: Bool
     let onAction: @MainActor (PlanCardAction) -> Void
     let mutate: @MainActor (_ action: () throws -> Void) -> Void
 
     var body: some View {
+        if isEmbedded {
+            content
+        } else {
+            content
+                .padding(GravitySpacing.medium)
+                .panelSurface()
+        }
+    }
+
+    private var content: some View {
         VStack(alignment: .leading, spacing: GravitySpacing.small) {
             header
-            targetsAndNotes
-            setTable
-            Button {
-                mutate { try repository.addSet(to: entry) }
-            } label: {
-                Label("Satz hinzufügen", systemImage: "plus")
-                    .font(.subheadline.weight(.semibold))
-                    .frame(maxWidth: .infinity, minHeight: 40)
-                    .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            .foregroundStyle(GravityColor.textPrimary)
-        }
-        .padding(GravitySpacing.medium)
-        .panelSurface()
-        .overlay {
-            if entry.supersetGroup != nil {
-                RoundedRectangle(cornerRadius: GravityRadius.tile, style: .continuous)
-                    .strokeBorder(GravityColor.strength.opacity(0.45), lineWidth: 1)
+            if isExpanded {
+                targetsAndNotes
+                setTable
+                Button {
+                    mutate { try repository.addSet(to: entry) }
+                } label: {
+                    Label("Satz hinzufügen", systemImage: "plus")
+                        .font(.subheadline.weight(.semibold))
+                        .frame(maxWidth: .infinity, minHeight: 40)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(GravityColor.textPrimary)
             }
         }
     }
@@ -52,25 +62,48 @@ struct PlanExerciseCard: View {
 
     private var header: some View {
         HStack(spacing: GravitySpacing.small) {
-            ExerciseThumbnail(entry: entry, size: 46)
-            VStack(alignment: .leading, spacing: 2) {
-                if entry.supersetGroup != nil {
-                    Text("Supersatz")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(GravityColor.strength)
+            Button {
+                withAnimation(.snappy) { isExpanded.toggle() }
+            } label: {
+                HStack(spacing: GravitySpacing.small) {
+                    ExerciseThumbnail(entry: entry, size: 46)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(entry.exercise?.name ?? String(localized: "Gelöschte Übung"))
+                            .font(.headline)
+                            .foregroundStyle(GravityColor.textPrimary)
+                        Text(subtitle)
+                            .font(.subheadline)
+                            .monospacedDigit()
+                            .foregroundStyle(GravityColor.textSecondary)
+                    }
+                    .lineLimit(1)
+                    Spacer(minLength: GravitySpacing.xSmall)
+                    if !isExpanded {
+                        Image(systemName: "chevron.down")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(GravityColor.textTertiary)
+                    }
                 }
-                Text(entry.exercise?.name ?? String(localized: "Gelöschte Übung"))
-                    .font(.headline)
-                    .foregroundStyle(GravityColor.textPrimary)
-                Text(entry.variant?.name ?? entry.exercise?.equipment.displayName ?? "")
-                    .font(.subheadline)
-                    .foregroundStyle(GravityColor.textSecondary)
+                .contentShape(.rect)
             }
-            .lineLimit(1)
-            Spacer(minLength: GravitySpacing.xSmall)
-            restMenu
-            actionsMenu
+            .buttonStyle(.plain)
+            .accessibilityHint(isExpanded ? "Zuklappen" : "Sätze und Ziele aufklappen")
+            if isExpanded {
+                restMenu
+                actionsMenu
+            }
         }
+    }
+
+    /// Eingeklappt die Satz-Kurzfassung mit Pause, aufgeklappt Gerät bzw. Equipment.
+    private var subtitle: String {
+        let equipment = entry.variant?.name ?? entry.exercise?.equipment.displayName ?? ""
+        guard !isExpanded else { return equipment }
+        var parts = [entry.setSummary]
+        if let rest = entry.effectiveRestSeconds {
+            parts.append(String(localized: "Pause \(GravityFormat.clock(TimeInterval(rest)))"))
+        }
+        return parts.joined(separator: " · ")
     }
 
     private var restMenu: some View {
@@ -100,6 +133,14 @@ struct PlanExerciseCard: View {
             }
             Button("Ziele bearbeiten", systemImage: "target") { onAction(.editTargets(entry)) }
             Button("Notiz hinzufügen", systemImage: "note.text.badge.plus") { onAction(.addNote(entry)) }
+            if let isLinkedWithNext {
+                Button(
+                    isLinkedWithNext ? "Supersatz mit nächster Übung lösen" : "Mit nächster Übung zum Supersatz",
+                    systemImage: isLinkedWithNext ? "scissors" : "link"
+                ) {
+                    mutate { try repository.toggleSuperset(entry) }
+                }
+            }
             Section {
                 if index > 0 {
                     Button("Nach oben", systemImage: "arrow.up") { mutate { try repository.move(entry, to: index - 1) } }

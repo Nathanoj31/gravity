@@ -16,60 +16,65 @@ struct PlanRow: View {
     var now = Date.now
 
     var body: some View {
-        HStack(alignment: .top, spacing: GravitySpacing.small) {
+        VStack(alignment: .leading, spacing: GravitySpacing.small) {
+            HStack(spacing: GravitySpacing.small) {
+                Button(action: onOpen) {
+                    Text(plan.name)
+                        .font(.headline)
+                        .foregroundStyle(GravityColor.textPrimary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                Menu {
+                    actions
+                } label: {
+                    RoundIconLabel(systemImage: "ellipsis")
+                }
+                .accessibilityLabel("Aktionen für \(plan.name)")
+            }
             Button(action: onOpen) {
-                content.contentShape(.rect)
+                VStack(alignment: .leading, spacing: GravitySpacing.small) {
+                    dayChips
+                    if let mesocycle = plan.activeMesocycle, let index = mesocycle.weekIndex(at: now) {
+                        MesocycleProgress(mesocycle: mesocycle, currentIndex: index, showsLabel: false)
+                    }
+                    Text(footer)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(GravityColor.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(.rect)
             }
             .buttonStyle(.plain)
-
-            Menu {
-                actions
-            } label: {
-                RoundIconLabel(systemImage: "ellipsis")
-            }
-            .accessibilityLabel("Aktionen für \(plan.name)")
         }
         .contextMenu { actions }
     }
 
-    private var content: some View {
-        HStack(alignment: .top, spacing: GravitySpacing.small) {
-            PanelIcon(systemImage: "list.bullet.rectangle.fill", tint: GravityColor.Data.strength, size: 40)
-            VStack(alignment: .leading, spacing: GravitySpacing.xxSmall) {
-                Text(plan.name)
-                    .font(.headline)
-                    .foregroundStyle(GravityColor.textPrimary)
-                Text(plan.dayList)
-                    .font(.footnote)
-                    .foregroundStyle(GravityColor.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                VStack(alignment: .leading, spacing: 2) {
-                    if let nextDay, plan.orderedDays.count > 1 {
-                        detail(String(localized: "Als Nächstes: \(nextDay.name)"), systemImage: "arrow.forward.circle")
-                    }
-                    detail(plan.lastTrainedDescription(now: now), systemImage: "clock")
-                }
-                .padding(.top, 2)
-                if let mesocycle = plan.activeMesocycle, let index = mesocycle.weekIndex(at: now) {
-                    MesocycleProgress(mesocycle: mesocycle, currentIndex: index)
-                        .padding(.top, GravitySpacing.xxSmall)
+    /// Trainingstage als Kapseln in Split-Reihenfolge (Variante 6A, 09.12.2026): zuletzt trainiert mit Haken,
+    /// der nächste weiß gefüllt, die übrigen grau.
+    @ViewBuilder private var dayChips: some View {
+        let days = plan.orderedDays
+        if days.isEmpty {
+            Text("Noch keine Trainingstage")
+                .font(.footnote)
+                .foregroundStyle(GravityColor.textSecondary)
+        } else {
+            let lastDayID = plan.lastWorkout?.planDay?.id
+            FlowLayout(spacing: 6) {
+                ForEach(days) { day in
+                    PlanDayChip(
+                        name: day.name,
+                        state: day.id == nextDay?.id && days.count > 1 ? .next : (day.id == lastDayID ? .done : .open)
+                    )
                 }
             }
-            Spacer(minLength: 0)
         }
     }
 
-    private func detail(_ text: String, systemImage: String) -> some View {
-        HStack(spacing: 6) {
-            Image(systemName: systemImage)
-                .font(.caption)
-                .foregroundStyle(GravityColor.textTertiary)
-                .accessibilityHidden(true)
-            Text(text)
-                .font(.footnote)
-                .foregroundStyle(GravityColor.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
+    private var footer: String {
+        [plan.weekDescription, plan.lastTrainedShort(now: now)].compactMap(\.self).joined(separator: " · ")
     }
 
     @ViewBuilder
@@ -81,6 +86,35 @@ struct PlanRow: View {
 }
 
 /// Fortschritt im Mesozyklus: ein Segment je Woche, die aktuelle hervorgehoben, Deload gestrichelt.
+/// Kapsel eines Trainingstags in der Plan-Karte.
+struct PlanDayChip: View {
+    enum Status {
+        case done
+        case next
+        case open
+    }
+
+    let name: String
+    let state: Status
+
+    var body: some View {
+        HStack(spacing: 4) {
+            if state == .done {
+                Image(systemName: "checkmark")
+                    .font(.caption2.weight(.bold))
+            }
+            Text(state == .next ? String(localized: "\(name) · als Nächstes") : name)
+                .lineLimit(1)
+        }
+        .font(.footnote.weight(.semibold))
+        .foregroundStyle(state == .next ? GravityColor.background : GravityColor.textSecondary)
+        .padding(.horizontal, 11)
+        .padding(.vertical, 6)
+        .background(state == .next ? GravityColor.textPrimary : GravityColor.surfaceElevated, in: .capsule)
+        .accessibilityLabel(state == .next ? String(localized: "\(name), als Nächstes") : name)
+    }
+}
+
 struct MesocycleProgress: View {
     let mesocycle: Mesocycle
     let currentIndex: Int
@@ -126,31 +160,22 @@ struct MesocycleProgress: View {
 }
 
 extension Plan {
-    /// Trainingstage hintereinander, z. B. „Push · Pull · Beine“.
-    var dayList: String {
-        let names = orderedDays.map(\.name)
-        return names.isEmpty ? String(localized: "Noch keine Trainingstage") : names.joined(separator: " · ")
-    }
-
-    /// Zuletzt abgeschlossenes Training aus diesem Plan.
+    /// Letztes abgeschlossenes Training aus irgendeinem Tag des Plans.
     var lastWorkout: Workout? {
         orderedDays
             .flatMap { day in (day.workouts ?? []).filter { $0.endedAt != nil } }
             .max { $0.startedAt < $1.startedAt }
     }
 
-    /// „Zuletzt: Push, gestern“ bzw. „Noch nicht trainiert“.
-    func lastTrainedDescription(now: Date = .now, calendar: Calendar = .current) -> String {
-        guard let workout = lastWorkout else { return String(localized: "Noch nicht trainiert") }
-        let name = workout.planDay?.name ?? workout.displayTitle
-        let start = calendar.startOfDay(for: workout.startedAt)
-        let days = calendar.dateComponents([.day], from: start, to: calendar.startOfDay(for: now)).day ?? 0
-        let when: String = switch days {
-        case ...0: String(localized: "heute")
-        case 1: String(localized: "gestern")
-        default: String(localized: "vor \(days) Tagen")
+    /// Kurzform für die Plan-Karte, z. B. „zuletzt gestern“; der Tag steht schon als Kapsel daneben.
+    func lastTrainedShort(now: Date = .now, calendar: Calendar = .current) -> String {
+        guard let workout = lastWorkout else { return String(localized: "noch nicht trainiert") }
+        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: workout.startedAt), to: calendar.startOfDay(for: now)).day ?? 0
+        return switch days {
+        case ...0: String(localized: "zuletzt heute")
+        case 1: String(localized: "zuletzt gestern")
+        default: String(localized: "zuletzt vor \(days) Tagen")
         }
-        return String(localized: "Zuletzt: \(name), \(when)")
     }
 }
 
@@ -173,20 +198,41 @@ struct TemplateRow: View {
     @State private var isConfirmingDelete = false
 
     var body: some View {
+        let exercises = template.orderedExercises.compactMap(\.exercise)
         HStack(spacing: GravitySpacing.small) {
-            PanelIcon(systemImage: "doc.on.doc.fill", tint: GravityColor.cardio, size: 40)
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 6) {
                 Text(template.name)
                     .font(.headline)
                     .foregroundStyle(GravityColor.textPrimary)
-                Text(template.orderedExercises.compactMap { $0.exercise?.name }.joined(separator: ", "))
-                    .font(.footnote)
-                    .foregroundStyle(GravityColor.textSecondary)
-                    .lineLimit(2)
+                // Muskel-Icons statt Namensliste (Variante 7A, 09.12.2026).
+                HStack(spacing: 5) {
+                    ForEach(Array(exercises.prefix(5).enumerated()), id: \.offset) { _, exercise in
+                        ExerciseThumbnail(
+                            primary: exercise.muscles(.primary),
+                            secondary: exercise.muscles(.secondary),
+                            kind: exercise.kind,
+                            size: 28
+                        )
+                    }
+                    Text(GravityFormat.count(exercises.count, "Übung", "Übungen"))
+                        .font(.caption)
+                        .foregroundStyle(GravityColor.textSecondary)
+                        .padding(.leading, 2)
+                }
             }
             Spacer(minLength: 0)
-            RoundIconButton("\(template.name) starten", systemImage: "play.fill", action: onStart)
-                .disabled(!canStart)
+            Button(action: onStart) {
+                Text("Starten")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(GravityColor.textPrimary)
+                    .padding(.horizontal, GravitySpacing.small)
+                    .frame(minHeight: 36)
+                    .overlay(Capsule().strokeBorder(GravityColor.textPrimary.opacity(0.14), lineWidth: 1.5))
+                    .contentShape(.capsule)
+            }
+            .buttonStyle(.plain)
+            .disabled(!canStart)
+            .accessibilityLabel("\(template.name) starten")
         }
         .contentShape(.rect)
         .contextMenu {
