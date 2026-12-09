@@ -32,14 +32,16 @@ struct WorkoutExerciseList: View {
                 } else if exercises.count > 1 {
                     ExerciseDropGap(editor: editor, tracker: dragTracker, before: entry)
                 }
-                ExerciseCard(editor: editor, entry: entry, isCurrent: entry.id == current?.id, dragTracker: dragTracker) { action in
-                    switch action {
-                    case .editNote(let entry): noteEntry = entry
-                    case .resolveNote(let note): resolve(note)
-                    case .swap(let entry): swappingEntry = entry
-                    case .plates(let entry): platesEntry = entry
-                    case .lastTime(let entry): lastTimeEntry = entry
-                    case .machineSettings(let entry): settingsEntry = entry
+                SupersetBracket(isActive: entry.supersetGroup != nil) {
+                    ExerciseCard(editor: editor, entry: entry, isCurrent: entry.id == current?.id, dragTracker: dragTracker) { action in
+                        switch action {
+                        case .editNote(let entry): noteEntry = entry
+                        case .resolveNote(let note): resolve(note)
+                        case .swap(let entry): swappingEntry = entry
+                        case .plates(let entry): platesEntry = entry
+                        case .lastTime(let entry): lastTimeEntry = entry
+                        case .machineSettings(let entry): settingsEntry = entry
+                        }
                     }
                 }
             }
@@ -113,7 +115,33 @@ struct WorkoutExerciseList: View {
     }
 }
 
+/// Oranger Balken links neben Übungen eines Supersatzes (Variante 10A). Zusammen mit dem Balken in
+/// `SupersetLink` ergibt das eine durchgehende Klammer über alle verbundenen Karten.
+struct SupersetBracket<Content: View>: View {
+    let isActive: Bool
+    @ViewBuilder let content: Content
+
+    static var width: CGFloat { 4 }
+    static var spacing: CGFloat { GravitySpacing.xSmall }
+
+    var body: some View {
+        HStack(spacing: isActive ? Self.spacing : 0) {
+            if isActive {
+                Self.bar
+            }
+            content
+        }
+    }
+
+    static var bar: some View {
+        RoundedRectangle(cornerRadius: 2, style: .continuous)
+            .fill(GravityColor.strength)
+            .frame(width: width)
+    }
+}
+
 /// Verbindung zwischen zwei Übungskarten. Ein Tipp verbindet sie zum Supersatz bzw. löst ihn (WO-05).
+/// Verbunden: Die Klammer läuft weiter, daneben „Supersatz“ und der Knopf zum Lösen.
 /// Eine hierher gezogene Übung wird zwischen die beiden Karten verschoben.
 struct SupersetLink: View {
     let editor: WorkoutEditor
@@ -124,26 +152,26 @@ struct SupersetLink: View {
 
     var body: some View {
         let isLinked = editor.isLinkedToPrevious(entry)
-        let previous = previousEntry
-        HStack(spacing: GravitySpacing.small) {
-            line(isLinked: isLinked)
-            Button {
-                if let previous { editor.toggleSuperset(previous) }
-            } label: {
-                Image(systemName: "link")
-                    .font(.footnote.weight(.bold))
-                    .foregroundStyle(isLinked ? GravityColor.strength : GravityColor.textTertiary)
-                    .frame(width: 34, height: 34)
-                    .background(isLinked ? GravityColor.strength.opacity(0.16) : GravityColor.surface, in: .circle)
-                    .contentShape(.circle)
+        Group {
+            if isLinked {
+                HStack(spacing: SupersetBracket<EmptyView>.spacing) {
+                    SupersetBracket<EmptyView>.bar
+                    Text("Supersatz · abwechselnd")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(GravityColor.strength)
+                    Spacer()
+                    linkButton(isLinked: true)
+                }
+            } else {
+                HStack(spacing: GravitySpacing.small) {
+                    line
+                    linkButton(isLinked: false)
+                    line
+                }
+                .padding(.horizontal, GravitySpacing.large)
             }
-            .buttonStyle(.plain)
-            .disabled(previous == nil)
-            .accessibilityLabel(isLinked ? "Supersatz lösen" : "Mit vorheriger Übung zum Supersatz verbinden")
-            line(isLinked: isLinked)
         }
-        .padding(.vertical, GravitySpacing.xSmall)
-        .padding(.horizontal, GravitySpacing.large)
+        .padding(.vertical, isLinked ? 0 : GravitySpacing.xSmall)
         .overlay {
             MoveDropIndicator(isTargeted: isMoveTarget)
         }
@@ -152,7 +180,26 @@ struct SupersetLink: View {
             editor.move(dragged, before: entry)
         }
         .animation(.snappy, value: isMoveTarget)
+        .animation(.snappy, value: isLinked)
         .sensoryFeedback(.selection, trigger: isLinked)
+    }
+
+    private func linkButton(isLinked: Bool) -> some View {
+        let previous = previousEntry
+        return Button {
+            if let previous { editor.toggleSuperset(previous) }
+        } label: {
+            Image(systemName: "link")
+                .font(.footnote.weight(.bold))
+                .foregroundStyle(isLinked ? GravityColor.strength : GravityColor.textTertiary)
+                .frame(width: 34, height: 34)
+                .background(isLinked ? GravityColor.strength.opacity(0.16) : GravityColor.surface, in: .circle)
+                .frame(width: 44, height: 44)
+                .contentShape(.circle)
+        }
+        .buttonStyle(.plain)
+        .disabled(previous == nil)
+        .accessibilityLabel(isLinked ? "Supersatz lösen" : "Mit vorheriger Übung zum Supersatz verbinden")
     }
 
     private var previousEntry: WorkoutExercise? {
@@ -161,9 +208,9 @@ struct SupersetLink: View {
         return exercises[index - 1]
     }
 
-    private func line(isLinked: Bool) -> some View {
+    private var line: some View {
         Rectangle()
-            .fill(isLinked ? GravityColor.strength.opacity(0.5) : GravityColor.hairline)
+            .fill(GravityColor.hairline)
             .frame(height: 1)
     }
 }

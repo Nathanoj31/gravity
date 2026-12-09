@@ -10,6 +10,7 @@ struct WorkoutPreferencesSection: View {
     @AppStorage(WorkoutPreferences.asksForLockerKey) private var asksForLocker = true
     @AppStorage(WorkoutPreferences.keepsScreenAwakeKey) private var keepsScreenAwake = false
     @AppStorage(WorkoutPreferences.setInputModeKey) private var setInputMode = SetInputMode.keypad
+    @AppStorage(WorkoutPreferences.keypadStyleKey) private var keypadStyle = SetKeypadStyle.steps
     @AppStorage(WorkoutPreferences.addsWarmupsKey) private var addsWarmups = true
     @AppStorage(WorkoutPreferences.showsSetComparisonKey) private var showsSetComparison = true
     @AppStorage(GravityHaptic.isEnabledKey) private var isHapticsEnabled = true
@@ -24,6 +25,16 @@ struct WorkoutPreferencesSection: View {
             ) {
                 ForEach(SetInputMode.allCases, id: \.self) { mode in
                     Text(mode.title).tag(mode)
+                }
+            }
+            PanelPickerRow(
+                title: "Eingabe-Blatt",
+                systemImage: "square.grid.3x3.fill",
+                tint: GravityColor.accent,
+                selection: $keypadStyle
+            ) {
+                ForEach(SetKeypadStyle.allCases, id: \.self) { style in
+                    Text(style.title).tag(style)
                 }
             }
             PanelStepperRow(
@@ -57,7 +68,7 @@ struct WorkoutPreferencesSection: View {
             )
             PanelToggleRow(
                 title: "Vergleich zum letzten Mal",
-                subtitle: "Unter dem aktuellen Satz klein, z. B. „+2,5 kg zum letzten Mal“",
+                subtitle: "Unter dem aktuellen Satz klein, z. B. „Letztes Mal 80 kg × 8 · +2,5 kg“",
                 systemImage: "arrow.up.arrow.down",
                 tint: GravityColor.Data.comparison,
                 isOn: $showsSetComparison

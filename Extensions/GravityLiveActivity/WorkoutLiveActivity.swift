@@ -345,16 +345,19 @@ private struct ExpandedBottom: View {
     }
 }
 
-/// Kompakt links: Pausen-Ring bzw. Hantel.
+/// Kompakt links: was als Nächstes kommt, kurz als „80×8“ (Variante 16A). Ohne Werte die Hantel.
 private struct CompactLeading: View {
     let state: WorkoutActivityAttributes.ContentState
 
     var body: some View {
-        if let rest = state.restInterval() {
-            ProgressView(timerInterval: rest, countsDown: true) { EmptyView() } currentValueLabel: { EmptyView() }
-                .progressViewStyle(.circular)
-                .tint(ActivityColor.accent)
-                .frame(width: 20, height: 20)
+        if let values = CompactValues.make(state.nextSet ?? state.nextExerciseSet) {
+            Text(values)
+                .font(.system(.subheadline, design: .rounded).weight(.semibold))
+                .monospacedDigit()
+                .foregroundStyle(.white)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .frame(maxWidth: 64, alignment: .leading)
         } else {
             Image(systemName: "dumbbell.fill")
                 .foregroundStyle(ActivityColor.accent)
@@ -362,7 +365,7 @@ private struct CompactLeading: View {
     }
 }
 
-/// Kompakt rechts: Pausen-Countdown in Akzentfarbe, sonst die Trainingsdauer.
+/// Kompakt rechts: in der Pause der Countdown in Akzentfarbe, sonst der Satz der Übung („2/3“).
 private struct CompactTrailing: View {
     let attributes: WorkoutActivityAttributes
     let state: WorkoutActivityAttributes.ContentState
@@ -372,6 +375,9 @@ private struct CompactTrailing: View {
             if let rest = state.restInterval() {
                 Text(timerInterval: rest, countsDown: true)
                     .foregroundStyle(ActivityColor.accent)
+            } else if state.exerciseSetsTotal > 0 {
+                Text(verbatim: "\(min(state.exerciseSetsDone + 1, state.exerciseSetsTotal))/\(state.exerciseSetsTotal)")
+                    .foregroundStyle(.white)
             } else {
                 Text(timerInterval: attributes.startedAt...Date.distantFuture, countsDown: false)
                     .foregroundStyle(.white)
@@ -381,6 +387,19 @@ private struct CompactTrailing: View {
         .monospacedDigit()
         .multilineTextAlignment(.trailing)
         .frame(width: 50, alignment: .trailing)
+    }
+}
+
+/// Kurzform der Satzwerte für die kleine Insel: „80 kg × 8“ → „80×8“.
+enum CompactValues {
+    static func make(_ values: String?) -> String? {
+        guard let values, !values.isEmpty else { return nil }
+        let units = [" kg", " lbs", " lb", " Wdh.", " s"]
+        var result = values
+        for unit in units {
+            result = result.replacingOccurrences(of: unit, with: "")
+        }
+        return result.replacingOccurrences(of: " × ", with: "×")
     }
 }
 
