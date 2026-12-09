@@ -7,6 +7,7 @@ import SwiftUI
 /// - Heute: weißer Ring, nie rot.
 /// - Vergangene Tage ohne Training: graue Fläche; kommende Tage: nur das Datum, blass.
 /// Ein Tipp auf einen Tag ohne Training ruft `onSelectDay` auf (z. B. Ruhetag planen).
+public struct DayPillStrip: View {
     /// Ein Tag in der Leiste.
     public struct Day: Identifiable, Hashable, Sendable {
         public let id: Date
