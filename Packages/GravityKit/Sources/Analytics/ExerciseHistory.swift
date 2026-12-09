@@ -71,6 +71,13 @@ public struct ExerciseHistory {
         sessions.map { DatedValue(date: $0.date, value: $0.volume) }
     }
 
+    /// Seitenvergleich der letzten Einheiten einer einseitigen Übung, neueste zuerst (WO-08).
+    public func sideDifferences(limit: Int = 6) -> [(date: Date, difference: SideDifference)] {
+        sessions.suffix(limit).reversed().compactMap { session in
+            SideDifference.session(session.sets).map { (date: session.date, difference: $0) }
+        }
+    }
+
     /// Die letzten Einheiten, neueste zuerst.
     public func recentEntries(limit: Int = 5) -> [WorkoutExercise] {
         Array(entries.suffix(limit).reversed())

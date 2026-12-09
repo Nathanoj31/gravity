@@ -15,6 +15,7 @@ public struct HomeView: View {
     private let onAction: @MainActor (HomeAction) -> Void
     private let loadFitness: @MainActor ([Workout]) async -> FitnessHealthData?
     private let notifications: (any NotificationScheduling)?
+    private let hasActiveWorkout: Bool
 
     @Query(GravityQueries.finishedWorkouts) private var workouts: [Workout]
     @Query(GravityQueries.bodyMeasurements) private var measurements: [BodyMeasurement]
@@ -34,14 +35,17 @@ public struct HomeView: View {
     /// - Parameter loadFitness: Werte aus Apple Health für „Herz & Fitness“ zu den übergebenen Trainings
     ///   (Energie, Puls) sowie VO₂max und Ruhepuls; `nil` ohne Health-Abgleich.
     /// - Parameter notifications: plant die Sonntags-Mitteilung zum Wochen-Rückblick; `nil` in Previews.
+    /// - Parameter hasActiveWorkout: Die Karte „Heute“ bietet dann „Fortsetzen“ statt eines neuen Starts.
     public init(
         occupancy: any GymOccupancyProviding,
         notifications: (any NotificationScheduling)? = nil,
+        hasActiveWorkout: Bool = false,
         loadFitness: @escaping @MainActor ([Workout]) async -> FitnessHealthData? = { _ in nil },
         onAction: @escaping @MainActor (HomeAction) -> Void
     ) {
         _occupancy = State(initialValue: GymOccupancyModel(provider: occupancy))
         self.notifications = notifications
+        self.hasActiveWorkout = hasActiveWorkout
         self.loadFitness = loadFitness
         self.onAction = onAction
     }
@@ -88,6 +92,9 @@ public struct HomeView: View {
         )
         GravityScreen("Home") {
             HomeWeekHeader(data: data)
+            if let upNext = UpNextPlanDay.find(in: plans, now: data.now) {
+                UpNextCard(upNext: upNext, hasActiveWorkout: hasActiveWorkout, onAction: onAction)
+            }
             quickAccess
             if showsOccupancy {
                 NavigationLink(value: HomeRoute.gymOccupancy) {
@@ -98,6 +105,7 @@ public struct HomeView: View {
         } content: {
             weekStoryTeaser(data)
             deloadHint(data)
+            HomeGoalsSection(workoutCount: workouts.count, onAction: onAction)
             if workouts.isEmpty {
                 Label("Die Kacheln füllen sich, sobald du Trainings loggst.", systemImage: "info.circle")
                     .font(.footnote)

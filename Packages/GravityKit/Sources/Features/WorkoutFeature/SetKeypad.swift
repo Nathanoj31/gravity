@@ -35,6 +35,11 @@ struct SetKeypadSheet: View {
     private var fields: [KeypadField] {
         guard let group else { return [] }
         let hasLoad = kind == .weightReps || kind == .weightedBodyweight || kind == .assistedBodyweight
+        // Einseitig in einer Zeile: ein Gewicht für beide Seiten, dann Wdh. links und rechts (WO-08).
+        if let pair = group.unilateralPair, UnilateralSetInputs.fits(kind, left: pair.left, right: pair.right) {
+            let load = hasLoad ? [KeypadField(set: pair.left, field: .load, mirrors: [pair.right])] : []
+            return load + [KeypadField(set: pair.left, field: .reps), KeypadField(set: pair.right, field: .reps)]
+        }
         return group.userSets.flatMap { set -> [KeypadField] in
             (hasLoad ? [KeypadField(set: set, field: .load)] : []) + [KeypadField(set: set, field: .reps)]
         }
@@ -208,7 +213,7 @@ struct SetKeypadSheet: View {
     }
 
     private func caption(for field: KeypadField) -> String {
-        let side = field.set.side == .both ? "" : (field.set.side == .left ? "L · " : "R · ")
+        let side = field.set.side == .both || !field.mirrors.isEmpty ? "" : (field.set.side == .left ? "L · " : "R · ")
         switch field.field {
         case .load:
             let prefix = kind == .weightedBodyweight ? "+" : (kind == .assistedBodyweight ? "−" : "")
@@ -265,10 +270,12 @@ struct SetKeypadSheet: View {
     }
 
     private func write(_ value: Double, to field: KeypadField) {
-        editor.update(field.set) { values in
-            switch field.field {
-            case .load: values.setLoad(value, for: kind)
-            case .reps: values.reps = Int(value.rounded())
+        for set in [field.set] + field.mirrors {
+            editor.update(set) { values in
+                switch field.field {
+                case .load: values.setLoad(value, for: kind)
+                case .reps: values.reps = Int(value.rounded())
+                }
             }
         }
     }
@@ -295,6 +302,8 @@ struct SetKeypadSheet: View {
 private struct KeypadField {
     let set: SetEntry
     let field: SetField
+    /// Sätze, die denselben Wert bekommen, z. B. das gemeinsame Gewicht einer einseitigen Übung.
+    var mirrors: [SetEntry] = []
 }
 
 /// Hinweis unter einem Satz, wenn das Gewicht am Gerät nicht existiert, mit den passenden Stufen zum Antippen.

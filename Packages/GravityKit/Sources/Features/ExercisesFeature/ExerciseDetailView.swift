@@ -33,7 +33,11 @@ public struct ExerciseDetailView: View {
         } content: {
             infoPanel
             SkillStagePanel(exercise: exercise)
+            ExerciseGoalsPanel(exercise: exercise, repository: repository)
             ExerciseHistoryPanels(history: history)
+            if exercise.isUnilateral {
+                SideBalancePanel(history: history)
+            }
             VariantsSection(exercise: exercise, repository: repository) { sheet = $0 }
             NotesSection(exercise: exercise, repository: repository) { sheet = $0 }
             AlternativesSection(exercise: exercise, repository: repository, errorMessage: $errorMessage) { sheet = .alternative }

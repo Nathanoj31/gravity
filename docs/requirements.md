@@ -86,7 +86,7 @@ Schwebende, halbtransparente Pill-Leiste unten (siehe `design.md`, Referenz 1 un
 | ID | Anforderung | Prio |
 |---|---|---|
 | PL-01 | Trainingspläne anlegen: Trainingstage (z. B. Push/Pull/Beine) mit Übungen, Reihenfolge, Satzanzahl, Satztypen, Wdh.-Zielbereich, Ziel-RIR, Pausenzeit | P1 |
-| PL-02 | Splits: Abfolge von Trainingstagen; die App schlägt den nächsten fälligen Tag vor | P1 |
+| PL-02 | Splits: Abfolge von Trainingstagen; die App schlägt den nächsten fälligen Tag vor (Tag nach dem zuletzt trainierten des zuletzt genutzten Plans, `UpNextPlanDay`). Home zeigt ihn als Karte „Heute: Pull“ mit Start-Knopf; heute schon trainiert = „Push erledigt“ und der nächste Tag leiser | P1 |
 | PL-03 | **Mesozyklen:** Block über mehrere Wochen (z. B. 4–6) mit wöchentlicher Steigerung und optionaler Deload-Woche am Ende | P1 |
 | PL-04 | **Vorlagen aus Verlauf:** ein vergangenes Training als Vorlage speichern oder direkt wiederholen | P1 |
 | PL-05 | Supersätze und Zirkel im Plan festlegen (Übungen gruppieren) | P1 |
@@ -102,7 +102,7 @@ Schwebende, halbtransparente Pill-Leiste unten (siehe `design.md`, Referenz 1 un
 | WO-05 | **Platten-Eingabe** für Langhantel und plate-loaded Geräte: Scheiben pro Seite grafisch antippen, Gesamtgewicht wird berechnet; umgekehrt zeigt der **Plattenrechner** die Scheiben für ein Zielgewicht. Unter dem aktuellen Satz und in der Pause stehen die Scheiben je Seite als **Grafik** in Wettkampffarben | P1 |
 | WO-06 | **„Letztes Mal“-Werte** neben jedem Satz (pro Gerät) und **Übernehmen per Tipp** (vom letzten Mal oder vom vorherigen Satz) | P1 |
 | WO-07 | **Satztypen:** Arbeitssatz, Aufwärmsatz, Dropset, Supersatz, Satz bis Versagen; Aufwärmsätze zählen nicht ins Arbeitsvolumen | P1 |
-| WO-08 | **Unilateral-Tracking:** bei einseitigen Übungen Werte getrennt für links und rechts; Auswertungen zeigen beide Seiten und den Unterschied | P1★ |
+| WO-08 | **Unilateral-Tracking:** bei einseitigen Übungen Werte getrennt für links und rechts; Auswertungen zeigen beide Seiten und den Unterschied. Im Training eine Zeile: ein Gewicht für beide Seiten, daneben Wdh. L und R; abgehakt zeigt eine Kapsel die schwächere Seite (ab 10 % in Amber). Verschiedene Gewichte bzw. Zeit-Übungen = zwei Zeilen. Übungsseite: Seitenvergleich der letzten Trainings (`SideDifference`) | P1★ |
 | WO-09 | **Bodyweight + Zusatzgewicht:** das aktuelle Körpergewicht wird beim Satz gespeichert und für Volumen und 1RM eingerechnet | P1★ |
 | WO-10 | **Cardio im Training:** Geräte wie Laufband, Crosstrainer, Rudergerät, Rad mit Dauer, Distanz, Steigung, Geschwindigkeit, Watt, Stufe; Herzfrequenz aus Apple Health | P1 |
 | WO-11 | **Pausentimer** startet nach jedem abgehakten Satz automatisch; **läuft im Hintergrund weiter** und meldet das Ende per Mitteilung und Haptik. Die Pause zeigt, was als Nächstes kommt: Übung, Satz, Gewicht × Wdh., Geräte-Einstellungen (EX-12) und Scheiben | P1★ |
@@ -170,6 +170,7 @@ Umfang wie hier beschrieben; Jonathan meldet, wenn etwas fehlt. Neue Auswertunge
 | AN-12 | **Gravity Wrapped:** Jahresrückblick als Karten-Story (Trainings, Stunden, Volumen, Top-Übungen, Bestleistungen, längster Streak, Lieblings-Trainingszeit) | P1 |
 | AN-13 | **Deload-Hinweis** im Home-Dashboard (siehe 4.4) | P1 |
 | AN-14 | **Herz & Fitness** (aus Health, wie Bevel): aktive Energie der Trainings und aktive Dauer als aufsummierte letzte 7 Tage (heute rechts) gegen die 7 Tage davor, VO₂max (Einstufung nach Alter/Geschlecht, ACSM-Richtwerte), Ruhepuls (30 Tage), Pulszonen 1–5 der Trainings (Anteil von HFmax = 208 − 0,7 × Alter). Dazu Gesamt-Sätze, Bestleistungen im Monat und Muskel-Balance Push/Pull/Beine (4 Wochen). Keine Ernährung, kein Schlaf, keine HRV | P1 |
+| AN-17 | **Ziele mit Prognose:** Ziel je Übung als Gewicht für N Wdh. („100 kg Bank“, „Dips +40 kg“), Wdh. („20 Klimmzüge“) oder Haltezeit („Front Lever 10 s“). Wert je Training = bester sauberer Satz ohne Band/Hilfe, Gewicht per Epley auf die Ziel-Wdh. umgerechnet; erreicht erst mit echtem Satz. Prognose: Theil-Sen-Trend der letzten 120 Tage (mind. 3 Trainings über 10 Tage), grob angezeigt („In ca. 6 Wochen“, „Ca. Mitte März“), Stillstand und über 2 Jahre ohne Datum. Auf Home (3 offene), Training › Bibliothek › Ziele, Übungsseite. Speicherung als JSON in `UserDefaults` (`TrainingGoals`), im Backup enthalten, kein Schema-Wechsel | P1 |
 | AN-15 | **Wochen-Rückblick als Story:** Mini-Wrapped je Kalenderwoche (Trainingstage und Wochenziel, Volumen gegen Vorwoche, Bestleistungen, Muskel und Übung der Woche, Cardio, Serie, Teilen-Karte). Karte auf Home sonntags und montags, Mitteilung sonntags 19 Uhr (abschaltbar), „Als Story ansehen“ im Wochenrückblick | P1 |
 | AN-16 | **Abzeichen (Meilensteine):** ruhige Medaillen ohne Feier-Animation für Trainings (1–500), Serie (1–52 Wochen), Volumen (5/10/20 t in einer Woche, 100–1.000 t gesamt), Bestleistungen (1–100) und Skills (erste saubere Wdh. bzw. 3 s Halten der Ziel-Stufe, z. B. „Erster Muscle-up“; Anzahl Skill-Stufen; gemeisterte Skills). Jedes Abzeichen mit Datum, offene mit Fortschritt. Übersicht über die Home-Kachel „Abzeichen“, neue Abzeichen in der Zusammenfassung des Trainings. Skill-Abzeichen erst sichtbar, wenn der Skill begonnen ist. Katalog: `MilestoneCatalog` (IDs nie ändern) | P2 |
 
@@ -293,7 +294,7 @@ Für neue Übungen bzw. Geräte: mit leichtem Gewicht starten, nach jedem Test-S
 | Widgets (Home-Bildschirm) | Homescreen-Widget umgesetzt (SY-06); Sperrbildschirm-Widget bewusst nicht |
 | Große kuratierte Übungsbibliothek | Später |
 | Equipment-Profil je Studio | Später |
-| Ziele mit Prognose | Später |
+| Ziele mit Prognose | Umgesetzt (AN-17) |
 | Ernährung, Schlaf, HRV, Tagesform | Später |
 | Technik-Videos, Tempo/Bewegungsumfang | Später |
 | Trainings-Sharing als Bild | Später |

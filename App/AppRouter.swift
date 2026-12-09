@@ -56,6 +56,8 @@ enum AppDestination: Hashable {
     case skills
     case exercise(UUID)
     case workout(UUID)
+    /// Ziele mit Prognose (AN-17).
+    case goals
 }
 
 /// Ziele, die von überall angesteuert werden können: aus Features, Deep Links
@@ -136,6 +138,12 @@ final class AppRouter {
             push(.workout(id), on: .home)
         case .openWeekStory(let date):
             openWeekStory(date)
+        case .startPlanDay(let id):
+            openWorkout(.planDay(id))
+        case .resumeWorkout:
+            openWorkout()
+        case .openGoals:
+            push(.goals, on: .home)
         }
     }
 
@@ -153,6 +161,8 @@ final class AppRouter {
             push(.exercises, on: .training)
         case .openSkills:
             push(.skills, on: .training)
+        case .openGoals:
+            push(.goals, on: .training)
         }
     }
 

@@ -228,3 +228,79 @@ struct BuiltInExerciseCatalogTests {
         #expect(BuiltInExerciseCatalog.all.allSatisfy { $0.primaryMuscles.isDisjoint(with: $0.secondaryMuscles) })
     }
 }
+
+struct TrainingGoalsTests {
+    @Test func storesAsJSONTextAndKeepsOrder() throws {
+        let exercise = UUID()
+        let bench = TrainingGoal(exerciseID: exercise, exerciseName: "Bankdrücken", metric: .load(reps: 1), target: 100,
+                                 createdAt: Date(timeIntervalSince1970: 1_000))
+        let lever = TrainingGoal(exerciseID: UUID(), exerciseName: "Front Lever", metric: .hold, target: 10,
+                                 createdAt: Date(timeIntervalSince1970: 2_000))
+        var goals = TrainingGoals([lever, bench])
+        let restored = try #require(TrainingGoals(rawValue: goals.rawValue))
+        #expect(restored == goals)
+        #expect(goals.open.map(\.exerciseName) == ["Bankdrücken", "Front Lever"])
+        #expect(goals.goals(for: exercise) == [bench])
+
+        let first = goals.markAchieved(bench.id, at: Date(timeIntervalSince1970: 5_000))
+        let second = goals.markAchieved(bench.id, at: Date(timeIntervalSince1970: 6_000))
+        #expect(first)
+        #expect(!second)
+        #expect(goals.achieved.first?.achievedAt == Date(timeIntervalSince1970: 5_000))
+        #expect(goals.open == [lever])
+
+        goals.remove(lever.id)
+        #expect(goals.items.count == 1)
+        #expect(TrainingGoals(rawValue: "kaputt") == nil)
+    }
+
+    @Test func goalKindsFitTheExercise() {
+        #expect(GoalMetric.options(for: .weightReps) == [.load(reps: 1)])
+        #expect(GoalMetric.options(for: .weightedBodyweight) == [.load(reps: 1), .reps])
+        #expect(GoalMetric.options(for: .duration) == [.hold])
+        #expect(GoalMetric.options(for: .cardio).isEmpty)
+    }
+}
+
+struct SideDifferenceTests {
+    @Test func sameWeightComparesReps() throws {
+        let difference = try #require(SideDifference.between(
+            left: SetValues(weight: 20, reps: 10),
+            right: SetValues(weight: 20, reps: 8),
+            kind: .weightReps
+        ))
+        #expect(difference.measure == .reps)
+        #expect(difference.weakerSide == .right)
+        #expect(difference.gap == 2)
+        #expect(abs(difference.percent - 20) < 0.0001)
+        #expect(difference.isNotable)
+    }
+
+    @Test func differentWeightsCompareEstimatedStrength() throws {
+        let difference = try #require(SideDifference.between(
+            left: SetValues(weight: 20, reps: 10),
+            right: SetValues(weight: 22, reps: 10),
+            kind: .weightReps
+        ))
+        #expect(difference.measure == .strength)
+        #expect(difference.weakerSide == .left)
+        #expect(SideDifference.between(left: SetValues(reps: 8), right: SetValues(), kind: .bodyweight) == nil)
+        #expect(SideDifference.between(left: SetValues(reps: 8), right: SetValues(reps: 8), kind: .bodyweight)?.weakerSide == nil)
+    }
+
+    @Test func sessionSumsEachSide() throws {
+        let sets = [
+            LoggedSet(kind: .weightReps, side: .left, values: SetValues(weight: 20, reps: 10)),
+            LoggedSet(kind: .weightReps, side: .right, values: SetValues(weight: 20, reps: 9)),
+            LoggedSet(kind: .weightReps, side: .left, values: SetValues(weight: 20, reps: 10)),
+            LoggedSet(kind: .weightReps, side: .right, values: SetValues(weight: 20, reps: 8)),
+            LoggedSet(kind: .weightReps, type: .warmup, side: .right, values: SetValues(weight: 10, reps: 1)),
+        ]
+        let difference = try #require(SideDifference.session(sets))
+        #expect(difference.measure == .volume)
+        #expect(difference.left == 400)
+        #expect(difference.right == 340)
+        #expect(difference.weakerSide == .right)
+        #expect(SideDifference.session([LoggedSet(kind: .weightReps, values: SetValues(weight: 20, reps: 10))]) == nil)
+    }
+}

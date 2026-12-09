@@ -12,6 +12,8 @@ public enum TrainingAction: Hashable, Sendable {
     case openExercises
     /// Skill-Baum mit Progressionen und Max-Tests (CA-05, CA-09).
     case openSkills
+    /// Ziele mit Prognose (AN-17).
+    case openGoals
     /// Trainingstag eines Plans starten (PL-01, PL-02).
     case startPlanDay(UUID)
     /// Vorlage starten (PL-04).
@@ -121,9 +123,8 @@ public struct TrainingView: View {
     /// Laufendes Training, sonst der nächste Tag des zuletzt genutzten Plans, sonst frei.
     private var nextWorkout: NextWorkout {
         if hasActiveWorkout { return .running }
-        for plan in sortedPlans {
-            if let day = repository.nextDay(of: plan) { return .planDay(plan, day) }
-        }
+        // Dieselbe Regel wie die Karte „Heute“ auf Home.
+        if let upNext = UpNextPlanDay.find(in: plans) { return .planDay(upNext.plan, upNext.day) }
         return .free
     }
 
@@ -208,6 +209,14 @@ public struct TrainingView: View {
                     tint: GravityColor.highlight
                 ) {
                     onAction(.openSkills)
+                }
+                PanelButtonRow(
+                    title: String(localized: "Ziele"),
+                    subtitle: String(localized: "Z. B. 100 kg Bank oder Front Lever 10 s, mit Prognose"),
+                    systemImage: "flag.checkered",
+                    tint: GravityColor.Data.records
+                ) {
+                    onAction(.openGoals)
                 }
             }
         }

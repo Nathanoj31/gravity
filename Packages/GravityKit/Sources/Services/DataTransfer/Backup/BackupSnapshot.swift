@@ -1,3 +1,4 @@
+import Domain
 import Foundation
 import Persistence
 import SwiftData
@@ -5,7 +6,12 @@ import SwiftData
 extension GravityBackup {
     /// Liest alle Daten aus der Datenbank in ein Backup.
     @MainActor
-    static func snapshot(of context: ModelContext, createdAt: Date, appVersion: String) throws -> GravityBackup {
+    static func snapshot(
+        of context: ModelContext,
+        createdAt: Date,
+        appVersion: String,
+        defaults: UserDefaults = .standard
+    ) throws -> GravityBackup {
         var backup = GravityBackup(createdAt: createdAt, appVersion: appVersion)
         backup.exercises = try context.fetch(FetchDescriptor<Exercise>()).map(ExerciseRecord.init)
         backup.exerciseVariants = try context.fetch(FetchDescriptor<ExerciseVariant>()).map(ExerciseVariantRecord.init)
@@ -30,6 +36,7 @@ extension GravityBackup {
         backup.plateInventory = try context.fetch(FetchDescriptor<PlateInventory>()).map(PlateInventoryRecord.init)
         backup.barProfiles = try context.fetch(FetchDescriptor<BarProfile>()).map(BarProfileRecord.init)
         backup.importRecords = try context.fetch(FetchDescriptor<ImportRecord>()).map(ImportedItemRecord.init)
+        backup.goals = defaults.string(forKey: TrainingGoals.storageKey).flatMap(TrainingGoals.init(rawValue:))?.items ?? []
         return backup
     }
 }

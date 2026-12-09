@@ -167,3 +167,38 @@ struct PlanRepositoryTests {
         try workouts.save()
     }
 }
+
+@MainActor
+struct UpNextPlanDayTests {
+    @Test func picksTheLastUsedPlanAndKnowsWhatWasTrainedToday() throws {
+        let container = try GravityModelContainer.make(.inMemory)
+        let context = container.mainContext
+        let plans = SwiftDataPlanRepository(context: context)
+        let workouts = SwiftDataWorkoutRepository(context: context)
+        let now = Date(timeIntervalSince1970: 1_764_756_000)
+
+        #expect(UpNextPlanDay.find(in: [], now: now) == nil)
+
+        let old = try plans.createPlan(name: "Ganzkörper", dayNames: ["A"])
+        old.lastUsedAt = now.addingTimeInterval(-30 * 86_400)
+        let ppl = try plans.createPlan(name: "PPL", dayNames: ["Push", "Pull", "Beine"])
+        ppl.lastUsedAt = now.addingTimeInterval(-3_600)
+
+        var upNext = try #require(UpNextPlanDay.find(in: [old, ppl], now: now))
+        #expect(upNext.plan.name == "PPL")
+        #expect(upNext.day.name == "Push")
+        #expect(upNext.doneToday == nil)
+
+        let workout = try workouts.createPastWorkout(start: now.addingTimeInterval(-7_200), end: now.addingTimeInterval(-3_600))
+        workout.planDay = ppl.orderedDays[0]
+        try workouts.save()
+
+        upNext = try #require(UpNextPlanDay.find(in: [old, ppl], now: now))
+        #expect(upNext.day.name == "Pull")
+        #expect(upNext.doneToday?.name == "Push")
+
+        let tomorrow = try #require(UpNextPlanDay.find(in: [ppl], now: now.addingTimeInterval(86_400)))
+        #expect(tomorrow.day.name == "Pull")
+        #expect(tomorrow.doneToday == nil)
+    }
+}

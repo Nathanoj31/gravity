@@ -15,4 +15,10 @@ public enum HomeAction: Hashable, Sendable {
     case openBody
     /// Wochen-Rückblick als Story für die Woche dieses Tages.
     case openWeekStory(Date)
+    /// Fälligen Tag des Splits starten (Karte „Heute: Pull“, PL-02).
+    case startPlanDay(UUID)
+    /// Laufendes Training wieder öffnen.
+    case resumeWorkout
+    /// Ziele mit Prognose (AN-17).
+    case openGoals
 }
