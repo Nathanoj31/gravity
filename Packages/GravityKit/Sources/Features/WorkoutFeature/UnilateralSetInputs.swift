@@ -67,7 +67,7 @@ struct UnilateralSetInputs: View {
             isCompleted: isCompleted,
             isCurrent: isCurrent,
             weights: editor.availableWeights(for: entry),
-            onTap: onTapField.map { action in { action(.load) } }
+            onTap: tapAction(.load)
         ) { newValue in
             // Ein Gewicht für beide Seiten.
             for set in [left, right] {
@@ -82,6 +82,11 @@ struct UnilateralSetInputs: View {
         }
     }
 
+    private func tapAction(_ field: SetField) -> (@MainActor () -> Void)? {
+        guard let onTapField else { return nil }
+        return { onTapField(field) }
+    }
+
     private func repsField(_ set: SetEntry, side: String) -> some View {
         ValueField(
             .reps,
@@ -90,7 +95,7 @@ struct UnilateralSetInputs: View {
             prefix: side,
             isCompleted: isCompleted,
             isCurrent: isCurrent,
-            onTap: onTapField.map { action in { action(.reps) } }
+            onTap: tapAction(.reps)
         ) { newValue in
             editor.update(set) { $0.reps = newValue.map { Int($0.rounded()) } }
         }

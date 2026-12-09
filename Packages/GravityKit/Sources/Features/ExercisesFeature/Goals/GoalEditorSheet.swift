@@ -58,13 +58,10 @@ struct GoalEditorSheet: View {
                 ConfirmToolbarItem("Sichern", isEnabled: draft != nil, action: save)
             }
             .sheet(isPresented: $isPickingExercise) {
-                NavigationStack {
-                    ExercisePickerView(repository: repository) { picked in
-                        select(picked)
-                        isPickingExercise = false
-                    }
+                ExercisePickerView(repository: repository) { picked in
+                    select(picked)
+                    isPickingExercise = false
                 }
-                .gravitySheet()
             }
             .onAppear(perform: load)
         }

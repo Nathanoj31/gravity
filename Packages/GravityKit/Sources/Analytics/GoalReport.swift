@@ -44,7 +44,6 @@ public enum GoalReport {
 }
 
 /// Ein Ziel mit seiner Übung und dem berechneten Stand, fertig für die Anzeige.
-@MainActor
 public struct GoalStatus: Identifiable {
     public let progress: GoalProgress
     /// `nil`, wenn die Übung gelöscht wurde.
