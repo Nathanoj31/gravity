@@ -13,6 +13,7 @@ public struct PastWorkoutEditorView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var start: Date
     @State private var durationMinutes: Int
+    @State private var isEditingTime = false
 
     public init(editor: WorkoutEditor, picker: ExercisePickerProvider, exerciseRepository: any ExerciseRepository) {
         self.editor = editor
@@ -26,7 +27,10 @@ public struct PastWorkoutEditorView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: GravitySpacing.medium) {
-                    timeCard
+                    header
+                    if isEditingTime {
+                        timeCard
+                    }
                     WorkoutExerciseList(editor: editor, picker: picker, exerciseRepository: exerciseRepository)
                 }
                 .padding(.horizontal, GravitySpacing.screenHorizontal)
@@ -41,6 +45,58 @@ public struct PastWorkoutEditorView: View {
             }
         }
         .gravitySheet()
+    }
+
+    /// Kopf wie beim Training (Variante 23A, 09.12.2026): Titel groß, darunter Tag, Uhrzeit und Dauer zum Antippen.
+    private var header: some View {
+        let exercises = editor.workout.orderedExercises
+        let groups = exercises.flatMap(\.setGroups)
+        let done = groups.count(where: \.isCompleted)
+        return VStack(alignment: .leading, spacing: GravitySpacing.xxSmall) {
+            Text(editor.workout.displayTitle)
+                .font(.largeTitle.bold())
+                .foregroundStyle(GravityColor.textPrimary)
+                .lineLimit(2)
+            Button {
+                withAnimation(.snappy) { isEditingTime.toggle() }
+            } label: {
+                HStack(spacing: GravitySpacing.xxSmall) {
+                    Text(timeSummary)
+                        .monospacedDigit()
+                    Image(systemName: isEditingTime ? "chevron.up" : "pencil")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(GravityColor.textTertiary)
+                }
+                .font(.headline)
+                .foregroundStyle(GravityColor.textSecondary)
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Beginn und Dauer ändern")
+            if !exercises.isEmpty {
+                let exerciseText = GravityFormat.count(exercises.count, "Übung", "Übungen")
+                Text("\(exerciseText) · \(done) von \(GravityFormat.count(groups.count, "Satz", "Sätzen"))")
+                    .font(.subheadline)
+                    .monospacedDigit()
+                    .foregroundStyle(GravityColor.textSecondary)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, GravitySpacing.xSmall)
+    }
+
+    /// Z. B. „Gestern · 18:00 · 1 h“.
+    private var timeSummary: String {
+        let calendar = Calendar.current
+        let day: String = if calendar.isDateInToday(start) {
+            String(localized: "Heute")
+        } else if calendar.isDateInYesterday(start) {
+            String(localized: "Gestern")
+        } else {
+            GravityFormat.day(start)
+        }
+        let time = start.formatted(.dateTime.hour().minute().locale(GravityFormat.locale))
+        return "\(day) · \(time) · \(GravityFormat.duration(TimeInterval(durationMinutes * 60)))"
     }
 
     private var timeCard: some View {

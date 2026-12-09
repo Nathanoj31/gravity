@@ -42,6 +42,13 @@ struct ExerciseProgressHero: View {
             case .volume: String(localized: "Volumen je Einheit")
             }
         }
+
+        var shortTitle: String {
+            switch self {
+            case .oneRepMax: String(localized: "1RM")
+            case .volume: String(localized: "Volumen")
+            }
+        }
     }
 
     private func series(_ metric: ProgressMetric, in history: ExerciseHistory) -> [DetailChartPoint] {
@@ -64,9 +71,7 @@ struct ExerciseProgressHero: View {
             rating: split.current.isEmpty ? nil : GravityFormat.dateRange(range.interval()),
             ratingColor: GravityColor.textSecondary
         )
-        if metrics.count > 1 {
-            MetricStrip(items: metrics.map { metricItem($0, history: history) }, selection: $metric)
-        }
+        bestLine(metricItem(selected, history: history))
         DetailChart(
             points: split.current,
             comparison: split.previous,
@@ -75,6 +80,9 @@ struct ExerciseProgressHero: View {
             bucket: range.range.bucket
         ) { format(selected, $0) }
         .frame(height: 220)
+        if metrics.count > 1 {
+            metricToggle(metrics, selected: selected)
+        }
         TimeRangeBar(selection: $range)
         if selected == .oneRepMax {
             Text("1RM nach Epley aus Sätzen bis 12 Wiederholungen, umgerechnet auf die Referenz-Variante.")
@@ -84,6 +92,49 @@ struct ExerciseProgressHero: View {
     }
 
     /// Bestwert im gewählten Zeitraum mit Vergleich zum Zeitraum davor.
+    /// Bestwert und Trend direkt unter dem Wert (Variante 16A, 09.12.2026), statt Kennzahl-Kacheln.
+    @ViewBuilder
+    private func bestLine(_ item: MetricItem) -> some View {
+        if item.value != "–" {
+            HStack(spacing: GravitySpacing.small) {
+                HStack(spacing: GravitySpacing.xxSmall) {
+                    Text("Bestwert")
+                        .foregroundStyle(GravityColor.textSecondary)
+                    Text(item.value)
+                        .foregroundStyle(GravityColor.textPrimary)
+                }
+                .font(.subheadline.weight(.semibold))
+                if let trend = item.trend, range.range != .all {
+                    Text("\(trend.text) \(range.range.previousTitle)")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(trend.color)
+                }
+            }
+            .monospacedDigit()
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+        }
+    }
+
+    /// Leiser Umschalter zwischen 1RM und Volumen unter dem Diagramm.
+    private func metricToggle(_ metrics: [ProgressMetric], selected: ProgressMetric) -> some View {
+        HStack(spacing: GravitySpacing.medium) {
+            ForEach(metrics, id: \.self) { item in
+                Button {
+                    withAnimation(.snappy) { metric = item.rawValue }
+                } label: {
+                    Text(item.shortTitle)
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(item == selected ? GravityColor.textPrimary : GravityColor.textTertiary)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(item == selected ? .isSelected : [])
+            }
+            Spacer(minLength: 0)
+        }
+    }
+
     private func metricItem(_ metric: ProgressMetric, history: ExerciseHistory) -> MetricItem {
         let split = range.split(series(metric, in: history))
         let best = split.current.map(\.value).max()

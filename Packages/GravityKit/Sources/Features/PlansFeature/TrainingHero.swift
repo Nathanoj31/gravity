@@ -116,10 +116,10 @@ struct NextWorkoutCard: View {
         } else {
             HStack(spacing: GravitySpacing.xSmall) {
                 if case .planDay = next {
-                    SecondaryActionButton("Freies Training", systemImage: "bolt.fill") { onAction(.startFreeWorkout) }
+                    SecondaryActionButton("Freies Training") { onAction(.startFreeWorkout) }
                         .disabled(!canStart)
                 }
-                SecondaryActionButton("Nachtragen", systemImage: "clock.arrow.circlepath") { onAction(.addPastWorkout) }
+                SecondaryActionButton("Nachtragen") { onAction(.addPastWorkout) }
             }
         }
     }
@@ -190,27 +190,25 @@ struct NextWorkoutCard: View {
     }
 }
 
-/// Leiser Kapsel-Knopf unter dem Start-Knopf: graue Fläche, weiße Schrift, teilt sich die Breite.
+/// Leiser Kapsel-Knopf unter dem Start-Knopf (Variante 4C, 09.12.2026): feiner Rand, weiße Schrift, kein Symbol, teilt sich die Breite.
 struct SecondaryActionButton: View {
     let title: LocalizedStringKey
-    let systemImage: String
     let action: () -> Void
 
-    init(_ title: LocalizedStringKey, systemImage: String, action: @escaping () -> Void) {
+    init(_ title: LocalizedStringKey, action: @escaping () -> Void) {
         self.title = title
-        self.systemImage = systemImage
         self.action = action
     }
 
     var body: some View {
         Button(action: action) {
-            Label(title, systemImage: systemImage)
+            Text(title)
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(GravityColor.textPrimary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .background(GravityColor.surfaceElevated, in: .capsule)
+                .frame(maxWidth: .infinity, minHeight: 40)
+                .overlay(Capsule().strokeBorder(GravityColor.textPrimary.opacity(0.14), lineWidth: 1.5))
                 .contentShape(.capsule)
         }
         .buttonStyle(.plain)
