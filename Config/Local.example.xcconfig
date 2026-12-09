@@ -13,5 +13,8 @@ DEVELOPMENT_TEAM = ABCDE12345
 // Nur nötig, wenn die Bundle-ID schon vergeben ist (gilt auch für Watch-App und Live Activity).
 // GRAVITY_BUNDLE_ID = com.deinname.gravity
 
+// Nur falls Xcode die App Group für das Homescreen-Widget nicht signieren kann:
+// GRAVITY_APP_GROUP = NO
+
 // Mit bezahltem Apple-Developer-Account: iCloud-Sync einschalten.
 // GRAVITY_ICLOUD = YES

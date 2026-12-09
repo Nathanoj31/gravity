@@ -134,6 +134,7 @@ Schwebende, halbtransparente Pill-Leiste unten (siehe `design.md`, Referenz 1 un
 | SY-03 | **Kurzbefehl „Training starten“** (App Intent, optional mit Plan/Split-Tag) – nutzbar für eine Kurzbefehle-Automation per NFC-Sticker im Gym | P1 |
 | SY-04 | **Gym-Check-in-Erinnerung:** in der Nähe des Gyms eine Mitteilung „Training starten?“ – **kein automatischer Start** (Gym liegt im selben Gebäude wie ein Supermarkt). An-/abschaltbar, Gym-Standort in den Einstellungen | P1 |
 | SY-05 | **Gym-Auslastung** (Fitness First Ettlingen) von der Website abrufen: aktuelle Auslastung in % als Kachel, dazu Tagesverlauf pro Stunde (vergangen, aktuell, voraussichtlich) für jeden Wochentag. Bei Fehler oder geändertem Format „nicht verfügbar“ anzeigen, ohne dass etwas anderes beeinträchtigt wird. Technik siehe Abschnitt 7 | P1 |
+| SY-06 | **Homescreen-Widget** (klein und mittel): Serie, Wochenziel (Trainingstage, Wochenpunkte) und Gym-Auslastung (jetzt bzw. erwartet, mittel mit Tagesverlauf). Die App schreibt die Trainingstage per App Group (`GRAVITY_APP_GROUP`), das Widget rechnet Serie und Ziel selbst und lädt die Auslastung selbst. Kein Sperrbildschirm-Widget | P2 |
 
 ### 3.5 Körper (BO)
 
@@ -167,6 +168,7 @@ Umfang wie hier beschrieben; Jonathan meldet, wenn etwas fehlt. Neue Auswertunge
 | AN-13 | **Deload-Hinweis** im Home-Dashboard (siehe 4.4) | P1 |
 | AN-14 | **Herz & Fitness** (aus Health, wie Bevel): aktive Energie der Trainings und aktive Dauer als aufsummierte letzte 7 Tage (heute rechts) gegen die 7 Tage davor, VO₂max (Einstufung nach Alter/Geschlecht, ACSM-Richtwerte), Ruhepuls (30 Tage), Pulszonen 1–5 der Trainings (Anteil von HFmax = 208 − 0,7 × Alter). Dazu Gesamt-Sätze, Bestleistungen im Monat und Muskel-Balance Push/Pull/Beine (4 Wochen). Keine Ernährung, kein Schlaf, keine HRV | P1 |
 | AN-15 | **Wochen-Rückblick als Story:** Mini-Wrapped je Kalenderwoche (Trainingstage und Wochenziel, Volumen gegen Vorwoche, Bestleistungen, Muskel und Übung der Woche, Cardio, Serie, Teilen-Karte). Karte auf Home sonntags und montags, Mitteilung sonntags 19 Uhr (abschaltbar), „Als Story ansehen“ im Wochenrückblick | P1 |
+| AN-16 | **Abzeichen (Meilensteine):** ruhige Medaillen ohne Feier-Animation für Trainings (1–500), Serie (1–52 Wochen), Volumen (5/10/20 t in einer Woche, 100–1.000 t gesamt), Bestleistungen (1–100) und Skills (erste saubere Wdh. bzw. 3 s Halten der Ziel-Stufe, z. B. „Erster Muscle-up“; Anzahl Skill-Stufen; gemeisterte Skills). Jedes Abzeichen mit Datum, offene mit Fortschritt. Übersicht über die Home-Kachel „Abzeichen“, neue Abzeichen in der Zusammenfassung des Trainings. Skill-Abzeichen erst sichtbar, wenn der Skill begonnen ist. Katalog: `MilestoneCatalog` (IDs nie ändern) | P2 |
 
 ### 3.7 Daten (DA)
 
@@ -285,7 +287,7 @@ Für neue Übungen bzw. Geräte: mit leichtem Gewicht starten, nach jedem Test-S
 |---|---|
 | Apple Watch App | Gewünscht, nächste Version |
 | PR-Feier-Animation | Später (haptisches Feedback bei Bestleistung ist in V1) |
-| Widgets (Home-Bildschirm) | Später (Live Activity ist in V1) |
+| Widgets (Home-Bildschirm) | Homescreen-Widget umgesetzt (SY-06); Sperrbildschirm-Widget bewusst nicht |
 | Große kuratierte Übungsbibliothek | Später |
 | Equipment-Profil je Studio | Später |
 | Ziele mit Prognose | Später |

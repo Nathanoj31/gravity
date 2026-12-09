@@ -43,6 +43,7 @@ enum HomeRoute: Hashable {
     case muscleVolume
     case comparison
     case gymOccupancy
+    case milestones
 }
 
 /// Alle Daten, die Kacheln brauchen. Einmal pro Darstellung berechnet und an alle Kacheln gereicht.
@@ -54,6 +55,8 @@ struct DashboardData {
     let weeklyTarget: Int
     /// Werte aus Apple Health für „Herz & Fitness“; `nil` ohne Health-Abgleich oder solange sie laden.
     var fitness: FitnessHealthData?
+    /// Abzeichen (AN-16), aus dem gemeinsamen Cache.
+    let milestones: MilestoneReport
     let now: Date
 
     var thisWeek: DateInterval {

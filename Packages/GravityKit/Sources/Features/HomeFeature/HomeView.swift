@@ -19,6 +19,7 @@ public struct HomeView: View {
     @Query(GravityQueries.finishedWorkouts) private var workouts: [Workout]
     @Query(GravityQueries.bodyMeasurements) private var measurements: [BodyMeasurement]
     @Query(GravityQueries.activePlans) private var plans: [Plan]
+    @Query(GravityQueries.skillExercises) private var skillExercises: [Exercise]
     @AppStorage(AnalyticsSettings.weeklyTargetKey) private var weeklyTarget = AnalyticsSettings.defaultWeeklyTarget
     @AppStorage("dashboard.deloadDismissedUntil") private var deloadDismissedUntil: Double = 0
     @AppStorage(GymSettings.isOccupancyEnabledKey) private var showsOccupancy = true
@@ -80,6 +81,7 @@ public struct HomeView: View {
             bodyWeights: measurements.filter { $0.kind == .bodyWeight }.map { DatedValue(date: $0.date, value: $0.value) },
             weeklyTarget: weeklyTarget,
             fitness: fitness,
+            milestones: MilestoneReport.cached(workouts, exercises: skillExercises, weeklyTarget: weeklyTarget),
             now: .now
         )
         GravityScreen("Home") {
@@ -207,6 +209,7 @@ public struct HomeView: View {
         case .muscleVolume: MuscleVolumeView()
         case .comparison: ComparisonView()
         case .gymOccupancy: GymOccupancyView(model: occupancy)
+        case .milestones: MilestonesView()
         }
     }
 }

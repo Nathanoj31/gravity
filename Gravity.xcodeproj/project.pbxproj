@@ -31,6 +31,10 @@
 		87B67607CDE6FA45343D14AC /* WatchLink in Frameworks */ = {isa = PBXBuildFile; productRef = BD4C4A8B568E8A8F481ECC9B /* WatchLink */; };
 		53A5895E86FE9EA371AB73D7 /* Domain in Frameworks */ = {isa = PBXBuildFile; productRef = 836C7159E661AE4AC33171B3 /* Domain */; };
 		6DAD874EA959FA0778DF1F3E /* GravityWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = DA29F30A22A680432DE2792B /* GravityWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		CE7DC19B2253B97A0AE5A4E3 /* HomeWidgetService in Frameworks */ = {isa = PBXBuildFile; productRef = 50931C4CDC838E784184F855 /* HomeWidgetService */; };
+		5A140346C762AC36769498FC /* Analytics in Frameworks */ = {isa = PBXBuildFile; productRef = 1292FF2C317F74F250FD0CFA /* Analytics */; };
+		068832A0FB8EE53D173EAE38 /* HomeWidgetService in Frameworks */ = {isa = PBXBuildFile; productRef = 243F3D6624250E4B5EB4EDDD /* HomeWidgetService */; };
+		6BE12ACEA921E6C4925566CB /* GymOccupancyService in Frameworks */ = {isa = PBXBuildFile; productRef = 5AFA7D5B557B1BBCC7D2F467 /* GymOccupancyService */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -115,6 +119,8 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				5A140346C762AC36769498FC /* Analytics in Frameworks */,
+				CE7DC19B2253B97A0AE5A4E3 /* HomeWidgetService in Frameworks */,
 				9559A2D73108008801936328 /* Persistence in Frameworks */,
 				57EEBD84F1EC9BB80DFF1DE0 /* DesignSystem in Frameworks */,
 				4D778322605689CAAA7F173F /* HomeFeature in Frameworks */,
@@ -141,6 +147,8 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				6BE12ACEA921E6C4925566CB /* GymOccupancyService in Frameworks */,
+				068832A0FB8EE53D173EAE38 /* HomeWidgetService in Frameworks */,
 				06CB3E27E0768CCDA5019DE0 /* LiveActivityService in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -226,6 +234,8 @@
 			);
 			name = Gravity;
 			packageProductDependencies = (
+				1292FF2C317F74F250FD0CFA /* Analytics */,
+				50931C4CDC838E784184F855 /* HomeWidgetService */,
 				14462EBF087FE89B335A6955 /* Persistence */,
 				6E20E18664917C4856A9212F /* DesignSystem */,
 				0C550FB5A9E2B82139DF15D5 /* HomeFeature */,
@@ -267,6 +277,8 @@
 			);
 			name = GravityLiveActivity;
 			packageProductDependencies = (
+				5AFA7D5B557B1BBCC7D2F467 /* GymOccupancyService */,
+				243F3D6624250E4B5EB4EDDD /* HomeWidgetService */,
 				EE7F849672F99467399D17CA /* LiveActivityService */,
 			);
 			productName = GravityLiveActivity;
@@ -592,7 +604,7 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = 6FF8B66293F98F30CB3A0770 /* Base.xcconfig */;
 			buildSettings = {
-				CODE_SIGN_ENTITLEMENTS = "";
+				CODE_SIGN_ENTITLEMENTS = "$(GRAVITY_EXTENSION_ENTITLEMENTS)";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -620,7 +632,7 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = 6FF8B66293F98F30CB3A0770 /* Base.xcconfig */;
 			buildSettings = {
-				CODE_SIGN_ENTITLEMENTS = "";
+				CODE_SIGN_ENTITLEMENTS = "$(GRAVITY_EXTENSION_ENTITLEMENTS)";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -839,6 +851,22 @@
 		836C7159E661AE4AC33171B3 /* Domain */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = Domain;
+		};
+		50931C4CDC838E784184F855 /* HomeWidgetService */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = HomeWidgetService;
+		};
+		1292FF2C317F74F250FD0CFA /* Analytics */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = Analytics;
+		};
+		243F3D6624250E4B5EB4EDDD /* HomeWidgetService */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = HomeWidgetService;
+		};
+		5AFA7D5B557B1BBCC7D2F467 /* GymOccupancyService */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = GymOccupancyService;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
