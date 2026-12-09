@@ -46,9 +46,10 @@ struct ActiveEnergyTile: DashboardTile {
             title: title,
             value: "\(GravityFormat.number(progress.total.rounded(), maxFractionDigits: 0)) kcal",
             subtitle: progress.subtitle(fallback: "Letzte 7 Tage"),
-            subtitleColor: progress.change.map(DashboardFormat.changeColor),
+            subtitleColor: GravityColor.textSecondary,
             accent: GravityColor.Data.energy,
-            showsDisclosure: false
+            showsDisclosure: false,
+            change: progress.trend
         ) {
             progress.chart(color: GravityColor.Data.energy)
         })
@@ -73,11 +74,9 @@ struct VO2MaxTile: DashboardTile {
                 title: title, value: "–", subtitle: "Noch kein Wert in Health", accent: GravityColor.Data.cardio, showsDisclosure: false
             ))
         }
-        let rating = VO2MaxRating.rating(
-            latest.value,
-            age: fitness.profile.age(at: data.now),
-            sex: fitness.profile.sex
-        )
+        let age = fitness.profile.age(at: data.now)
+        let rating = VO2MaxRating.rating(latest.value, age: age, sex: fitness.profile.sex)
+        let bounds = VO2MaxRating.bounds(age: age, sex: fitness.profile.sex)
         return AnyView(GravityTile(
             title: title,
             value: GravityFormat.number(latest.value, maxFractionDigits: 1),
@@ -86,10 +85,13 @@ struct VO2MaxTile: DashboardTile {
             accent: GravityColor.Data.cardio,
             showsDisclosure: false
         ) {
-            if recent.count < 2 {
-                TileChartHint("Verlauf ab dem 2. Wert")
-            } else {
-                MiniLineChart(values: recent.map(\.value), color: GravityColor.Data.cardio)
+            VStack(spacing: GravitySpacing.xSmall) {
+                if recent.count >= 2 {
+                    MiniLineChart(values: recent.map(\.value), color: GravityColor.Data.cardio)
+                } else {
+                    Spacer(minLength: 0)
+                }
+                RatingScale(value: latest.value, bounds: bounds)
             }
         })
     }
@@ -173,6 +175,52 @@ struct HeartRateZonesTile: DashboardTile {
         ) {
             MiniColumnChart(values: durations, colors: zoneColors)
         })
+    }
+}
+
+/// Fünf Segmente von „Niedrig“ bis „Hoch“ mit einem weißen Dreieck unter dem eigenen Wert.
+/// Die Position im Segment folgt den Grenzen; außen reicht ein Segment so weit wie das daneben.
+struct RatingScale: View {
+    let value: Double
+    /// Untere Grenzen der Segmente 2 bis 5, aufsteigend.
+    let bounds: [Double]
+
+    private static let colors: [Color] = [
+        GravityColor.Status.alert,
+        GravityColor.Status.warning,
+        GravityColor.Status.success,
+        GravityColor.Data.body,
+        GravityColor.Data.heartRateZones[0],
+    ]
+
+    var body: some View {
+        GeometryReader { proxy in
+            let gap: CGFloat = 3
+            let segment = (proxy.size.width - gap * 4) / 5
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: gap) {
+                    ForEach(Self.colors.indices, id: \.self) { index in
+                        Capsule().fill(Self.colors[index]).frame(width: segment, height: 6)
+                    }
+                }
+                Image(systemName: "arrowtriangle.up.fill")
+                    .font(.system(size: 8, weight: .bold))
+                    .foregroundStyle(GravityColor.textPrimary)
+                    .offset(x: position * (proxy.size.width) - 4)
+            }
+        }
+        .frame(height: 17)
+    }
+
+    /// Anteil 0…1 über die ganze Skala.
+    private var position: CGFloat {
+        guard bounds.count == 4 else { return 0.5 }
+        let first = bounds[0] - (bounds[1] - bounds[0])
+        let last = bounds[3] + (bounds[3] - bounds[2])
+        let edges = [first] + bounds + [last]
+        guard let index = edges.indices.dropLast().last(where: { value >= edges[$0] }) else { return 0.02 }
+        let fraction = min(max((value - edges[index]) / (edges[index + 1] - edges[index]), 0), 1)
+        return min(max((CGFloat(index) + fraction) / 5, 0.02), 0.98)
     }
 }
 

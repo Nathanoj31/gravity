@@ -18,10 +18,8 @@ public struct MetricItem: Identifiable, Hashable, Sendable {
     }
 }
 
-/// Waagerecht scrollende Kennzahl-Karten. Die gewählte Karte bestimmt, was das Diagramm darunter zeigt.
-///
-/// Die Leiste läuft bis an den Bildschirmrand; im seitlich eingerückten Inhalt einer Detailansicht
-/// gleicht sie den Rand mit `fullBleed()` aus.
+/// Kennzahl-Karten in zwei Spalten, alle auf einen Blick. Die gewählte Karte (weißer Rand) bestimmt,
+/// was das Diagramm darunter zeigt. Titel links, Veränderung rechts daneben, darunter der Wert.
 public struct MetricStrip: View {
     private let items: [MetricItem]
     @Binding private var selection: MetricItem.ID
@@ -32,19 +30,15 @@ public struct MetricStrip: View {
     }
 
     public var body: some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: GravitySpacing.small) {
-                ForEach(items) { item in
-                    card(item)
-                }
+        LazyVGrid(
+            columns: [GridItem(.flexible(), spacing: GravitySpacing.small), GridItem(.flexible(), spacing: GravitySpacing.small)],
+            spacing: GravitySpacing.small
+        ) {
+            ForEach(items) { item in
+                card(item)
             }
-            .scrollTargetLayout()
         }
-        .contentMargins(.horizontal, GravitySpacing.screenHorizontal, for: .scrollContent)
-        .scrollIndicators(.hidden)
-        .scrollTargetBehavior(.viewAligned)
         .sensoryFeedback(.selection, trigger: selection)
-        .fullBleed()
     }
 
     private func card(_ item: MetricItem) -> some View {
@@ -53,32 +47,39 @@ public struct MetricStrip: View {
             withAnimation(.snappy) { selection = item.id }
         } label: {
             VStack(alignment: .leading, spacing: GravitySpacing.xxSmall) {
-                Text(item.title)
-                    .font(GravityFont.metricLabel)
-                    .foregroundStyle(GravityColor.textSecondary)
+                HStack(alignment: .firstTextBaseline, spacing: GravitySpacing.xxSmall) {
+                    Text(item.title)
+                        .font(GravityFont.metricLabel)
+                        .foregroundStyle(GravityColor.textSecondary)
+                    Spacer(minLength: 0)
+                    if let trend = item.trend {
+                        Text(trend.text)
+                            .font(.caption.weight(.semibold))
+                            .monospacedDigit()
+                            .foregroundStyle(trend.color)
+                    } else if let note = item.note {
+                        Text(note)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(GravityColor.textTertiary)
+                    }
+                }
                 Text(item.value)
                     .font(GravityFont.metricValue)
                     .foregroundStyle(GravityColor.textPrimary)
                     .monospacedDigit()
-                if let trend = item.trend {
-                    TrendBadge(trend)
-                } else {
-                    Text(item.note ?? "—")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(GravityColor.textTertiary)
-                }
+                    .minimumScaleFactor(0.7)
             }
             .lineLimit(1)
-            .padding(.horizontal, GravitySpacing.medium)
+            .padding(.horizontal, GravitySpacing.small)
             .padding(.vertical, GravitySpacing.small)
-            .frame(minWidth: 140, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .background(
-                isSelected ? GravityColor.surfaceElevated : GravityColor.surface.opacity(0.55),
+                isSelected ? GravityColor.surfaceElevated : GravityColor.surface,
                 in: .rect(cornerRadius: GravityRadius.tile, style: .continuous)
             )
             .overlay {
                 RoundedRectangle(cornerRadius: GravityRadius.tile, style: .continuous)
-                    .strokeBorder(isSelected ? GravityColor.textTertiary : GravityColor.hairline, lineWidth: 1)
+                    .strokeBorder(isSelected ? GravityColor.textPrimary : GravityColor.hairline, lineWidth: isSelected ? 1.5 : 1)
             }
             .contentShape(.rect(cornerRadius: GravityRadius.tile))
         }

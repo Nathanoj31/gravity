@@ -12,6 +12,7 @@ public struct GravityTile<Chart: View>: View {
     private let subtitleColor: Color?
     private let accent: Color
     private let showsDisclosure: Bool
+    private let change: MetricTrend?
     private let chart: Chart
 
     /// - Parameters:
@@ -20,6 +21,7 @@ public struct GravityTile<Chart: View>: View {
     ///   - subtitleColor: Statusfarbe (`GravityColor.Status`) oder Datenfarbe für eine Einordnung wie „Gut“;
     ///     ohne Farbe ist die Unterzeile eine weiße Beschriftung („Aktive Dauer“).
     ///   - showsDisclosure: Pfeil oben rechts, wenn die Kachel zu einer Detailansicht führt.
+    ///   - change: Veränderung als kleine Pille rechts neben dem Wert, z. B. „▲ 1,6 t“.
     public init(
         title: String,
         value: String,
@@ -27,6 +29,7 @@ public struct GravityTile<Chart: View>: View {
         subtitleColor: Color? = nil,
         accent: Color,
         showsDisclosure: Bool = true,
+        change: MetricTrend? = nil,
         @ViewBuilder chart: () -> Chart
     ) {
         self.title = title
@@ -35,6 +38,7 @@ public struct GravityTile<Chart: View>: View {
         self.subtitleColor = subtitleColor
         self.accent = accent
         self.showsDisclosure = showsDisclosure
+        self.change = change
         self.chart = chart()
     }
 
@@ -74,12 +78,17 @@ public struct GravityTile<Chart: View>: View {
                 }
             }
 
-            Text(value)
-                .font(GravityFont.tileValue)
-                .foregroundStyle(GravityColor.textPrimary)
-                .monospacedDigit()
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
+            HStack(alignment: .center, spacing: GravitySpacing.xSmall) {
+                Text(value)
+                    .font(GravityFont.tileValue)
+                    .foregroundStyle(GravityColor.textPrimary)
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                if let change {
+                    ChangePill(trend: change, isCompact: true)
+                }
+            }
 
             if let subtitle {
                 Text(subtitle)

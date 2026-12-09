@@ -55,8 +55,9 @@ struct VolumeTile: DashboardTile {
             title: title,
             value: GravityFormat.volume(progress.total),
             subtitle: progress.subtitle(fallback: "Letzte 7 Tage"),
-            subtitleColor: progress.change.map(DashboardFormat.changeColor),
-            accent: GravityColor.Data.strength
+            subtitleColor: GravityColor.textSecondary,
+            accent: GravityColor.Data.strength,
+            change: progress.trend
         ) {
             progress.chart(color: GravityColor.Data.strength)
         })

@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Grundgerüst einer Detailansicht: oben ein heller Kopfbereich (Wert, Diagramm, Zeitraum),
-/// der ohne Kante in den dunklen Seitenhintergrund übergeht, darunter Panels.
+/// Grundgerüst einer Detailansicht: oben der Kopfbereich (Wert, Diagramm, Zeitraum) direkt auf dem
+/// Seitenhintergrund, ohne eigene Fläche, darunter Panels.
 ///
 /// Beide Bereiche sind seitlich eingerückt; Elemente bis an den Rand (z. B. `MetricStrip`)
 /// gleichen das mit `fullBleed()` aus.
@@ -33,7 +33,6 @@ public struct DetailScreen<Hero: View, Content: View>: View {
                     .padding(.top, GravitySpacing.xSmall)
                     .padding(.bottom, GravitySpacing.xLarge)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background { HeroBackground() }
                 }
 
                 VStack(alignment: .leading, spacing: GravitySpacing.large) {

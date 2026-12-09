@@ -56,7 +56,11 @@ struct MuscleVolumeView: View {
                 unit: String(localized: "Sätze"),
                 caption: GravityFormat.dateRange(interval),
                 rating: GravityFormat.volume(totalVolume),
-                ratingColor: GravityColor.strength
+                ratingColor: GravityColor.strength,
+                change: previousLoad.flatMap { previous in
+                    MetricTrend(current: totalSets, previous: previous.values.reduce(0) { $0 + $1.sets })
+                },
+                changeCaption: String(localized: "zum Zeitraum davor")
             )
             TimeRangeBar(selection: $range, ranges: [.week, .month, .quarter])
         } content: {
@@ -73,6 +77,13 @@ struct MuscleVolumeView: View {
                     tint: GravityColor.strength
                 )
             } else {
+                if rows.count >= 3 {
+                    GravityPanel("Verteilung", footer: "Die sechs meisttrainierten Muskeln. Grau: der Zeitraum davor.") {
+                        MuscleRadar(rows: Array(rows.prefix(6)))
+                            .frame(height: 240)
+                            .padding(.vertical, GravitySpacing.xSmall)
+                    }
+                }
                 GravityPanel("Sätze je Muskel", footer: "Primäre Muskeln zählen voll, sekundäre halb. Grauer Strich: der Zeitraum davor.") {
                     muscleBars(rows)
                 }
@@ -104,35 +115,106 @@ struct MuscleVolumeView: View {
         }
     }
 
+    /// Balance von der Mitte aus: weißer Strich = 50 : 50, der Balken wächst zur stärkeren Seite.
+    /// Bis 15 Prozentpunkte Abweichung gilt als ausgeglichen (grün), darüber Amber.
     private func balanceRow(_ balance: BalancePair, ratio: Double?) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Text(balance.title).font(.subheadline.weight(.semibold))
-                Spacer()
-                if let ratio {
-                    Text("\(Int((ratio * 100).rounded())) : \(Int(((1 - ratio) * 100).rounded()))")
-                        .font(.subheadline)
-                        .monospacedDigit()
-                        .foregroundStyle(GravityColor.textSecondary)
-                } else {
-                    Text("Keine Sätze").font(.caption).foregroundStyle(GravityColor.textSecondary)
-                }
-            }
-            GeometryReader { proxy in
-                HStack(spacing: 2) {
-                    Capsule().fill(GravityColor.strength).frame(width: max(proxy.size.width * (ratio ?? 0.5) - 1, 0))
-                    Capsule().fill(GravityColor.body)
-                }
-            }
-            .frame(height: 8)
-            .opacity(ratio == nil ? 0.3 : 1)
+        let offset = (ratio ?? 0.5) - 0.5
+        let isBalanced = abs(offset) <= 0.15
+        let color = isBalanced ? GravityColor.Status.success : GravityColor.Status.warning
+        return VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Text(balance.first)
                 Spacer()
                 Text(balance.second)
             }
-            .font(.caption2)
-            .foregroundStyle(GravityColor.textTertiary)
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(GravityColor.textPrimary)
+            GeometryReader { proxy in
+                let half = proxy.size.width / 2
+                ZStack(alignment: .leading) {
+                    Capsule().fill(GravityColor.surfaceElevated)
+                    Capsule()
+                        .fill(color)
+                        .frame(width: max(half * abs(offset) * 2, ratio == nil ? 0 : 4))
+                        .offset(x: offset > 0 ? half - half * abs(offset) * 2 : half)
+                    Rectangle()
+                        .fill(GravityColor.textPrimary)
+                        .frame(width: 2, height: 16)
+                        .offset(x: half - 1)
+                }
+            }
+            .frame(height: 10)
+            Text(balanceText(balance, ratio: ratio))
+                .font(.caption)
+                .foregroundStyle(ratio == nil ? GravityColor.textTertiary : (isBalanced ? GravityColor.textSecondary : color))
+                .frame(maxWidth: .infinity)
+        }
+        .padding(.vertical, GravitySpacing.xxSmall)
+        .accessibilityElement(children: .combine)
+    }
+
+    /// „ausgeglichen · 55 : 45“ oder „22 % mehr Push · 72 : 28“.
+    private func balanceText(_ balance: BalancePair, ratio: Double?) -> String {
+        guard let ratio else { return String(localized: "Keine Sätze") }
+        let lhs = Int((ratio * 100).rounded())
+        let split = "\(lhs) : \(100 - lhs)"
+        guard abs(ratio - 0.5) > 0.15 else { return String(localized: "ausgeglichen · \(split)") }
+        let stronger = ratio > 0.5 ? balance.first : balance.second
+        return String(localized: "\(abs(lhs * 2 - 100)) % mehr \(stronger) · \(split)")
+    }
+}
+
+/// Netz-Diagramm der meisttrainierten Muskeln: Fläche = dieser Zeitraum, graue Linie = der Zeitraum davor.
+private struct MuscleRadar: View {
+    let rows: [MuscleRow]
+
+    var body: some View {
+        let maximum = max(rows.map { max($0.load.sets, $0.previousSets ?? 0) }.max() ?? 1, 1)
+        let current = rows.map { $0.load.sets / maximum }
+        let previous = rows.map { ($0.previousSets ?? 0) / maximum }
+        GeometryReader { proxy in
+            let center = CGPoint(x: proxy.size.width / 2, y: proxy.size.height / 2)
+            let radius = min(proxy.size.width, proxy.size.height) / 2 - 28
+            ZStack {
+                ForEach([1.0, 0.66, 0.33], id: \.self) { level in
+                    polygon(Array(repeating: level, count: rows.count), center: center, radius: radius)
+                        .stroke(GravityColor.surfaceElevated, lineWidth: 1)
+                }
+                if previous.contains(where: { $0 > 0 }) {
+                    polygon(previous, center: center, radius: radius)
+                        .stroke(GravityColor.textTertiary, lineWidth: 2)
+                }
+                polygon(current, center: center, radius: radius)
+                    .fill(GravityColor.Data.strength.opacity(0.3))
+                polygon(current, center: center, radius: radius)
+                    .stroke(GravityColor.Data.strength, style: StrokeStyle(lineWidth: 2.5, lineJoin: .round))
+                ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
+                    Text(row.muscle.displayName)
+                        .font(.caption2.weight(.medium))
+                        .foregroundStyle(GravityColor.textSecondary)
+                        .fixedSize()
+                        .position(point(index, value: 1, center: center, radius: radius + 18))
+                }
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(
+            rows.map { "\($0.muscle.displayName) \(GravityFormat.number($0.load.sets, maxFractionDigits: 1))" }.joined(separator: ", ")
+        )
+    }
+
+    private func point(_ index: Int, value: Double, center: CGPoint, radius: CGFloat) -> CGPoint {
+        let angle = Double(index) / Double(rows.count) * 2 * .pi - .pi / 2
+        return CGPoint(x: center.x + cos(angle) * radius * value, y: center.y + sin(angle) * radius * value)
+    }
+
+    private func polygon(_ values: [Double], center: CGPoint, radius: CGFloat) -> Path {
+        Path { path in
+            for (index, value) in values.enumerated() {
+                let point = point(index, value: value, center: center, radius: radius)
+                if index == 0 { path.move(to: point) } else { path.addLine(to: point) }
+            }
+            path.closeSubpath()
         }
     }
 }

@@ -91,10 +91,11 @@ public final class HealthSyncManager {
         }
     }
 
-    /// Herzfrequenz und Energie während eines Trainings (DA-03); `nil` ohne Abgleich oder ohne Daten.
+    /// Herzfrequenz, Pulsverlauf und Energie während eines Trainings (DA-03); `nil` ohne Abgleich oder ohne Daten.
     public func metrics(for workout: Workout) async -> WorkoutHealthMetrics? {
         guard isEnabled, store.isAvailable, let end = workout.endedAt else { return nil }
-        guard let metrics = try? await store.metrics(from: workout.startedAt, to: end), !metrics.isEmpty else { return nil }
+        guard var metrics = try? await store.metrics(from: workout.startedAt, to: end), !metrics.isEmpty else { return nil }
+        metrics.heartRateSamples = (try? await store.heartRateSamples(from: workout.startedAt, to: end)) ?? []
         return metrics
     }
 

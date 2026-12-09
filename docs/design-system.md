@@ -101,12 +101,19 @@ damit laufende Arbeit weiter baut. Neuer Code nimmt die Gruppen; alte Stellen we
 Jonathan mochte Hintergrund und Aufbau des Skill-Baums so sehr, dass alle Übersichten ihn übernehmen (Dezember 2026):
 
 - **Sternenhimmel**: Übersichten (`GravityScreen`, also alle Tab-Startseiten, Skills, Kalender, Suche, Einstellungen) liegen auf `ScreenBackdrop.overview`: Sternenhimmel, solange die Einstellung „Sternenhimmel“ (Darstellung, `showsStarField` in der Umgebung, Standard an) an ist; sonst der Look davor mit grauer Kopf-Fläche und deckenden Panels. Skills, Ziele und Abzeichen nutzen `.starField` und haben immer Sterne samt durchscheinenden Panels, egal wie die Einstellung steht (`GravityScreen(backdrop: .starField)` setzt dafür `.starFieldLook()`; Skeleton: `SkeletonGate(…, backdrop: .starField)`). Der Kopfbereich steht direkt auf den Sternen, ohne graue Kopf-Fläche. Listen mit Wisch-Aktionen nutzen `GravityList(backdrop: .overview)` (Übungen, Archiv, Bibliothek). Eigene ScrollViews: `.screenBackground()`.
-- **Einfarbig** (`.plain`) bleiben Detailseiten (`DetailScreen` mit heller Kopf-Fläche), Formulare (`GravityForm`) und das laufende Training. Skeletons folgen automatisch der fertigen Seite.
+- **Einfarbig** (`.plain`) bleiben Detailseiten (`DetailScreen`, Kopfbereich ohne eigene Fläche direkt auf dem Hintergrund, Dezember 2026), Formulare (`GravityForm`) und das laufende Training. Skeletons folgen automatisch der fertigen Seite.
 - **Kopf einer Übersicht**: große Zahl mit Einheit über `HeroCount` („12 von 40 Stufen“, „86 Übungen“), darunter eine Zeile: grau als Hinweis oder mit Symbol in `GravityColor.highlight` für einen neuen Erfolg. In einer `GravityList` mit `.listHeaderRow()`.
 - **Abschnittstitel ohne Symbol**: Jonathan will keine Symbole vor Überschriften (nur der Skill-Baum behält seine Bereichs-Symbole). In Listen `Section { … } header: { SectionTitle(_:) }`.
 - **Umschalten**: Einstellungen › Darstellung › „Sternenhimmel“. Neue Bausteine lesen dafür `@Environment(\.showsStarField)`; `.panelSurface()` ohne `fill` und `GravityList` folgen automatisch.
 - **Beschriftungen in Diagrammen**: Text nie auf Linien oder Balken legen. Listen mit Namen (z. B. Sätze je Muskel) als `LabeledBarList` (Name und Wert über dem Balken, optional Vergleichsstrich), Hilfslinien wie Durchschnitt oder Ziel mit `ChartLegendItem` über dem Diagramm beschriften statt per `.annotation` auf der Linie.
 - **Flächen**: Panels und Karten nutzen mit Sternen `GravityColor.panelFill` (leicht durchscheinend, wie die Skill-Karten), ohne Sterne deckend `surface`.
+
+### 3.2 Kopf und Bedienung von Detailseiten (Varianten-Runde, 9. Dezember 2026)
+
+- `DetailHeader`: großer Wert, darunter optional `change:` als `ChangePill` („▲ 0,6 kg“) mit `changeCaption` („im Zeitraum“, „zum Zeitraum davor“), dann Datum/Zeitraum und rechts die Einordnung.
+- `TimeRangeBar`: Text-Reiter, der gewählte weiß unterstrichen; keine Pfeile, seitlich wischen blättert einen Zeitraum vor oder zurück.
+- `MetricStrip`: alle Kennzahlen als 2×2-Raster, die gewählte mit weißem Rand; Veränderung klein rechts neben dem Titel.
+- Wochenvergleich-Kacheln (letzte 7 Tage gegen die 7 davor): Veränderung als kleine Pille neben dem Wert (`GravityTile(change:)`), Unterzeile „Grau = 7 Tage davor“.
 
 ## 4. Flächen: Panel oder Karte
 
@@ -159,7 +166,9 @@ Vorbild ist Bevels Fitness-Übersicht. Nachgebaut wird nur der Stil; keine Bevel
 
 ## 6. Listen von Trainings (Verlauf)
 
-- Gruppiert nach Tag: Tagesüberschrift einmal (grau, nie rot), darunter die Einheiten in einem Panel mit Uhrzeit.
+- Gruppiert nach Tag als Zeitleiste: links Punkt und Linie, rechts die Tagesüberschrift einmal (grau, nie rot), darunter die Einheiten mit Symbol in einem Panel mit Uhrzeit.
+- Kalender: Monat mit Kreisen (nur Trainingstage gefüllt, heute weißer Ring), Jahr als zwölf Mini-Monate aus Punkten; darunter vier Kennzahlen (Tage, Zeit, Volumen, Sätze) mit kleinem Dreieck zum Vorzeitraum.
+- Training im Detail: Kraft mit Volumen groß, Score-Pille und Muskelkarte (`MuscleLoadFigure`) rechts; Cardio mit Dauer, Distanz und Tempo als drei Zahlen, darunter der Pulsverlauf aus Apple Health.
 - Kennzahlen je Art immer gleich: Kraft „Uhrzeit · Dauer · Sätze · Volumen“ (auch 0 kg), Cardio „Uhrzeit · Dauer · Distanz“.
 - Kennzeichen hinter dem Titel als graue Kapsel (`WorkoutTag`): „abgebrochen“, „kurz“ (live, unter 5 min, `Workout.isShortSession`),
   „nachgetragen“. Kurzeinheiten lassen sich ausblenden; sie zählen trotzdem in den Kennzahlen.
@@ -197,5 +206,6 @@ Vorbild ist Bevels Fitness-Übersicht. Nachgebaut wird nur der Stil; keine Bevel
 
 - Rückblicke als Story bauen auf `StoryPager` (DesignSystem/Story) auf: Vollbild-Farbseiten, vertikal wischen, Antippen blättert weiter, Kopfzeile mit Fortschritt und Schließen. Die Seiten zeichnen nur ihren Inhalt und bekommen `isActive`, damit Zahlen und Grafiken erst loslaufen, wenn die Seite im Bild ist.
 - Bausteine: `StoryTheme` (Seitenfarben), `StoryEyebrow`, `StoryNumber` (zählt hoch), `StoryFont`, `.storyReveal(_:delay:)`, `StoryFactRow`, `StoryColumns`, `StoryShareBar`, `StoryEmojiPile` + `StoryComparison.volume`, `StoryCapsuleLabel` und `StoryShareImage` für die Teilen-Karte auf der letzten Seite.
+- Einstieg (Home-Karte Wochen-Rückblick, Wrapped-Karte im Verlauf): `StoryTeaserCard`, farbiger Verlauf in Story-Farben mit großem Titel, Zahlenzeile und weißem „Ansehen“.
 - Hier sind kräftige Farben ausdrücklich erlaubt; die Farbregeln aus Abschnitt 1 gelten für die normale App, nicht für Story-Seiten.
 - Wochen-Rückblick (AN-15): `WeekStoryView` in HomeFeature/WeekStory, Daten aus `WorkoutAnalytics.weekInReview`. Home-Karte nur sonntags und montags, bis sie angesehen oder ausgeblendet ist.
