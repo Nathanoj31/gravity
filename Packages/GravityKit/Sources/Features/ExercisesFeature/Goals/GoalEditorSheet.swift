@@ -125,7 +125,7 @@ struct GoalEditorSheet: View {
     private var draft: TrainingGoal? {
         guard let exercise, let target, target > 0,
               GoalMetric.options(for: exercise.kind).map(\.family).contains(family) else { return nil }
-        let stored = family == .load ? GravityUnits.weight.kilograms(from: target) : target
+        let stored = family == .load ? target / GravityUnits.weight.perKilogram : target
         var goal: TrainingGoal
         if case .edit(let existing) = request {
             goal = existing
@@ -179,7 +179,7 @@ struct GoalEditorSheet: View {
             exercise = (try? context.fetch(descriptor))?.first
             family = goal.metric.family
             if case .load(let reps) = goal.metric { loadReps = reps }
-            target = goal.metric.family == .load ? GravityUnits.weight.value(fromKilograms: goal.target) : goal.target
+            target = goal.metric.family == .load ? goal.target * GravityUnits.weight.perKilogram : goal.target
         }
     }
 
@@ -198,7 +198,7 @@ struct GoalEditorSheet: View {
         guard let best = GoalReport.progress(for: probe, exercise: exercise).best else { return nil }
         switch family {
         case .load:
-            let display = GravityUnits.weight.value(fromKilograms: best * 1.1)
+            let display = best * 1.1 * GravityUnits.weight.perKilogram
             return (display / step).rounded(.up) * step
         case .reps: return best.rounded(.down) + 2
         case .hold: return best.rounded(.down) + 5
