@@ -30,12 +30,16 @@ public enum SkeletonLayout: Sendable {
 public struct SkeletonScreen: View {
     private let layout: SkeletonLayout
     private let title: String?
+    private let backdrop: ScreenBackdrop
     @Environment(\.showsStarField) private var showsStarField
 
-    /// - Parameter title: Titel der Navigationsleiste wie auf der fertigen Seite, damit er nicht nachspringt.
-    public init(_ layout: SkeletonLayout, title: String? = nil) {
+    /// - Parameters:
+    ///   - title: Titel der Navigationsleiste wie auf der fertigen Seite, damit er nicht nachspringt.
+    ///   - backdrop: Hintergrund wie auf der fertigen Seite; ohne Angabe der übliche der Grundform.
+    public init(_ layout: SkeletonLayout, title: String? = nil, backdrop: ScreenBackdrop? = nil) {
         self.layout = layout
         self.title = title
+        self.backdrop = backdrop ?? layout.backdrop
     }
 
     public var body: some View {
@@ -48,7 +52,7 @@ public struct SkeletonScreen: View {
                         .padding(.bottom, GravitySpacing.xLarge)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .background {
-                            if !layout.backdrop.showsStars(setting: showsStarField) { HeroBackground() }
+                            if !backdrop.showsStars(setting: showsStarField) { HeroBackground() }
                         }
                 }
                 VStack(alignment: .leading, spacing: GravitySpacing.large) {
@@ -63,7 +67,8 @@ public struct SkeletonScreen: View {
         }
         .scrollIndicators(.hidden)
         .scrollDisabled(true)
-        .screenBackground(layout.backdrop)
+        .starFieldLook(backdrop == .starField)
+        .screenBackground(backdrop)
         .modifier(SkeletonTitle(title: title, isInline: layout.usesInlineTitle))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("Wird geladen"))

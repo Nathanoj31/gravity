@@ -20,7 +20,7 @@ struct MilestonesView: View {
     private let columns = [GridItem(.adaptive(minimum: 96), spacing: GravitySpacing.small, alignment: .top)]
 
     var body: some View {
-        SkeletonGate(.list, title: "Abzeichen") {
+        SkeletonGate(.list, title: "Abzeichen", backdrop: .starField) {
             page
         }
     }
@@ -28,7 +28,7 @@ struct MilestonesView: View {
     @ViewBuilder private var page: some View {
         let report = MilestoneReport.cached(workouts, exercises: skillExercises, weeklyTarget: weeklyTarget)
         let visible = report.visible
-        GravityScreen("Abzeichen") {
+        GravityScreen(String(localized: "Abzeichen"), backdrop: .starField) {
             MilestonesHero(achieved: report.achieved.count, total: visible.count, next: report.next)
         } content: {
             ForEach(MilestoneCategory.allCases) { category in
@@ -44,6 +44,8 @@ struct MilestonesView: View {
                                 .buttonStyle(.plain)
                             }
                         }
+                        .padding(GravitySpacing.medium)
+                        .panelSurface()
                     }
                 }
             }
@@ -56,6 +58,7 @@ struct MilestonesView: View {
                 .foregroundStyle(GravityColor.textSecondary)
             }
         }
+        .navigationBarTitleDisplayMode(.large)
         .sheet(item: $selection) { milestone in
             MilestoneDetailSheet(milestone: milestone)
                 .presentationDetents([.height(340)])
@@ -66,26 +69,18 @@ struct MilestonesView: View {
 
 // MARK: - Bausteine
 
-/// Kopf: Anzahl erreichter Abzeichen und das nächste Ziel mit Fortschrittsbalken.
+/// Kopf im Skills-Look: Anzahl erreichter Abzeichen und das nächste mit Fortschrittsbalken.
 private struct MilestonesHero: View {
     let achieved: Int
     let total: Int
     let next: Milestone?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: GravitySpacing.xxSmall) {
-            Text("\(achieved) von \(total)")
-                .font(.system(size: 44, weight: .bold, design: .rounded))
-                .monospacedDigit()
-                .foregroundStyle(GravityColor.textPrimary)
-            Text("Abzeichen erreicht")
-                .font(.subheadline)
-                .foregroundStyle(GravityColor.textSecondary)
-        }
+        HeroCount("\(achieved)", unit: String(localized: "von \(total) Abzeichen"))
         if let next {
             VStack(alignment: .leading, spacing: GravitySpacing.xSmall) {
                 HStack {
-                    Text("Nächstes Ziel: \(next.definition.title)")
+                    Text("Als Nächstes: \(next.definition.title)")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(GravityColor.textPrimary)
                     Spacer()

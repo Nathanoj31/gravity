@@ -129,9 +129,17 @@ struct GoalChart: View {
                 .foregroundStyle(GravityColor.textSecondary)
                 .frame(maxWidth: .infinity, minHeight: 80, alignment: .leading)
         } else {
-            chart
-                .frame(height: 200)
-                .accessibilityLabel(Text("Verlauf zum Ziel"))
+            VStack(alignment: .leading, spacing: GravitySpacing.xSmall) {
+                HStack(spacing: GravitySpacing.medium) {
+                    ChartLegendItem(String(localized: "Ziel \(GoalFormat.target(progress.goal, kind: kind))"), color: GravityColor.Data.records)
+                    if case .expected = progress.forecast {
+                        ChartLegendItem(String(localized: "Prognose"), color: GravityColor.Data.records.opacity(0.7))
+                    }
+                }
+                chart
+                    .frame(height: 200)
+                    .accessibilityLabel(Text("Verlauf zum Ziel"))
+            }
         }
     }
 
@@ -156,11 +164,6 @@ struct GoalChart: View {
             RuleMark(y: .value("Ziel", progress.goal.target))
                 .foregroundStyle(GravityColor.Data.records.opacity(0.6))
                 .lineStyle(StrokeStyle(lineWidth: 1, dash: [2, 3]))
-                .annotation(position: .top, alignment: .leading) {
-                    Text(GoalFormat.target(progress.goal, kind: kind))
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(GravityColor.Data.records)
-                }
         }
         .chartYScale(domain: yDomain)
         .chartXAxis {

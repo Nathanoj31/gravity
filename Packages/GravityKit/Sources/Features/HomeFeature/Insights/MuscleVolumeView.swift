@@ -1,5 +1,4 @@
 import Analytics
-import Charts
 import DesignSystem
 import Domain
 import Foundation
@@ -75,42 +74,25 @@ struct MuscleVolumeView: View {
                 )
             } else {
                 GravityPanel("Sätze je Muskel", footer: "Primäre Muskeln zählen voll, sekundäre halb. Grauer Strich: der Zeitraum davor.") {
-                    muscleChart(rows)
+                    muscleBars(rows)
                 }
             }
         }
     }
 
-    private func muscleChart(_ rows: [MuscleRow]) -> some View {
-        Chart {
-            ForEach(rows) { row in
-                BarMark(x: .value("Sätze", row.load.sets), y: .value("Muskel", row.muscle.displayName), height: .ratio(0.55))
-                    .foregroundStyle(Self.color(for: row.muscle.region).gradient)
-                    .cornerRadius(4)
-                    .annotation(position: .trailing, spacing: 6) {
-                        Text(GravityFormat.number(row.load.sets, maxFractionDigits: 1))
-                            .font(.caption.weight(.semibold))
-                            .monospacedDigit()
-                            .foregroundStyle(GravityColor.textSecondary)
-                    }
-                if let previous = row.previousSets {
-                    PointMark(x: .value("Vorher", previous), y: .value("Muskel", row.muscle.displayName))
-                        .symbol {
-                            Capsule()
-                                .fill(GravityColor.textTertiary)
-                                .frame(width: 3, height: 16)
-                        }
-                }
-            }
-        }
-        .chartXAxis(.hidden)
-        .chartYAxis {
-            AxisMarks { _ in
-                AxisValueLabel().foregroundStyle(GravityColor.textPrimary)
-            }
-        }
-        .chartXScale(range: .plotDimension(endPadding: 36))
-        .frame(height: CGFloat(rows.count) * 30 + 8)
+    /// Name und Wert über dem Balken statt Achsenbeschriftung im Diagramm, damit sich nichts überlappt.
+    private func muscleBars(_ rows: [MuscleRow]) -> some View {
+        let maximum = max(rows.map { max($0.load.sets, $0.previousSets ?? 0) }.max() ?? 1, 1)
+        return LabeledBarList(rows: rows.map { row in
+            LabeledBar(
+                id: row.muscle.rawValue,
+                label: row.muscle.displayName,
+                value: GravityFormat.number(row.load.sets, maxFractionDigits: 1),
+                fraction: row.load.sets / maximum,
+                color: Self.color(for: row.muscle.region),
+                comparisonFraction: row.previousSets.map { $0 / maximum }
+            )
+        })
         .padding(.vertical, GravitySpacing.xxSmall)
     }
 
