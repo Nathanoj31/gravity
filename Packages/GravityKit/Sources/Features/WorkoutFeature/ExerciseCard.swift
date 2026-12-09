@@ -31,8 +31,7 @@ struct ExerciseCard: View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: GravitySpacing.small) {
                 header
-                equipmentRow
-                CalisthenicsChipRow(editor: editor, entry: entry)
+                CalisthenicsInfoLine(editor: editor, entry: entry)
                 notes
                 if editor.mode == .live {
                     CoachingHints(editor: editor, entry: entry)
@@ -60,61 +59,46 @@ struct ExerciseCard: View {
         .animation(.snappy, value: isSupersetTarget)
     }
 
+    /// Name und darunter eine graue Textzeile (Variante 1A): Muskel, Gerät, Einstellungen.
+    /// Kein Vorschaubild und keine Kapseln, damit die Karte im Gym ruhig bleibt.
     private var header: some View {
-        HStack(spacing: GravitySpacing.small) {
-            // Vorschaubild und Name sind der Griff: lange halten und auf eine andere Übung ziehen.
-            HStack(spacing: GravitySpacing.small) {
-                ExerciseThumbnail(entry: entry)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(entry.exercise?.name ?? String(localized: "Gelöschte Übung"))
-                        .font(.title3.weight(.semibold))
-                        .foregroundStyle(GravityColor.textPrimary)
-                        .lineLimit(2)
-                    subtitle
-                }
-                Spacer(minLength: GravitySpacing.xSmall)
+        HStack(alignment: .top, spacing: GravitySpacing.small) {
+            // Der Name ist der Griff: lange halten und auf eine andere Übung ziehen.
+            VStack(alignment: .leading, spacing: 2) {
+                Text(entry.exercise?.name ?? String(localized: "Gelöschte Übung"))
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(GravityColor.textPrimary)
+                    .lineLimit(2)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(.rect)
+                    .exerciseDragHandle(for: entry, tracker: dragTracker)
+                    .accessibilityHint("Lange halten und ziehen: auf eine Übung für einen Supersatz, zwischen zwei Übungen zum Verschieben")
+                infoLine
             }
-            .contentShape(.rect)
-            .exerciseDragHandle(for: entry, tracker: dragTracker)
-            .accessibilityHint("Lange halten und ziehen: auf eine Übung für einen Supersatz, zwischen zwei Übungen zum Verschieben")
             ExerciseActionsMenu(editor: editor, entry: entry, onAction: onAction)
         }
     }
 
-    /// „Brust · 3 Sätze“, bei Supersätzen mit Ketten-Symbol davor.
-    private var subtitle: some View {
+    /// „Brust · Langhantel · Bank 4“. Gerät und Einstellungen sind antippbar (Auswahl bzw. Sheet).
+    private var infoLine: some View {
         let muscle = entry.exercise?.muscles(.primary).min { $0.rawValue < $1.rawValue }
-        let sets = GravityFormat.count(entry.setGroups.count, String(localized: "Satz"), String(localized: "Sätze"))
-        let parts = [muscle?.displayName, sets].compactMap { $0 }
-        return HStack(spacing: GravitySpacing.xxSmall) {
-            if entry.supersetGroup != nil {
-                Image(systemName: "link")
-                    .foregroundStyle(GravityColor.strength)
-                    .accessibilityLabel("Supersatz")
-            }
-            Text(parts.joined(separator: " · "))
-        }
-        .font(.subheadline.weight(.medium))
-        .foregroundStyle(GravityColor.textTertiary)
-        .lineLimit(1)
-    }
-
-    /// Gerät und, falls hinterlegt, seine Einstellungen („Sitz 4 · Lehne 2“). Ein Tipp auf die Einstellungen ändert sie.
-    @ViewBuilder private var equipmentRow: some View {
         let settings = editor.machineSettings(for: entry)
         let hasVariants = !(entry.exercise?.activeVariants.isEmpty ?? true)
-        if hasVariants || !settings.isEmpty {
-            HStack(spacing: GravitySpacing.xSmall) {
+        return InfoLine {
+            if let muscle {
+                Text(muscle.displayName)
+            }
+            if hasVariants {
                 VariantMenu(editor: editor, entry: entry)
-                if !settings.isEmpty {
-                    Button {
-                        onAction(.machineSettings(entry))
-                    } label: {
-                        CardChip(title: settings.summary, systemImage: "slider.horizontal.3")
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(Text("Geräte-Einstellungen: \(settings.summary)"))
+            }
+            if !settings.isEmpty {
+                Button {
+                    onAction(.machineSettings(entry))
+                } label: {
+                    InfoLineItem(settings.summary)
                 }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("Geräte-Einstellungen: \(settings.summary)"))
             }
         }
     }
@@ -148,8 +132,23 @@ struct ExerciseCard: View {
         let groups = entry.setGroups
         let nextOrder = groups.first { !$0.isCompleted }?.order
         let lastCompletedOrder = groups.last { $0.isCompleted }?.order
-        return VStack(spacing: GravitySpacing.xSmall) {
+        let firstWarmup = groups.first { $0.type == .warmup }?.id
+        let lastWarmupIndex = groups.lastIndex { $0.type == .warmup }
+        return VStack(alignment: .leading, spacing: GravitySpacing.xSmall) {
             ForEach(Array(groups.enumerated()), id: \.element.id) { index, group in
+                // Aufwärmsätze unter einer kleinen Überschrift, durch eine Linie von den Arbeitssätzen getrennt (9A).
+                if group.id == firstWarmup {
+                    Text("Aufwärmen")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(GravityColor.textTertiary)
+                        .padding(.leading, 44)
+                }
+                if let lastWarmupIndex, index == lastWarmupIndex + 1 {
+                    Rectangle()
+                        .fill(GravityColor.hairline)
+                        .frame(height: 1)
+                        .padding(.vertical, GravitySpacing.xxSmall)
+                }
                 SetGroupRow(
                     editor: editor,
                     entry: entry,
@@ -186,53 +185,91 @@ struct ExerciseCard: View {
     }
 }
 
-/// Angeheftete Notiz oben in der Übungskarte: Stecknadel, Text und ein Haken zum Abhaken (EX-13).
-/// Neutral statt Warnfarbe, damit sie neben den grünen Sätzen ruhig bleibt.
+/// Angeheftete Notiz oben in der Übungskarte (EX-13, Variante 7B): ohne Fläche, nur Nadel, Text und
+/// „Erledigt“. „Erledigt“ löscht die Notiz.
 struct PinnedNoteRow: View {
     let text: String
     let onResolve: @MainActor () -> Void
 
     var body: some View {
-        HStack(alignment: .center, spacing: GravitySpacing.small) {
+        HStack(alignment: .firstTextBaseline, spacing: GravitySpacing.xSmall) {
             Image(systemName: "pin.fill")
                 .font(.caption.weight(.bold))
                 .foregroundStyle(GravityColor.warning)
                 .accessibilityHidden(true)
             Text(text)
                 .font(.subheadline.weight(.medium))
-                .foregroundStyle(GravityColor.textPrimary)
+                .foregroundStyle(GravityColor.textSecondary)
                 .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            Button(action: onResolve) {
-                Image(systemName: "checkmark")
-                    .font(.footnote.weight(.bold))
-                    .foregroundStyle(GravityColor.textSecondary)
-                    .frame(width: 32, height: 32)
-                    .overlay { Circle().strokeBorder(GravityColor.Data.comparison, lineWidth: 1.5) }
-                    .frame(width: 44, height: 44)
-                    .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Notiz abhaken")
+            Button("Erledigt", action: onResolve)
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(GravityColor.textTertiary)
+                .buttonStyle(.plain)
+                .padding(.vertical, GravitySpacing.xSmall)
+                .contentShape(.rect)
+                .accessibilityLabel("Notiz erledigt")
         }
-        .padding(.leading, GravitySpacing.small)
-        .background(GravityColor.surfaceElevated, in: .rect(cornerRadius: GravityRadius.icon, style: .continuous))
     }
 }
 
-/// Kleine Kapsel in der Übungskarte, z. B. Gerät oder „Notiz hinzufügen“.
-struct CardChip: View {
-    let title: String
-    let systemImage: String
+/// Graue Textzeile unter dem Übungsnamen, Teile mit „·“ getrennt (Varianten 1A und 11A).
+/// Passt sie nicht in eine Zeile, stehen die Teile untereinander statt abgeschnitten.
+struct InfoLine<Content: View>: View {
+    @ViewBuilder let content: Content
 
     var body: some View {
-        Label(title, systemImage: systemImage)
-            .font(.footnote.weight(.semibold))
-            .foregroundStyle(GravityColor.textSecondary)
-            .lineLimit(1)
-            .padding(.horizontal, GravitySpacing.small)
-            .padding(.vertical, 7)
-            .background(GravityColor.surfaceElevated, in: .capsule)
+        ViewThatFits(in: .horizontal) {
+            row(vertical: false)
+            row(vertical: true)
+        }
+        .font(.subheadline.weight(.medium))
+        .foregroundStyle(GravityColor.textTertiary)
+    }
+
+    @ViewBuilder private func row(vertical: Bool) -> some View {
+        Group(subviews: content) { subviews in
+            if vertical {
+                VStack(alignment: .leading, spacing: 2) {
+                    ForEach(subviews) { $0.lineLimit(1) }
+                }
+            } else {
+                HStack(spacing: 5) {
+                    ForEach(subviews) { subview in
+                        if subview.id != subviews.first?.id {
+                            Text(verbatim: "·").accessibilityHidden(true)
+                        }
+                        subview.lineLimit(1).fixedSize()
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Antippbarer Teil einer `InfoLine`: etwas heller als der übrige Text, damit man ihn als Knopf erkennt.
+struct InfoLineItem<Leading: View>: View {
+    let title: String
+    let leading: Leading
+
+    init(_ title: String, @ViewBuilder leading: () -> Leading) {
+        self.title = title
+        self.leading = leading()
+    }
+
+    var body: some View {
+        HStack(spacing: 4) {
+            leading
+            Text(title)
+        }
+        .foregroundStyle(GravityColor.textSecondary)
+        .contentShape(.rect)
+    }
+}
+
+extension InfoLineItem where Leading == EmptyView {
+    init(_ title: String) {
+        self.init(title) { EmptyView() }
     }
 }
 
@@ -262,7 +299,7 @@ struct VariantMenu: View {
                     Button(variant.name) { editor.changeVariant(of: entry, to: variant) }
                 }
             } label: {
-                CardChip(title: entry.variant?.name ?? String(localized: "Gerät wählen"), systemImage: "gearshape")
+                InfoLineItem(entry.variant?.name ?? String(localized: "Gerät wählen"))
             }
         }
     }

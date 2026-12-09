@@ -291,12 +291,10 @@ struct LibraryRow: View {
         .accessibilityElement(children: .contain)
     }
 
+    /// Gerät und letzter Wert statt Muskeln (Variante 14A, 09.12.2026): die Muskeln zeigt schon das Bild.
     private var subtitle: String {
-        let muscles = exercise.muscles(.primary)
-            .sorted { $0.displayName < $1.displayName }
-            .prefix(2)
-            .map(\.displayName)
-        return ([exercise.equipment.displayName] + muscles).joined(separator: " · ")
+        guard let last = exercise.lastTopSetText else { return exercise.equipment.displayName }
+        return String(localized: "\(exercise.equipment.displayName) · zuletzt \(last)")
     }
 }
 
@@ -318,5 +316,26 @@ private struct FilterLabel: View {
         .padding(.horizontal, GravitySpacing.small)
         .frame(height: 38)
         .background(GravityColor.surfaceElevated, in: .capsule)
+    }
+}
+
+extension Exercise {
+    /// Bester Arbeitssatz im letzten abgeschlossenen Training, z. B. „80 kg × 6“ oder „10 Wdh.“; `nil` ohne Verlauf.
+    /// Bester = höchste Last, bei gleicher Last die meisten Wdh. bzw. die längste Zeit.
+    var lastTopSetText: String? {
+        let last = (workoutExercises ?? [])
+            .filter { $0.workout?.endedAt != nil }
+            .sorted { ($0.workout?.startedAt ?? .distantPast) > ($1.workout?.startedAt ?? .distantPast) }
+            .lazy
+            .map { $0.loggedSets.filter { $0.type != .warmup && $0.participant == .user } }
+            .first { !$0.isEmpty }
+        guard let top = last?.max(by: { Self.rank($0.values) < Self.rank($1.values) }) else { return nil }
+        return SetValuesFormat.describe(top.values, kind: kind, includesRIR: false)
+    }
+
+    private static func rank(_ values: SetValues) -> (Double, Double) {
+        let load = (values.weight ?? 0) + (values.addedWeight ?? 0) - (values.assistWeight ?? 0)
+        let amount = Double(values.reps ?? 0) + (values.durationSeconds ?? 0) + (values.distanceMeters ?? 0)
+        return (load, amount)
     }
 }

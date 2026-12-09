@@ -1,7 +1,8 @@
 import Domain
 import SwiftUI
 
-/// Rundes Abzeichen (AN-16): erreicht in der Farbe seines Bereichs, offen grau mit feinem Fortschrittsring.
+/// Rundes Abzeichen (AN-16) mit Fortschrittsring (Variante 21A, 09.12.2026): erreicht voll in der Farbe
+/// seines Bereichs, offen dunkel mit einem Ring in der Bereichsfarbe, der zeigt, wie weit es noch ist.
 ///
 /// Bewusst ruhig: kein Glanz, kein Leuchten, keine Animation. Erreichte Abzeichen heben sich nur
 /// durch Farbe ab.
@@ -24,24 +25,35 @@ public struct BadgeMedal: View {
     }
 
     public var body: some View {
+        let ring = max(size * 0.07, 3)
         ZStack {
-            Circle()
-                .fill(isAchieved ? color.opacity(0.16) : GravityColor.surfaceElevated.opacity(0.6))
-            Circle()
-                .strokeBorder(isAchieved ? color.opacity(0.7) : GravityColor.panelBorder, lineWidth: 1.5)
-            if !isAchieved, progress > 0 {
+            if isAchieved {
                 Circle()
-                    .trim(from: 0, to: min(max(progress, 0), 1))
-                    .stroke(GravityColor.textTertiary, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-                    .padding(1.25)
+                    .fill(color)
+                Circle()
+                    .strokeBorder(color.opacity(0.25), lineWidth: ring)
+                    .padding(-ring)
+            } else {
+                Circle()
+                    .fill(GravityColor.background.opacity(0.85))
+                Circle()
+                    .strokeBorder(GravityColor.surfaceElevated, lineWidth: ring)
+                if progress > 0 {
+                    Circle()
+                        .trim(from: 0, to: min(max(progress, 0), 1))
+                        .stroke(color, style: StrokeStyle(lineWidth: ring, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                        .padding(ring / 2)
+                }
             }
             Image(systemName: systemImage)
                 .font(.system(size: size * 0.38, weight: .semibold))
-                .foregroundStyle(isAchieved ? color : GravityColor.textTertiary)
+                .foregroundStyle(isAchieved ? GravityColor.background : GravityColor.textTertiary)
                 .symbolRenderingMode(.monochrome)
         }
         .frame(width: size, height: size)
+        // Platz für den äußeren Ring erreichter Abzeichen; offene bekommen denselben Rand, damit das Raster gleich bleibt.
+        .padding(ring)
         .accessibilityHidden(true)
     }
 }
