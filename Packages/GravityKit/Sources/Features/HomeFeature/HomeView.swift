@@ -9,7 +9,7 @@ import ProgressionEngine
 import SwiftData
 import SwiftUI
 
-/// Home-Tab: Schnellzugriff oben, Deload-Hinweis und darunter das Kachel-Dashboard
+/// Home-Tab: Wochenkopf, Heute-Karte, Schnellzugriff und Auslastung oben, Deload-Hinweis und darunter das Kachel-Dashboard
 /// (requirements.md, Abschnitt 2.2; AN-01, AN-13).
 public struct HomeView: View {
     private let onAction: @MainActor (HomeAction) -> Void
@@ -98,7 +98,7 @@ public struct HomeView: View {
             quickAccess
             if showsOccupancy {
                 NavigationLink(value: HomeRoute.gymOccupancy) {
-                    GymOccupancyStrip(model: occupancy)
+                    GymOccupancyCard(model: occupancy)
                 }
                 .buttonStyle(.plain)
             }
@@ -134,12 +134,20 @@ public struct HomeView: View {
 
     // MARK: - Abschnitte
 
+    /// Runde Schnellzugriffe, alle ohne Wischen sichtbar.
     private var quickAccess: some View {
-        ActionChipRow {
-            ActionChip("Freies Training", systemImage: "bolt.fill", color: GravityColor.Data.strength) { onAction(.startFreeWorkout) }
-            ActionChip("Pläne", systemImage: "list.bullet.rectangle.fill", color: GravityColor.strength) { onAction(.openPlans) }
-            ActionChip("Gewicht", systemImage: "scalemass.fill", color: GravityColor.body) { onAction(.logBodyWeight) }
-            ActionChip("Cardio", systemImage: "figure.run", color: GravityColor.cardio) { onAction(.startCardio) }
+        ActionCircleRow {
+            ActionCircle(
+                "Frei",
+                accessibilityTitle: String(localized: "Freies Training"),
+                systemImage: "bolt.fill",
+                color: GravityColor.Data.strength
+            ) {
+                onAction(.startFreeWorkout)
+            }
+            ActionCircle("Pläne", systemImage: "list.bullet.rectangle.fill", color: GravityColor.Data.strength) { onAction(.openPlans) }
+            ActionCircle("Gewicht", systemImage: "scalemass.fill", color: GravityColor.Data.body) { onAction(.logBodyWeight) }
+            ActionCircle("Cardio", systemImage: "figure.run", color: GravityColor.Data.cardio) { onAction(.startCardio) }
         }
     }
 
@@ -175,37 +183,13 @@ public struct HomeView: View {
         }
     }
 
-    /// Deload-Hinweis (AN-13). Ausblenden gilt eine Woche.
+    /// Deload-Hinweis (AN-13) als eine Zeile. Ausblenden gilt eine Woche.
     @ViewBuilder
     private func deloadHint(_ data: DashboardData) -> some View {
         if data.now.timeIntervalSince1970 > deloadDismissedUntil,
            let reason = data.analytics.deloadReasons(plans: plans, now: data.now).first {
-            HStack(alignment: .top, spacing: GravitySpacing.small) {
-                Image(systemName: "battery.50percent")
-                    .font(.title3)
-                    .foregroundStyle(GravityColor.warning)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Zeit für einen Deload?")
-                        .font(.subheadline.weight(.semibold))
-                    Text(reason.message)
-                        .font(.footnote)
-                        .foregroundStyle(GravityColor.textSecondary)
-                    Text("Eine Woche mit etwa halbem Volumen hilft bei der Erholung. Nur ein Vorschlag.")
-                        .font(.caption)
-                        .foregroundStyle(GravityColor.textTertiary)
-                }
-                Spacer(minLength: 0)
-                Button("Ausblenden", systemImage: "xmark") {
-                    deloadDismissedUntil = data.now.addingTimeInterval(7 * 86_400).timeIntervalSince1970
-                }
-                .labelStyle(.iconOnly)
-                .foregroundStyle(GravityColor.textSecondary)
-            }
-            .padding(GravitySpacing.medium)
-            .background(GravityColor.warning.opacity(0.08), in: .rect(cornerRadius: GravityRadius.tile, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: GravityRadius.tile, style: .continuous)
-                    .strokeBorder(GravityColor.warning.opacity(0.25), lineWidth: 1)
+            DeloadHintRow(reason: reason) {
+                deloadDismissedUntil = data.now.addingTimeInterval(7 * 86_400).timeIntervalSince1970
             }
         }
     }

@@ -5,7 +5,7 @@ import Persistence
 import SwiftData
 import SwiftUI
 
-/// Offene Ziele mit Prognose auf Home (AN-17), höchstens drei; ein Tipp öffnet die Zielübersicht.
+/// Offene Ziele mit Prognose auf Home (AN-17), höchstens drei, jedes als eigene Karte; ein Tipp öffnet die Zielübersicht.
 struct HomeGoalsSection: View {
     /// Ändert sich nach jedem Training, damit Bestwerte und Prognosen neu rechnen.
     let workoutCount: Int
@@ -34,24 +34,21 @@ struct HomeGoalsSection: View {
                     }
                 }
             } else {
+                // Jedes Ziel als eigene Karte wie in der Zielübersicht (Jonathans Wahl), nicht in einem Panel.
                 let statuses = GoalReport.statuses(for: Array(open.prefix(3)), in: context)
-                Button {
-                    onAction(.openGoals)
-                } label: {
-                    VStack(alignment: .leading, spacing: GravitySpacing.medium) {
-                        ForEach(Array(statuses.enumerated()), id: \.element.id) { index, status in
-                            if index > 0 {
-                                Rectangle()
-                                    .fill(GravityColor.hairline)
-                                    .frame(height: 1)
+                GravityCardStack {
+                    ForEach(statuses) { status in
+                        Button {
+                            onAction(.openGoals)
+                        } label: {
+                            GravityCard {
+                                GoalCard(progress: status.progress, exerciseName: status.exercise?.name, kind: status.exercise?.kind, isCompact: true)
                             }
-                            GoalCard(progress: status.progress, exerciseName: status.exercise?.name, kind: status.exercise?.kind, isCompact: true)
+                            .contentShape(.rect)
                         }
+                        .buttonStyle(.plain)
                     }
-                    .padding(GravitySpacing.medium)
-                    .panelSurface()
                 }
-                .buttonStyle(.plain)
             }
         }
         .task(id: workoutCount) {

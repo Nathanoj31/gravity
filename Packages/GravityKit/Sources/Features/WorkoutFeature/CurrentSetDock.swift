@@ -11,8 +11,8 @@ import WorkoutSession
 ///
 /// Ohne Pause zeigt sie nur, was gerade dran ist (nächster Satz mit Werten). Abgehakt wird jeder Satz in
 /// seiner Zeile, die Leiste hat dafür keinen Knopf. Während der Pause zeigt sie „Pause“ mit Countdown,
-/// Fortschrittsbalken, ±15 s und darunter vollständig, was danach kommt; der runde Knopf rechts überspringt
-/// die Pause (WO-11, WO-12). Ist alles erledigt, erscheint rechts die Zielflagge zum Fertigstellen.
+/// Fortschrittsbalken, darunter vollständig, was danach kommt, oben rechts in der Karte −15, +15 und
+/// Überspringen (WO-11, WO-12). Ist alles erledigt, erscheint rechts die Zielflagge zum Fertigstellen.
 struct CurrentSetDock: View {
     let session: WorkoutSessionController
     let editor: WorkoutEditor
@@ -173,49 +173,46 @@ private struct HeartRateBadge: View {
     }
 }
 
-/// Pausen-Inhalt der Leiste: „Pause“ mit Countdown, ±15 s, Fortschrittsbalken und darunter vollständig,
-/// was als Nächstes kommt: Übung, Satz, Gewicht, Geräte-Einstellungen und Scheiben, damit man in der Pause
-/// schon alles vorbereiten kann (EX-12, WO-05). Rechts der Knopf zum Überspringen.
+/// Pausen-Inhalt der Leiste: „Pause“ mit Countdown, Fortschrittsbalken und darunter vollständig, was als
+/// Nächstes kommt: Übung, Satz, Gewicht, Geräte-Einstellungen und Scheiben, damit man in der Pause schon alles
+/// vorbereiten kann (EX-12, WO-05). Oben rechts in derselben Karte −15, +15 und ein weißer Knopf, der die
+/// Pause überspringt (WO-11, WO-12). Kein eigener runder Knopf mehr neben der Karte.
 private struct RestDockContent: View {
     let session: WorkoutSessionController
     let timer: RestTimer
     let upcoming: UpcomingSet?
 
     var body: some View {
-        HStack(spacing: GravitySpacing.xSmall) {
-            DockPanel {
-                VStack(alignment: .leading, spacing: GravitySpacing.xSmall) {
-                    HStack(spacing: GravitySpacing.xSmall) {
-                        VStack(alignment: .leading, spacing: 0) {
-                            Text("Pause")
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(GravityColor.textSecondary)
-                            Text(timerInterval: Date.now...max(timer.endsAt, .now), countsDown: true)
-                                .font(.system(.title2, design: .rounded).weight(.bold))
-                                .monospacedDigit()
-                                .foregroundStyle(GravityColor.textPrimary)
-                        }
-                        Spacer(minLength: 0)
-                        adjustButton(seconds: -RestTimer.adjustmentStep, title: "−15")
-                        adjustButton(seconds: RestTimer.adjustmentStep, title: "+15")
+        DockPanel {
+            VStack(alignment: .leading, spacing: GravitySpacing.xSmall) {
+                HStack(spacing: GravitySpacing.xSmall) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text("Pause")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(GravityColor.textSecondary)
+                        Text(timerInterval: Date.now...max(timer.endsAt, .now), countsDown: true)
+                            .font(.system(.title2, design: .rounded).weight(.bold))
+                            .monospacedDigit()
+                            .foregroundStyle(GravityColor.textPrimary)
                     }
-                    ProgressView(timerInterval: timer.startedAt...max(timer.endsAt, timer.startedAt), countsDown: true) {
-                        EmptyView()
-                    } currentValueLabel: {
-                        EmptyView()
-                    }
-                    .progressViewStyle(.linear)
-                    .tint(GravityColor.textPrimary)
-                    .accessibilityHidden(true)
-                    if let upcoming {
-                        UpcomingSetInfo(upcoming: upcoming)
-                    }
+                    Spacer(minLength: 0)
+                    adjustButton(seconds: -RestTimer.adjustmentStep, title: "−15")
+                    adjustButton(seconds: RestTimer.adjustmentStep, title: "+15")
+                    skipButton
                 }
-                .padding(.vertical, GravitySpacing.xxSmall)
+                ProgressView(timerInterval: timer.startedAt...max(timer.endsAt, timer.startedAt), countsDown: true) {
+                    EmptyView()
+                } currentValueLabel: {
+                    EmptyView()
+                }
+                .progressViewStyle(.linear)
+                .tint(GravityColor.textPrimary)
+                .accessibilityHidden(true)
+                if let upcoming {
+                    UpcomingSetInfo(upcoming: upcoming)
+                }
             }
-            DockButton(systemImage: "forward.end.fill", label: "Pause überspringen") {
-                session.skipRest()
-            }
+            .padding(.vertical, GravitySpacing.xxSmall)
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Pause")
@@ -230,9 +227,26 @@ private struct RestDockContent: View {
                 .foregroundStyle(GravityColor.textPrimary)
                 .frame(width: 44, height: 44)
                 .background(GravityColor.surfaceElevated, in: .circle)
+                .contentShape(.circle)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(seconds < 0 ? "15 Sekunden weniger" : "15 Sekunden mehr")
+    }
+
+    /// Weißer Kreis neben ±15, der einzige gefüllte Knopf der Karte: im Gym der häufigste Griff in der Pause.
+    private var skipButton: some View {
+        Button {
+            session.skipRest()
+        } label: {
+            Image(systemName: "forward.end.fill")
+                .font(.subheadline.weight(.bold))
+                .foregroundStyle(GravityColor.background)
+                .frame(width: 44, height: 44)
+                .background(GravityColor.textPrimary, in: .circle)
+                .contentShape(.circle)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Pause überspringen")
     }
 }
 
