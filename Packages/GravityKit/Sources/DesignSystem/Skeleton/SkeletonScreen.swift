@@ -81,10 +81,11 @@ public struct SkeletonScreen: View {
         switch layout {
         case .dashboard:
             VStack(alignment: .leading, spacing: GravitySpacing.medium) {
-                SkeletonBlock(width: 140, height: 14)
-                SkeletonBlock(width: 220, height: 34, radius: 8)
-                SkeletonWeekDots()
-                SkeletonChipRow()
+                SkeletonBlock(width: 90, height: 14)
+                SkeletonBlock(width: 200, height: 30, radius: 8)
+                SkeletonBlock(height: 10, radius: 5)
+                SkeletonBlock(height: 88, radius: GravityRadius.tile)
+                SkeletonActionCircles()
             }
         case .list:
             VStack(alignment: .leading, spacing: GravitySpacing.medium) {
@@ -240,11 +241,16 @@ struct SkeletonChipRow: View {
 }
 
 /// Sieben Tagespunkte wie `WeekDots`.
-struct SkeletonWeekDots: View {
+/// Platzhalter für die runden Schnellzugriffe auf Home (`ActionCircleRow`).
+struct SkeletonActionCircles: View {
     var body: some View {
-        HStack(spacing: GravitySpacing.small) {
-            ForEach(0..<7, id: \.self) { _ in
-                SkeletonCircle(size: 26)
+        HStack {
+            ForEach(0..<4, id: \.self) { _ in
+                VStack(spacing: 7) {
+                    SkeletonCircle(size: 54)
+                    SkeletonBlock(width: 40, height: 10)
+                }
+                .frame(maxWidth: .infinity)
             }
         }
     }

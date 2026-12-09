@@ -18,6 +18,15 @@ struct SpotifyWebPlayerTests {
         #expect(playback?.musicState == .paused(MusicTrack(title: "Folge 12", artist: "Gym Talk")))
     }
 
+    @Test func smallestUsableCoverIsPicked() throws {
+        let json = Data(#"""
+        {"is_playing":true,"item":{"name":"Wide Awake","artists":[{"name":"Katy Perry"}],"album":{"name":"Prism","images":[
+        {"url":"https://i.scdn.co/640","width":640},{"url":"https://i.scdn.co/300","width":300},{"url":"https://i.scdn.co/64","width":64}]}}}
+        """#.utf8)
+        let track = try SpotifyWebPlayer.decodePlayback(json, status: 200)?.track
+        #expect(track?.artworkURL == URL(string: "https://i.scdn.co/64"))
+    }
+
     @Test func nothingActiveMeansIdle() throws {
         #expect(try SpotifyWebPlayer.decodePlayback(Data(), status: 204) == nil)
         let json = Data(#"{"is_playing":true,"item":null}"#.utf8)

@@ -4,20 +4,63 @@ import Foundation
 import NotificationService
 import SwiftUI
 
-/// Karte auf Home, sonntags und montags: „Deine Woche als Story“ als farbige Vorschaukarte.
+/// Karte auf Home, sonntags und montags: „Deine Woche als Story“ als kleines Story-Plakat
+/// in den Farben der Story (Jonathans Wahl „Große Story-Karte“).
 struct WeekStoryTeaser: View {
     let review: WeekInReview
     let onOpen: () -> Void
     let onDismiss: () -> Void
 
     var body: some View {
-        StoryTeaserCard(
-            eyebrow: String(localized: "Deine Woche als Story"),
-            title: WeekStoryText.weekTitle(review),
-            summary: WeekStoryReminder.details(review),
-            onOpen: onOpen,
-            onDismiss: onDismiss
+        Button(action: onOpen) {
+            VStack(alignment: .leading, spacing: GravitySpacing.xxSmall) {
+                Text(WeekStoryText.weekTitle(review))
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.white.opacity(0.75))
+                Text("Deine Woche als Story")
+                    .font(.title2.bold())
+                    .foregroundStyle(.white)
+                Text(WeekStoryReminder.details(review))
+                    .font(.subheadline)
+                    .foregroundStyle(.white.opacity(0.8))
+                    .multilineTextAlignment(.leading)
+                Label("Ansehen", systemImage: "play.fill")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(GravityColor.background)
+                    .padding(.horizontal, GravitySpacing.medium)
+                    .frame(height: 40)
+                    .background(.white, in: .capsule)
+                    .padding(.top, GravitySpacing.small)
+            }
+            .padding(18)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(poster)
+            .clipShape(.rect(cornerRadius: GravityRadius.tile, style: .continuous))
+            .contentShape(.rect(cornerRadius: GravityRadius.tile, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Öffnet den Wochen-Rückblick")
+        .overlay(alignment: .topTrailing) {
+            Button("Ausblenden", systemImage: "xmark", action: onDismiss)
+                .labelStyle(.iconOnly)
+                .font(.footnote.weight(.bold))
+                .foregroundStyle(.white.opacity(0.75))
+                .frame(width: 44, height: 44)
+                .contentShape(.rect)
+        }
+    }
+
+    /// Verlauf aus denselben Farben wie die Seiten der Story.
+    private var poster: some View {
+        LinearGradient(
+            colors: [StoryTheme.violet.background, StoryTheme.red.background],
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
         )
+        .overlay {
+            // Gedämpft, damit die Karte neben den ruhigen Kacheln nicht schreit.
+            Color.black.opacity(0.18)
+        }
     }
 }
 
@@ -69,10 +112,10 @@ enum WeekStoryReminder {
 
     /// „KW 49 · 3 Trainingstage · 2 Bestleistungen“
     static func summary(_ review: WeekInReview) -> String {
-        WeekStoryText.weekTitle(review) + " · " + details(review)
+        "\(WeekStoryText.weekTitle(review)) · \(details(review))"
     }
 
-    /// „3 Trainingstage · 2 Bestleistungen“, ohne Kalenderwoche.
+    /// „3 Trainingstage · 2 Bestleistungen“ (ohne Kalenderwoche).
     static func details(_ review: WeekInReview) -> String {
         var parts = [GravityFormat.count(review.stats.trainingDays, "Trainingstag", "Trainingstage")]
         if review.stats.personalRecords > 0 {

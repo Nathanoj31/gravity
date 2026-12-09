@@ -90,7 +90,7 @@ damit laufende Arbeit weiter baut. Neuer Code nimmt die Gruppen; alte Stellen we
 | Sheet (modal) | `CloseToolbarItem` (X) | `ConfirmToolbarItem` (✓), nur wenn es etwas zu sichern gibt |
 | Vollbild (laufendes Training, Wrapped) | eigener Kopf im Inhalt | – |
 
-- Aktionen einer Tab-Startseite stehen im Inhalt: `ActionChipRow` oben oder `SectionHeader` mit rundem „+“.
+- Aktionen einer Tab-Startseite stehen im Inhalt: `ActionChipRow` oben, auf Home runde `ActionCircle`s in einer `ActionCircleRow` (alle ohne Wischen sichtbar) oder `SectionHeader` mit rundem „+“.
 - Mehr als eine Nebenaktion → alle ins …-Menü. Löschen steht immer im …-Menü, als letzte Zeile.
 - `ConfirmToolbarItem` zeigt ein Häkchen. Text nur, wenn der Titel Information trägt („Weiter“, „Hinzufügen (3)“).
 - Eingabe-Sheets: `CloseToolbarItem("Abbrechen")` (VoiceOver sagt „Abbrechen“, sichtbar ist das X).
@@ -206,6 +206,6 @@ Vorbild ist Bevels Fitness-Übersicht. Nachgebaut wird nur der Stil; keine Bevel
 
 - Rückblicke als Story bauen auf `StoryPager` (DesignSystem/Story) auf: Vollbild-Farbseiten, vertikal wischen, Antippen blättert weiter, Kopfzeile mit Fortschritt und Schließen. Die Seiten zeichnen nur ihren Inhalt und bekommen `isActive`, damit Zahlen und Grafiken erst loslaufen, wenn die Seite im Bild ist.
 - Bausteine: `StoryTheme` (Seitenfarben), `StoryEyebrow`, `StoryNumber` (zählt hoch), `StoryFont`, `.storyReveal(_:delay:)`, `StoryFactRow`, `StoryColumns`, `StoryShareBar`, `StoryEmojiPile` + `StoryComparison.volume`, `StoryCapsuleLabel` und `StoryShareImage` für die Teilen-Karte auf der letzten Seite.
-- Einstieg (Home-Karte Wochen-Rückblick, Wrapped-Karte im Verlauf): `StoryTeaserCard`, farbiger Verlauf in Story-Farben mit großem Titel, Zahlenzeile und weißem „Ansehen“.
+- Einstieg Wrapped im Verlauf: `StoryTeaserCard`, farbiger Verlauf in Story-Farben mit großem Titel, Zahlenzeile und weißem „Ansehen“.
 - Hier sind kräftige Farben ausdrücklich erlaubt; die Farbregeln aus Abschnitt 1 gelten für die normale App, nicht für Story-Seiten.
 - Wochen-Rückblick (AN-15): `WeekStoryView` in HomeFeature/WeekStory, Daten aus `WorkoutAnalytics.weekInReview`. Home-Karte nur sonntags und montags, bis sie angesehen oder ausgeblendet ist.

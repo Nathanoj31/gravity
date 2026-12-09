@@ -49,4 +49,23 @@ struct HomeWidgetSnapshotTests {
         #expect(!HomeWidgetStore(groupID: nil).isAvailable)
         #expect(HomeWidgetStore(groupID: nil).load() == nil)
     }
+
+    @Test func upNextDoneOnlyCountsOnTheSameDay() {
+        let upNext = HomeWidgetUpNext(
+            planName: "PPL", dayName: "Pull", dayID: UUID(), exerciseCount: 5, setCount: 17,
+            doneName: "Push", doneDate: day(0)
+        )
+        #expect(upNext.doneToday(now: day(0, hour: 3), calendar: calendar) == "Push")
+        #expect(upNext.doneToday(now: day(1), calendar: calendar) == nil)
+        #expect(upNext.startURL?.absoluteString == "gravity://plantag/\(upNext.dayID.uuidString)")
+    }
+
+    @Test func olderSnapshotWithoutUpNextStillDecodes() throws {
+        let old = HomeWidgetSnapshot(trainingDays: [day(0)], weeklyTarget: 3, showsOccupancy: true, clubID: "1")
+        var json = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(old)) as? [String: Any])
+        json.removeValue(forKey: "upNext")
+        let decoded = try JSONDecoder().decode(HomeWidgetSnapshot.self, from: JSONSerialization.data(withJSONObject: json))
+        #expect(decoded.upNext == nil)
+        #expect(decoded.weeklyTarget == 3)
+    }
 }
