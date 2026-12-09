@@ -29,9 +29,20 @@ struct WeekProgress {
         return Comparison.change(total, from: previous[current.count - 1])
     }
 
-    /// Untertitel „+12 % zur Vorwoche“ bzw. Ersatztext.
+    /// Veränderung als Pille neben dem Wert, z. B. „▲ 12 %“ in Grün.
+    var trend: MetricTrend? {
+        guard let change else { return nil }
+        let direction: MetricTrend.Direction = abs(change) < 0.005 ? .unchanged : (change > 0 ? .increase : .decrease)
+        return MetricTrend(
+            text: DashboardFormat.percentChange(change),
+            direction: direction,
+            isImprovement: direction == .unchanged ? nil : change > 0
+        )
+    }
+
+    /// Unterzeile: erklärt die graue Linie; ohne Vergleich der Zeitraum.
     func subtitle(fallback: String) -> String {
-        change.map { "\(DashboardFormat.percentChange($0)) zur Vorwoche" } ?? fallback
+        change == nil ? fallback : String(localized: "Grau = 7 Tage davor")
     }
 
     @ViewBuilder
@@ -65,8 +76,9 @@ struct TotalSetsTile: DashboardTile {
             title: title,
             value: GravityFormat.count(Int(progress.total), "Satz", "Sätze"),
             subtitle: progress.subtitle(fallback: "Letzte 7 Tage"),
-            subtitleColor: progress.change.map(DashboardFormat.changeColor),
-            accent: GravityColor.Data.strength
+            subtitleColor: GravityColor.textSecondary,
+            accent: GravityColor.Data.strength,
+            change: progress.trend
         ) {
             progress.chart(color: GravityColor.Data.strength)
         })
@@ -155,8 +167,9 @@ struct ActiveDurationTile: DashboardTile {
             title: title,
             value: progress.total > 0 ? GravityFormat.duration(progress.total) : "–",
             subtitle: progress.subtitle(fallback: "Letzte 7 Tage"),
-            subtitleColor: progress.change.map(DashboardFormat.changeColor),
-            accent: GravityColor.Data.cardio
+            subtitleColor: GravityColor.textSecondary,
+            accent: GravityColor.Data.cardio,
+            change: progress.trend
         ) {
             progress.chart(color: GravityColor.Data.cardio)
         })

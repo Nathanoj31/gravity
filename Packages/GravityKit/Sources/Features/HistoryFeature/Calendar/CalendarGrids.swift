@@ -111,7 +111,7 @@ struct WeekStrip: View {
 
 // MARK: - Monat
 
-/// Monatsraster mit Montag zuerst; Trainingstage in der Kraft-Farbe nach Stufe.
+/// Monatsraster mit Montag zuerst; Trainingstage als Kreise in der Kraft-Farbe nach Stufe.
 struct MonthGrid: View {
     let weeks: [[Date?]]
     let trainingDays: [Date: TrainingDay]
@@ -154,21 +154,19 @@ struct MonthGrid: View {
         return Button {
             selection = isSelected ? nil : day
         } label: {
+            // Kreise statt Kacheln: nur Trainingstage sind gefüllt, heute hat einen weißen Ring.
             Text("\(calendar.calendar.component(.day, from: day))")
                 .font(.footnote.weight(level > 0 ? .bold : .regular))
                 .monospacedDigit()
                 .foregroundStyle(level > 0 ? GravityColor.textPrimary : (isFuture ? GravityColor.textTertiary : GravityColor.textSecondary))
-                .frame(maxWidth: .infinity, minHeight: 38)
-                .background(
-                    isFuture && level == 0 ? GravityColor.surfaceElevated.opacity(0.4) : HeatmapColor.color(level: level),
-                    in: .rect(cornerRadius: 10, style: .continuous)
-                )
+                .frame(width: 34, height: 34)
+                .background(level > 0 ? HeatmapColor.color(level: level) : .clear, in: .circle)
                 .overlay {
                     if isSelected || isToday {
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .stroke(isSelected ? GravityColor.textPrimary : GravityColor.textSecondary, lineWidth: isSelected ? 2 : 1)
+                        Circle().stroke(GravityColor.textPrimary, lineWidth: isSelected ? 2.5 : 1.5)
                     }
                 }
+                .frame(maxWidth: .infinity, minHeight: 38)
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)
@@ -179,80 +177,50 @@ struct MonthGrid: View {
 
 // MARK: - Jahr
 
-/// Jahres-Heatmap wie bei GitHub: eine Spalte je Woche, Montag oben. Scrollt seitlich und startet bei der aktuellen Woche.
+/// Jahresübersicht als zwölf kleine Monate (3 × 4), jeder Tag ein Punkt in der Kraft-Farbe nach Stufe.
+/// Antippen eines Tages wählt ihn aus wie im Monatsraster.
 struct YearHeatmap: View {
-    let columns: [[Date?]]
+    let year: Int
     let trainingDays: [Date: TrainingDay]
     let calendar: TrainingCalendar
     let now: Date
     @Binding var selection: Date?
 
-    private let cell: CGFloat = 13
-    private let gap: CGFloat = 3
-    private let labelHeight: CGFloat = 16
+    private let dotSpacing: CGFloat = 2
 
     var body: some View {
         VStack(alignment: .leading, spacing: GravitySpacing.small) {
-            HStack(alignment: .top, spacing: GravitySpacing.xSmall) {
-                weekdayLabels
-                ScrollViewReader { proxy in
-                    ScrollView(.horizontal) {
-                        VStack(alignment: .leading, spacing: gap) {
-                            monthLabels
-                            HStack(alignment: .top, spacing: gap) {
-                                ForEach(Array(columns.enumerated()), id: \.offset) { index, column in
-                                    VStack(spacing: gap) {
-                                        ForEach(Array(column.enumerated()), id: \.offset) { _, day in
-                                            square(for: day)
-                                        }
-                                    }
-                                    .id(index)
-                                }
-                            }
-                        }
-                        .padding(.trailing, GravitySpacing.xxSmall)
-                    }
-                    .scrollIndicators(.hidden)
-                    .onAppear { scrollToFocus(proxy) }
-                    .onChange(of: columns.first?.compactMap { $0 }.first) { scrollToFocus(proxy) }
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: GravitySpacing.small), count: 3), spacing: GravitySpacing.medium) {
+                ForEach(1...12, id: \.self) { month in
+                    miniMonth(month)
                 }
             }
             legend
         }
     }
 
-    /// Mo, Mi, Fr links neben den Zeilen wie bei GitHub.
-    private var weekdayLabels: some View {
-        VStack(alignment: .leading, spacing: gap) {
-            // Feste Breite: Ein Color.clear ohne Breite würde die halbe Karte belegen und die Heatmap zur Seite drücken.
-            Color.clear.frame(width: 0, height: labelHeight)
-            ForEach(0..<7, id: \.self) { row in
-                Text(row.isMultiple(of: 2) && row < 6 ? weekdaySymbols[row] : "")
-                    .font(.system(size: 9, weight: .medium))
-                    .foregroundStyle(GravityColor.textTertiary)
-                    .frame(height: cell)
+    private func miniMonth(_ month: Int) -> some View {
+        let start = calendar.calendar.date(from: DateComponents(year: year, month: month, day: 1)) ?? now
+        let weeks = calendar.monthWeeks(containing: start)
+        return VStack(alignment: .leading, spacing: GravitySpacing.xxSmall) {
+            Text(start.formatted(.dateTime.month(.abbreviated).locale(GravityFormat.locale)))
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(GravityColor.textSecondary)
+            VStack(spacing: dotSpacing) {
+                ForEach(Array(weeks.enumerated()), id: \.offset) { _, week in
+                    HStack(spacing: dotSpacing) {
+                        ForEach(Array(week.enumerated()), id: \.offset) { _, day in
+                            dot(for: day)
+                        }
+                    }
+                }
             }
         }
-        .fixedSize(horizontal: true, vertical: false)
-        .accessibilityHidden(true)
-    }
-
-    private var monthLabels: some View {
-        ZStack(alignment: .topLeading) {
-            Color.clear.frame(width: CGFloat(columns.count) * (cell + gap), height: labelHeight)
-            ForEach(calendar.monthStarts(in: columns), id: \.column) { start in
-                Text(start.month.formatted(.dateTime.month(.abbreviated).locale(GravityFormat.locale)))
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(GravityColor.textTertiary)
-                    .fixedSize()
-                    .offset(x: CGFloat(start.column) * (cell + gap))
-            }
-        }
-        .accessibilityHidden(true)
+        .accessibilityElement(children: .contain)
     }
 
     @ViewBuilder
-    private func square(for day: Date?) -> some View {
+    private func dot(for day: Date?) -> some View {
         if let day {
             let trainingDay = trainingDays[day]
             let isSelected = selection == day
@@ -260,31 +228,34 @@ struct YearHeatmap: View {
             Button {
                 selection = isSelected ? nil : day
             } label: {
-                RoundedRectangle(cornerRadius: 3, style: .continuous)
+                Circle()
                     .fill(isFuture ? GravityColor.surfaceElevated.opacity(0.4) : HeatmapColor.color(level: trainingDay?.level ?? 0))
-                    .frame(width: cell, height: cell)
                     .overlay {
                         if isSelected {
-                            RoundedRectangle(cornerRadius: 3, style: .continuous).stroke(GravityColor.textPrimary, lineWidth: 1.5)
+                            Circle().stroke(GravityColor.textPrimary, lineWidth: 1.5)
                         }
                     }
+                    .aspectRatio(1, contentMode: .fit)
+                    .frame(maxWidth: .infinity)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(accessibilityText(for: day, trainingDay: trainingDay))
         } else {
-            Color.clear.frame(width: cell, height: cell)
+            Color.clear
+                .aspectRatio(1, contentMode: .fit)
+                .frame(maxWidth: .infinity)
         }
     }
 
     private var legend: some View {
-        HStack(spacing: gap) {
+        HStack(spacing: 3) {
             Spacer()
             Text("Weniger")
                 .padding(.trailing, GravitySpacing.xxSmall)
             ForEach(0...TrainingDay.maxLevel, id: \.self) { level in
-                RoundedRectangle(cornerRadius: 3, style: .continuous)
+                Circle()
                     .fill(HeatmapColor.color(level: level))
-                    .frame(width: cell, height: cell)
+                    .frame(width: 10, height: 10)
             }
             Text("Mehr")
                 .padding(.leading, GravitySpacing.xxSmall)
@@ -292,13 +263,5 @@ struct YearHeatmap: View {
         .font(.caption2)
         .foregroundStyle(GravityColor.textTertiary)
         .accessibilityHidden(true)
-    }
-
-    /// Im laufenden Jahr zur aktuellen Woche, sonst zum Jahresende scrollen.
-    private func scrollToFocus(_ proxy: ScrollViewProxy) {
-        let focus = columns.firstIndex { column in
-            column.contains { $0.map { calendar.calendar.isDate($0, equalTo: now, toGranularity: .weekOfYear) } ?? false }
-        } ?? columns.count - 1
-        proxy.scrollTo(max(focus, 0), anchor: .trailing)
     }
 }

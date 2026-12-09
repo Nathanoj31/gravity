@@ -173,7 +173,7 @@ struct TrainingCalendarCard: View {
             MonthGrid(weeks: calendar.monthWeeks(containing: anchor), trainingDays: days, calendar: calendar, now: now, selection: $selectedDay)
         case .year:
             YearHeatmap(
-                columns: calendar.yearColumns(containing: anchor),
+                year: displayedYear,
                 trainingDays: days,
                 calendar: calendar,
                 now: now,

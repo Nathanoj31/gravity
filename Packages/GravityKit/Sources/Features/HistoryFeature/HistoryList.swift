@@ -26,44 +26,74 @@ struct HistoryDay: Identifiable, Equatable {
     }
 }
 
-/// Ein Tag im Verlauf: Datum als Überschrift (einmal, nicht je Training), darunter die Einheiten mit Uhrzeit.
+/// Ein Tag im Verlauf als Station einer Zeitleiste: Punkt und Linie links, Datum als Überschrift (einmal, nicht je Training),
+/// darunter die Einheiten mit Symbol und Uhrzeit.
 /// Reiner Wert als Eingabe: SwiftUI zeichnet den Tag nur neu, wenn sich seine Einträge ändern.
 struct HistoryDaySection: View {
     let day: HistoryDay
+    /// Abstand zum nächsten Tag; die Linie der Zeitleiste läuft durch ihn hindurch.
+    var spacingBelow: CGFloat = GravitySpacing.small
 
     var body: some View {
-        VStack(alignment: .leading, spacing: GravitySpacing.xSmall) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(day.day.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(GravityFormat.locale)))
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(GravityColor.textSecondary)
-                Spacer(minLength: GravitySpacing.xSmall)
-                if day.entries.count > 1 {
-                    Text(GravityFormat.count(day.entries.count, "Einheit", "Einheiten"))
-                        .font(.footnote)
-                        .foregroundStyle(GravityColor.textTertiary)
-                }
-            }
-            .padding(.horizontal, GravitySpacing.xxSmall)
-            .accessibilityAddTraits(.isHeader)
-
-            GravityPanel {
-                ForEach(day.entries) { entry in
-                    NavigationLink(value: HistoryRoute.workout(entry.id)) {
-                        HStack(spacing: GravitySpacing.small) {
-                            WorkoutBadge(isCardio: entry.isCardio)
-                            WorkoutRow(entry: entry)
-                            Spacer(minLength: 0)
-                            Image(systemName: "chevron.right")
-                                .font(.footnote.weight(.semibold))
-                                .foregroundStyle(GravityColor.textTertiary)
-                        }
-                        .contentShape(.rect)
+        HStack(alignment: .top, spacing: GravitySpacing.small) {
+            TimelineRail(
+                color: day.entries.contains { !$0.isCardio } ? GravityColor.Data.strength : GravityColor.Data.cardio,
+                extendsBy: spacingBelow
+            )
+            VStack(alignment: .leading, spacing: GravitySpacing.xSmall) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(day.day.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated).locale(GravityFormat.locale)))
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(GravityColor.textSecondary)
+                    Spacer(minLength: GravitySpacing.xSmall)
+                    if day.entries.count > 1 {
+                        Text(GravityFormat.count(day.entries.count, "Einheit", "Einheiten"))
+                            .font(.footnote)
+                            .foregroundStyle(GravityColor.textTertiary)
                     }
-                    .buttonStyle(.plain)
+                }
+                .accessibilityAddTraits(.isHeader)
+
+                GravityPanel {
+                    ForEach(day.entries) { entry in
+                        NavigationLink(value: HistoryRoute.workout(entry.id)) {
+                            HStack(spacing: GravitySpacing.small) {
+                                WorkoutBadge(isCardio: entry.isCardio)
+                                WorkoutRow(entry: entry)
+                                Spacer(minLength: 0)
+                                Image(systemName: "chevron.right")
+                                    .font(.footnote.weight(.semibold))
+                                    .foregroundStyle(GravityColor.textTertiary)
+                            }
+                            .contentShape(.rect)
+                        }
+                        .buttonStyle(.plain)
+                    }
                 }
             }
         }
+    }
+}
+
+/// Zeitleiste links neben einem Tag: Punkt auf Höhe des Datums, darunter eine Linie bis zum nächsten Tag.
+private struct TimelineRail: View {
+    let color: Color
+    let extendsBy: CGFloat
+
+    var body: some View {
+        VStack(spacing: GravitySpacing.xxSmall) {
+            Circle()
+                .fill(color)
+                .frame(width: 10, height: 10)
+                .padding(.top, 5)
+            Rectangle()
+                .fill(GravityColor.surfaceElevated)
+                .frame(width: 2)
+                .frame(maxHeight: .infinity)
+                .padding(.bottom, -extendsBy)
+        }
+        .frame(width: 12)
+        .accessibilityHidden(true)
     }
 }
 
@@ -195,40 +225,34 @@ struct HistoryCleanupPanel: View {
     }
 }
 
-/// Einstieg in Gravity Wrapped mit Kontext: welches Jahr, was drin steckt.
+/// Einstieg in Gravity Wrapped als farbige Vorschaukarte mit den wichtigsten Zahlen des Jahres.
 struct WrappedTeaser: View {
     let year: Int
+    /// Zahlen in einer Zeile, z. B. „148 Trainings · 612 t · 38 Rekorde“.
+    let summary: String
     let onOpen: () -> Void
 
     var body: some View {
-        Button(action: onOpen) {
-            HStack(spacing: GravitySpacing.small) {
-                Image(systemName: "sparkles")
-                    .font(.title3.weight(.semibold))
-                    .foregroundStyle(GravityColor.Data.records)
-                    .frame(width: 44, height: 44)
-                    .background(GravityColor.Data.records.opacity(0.16), in: .rect(cornerRadius: GravityRadius.icon, style: .continuous))
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Dein Jahr \(String(year))")
-                        .font(.headline)
-                        .foregroundStyle(GravityColor.textPrimary)
-                    Text("Gravity Wrapped: Trainings, Rekorde und Lieblingsübungen im Rückblick")
-                        .font(.footnote)
-                        .foregroundStyle(GravityColor.textSecondary)
-                        .multilineTextAlignment(.leading)
-                }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(GravityColor.textTertiary)
-            }
-            .padding(GravitySpacing.medium)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .panelSurface()
-            .contentShape(.rect)
+        StoryTeaserCard(
+            eyebrow: String(localized: "Gravity Wrapped"),
+            title: String(year),
+            summary: summary,
+            onOpen: onOpen
+        )
+    }
+
+    /// „148 Trainings · 612 t · 38 Rekorde“ aus den gezählten Trainings des Jahres; Rekorde nur, wenn es welche gab.
+    static func summary(year: Int, digests: [WorkoutDigest], calendar: Calendar = .gravity) -> String {
+        let inYear = digests.filter { calendar.component(.year, from: $0.startedAt) == year }
+        var parts = [
+            GravityFormat.count(inYear.count, "Training", "Trainings"),
+            GravityFormat.volume(inYear.reduce(0) { $0 + $1.volume }),
+        ]
+        let records = inYear.reduce(0) { $0 + $1.personalRecords }
+        if records > 0 {
+            parts.append(GravityFormat.count(records, "Rekord", "Rekorde"))
         }
-        .buttonStyle(.plain)
-        .accessibilityHint("Öffnet den Jahresrückblick")
+        return parts.joined(separator: " · ")
     }
 }
 
@@ -251,7 +275,7 @@ struct HistoryMonthSection: View {
             }
             .padding(.horizontal, GravitySpacing.xxSmall)
             ForEach(days) { day in
-                HistoryDaySection(day: day)
+                HistoryDaySection(day: day, spacingBelow: day.id == days.last?.id ? 0 : GravitySpacing.small)
             }
         }
     }

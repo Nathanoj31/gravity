@@ -52,7 +52,8 @@ public struct SkeletonScreen: View {
                         .padding(.bottom, GravitySpacing.xLarge)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .background {
-                            if !backdrop.showsStars(setting: showsStarField) { HeroBackground() }
+                            // Detailseiten haben keine Kopf-Fläche mehr, ihr Skeleton auch nicht.
+                            if layout != .detail, !backdrop.showsStars(setting: showsStarField) { HeroBackground() }
                         }
                 }
                 VStack(alignment: .leading, spacing: GravitySpacing.large) {

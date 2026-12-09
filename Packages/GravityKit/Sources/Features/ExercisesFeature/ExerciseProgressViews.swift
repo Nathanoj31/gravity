@@ -56,6 +56,12 @@ struct ExerciseProgressHero: View {
         return values.map { DetailChartPoint(date: $0.date, value: $0.value) }
     }
 
+    /// Veränderung vom ersten zum letzten Wert im gewählten Zeitraum; ohne zwei Werte keine.
+    private func periodChange(_ points: [DetailChartPoint], metric: ProgressMetric) -> MetricTrend? {
+        guard points.count > 1, let first = points.first, let last = points.last else { return nil }
+        return MetricTrend(current: last.value, previous: first.value) { format(metric, $0) }
+    }
+
     private func format(_ metric: ProgressMetric, _ value: Double) -> String {
         metric == .oneRepMax ? GravityFormat.weight(value.rounded()) : GravityFormat.volume(value)
     }
@@ -69,7 +75,9 @@ struct ExerciseProgressHero: View {
             value: series(selected, in: history).last.map { format(selected, $0.value) } ?? "–",
             caption: "\(selected.title) · zuletzt",
             rating: split.current.isEmpty ? nil : GravityFormat.dateRange(range.interval()),
-            ratingColor: GravityColor.textSecondary
+            ratingColor: GravityColor.textSecondary,
+            change: periodChange(split.current, metric: selected),
+            changeCaption: String(localized: "im Zeitraum")
         )
         bestLine(metricItem(selected, history: history))
         DetailChart(

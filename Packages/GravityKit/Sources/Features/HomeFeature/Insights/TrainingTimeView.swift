@@ -39,7 +39,9 @@ struct TrainingTimeView: View {
                 value: GravityFormat.duration(current.duration),
                 caption: GravityFormat.dateRange(range.interval()),
                 rating: WeeklyGoalText.sessionCount(current.workouts),
-                ratingColor: GravityColor.cardio
+                ratingColor: GravityColor.cardio,
+                change: previous.flatMap { MetricTrend(current: current.duration, previous: $0.duration) },
+                changeCaption: String(localized: "zum Zeitraum davor")
             )
             MetricStrip(items: metricItems(current: current, previous: previous), selection: $metric)
             DetailChart(
