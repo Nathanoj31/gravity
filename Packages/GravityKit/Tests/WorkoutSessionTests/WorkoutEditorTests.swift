@@ -296,4 +296,16 @@ struct WorkoutEditorInputTests {
         editor.adjustRepsOfNextSet(by: -1)
         #expect(entry.setGroups.first?.sets.first?.reps == 9)
     }
+
+    @Test func liveActivityRepsKeepPlaceholderWeight() throws {
+        let (editor, entry) = try makeLive()
+        let first = try #require(entry.setGroups.first)
+        editor.apply(SetValues(weight: 40, reps: 8), to: first)
+        editor.toggleCompletion(of: first, in: entry)
+        editor.adjustRepsOfNextSet(by: 1)
+        let second = try #require(entry.setGroups.first { $0.order == 1 }?.sets.first)
+        #expect(second.weight == 40)
+        #expect(second.reps == 9)
+        #expect(editor.nextValues(in: entry)?.weight == 40)
+    }
 }
