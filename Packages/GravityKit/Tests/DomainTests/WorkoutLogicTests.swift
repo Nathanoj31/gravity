@@ -242,8 +242,10 @@ struct TrainingGoalsTests {
         #expect(goals.open.map(\.exerciseName) == ["Bankdrücken", "Front Lever"])
         #expect(goals.goals(for: exercise) == [bench])
 
-        #expect(goals.markAchieved(bench.id, at: Date(timeIntervalSince1970: 5_000)))
-        #expect(!goals.markAchieved(bench.id, at: Date(timeIntervalSince1970: 6_000)))
+        let first = goals.markAchieved(bench.id, at: Date(timeIntervalSince1970: 5_000))
+        let second = goals.markAchieved(bench.id, at: Date(timeIntervalSince1970: 6_000))
+        #expect(first)
+        #expect(!second)
         #expect(goals.achieved.first?.achievedAt == Date(timeIntervalSince1970: 5_000))
         #expect(goals.open == [lever])
 
