@@ -40,13 +40,11 @@ public struct ExerciseLibraryView: View {
 
     public var body: some View {
         NavigationStack {
-            List {
+            // Gleicher Look wie Übungen und Skills: Sternenhimmel, Abschnitte als Panels mit Symbol-Titeln.
+            GravityList(backdrop: .overview) {
                 filterBar
                 content
             }
-            .listStyle(.plain)
-            .scrollContentBackground(.hidden)
-            .background(GravityColor.background)
             .navigationTitle("Bibliothek")
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Suchen")
@@ -75,17 +73,23 @@ public struct ExerciseLibraryView: View {
         let custom = matches.filter { !$0.isBuiltIn }
 
         if !isFiltering, !favorites.isEmpty {
-            Section("Favoriten") {
+            Section {
                 ForEach(favorites) { row($0) }
+            } header: {
+                SectionTitle(String(localized: "Favoriten"))
             }
         }
-        Section("Eigene Übungen") {
+        Section {
             createRow
             ForEach(custom) { row($0) }
+        } header: {
+            SectionTitle(String(localized: "Eigene Übungen"))
         }
         ForEach(LibraryLetterGroup.make(matches.filter(\.isBuiltIn))) { group in
-            Section(group.letter) {
+            Section {
                 ForEach(group.exercises) { row($0) }
+            } header: {
+                SectionTitle(group.letter)
             }
         }
         if matches.isEmpty, isFiltering {
@@ -133,14 +137,7 @@ public struct ExerciseLibraryView: View {
             }
         }
         .scrollIndicators(.hidden)
-        .listRowInsets(EdgeInsets(
-            top: GravitySpacing.xSmall,
-            leading: GravitySpacing.screenHorizontal,
-            bottom: GravitySpacing.xSmall,
-            trailing: 0
-        ))
-        .listRowBackground(Color.clear)
-        .listRowSeparator(.hidden)
+        .listHeaderRow()
     }
 
     private var createRow: some View {
@@ -160,7 +157,6 @@ public struct ExerciseLibraryView: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .listRowBackground(Color.clear)
     }
 
     private func row(_ exercise: Exercise) -> some View {
@@ -171,7 +167,6 @@ public struct ExerciseLibraryView: View {
             onInfo: { detail = exercise },
             onSelect: { select(exercise) }
         )
-        .listRowBackground(Color.clear)
     }
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {

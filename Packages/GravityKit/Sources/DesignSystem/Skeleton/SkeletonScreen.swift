@@ -19,12 +19,18 @@ public enum SkeletonLayout: Sendable {
         case .dashboard, .list: false
         }
     }
+
+    /// Wie auf der fertigen Seite: Tab-Startseiten auf dem Sternenhimmel (`GravityScreen`), der Rest einfarbig.
+    var backdrop: ScreenBackdrop {
+        usesInlineTitle ? .plain : .overview
+    }
 }
 
 /// Ganze Seite aus Platzhaltern mit Schimmer. Nutzt dieselben Ränder wie `GravityScreen` und `DetailScreen`.
 public struct SkeletonScreen: View {
     private let layout: SkeletonLayout
     private let title: String?
+    @Environment(\.showsStarField) private var showsStarField
 
     /// - Parameter title: Titel der Navigationsleiste wie auf der fertigen Seite, damit er nicht nachspringt.
     public init(_ layout: SkeletonLayout, title: String? = nil) {
@@ -41,7 +47,9 @@ public struct SkeletonScreen: View {
                         .padding(.top, GravitySpacing.xSmall)
                         .padding(.bottom, GravitySpacing.xLarge)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background { HeroBackground() }
+                        .background {
+                            if !layout.backdrop.showsStars(setting: showsStarField) { HeroBackground() }
+                        }
                 }
                 VStack(alignment: .leading, spacing: GravitySpacing.large) {
                     content
@@ -55,7 +63,7 @@ public struct SkeletonScreen: View {
         }
         .scrollIndicators(.hidden)
         .scrollDisabled(true)
-        .background(GravityColor.background)
+        .screenBackground(layout.backdrop)
         .modifier(SkeletonTitle(title: title, isInline: layout.usesInlineTitle))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("Wird geladen"))

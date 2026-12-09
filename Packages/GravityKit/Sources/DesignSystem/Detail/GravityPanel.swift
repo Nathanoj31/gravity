@@ -16,10 +16,7 @@ public struct GravityPanel<Content: View>: View {
     public var body: some View {
         VStack(alignment: .leading, spacing: GravitySpacing.small) {
             if let title {
-                Text(title)
-                    .font(GravityFont.sectionTitle)
-                    .foregroundStyle(GravityColor.textPrimary)
-                    .accessibilityAddTraits(.isHeader)
+                SectionTitle(title)
             }
 
             Group(subviews: content) { subviews in

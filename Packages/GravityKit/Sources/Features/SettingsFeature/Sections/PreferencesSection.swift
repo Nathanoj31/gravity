@@ -6,6 +6,7 @@ struct PreferencesSection: View {
     @AppStorage(GravityUnits.weightKey) private var weightUnit = WeightUnit.kilograms
     @AppStorage(GravityUnits.distanceKey) private var distanceUnit = DistanceUnit.kilometers
     @AppStorage(AccentChoice.storageKey) private var accent = AccentChoice.red
+    @AppStorage(ScreenBackdrop.starFieldSettingKey) private var showsStarField = true
 
     var body: some View {
         GravityPanel(
@@ -26,6 +27,17 @@ struct PreferencesSection: View {
                 .fixedSize()
             }
             accentRow
+        }
+
+        GravityPanel(
+            footer: "An: Übersichten wie Home und Übungen liegen auf dem Sternenhimmel der Skills. Aus: grauer Kopf wie vorher."
+        ) {
+            PanelToggleRow(
+                title: String(localized: "Sternenhimmel"),
+                systemImage: "sparkles",
+                tint: GravityColor.highlight,
+                isOn: $showsStarField.animation()
+            )
         }
     }
 
