@@ -5,7 +5,7 @@ import Persistence
 import SwiftData
 import SwiftUI
 
-/// Offene Ziele mit Prognose auf Home (AN-16), höchstens drei; ein Tipp öffnet die Zielübersicht.
+/// Offene Ziele mit Prognose auf Home (AN-17), höchstens drei; ein Tipp öffnet die Zielübersicht.
 struct HomeGoalsSection: View {
     /// Ändert sich nach jedem Training, damit Bestwerte und Prognosen neu rechnen.
     let workoutCount: Int

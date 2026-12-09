@@ -1,6 +1,6 @@
 import Foundation
 
-/// Was ein Ziel misst (AN-16).
+/// Was ein Ziel misst (AN-17).
 public enum GoalMetric: Hashable, Codable, Sendable {
     /// Gewicht für mindestens `reps` Wdh., z. B. „100 kg Bankdrücken“ (`reps: 1`).
     /// Bei Übungen mit Zusatzgewicht zählt das Zusatzgewicht, z. B. „Dips +40 kg“.
@@ -37,7 +37,7 @@ public enum GoalMetric: Hashable, Codable, Sendable {
     }
 }
 
-/// Ein persönliches Ziel zu einer Übung, z. B. „100 kg Bank“ oder „Front Lever 10 s“ (AN-16).
+/// Ein persönliches Ziel zu einer Übung, z. B. „100 kg Bank“ oder „Front Lever 10 s“ (AN-17).
 ///
 /// Ziele liegen bewusst nicht in der Datenbank, sondern als JSON in den Einstellungen (`TrainingGoals`):
 /// so braucht es keine neue Schema-Version, und das Backup nimmt sie trotzdem mit.
@@ -165,7 +165,7 @@ public struct GoalPoint: Hashable, Sendable {
     }
 }
 
-/// Wann ein Ziel voraussichtlich erreicht ist (AN-16).
+/// Wann ein Ziel voraussichtlich erreicht ist (AN-17).
 public enum GoalForecast: Hashable, Sendable {
     /// Schon geschafft, am angegebenen Tag.
     case reached(Date)

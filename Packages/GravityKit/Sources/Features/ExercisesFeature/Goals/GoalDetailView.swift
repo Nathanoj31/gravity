@@ -6,7 +6,7 @@ import Persistence
 import SwiftData
 import SwiftUI
 
-/// Ein Ziel im Detail (AN-16): Verlauf der besten Werte, Ziellinie und gestrichelte Prognose bis zum Ziel.
+/// Ein Ziel im Detail (AN-17): Verlauf der besten Werte, Ziellinie und gestrichelte Prognose bis zum Ziel.
 struct GoalDetailView: View {
     let goalID: UUID
     let repository: any ExerciseRepository

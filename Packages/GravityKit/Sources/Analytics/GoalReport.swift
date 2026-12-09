@@ -5,7 +5,7 @@ import Persistence
 import StrengthEngine
 import SwiftData
 
-/// Stand und Prognose eines Ziels aus dem Verlauf der Übung (AN-16).
+/// Stand und Prognose eines Ziels aus dem Verlauf der Übung (AN-17).
 @MainActor
 public enum GoalReport {
     /// - Parameter exercise: Übung des Ziels; `nil`, wenn sie gelöscht wurde (dann ohne Verlauf).

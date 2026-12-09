@@ -12,7 +12,7 @@ public enum TrainingAction: Hashable, Sendable {
     case openExercises
     /// Skill-Baum mit Progressionen und Max-Tests (CA-05, CA-09).
     case openSkills
-    /// Ziele mit Prognose (AN-16).
+    /// Ziele mit Prognose (AN-17).
     case openGoals
     /// Trainingstag eines Plans starten (PL-01, PL-02).
     case startPlanDay(UUID)

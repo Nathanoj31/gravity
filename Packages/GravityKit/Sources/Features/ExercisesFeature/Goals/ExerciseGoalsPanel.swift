@@ -4,7 +4,7 @@ import Domain
 import Persistence
 import SwiftUI
 
-/// Ziele dieser Übung auf ihrer Detailseite, mit „Ziel setzen“ (AN-16).
+/// Ziele dieser Übung auf ihrer Detailseite, mit „Ziel setzen“ (AN-17).
 struct ExerciseGoalsPanel: View {
     let exercise: Exercise
     let repository: any ExerciseRepository

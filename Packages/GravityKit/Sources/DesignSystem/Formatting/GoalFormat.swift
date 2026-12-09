@@ -1,7 +1,7 @@
 import Domain
 import Foundation
 
-/// Texte für Ziele mit Prognose (AN-16): Werte, Zielangabe und Prognose in Worten.
+/// Texte für Ziele mit Prognose (AN-17): Werte, Zielangabe und Prognose in Worten.
 public enum GoalFormat {
     /// Wert in der Einheit des Ziels, z. B. `92,5 kg`, `+40 kg`, `12 Wdh.` oder `8 s`.
     public static func value(_ value: Double, metric: GoalMetric, kind: ExerciseKind?) -> String {

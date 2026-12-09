@@ -1,7 +1,7 @@
 import Domain
 import SwiftUI
 
-/// Ein Ziel mit Fortschritt und Prognose (AN-16), z. B. auf Home, in der Zielübersicht und auf der Übungsseite.
+/// Ein Ziel mit Fortschritt und Prognose (AN-17), z. B. auf Home, in der Zielübersicht und auf der Übungsseite.
 ///
 /// Oben Übung und Zielwert, darunter der Bestwert als große Zahl, ein Balken bis zum Ziel und die Prognose
 /// („Ca. Mitte März · +1,2 kg pro Woche“). Erreichte Ziele sind grün.

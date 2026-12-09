@@ -19,6 +19,6 @@ public enum HomeAction: Hashable, Sendable {
     case startPlanDay(UUID)
     /// Laufendes Training wieder öffnen.
     case resumeWorkout
-    /// Ziele mit Prognose (AN-16).
+    /// Ziele mit Prognose (AN-17).
     case openGoals
 }

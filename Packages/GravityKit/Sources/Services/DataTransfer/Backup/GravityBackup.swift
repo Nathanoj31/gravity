@@ -37,7 +37,7 @@ struct GravityBackup: Codable, Sendable, Equatable {
     var plateInventory: [PlateInventoryRecord] = []
     var barProfiles: [BarProfileRecord] = []
     var importRecords: [ImportedItemRecord] = []
-    /// Ziele mit Prognose (AN-16) liegen in den Einstellungen statt in der Datenbank.
+    /// Ziele mit Prognose (AN-17) liegen in den Einstellungen statt in der Datenbank.
     /// `nil` in älteren Backups: Beim Einspielen bleiben die vorhandenen Ziele dann stehen.
     var goals: [TrainingGoal]?
 

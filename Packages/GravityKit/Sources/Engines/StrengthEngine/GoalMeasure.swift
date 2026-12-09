@@ -1,7 +1,7 @@
 import Domain
 import Foundation
 
-/// Liest aus einem Training den Wert, der für ein Ziel zählt (AN-16).
+/// Liest aus einem Training den Wert, der für ein Ziel zählt (AN-17).
 ///
 /// Es zählen nur saubere Arbeitssätze (`recordSets`, CA-08) und keine Sätze mit Band oder fremder Hilfe.
 /// Gewichtsziele werden über Epley auf die Ziel-Wdh. umgerechnet: 90 kg × 5 zählt für „100 kg × 1“ als

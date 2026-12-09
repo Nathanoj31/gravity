@@ -1,7 +1,7 @@
 import Domain
 import Foundation
 
-/// Schätzt, wann ein Ziel erreicht ist, aus den besten Werten der letzten Trainings (AN-16).
+/// Schätzt, wann ein Ziel erreicht ist, aus den besten Werten der letzten Trainings (AN-17).
 ///
 /// Methode: robuste Trendgerade (Theil-Sen: Median aller paarweisen Steigungen) über die Werte der letzten
 /// `windowDays` Tage. Ein einzelner Ausreißer (Supertag, Krankheit) verschiebt sie kaum. Die Prognose gilt

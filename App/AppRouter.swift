@@ -56,7 +56,7 @@ enum AppDestination: Hashable {
     case skills
     case exercise(UUID)
     case workout(UUID)
-    /// Ziele mit Prognose (AN-16).
+    /// Ziele mit Prognose (AN-17).
     case goals
 }
 

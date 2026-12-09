@@ -5,7 +5,7 @@ import Persistence
 import SwiftData
 import SwiftUI
 
-/// Ziel anlegen oder ändern (AN-16): Übung, Art (Gewicht, Wdh., Halten) und Zielwert.
+/// Ziel anlegen oder ändern (AN-17): Übung, Art (Gewicht, Wdh., Halten) und Zielwert.
 /// Unten steht sofort, wo du gerade stehst und was die Prognose sagt.
 struct GoalEditorSheet: View {
     let request: GoalEditorRequest

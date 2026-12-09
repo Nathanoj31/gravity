@@ -5,7 +5,7 @@ import Persistence
 import SwiftData
 import SwiftUI
 
-/// Ziele mit Prognose (AN-16): offene Ziele mit Fortschritt und geschätztem Datum, darunter die geschafften.
+/// Ziele mit Prognose (AN-17): offene Ziele mit Fortschritt und geschätztem Datum, darunter die geschafften.
 ///
 /// Ziele liegen als JSON in den Einstellungen (`TrainingGoals`), die Werte kommen aus dem Verlauf der Übung.
 public struct GoalsView: View {
