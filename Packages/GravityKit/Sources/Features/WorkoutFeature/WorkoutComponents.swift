@@ -35,6 +35,7 @@ struct WorkoutExerciseList: View {
                 ExerciseCard(editor: editor, entry: entry, isCurrent: entry.id == current?.id, dragTracker: dragTracker) { action in
                     switch action {
                     case .editNote(let entry): noteEntry = entry
+                    case .resolveNote(let note): resolve(note)
                     case .swap(let entry): swappingEntry = entry
                     case .plates(let entry): platesEntry = entry
                     case .lastTime(let entry): lastTimeEntry = entry
@@ -95,6 +96,20 @@ struct WorkoutExerciseList: View {
             MachineSettingsSheet(editor: editor, entry: entry)
         }
         .errorAlert(Binding { editor.errorMessage } set: { editor.errorMessage = $0 })
+    }
+
+    /// Hakt eine angeheftete Notiz ab: Sie wird gelöscht und verschwindet aus allen Trainings.
+    private func resolve(_ note: ExerciseNote) {
+        var pinned = PinnedNotes.load()
+        pinned.set(false, for: note.id)
+        withAnimation(.snappy) {
+            do {
+                try exerciseRepository.delete(note)
+            } catch {
+                editor.errorMessage = error.localizedDescription
+            }
+            pinned.save()
+        }
     }
 }
 
@@ -191,14 +206,23 @@ struct WorkoutNoteSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var text = ""
     @State private var forVariantOnly = true
+    /// Angeheftet = Erinnerung fürs nächste Mal („Griff enger“), die oben steht, bis man sie abhakt (EX-13).
+    @State private var isPinned = true
 
     var body: some View {
         NavigationStack {
             GravityForm {
-                TextField("z. B. Sitz Stufe 4", text: $text, axis: .vertical)
+                TextField(isPinned ? "z. B. Griff enger" : "z. B. Sitz Stufe 4", text: $text, axis: .vertical)
                     .lineLimit(2...6)
-                if let variant = entry.variant {
-                    Toggle("Nur für \(variant.name)", isOn: $forVariantOnly)
+                Section {
+                    Toggle("Bis zum Abhaken oben anheften", isOn: $isPinned)
+                    if let variant = entry.variant {
+                        Toggle("Nur für \(variant.name)", isOn: $forVariantOnly)
+                    }
+                } footer: {
+                    Text(isPinned
+                        ? "Steht bei jedem Training oben an der Übung, bis du sie abhakst."
+                        : "Bleibt dauerhaft an der Übung, z. B. für feste Einstellungen.")
                 }
             }
             .navigationTitle("Notiz")
@@ -214,7 +238,14 @@ struct WorkoutNoteSheet: View {
 
     private func save() {
         guard let exercise = entry.exercise else { return }
-        _ = try? repository.saveNote(text, to: nil, of: exercise, variant: forVariantOnly ? entry.variant : nil)
+        guard let note = try? repository.saveNote(text, to: nil, of: exercise, variant: forVariantOnly ? entry.variant : nil) else {
+            return
+        }
+        if isPinned {
+            var pinned = PinnedNotes.load()
+            pinned.set(true, for: note.id)
+            pinned.save()
+        }
         dismiss()
     }
 }

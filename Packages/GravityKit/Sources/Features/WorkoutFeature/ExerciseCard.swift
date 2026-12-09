@@ -18,6 +18,7 @@ struct ExerciseCard: View {
     let onAction: @MainActor (ExerciseCardAction) -> Void
     /// Eine andere Übung schwebt per Drag über der Karte: Loslassen verbindet beide zum Supersatz.
     @State private var isSupersetTarget = false
+    @AppStorage(PinnedNotes.storageKey) private var pinnedStorage = ""
 
     /// Fläche der aktuellen Übung: eine Stufe dunkler als der Seitenhintergrund.
     static let currentFill = Color(hex: 0x0D0E12)
@@ -118,9 +119,16 @@ struct ExerciseCard: View {
         }
     }
 
+    /// Angeheftete Notizen („Griff enger“) zuerst und mit Haken zum Erledigen, danach die festen Notizen.
     @ViewBuilder private var notes: some View {
+        let pinned = PinnedNotes(storage: pinnedStorage)
         let notes = entry.exercise?.notes(for: entry.variant) ?? []
-        ForEach(notes) { note in
+        ForEach(notes.filter { pinned.contains($0.id) }) { note in
+            PinnedNoteRow(text: note.text) {
+                onAction(.resolveNote(note))
+            }
+        }
+        ForEach(notes.filter { !pinned.contains($0.id) }) { note in
             Button {
                 onAction(.editNote(entry))
             } label: {
@@ -178,6 +186,40 @@ struct ExerciseCard: View {
     }
 }
 
+/// Angeheftete Notiz oben in der Übungskarte: Stecknadel, Text und ein Haken zum Abhaken (EX-13).
+/// Neutral statt Warnfarbe, damit sie neben den grünen Sätzen ruhig bleibt.
+struct PinnedNoteRow: View {
+    let text: String
+    let onResolve: @MainActor () -> Void
+
+    var body: some View {
+        HStack(alignment: .center, spacing: GravitySpacing.small) {
+            Image(systemName: "pin.fill")
+                .font(.caption.weight(.bold))
+                .foregroundStyle(GravityColor.warning)
+                .accessibilityHidden(true)
+            Text(text)
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(GravityColor.textPrimary)
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Button(action: onResolve) {
+                Image(systemName: "checkmark")
+                    .font(.footnote.weight(.bold))
+                    .foregroundStyle(GravityColor.textSecondary)
+                    .frame(width: 32, height: 32)
+                    .overlay { Circle().strokeBorder(GravityColor.Data.comparison, lineWidth: 1.5) }
+                    .frame(width: 44, height: 44)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Notiz abhaken")
+        }
+        .padding(.leading, GravitySpacing.small)
+        .background(GravityColor.surfaceElevated, in: .rect(cornerRadius: GravityRadius.icon, style: .continuous))
+    }
+}
+
 /// Kleine Kapsel in der Übungskarte, z. B. Gerät oder „Notiz hinzufügen“.
 struct CardChip: View {
     let title: String
@@ -229,6 +271,8 @@ struct VariantMenu: View {
 /// Aktionen einer Karte, die ein Sheet in der Liste öffnen.
 enum ExerciseCardAction {
     case editNote(WorkoutExercise)
+    /// Angeheftete Notiz abhaken: Sie hat ihren Zweck erfüllt und wird gelöscht.
+    case resolveNote(ExerciseNote)
     /// „Gerät belegt“ bzw. „Übung tauschen“: später, andere Übung vorziehen oder Ersatzübung.
     case swap(WorkoutExercise)
     case plates(WorkoutExercise)
