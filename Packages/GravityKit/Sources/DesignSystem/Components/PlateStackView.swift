@@ -1,11 +1,12 @@
 import SwiftUI
 
-/// Scheiben einer Stangenseite (WO-05) als Seitenansicht einer echten Stange: Hülse aus Metall, Bund innen,
-/// die Scheiben von schwer nach leicht mit dem Gewicht auf dem Rand und außen der Verschluss.
-/// Daneben dasselbe als Text („pro Seite 20 + 15 + 5“).
+/// Was auf die Stange kommt (WO-05), als Seitenansicht der ganzen Langhantel: in der Mitte die Griffstange,
+/// links und rechts gespiegelt Bund, Scheiben (schwerste innen) mit dem Gewicht auf dem Rand und Verschluss.
+/// Darunter dasselbe als Text („pro Seite 20 + 15 + 5“).
 ///
 /// Farben und Höhen wie bei Wettkampfscheiben (25 rot, 20 blau, 15 gelb, 10 grün, 5 weiß …), damit man im Gym
 /// ohne Lesen sieht, was auf die Stange kommt. Ein Verlauf über jede Scheibe lässt sie rund wirken.
+/// Passt die Stange nicht in die Breite, wird sie kleiner statt abgeschnitten.
 public struct PlateStackView: View {
     private let platesPerSide: [Double]
     private let scale: CGFloat
@@ -19,18 +20,23 @@ public struct PlateStackView: View {
     }
 
     public var body: some View {
-        HStack(spacing: GravitySpacing.small) {
-            BarbellSleeve(platesPerSide: platesPerSide, scale: scale)
-            VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: 6 * scale) {
+            ViewThatFits(in: .horizontal) {
+                ForEach([CGFloat(1), 0.8, 0.62], id: \.self) { factor in
+                    BarbellGraphic(platesPerSide: platesPerSide, scale: scale * factor)
+                }
+            }
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text("pro Seite")
-                    .font(.caption.weight(.semibold))
                     .foregroundStyle(GravityColor.textTertiary)
                 Text(sideText)
-                    .font(.subheadline.weight(.bold).monospacedDigit())
                     .foregroundStyle(GravityColor.textSecondary)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.8)
+                    .fontWeight(.bold)
+                    .monospacedDigit()
             }
+            .font(.footnote.weight(.semibold))
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("Pro Seite auflegen: \(sideText) Kilogramm"))
@@ -41,52 +47,62 @@ public struct PlateStackView: View {
     }
 }
 
-/// Die Hülse mit Bund, Scheiben und Verschluss.
+/// Die ganze Langhantel: linke Seite gespiegelt, Griffstange, rechte Seite.
+private struct BarbellGraphic: View {
+    let platesPerSide: [Double]
+    let scale: CGFloat
+
+    var body: some View {
+        HStack(spacing: 0) {
+            BarbellSleeve(platesPerSide: platesPerSide, scale: scale, isMirrored: true)
+            Rectangle()
+                .fill(BarbellSleeve.metal)
+                .frame(height: 7 * scale)
+                .frame(minWidth: 24 * scale, idealWidth: 24 * scale, maxWidth: 90 * scale)
+            BarbellSleeve(platesPerSide: platesPerSide, scale: scale, isMirrored: false)
+        }
+        .frame(height: BarbellSleeve.height * scale)
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Eine Hülse von innen nach außen: Bund, Scheiben von schwer nach leicht, Verschluss, Hülsenende.
+/// Die linke Seite ist gespiegelt, die Zahlen darauf bleiben lesbar.
 private struct BarbellSleeve: View {
     static let height: CGFloat = 64
     private static let plateSpacing: CGFloat = 1.5
 
     let platesPerSide: [Double]
     let scale: CGFloat
+    let isMirrored: Bool
 
     var body: some View {
-        ZStack(alignment: .leading) {
-            // Hülse, ragt rechts über den Verschluss hinaus.
-            RoundedRectangle(cornerRadius: 4 * scale, style: .continuous)
-                .fill(Self.metal)
-                .frame(width: sleeveLength, height: 12 * scale)
-                .padding(.leading, 8 * scale)
-            // Stangenende links.
+        HStack(spacing: Self.plateSpacing * scale) {
+            // Bund innen.
             RoundedRectangle(cornerRadius: 2 * scale)
                 .fill(Self.metal)
-                .frame(width: 10 * scale, height: 6 * scale)
-            HStack(spacing: Self.plateSpacing * scale) {
-                // Bund innen.
-                RoundedRectangle(cornerRadius: 2 * scale)
-                    .fill(Self.metal)
-                    .frame(width: 6 * scale, height: 22 * scale)
-                    .padding(.trailing, 0.5 * scale)
-                ForEach(Array(platesPerSide.enumerated()), id: \.offset) { _, weight in
-                    PlateSide(weight: weight, scale: scale)
-                }
-                // Verschluss außen.
-                RoundedRectangle(cornerRadius: 2 * scale)
-                    .fill(Color(hex: 0x2B2D33))
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 2 * scale).strokeBorder(Color(hex: 0x55585F), lineWidth: 1)
-                    }
-                    .frame(width: 7 * scale, height: 18 * scale)
-                    .padding(.leading, 1 * scale)
+                .frame(width: 6 * scale, height: 22 * scale)
+            ForEach(Array(platesPerSide.enumerated()), id: \.offset) { _, weight in
+                PlateSide(weight: weight, scale: scale, isMirrored: isMirrored)
             }
-            .padding(.leading, 10 * scale)
+            // Verschluss außen.
+            RoundedRectangle(cornerRadius: 2 * scale)
+                .fill(Color(hex: 0x2B2D33))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 2 * scale).strokeBorder(Color(hex: 0x55585F), lineWidth: 1)
+                }
+                .frame(width: 7 * scale, height: 18 * scale)
+                .padding(.leading, 1 * scale)
+            // Hülsenende ragt über den Verschluss hinaus.
+            Color.clear.frame(width: 12 * scale, height: 1)
         }
-        .frame(height: Self.height * scale)
-        .accessibilityHidden(true)
-    }
-
-    private var sleeveLength: CGFloat {
-        let plates = platesPerSide.reduce(CGFloat(0)) { $0 + PlateStyle(weight: $1).thickness + Self.plateSpacing }
-        return (plates + 40) * scale
+        .background {
+            RoundedRectangle(cornerRadius: 4 * scale, style: .continuous)
+                .fill(Self.metal)
+                .frame(height: 12 * scale)
+        }
+        .scaleEffect(x: isMirrored ? -1 : 1)
     }
 
     /// Gebürstetes Metall: oben hell, unten dunkel.
@@ -114,6 +130,8 @@ private struct PlateSide: View {
 
     let weight: Double
     let scale: CGFloat
+    /// Auf der gespiegelten Seite wird die Zahl zurückgespiegelt, damit sie lesbar bleibt.
+    var isMirrored = false
 
     var body: some View {
         let style = PlateStyle(weight: weight)
@@ -137,6 +155,7 @@ private struct PlateSide: View {
                     .lineLimit(1)
                     .fixedSize()
                     .rotationEffect(.degrees(-90))
+                    .scaleEffect(x: isMirrored ? -1 : 1)
             }
             .frame(width: width, height: height)
     }
