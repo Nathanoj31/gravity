@@ -33,6 +33,7 @@ public struct ExerciseDetailView: View {
         } content: {
             infoPanel
             SkillStagePanel(exercise: exercise)
+            ExerciseGoalsPanel(exercise: exercise, repository: repository)
             ExerciseHistoryPanels(history: history)
             VariantsSection(exercise: exercise, repository: repository) { sheet = $0 }
             NotesSection(exercise: exercise, repository: repository) { sheet = $0 }

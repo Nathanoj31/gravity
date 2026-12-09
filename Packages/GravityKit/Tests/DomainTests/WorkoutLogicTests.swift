@@ -228,3 +228,34 @@ struct BuiltInExerciseCatalogTests {
         #expect(BuiltInExerciseCatalog.all.allSatisfy { $0.primaryMuscles.isDisjoint(with: $0.secondaryMuscles) })
     }
 }
+
+struct TrainingGoalsTests {
+    @Test func storesAsJSONTextAndKeepsOrder() throws {
+        let exercise = UUID()
+        let bench = TrainingGoal(exerciseID: exercise, exerciseName: "Bankdrücken", metric: .load(reps: 1), target: 100,
+                                 createdAt: Date(timeIntervalSince1970: 1_000))
+        let lever = TrainingGoal(exerciseID: UUID(), exerciseName: "Front Lever", metric: .hold, target: 10,
+                                 createdAt: Date(timeIntervalSince1970: 2_000))
+        var goals = TrainingGoals([lever, bench])
+        let restored = try #require(TrainingGoals(rawValue: goals.rawValue))
+        #expect(restored == goals)
+        #expect(goals.open.map(\.exerciseName) == ["Bankdrücken", "Front Lever"])
+        #expect(goals.goals(for: exercise) == [bench])
+
+        #expect(goals.markAchieved(bench.id, at: Date(timeIntervalSince1970: 5_000)))
+        #expect(!goals.markAchieved(bench.id, at: Date(timeIntervalSince1970: 6_000)))
+        #expect(goals.achieved.first?.achievedAt == Date(timeIntervalSince1970: 5_000))
+        #expect(goals.open == [lever])
+
+        goals.remove(lever.id)
+        #expect(goals.items.count == 1)
+        #expect(TrainingGoals(rawValue: "kaputt") == nil)
+    }
+
+    @Test func goalKindsFitTheExercise() {
+        #expect(GoalMetric.options(for: .weightReps) == [.load(reps: 1)])
+        #expect(GoalMetric.options(for: .weightedBodyweight) == [.load(reps: 1), .reps])
+        #expect(GoalMetric.options(for: .duration) == [.hold])
+        #expect(GoalMetric.options(for: .cardio).isEmpty)
+    }
+}

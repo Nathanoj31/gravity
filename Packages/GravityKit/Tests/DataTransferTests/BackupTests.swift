@@ -34,6 +34,24 @@ struct BackupTests {
         #expect(workout.planDay?.plan?.name == "Push/Pull")
     }
 
+    @Test func goalsTravelWithTheBackup() throws {
+        let suite = "gravity.tests.goals.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let goal = TrainingGoal(exerciseID: UUID(), exerciseName: "Bankdrücken", metric: .load(reps: 1), target: 100, createdAt: start)
+        defaults.set(TrainingGoals([goal]).rawValue, forKey: TrainingGoals.storageKey)
+
+        let container = try GravityModelContainer.make(.inMemory)
+        let backup = try GravityBackup.snapshot(of: container.mainContext, createdAt: start, appVersion: "1.0 (1)", defaults: defaults)
+        let decoded = try GravityBackup.decode(try backup.encoded())
+        #expect(decoded.goals == [goal])
+
+        // Ältere Backups ohne Ziele lassen die Liste weg; dann bleiben vorhandene Ziele unangetastet.
+        var old = backup
+        old.goals = nil
+        #expect(try GravityBackup.decode(try old.encoded()).goals == nil)
+    }
+
     @Test func restoreReplacesExistingData() throws {
         let container = try GravityModelContainer.make(.inMemory)
         let context = container.mainContext

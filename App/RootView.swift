@@ -160,6 +160,8 @@ extension RootView {
             SkillTreeView(repository: container.exercises, canStartMaxTest: !container.session.isActive) {
                 router.openWorkout(.maxTest)
             }
+        case .goals:
+            GoalsView(repository: container.exercises)
         case .exercise(let id):
             if let exercise = try? container.exercises.exercise(withID: id) {
                 ExerciseDetailView(exercise: exercise, repository: container.exercises)

@@ -123,3 +123,48 @@ public extension Exercise {
         return stored + similar
     }
 }
+
+// MARK: - Nächster Plan-Tag
+
+public extension Plan {
+    /// Zuletzt abgeschlossenes Training aus diesem Plan, samt Trainingstag.
+    var lastFinishedWorkout: (day: PlanDay, workout: Workout)? {
+        orderedDays
+            .flatMap { day in
+                (day.workouts ?? [])
+                    .filter { $0.endedAt != nil }
+                    .map { (day: day, workout: $0) }
+            }
+            .max { $0.workout.startedAt < $1.workout.startedAt }
+    }
+
+    /// Fälliger Trainingstag des Splits: der Tag nach dem zuletzt trainierten, sonst der erste (PL-02).
+    var nextDay: PlanDay? {
+        let days = orderedDays
+        guard !days.isEmpty else { return nil }
+        guard let last = lastFinishedWorkout, let index = days.firstIndex(where: { $0.id == last.day.id }) else {
+            return days.first
+        }
+        return days[(index + 1) % days.count]
+    }
+}
+
+/// Welcher Tag des Splits dran ist, für Home und die Karte „Als Nächstes“ im Training-Tab (PL-02).
+public struct UpNextPlanDay {
+    public let plan: Plan
+    public let day: PlanDay
+    /// Heute schon trainierter Tag dieses Plans, z. B. „Push“, wenn danach „Pull“ dran ist.
+    public let doneToday: PlanDay?
+
+    /// Zuletzt genutzter Plan mit mindestens einem Tag; `nil` ohne Pläne.
+    public static func find(in plans: [Plan], now: Date = .now, calendar: Calendar = .current) -> UpNextPlanDay? {
+        let sorted = plans.sorted { ($0.lastUsedAt ?? $0.createdAt) > ($1.lastUsedAt ?? $1.createdAt) }
+        for plan in sorted where !plan.isArchived {
+            guard let day = plan.nextDay else { continue }
+            let last = plan.lastFinishedWorkout
+            let doneToday = last.flatMap { calendar.isDate($0.workout.startedAt, inSameDayAs: now) ? $0.day : nil }
+            return UpNextPlanDay(plan: plan, day: day, doneToday: doneToday)
+        }
+        return nil
+    }
+}
