@@ -1,9 +1,11 @@
 import SwiftUI
 
-/// Scheiben einer Stangenseite als kleine Grafik (WO-05): Hülse mit Klemme, schwerste Scheibe innen.
+/// Scheiben einer Stangenseite (WO-05) als Seitenansicht einer echten Stange: Hülse aus Metall, Bund innen,
+/// die Scheiben von schwer nach leicht mit dem Gewicht auf dem Rand und außen der Verschluss.
+/// Daneben dasselbe als Text („pro Seite 20 + 15 + 5“).
 ///
-/// Farben und Größen wie bei Wettkampfscheiben (25 rot, 20 blau, 15 gelb, 10 grün, 5 weiß …), damit man im Gym
-/// ohne Lesen sieht, was auf die Stange kommt. Daneben steht dasselbe als Text, z. B. „20 + 10 + 2,5“.
+/// Farben und Höhen wie bei Wettkampfscheiben (25 rot, 20 blau, 15 gelb, 10 grün, 5 weiß …), damit man im Gym
+/// ohne Lesen sieht, was auf die Stange kommt. Ein Verlauf über jede Scheibe lässt sie rund wirken.
 public struct PlateStackView: View {
     private let platesPerSide: [Double]
     private let scale: CGFloat
@@ -18,53 +20,20 @@ public struct PlateStackView: View {
 
     public var body: some View {
         HStack(spacing: GravitySpacing.small) {
-            graphic
+            BarbellSleeve(platesPerSide: platesPerSide, scale: scale)
             VStack(alignment: .leading, spacing: 0) {
-                Text("je Seite")
-                    .font(.caption2.weight(.medium))
+                Text("pro Seite")
+                    .font(.caption.weight(.semibold))
                     .foregroundStyle(GravityColor.textTertiary)
                 Text(sideText)
-                    .font(.footnote.weight(.semibold).monospacedDigit())
+                    .font(.subheadline.weight(.bold).monospacedDigit())
                     .foregroundStyle(GravityColor.textSecondary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("Scheiben je Seite: \(sideText)"))
-    }
-
-    private var graphic: some View {
-        let height = PlateStyle.maxHeight * scale
-        return ZStack(alignment: .leading) {
-            // Hülse der Stange, ragt rechts über die Scheiben hinaus.
-            Capsule()
-                .fill(GravityColor.textTertiary)
-                .frame(width: sleeveWidth, height: 6 * scale)
-            HStack(spacing: 1.5 * scale) {
-                // Klemme innen, dann die Scheiben von schwer nach leicht.
-                RoundedRectangle(cornerRadius: 1.5 * scale)
-                    .fill(GravityColor.textSecondary)
-                    .frame(width: 4 * scale, height: 16 * scale)
-                ForEach(Array(platesPerSide.enumerated()), id: \.offset) { _, weight in
-                    let style = PlateStyle(weight: weight)
-                    RoundedRectangle(cornerRadius: 2.5 * scale, style: .continuous)
-                        .fill(style.color)
-                        .overlay {
-                            RoundedRectangle(cornerRadius: 2.5 * scale, style: .continuous)
-                                .strokeBorder(.black.opacity(0.35), lineWidth: 0.5)
-                        }
-                        .frame(width: style.width * scale, height: style.height * scale)
-                }
-            }
-            .padding(.leading, 6 * scale)
-        }
-        .frame(height: height, alignment: .leading)
-    }
-
-    private var sleeveWidth: CGFloat {
-        let plates = platesPerSide.reduce(CGFloat(0)) { $0 + PlateStyle(weight: $1).width + 1.5 }
-        return (plates + 24) * scale
+        .accessibilityLabel(Text("Pro Seite auflegen: \(sideText) Kilogramm"))
     }
 
     private var sideText: String {
@@ -72,31 +41,133 @@ public struct PlateStackView: View {
     }
 }
 
-/// Farbe und Größe einer Scheibe nach ihrem Gewicht in kg.
-private struct PlateStyle {
-    static let maxHeight: CGFloat = 40
+/// Die Hülse mit Bund, Scheiben und Verschluss.
+private struct BarbellSleeve: View {
+    static let height: CGFloat = 64
+    private static let plateSpacing: CGFloat = 1.5
 
+    let platesPerSide: [Double]
+    let scale: CGFloat
+
+    var body: some View {
+        ZStack(alignment: .leading) {
+            // Hülse, ragt rechts über den Verschluss hinaus.
+            RoundedRectangle(cornerRadius: 4 * scale, style: .continuous)
+                .fill(Self.metal)
+                .frame(width: sleeveLength, height: 12 * scale)
+                .padding(.leading, 8 * scale)
+            // Stangenende links.
+            RoundedRectangle(cornerRadius: 2 * scale)
+                .fill(Self.metal)
+                .frame(width: 10 * scale, height: 6 * scale)
+            HStack(spacing: Self.plateSpacing * scale) {
+                // Bund innen.
+                RoundedRectangle(cornerRadius: 2 * scale)
+                    .fill(Self.metal)
+                    .frame(width: 6 * scale, height: 22 * scale)
+                    .padding(.trailing, 0.5 * scale)
+                ForEach(Array(platesPerSide.enumerated()), id: \.offset) { _, weight in
+                    PlateSide(weight: weight, scale: scale)
+                }
+                // Verschluss außen.
+                RoundedRectangle(cornerRadius: 2 * scale)
+                    .fill(Color(hex: 0x2B2D33))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 2 * scale).strokeBorder(Color(hex: 0x55585F), lineWidth: 1)
+                    }
+                    .frame(width: 7 * scale, height: 18 * scale)
+                    .padding(.leading, 1 * scale)
+            }
+            .padding(.leading, 10 * scale)
+        }
+        .frame(height: Self.height * scale)
+        .accessibilityHidden(true)
+    }
+
+    private var sleeveLength: CGFloat {
+        let plates = platesPerSide.reduce(CGFloat(0)) { $0 + PlateStyle(weight: $1).thickness + Self.plateSpacing }
+        return (plates + 40) * scale
+    }
+
+    /// Gebürstetes Metall: oben hell, unten dunkel.
+    static let metal = LinearGradient(
+        colors: [Color(hex: 0xD9DBE0), Color(hex: 0x8D9097), Color(hex: 0x5C5F66)],
+        startPoint: .top,
+        endPoint: .bottom
+    )
+}
+
+/// Eine Scheibe von der Seite: farbiger Rand mit Verlauf (Kante dunkel, Glanzlicht links), Gewicht hochkant.
+private struct PlateSide: View {
+    /// Licht von links: dunkle Kante, Glanz, Grundfarbe, wieder dunkle Kante.
+    private static let shading = LinearGradient(
+        stops: [
+            .init(color: .black.opacity(0.45), location: 0),
+            .init(color: .white.opacity(0.18), location: 0.18),
+            .init(color: .white.opacity(0), location: 0.45),
+            .init(color: .black.opacity(0.15), location: 0.85),
+            .init(color: .black.opacity(0.5), location: 1),
+        ],
+        startPoint: .leading,
+        endPoint: .trailing
+    )
+
+    let weight: Double
+    let scale: CGFloat
+
+    var body: some View {
+        let style = PlateStyle(weight: weight)
+        let width = style.thickness * scale
+        let height = style.height * scale
+        let shape = RoundedRectangle(cornerRadius: min(4, style.thickness / 3) * scale, style: .continuous)
+        shape
+            .fill(style.color)
+            .overlay { shape.fill(Self.shading) }
+            .overlay {
+                RoundedRectangle(cornerRadius: 2 * scale)
+                    .strokeBorder(.black.opacity(0.18), lineWidth: 1)
+                    .padding(.horizontal, 1 * scale)
+                    .padding(.vertical, 3 * scale)
+            }
+            .overlay {
+                Text(GravityFormat.number(weight))
+                    .font(.system(size: min(10, style.thickness * 0.62) * scale, weight: .heavy, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(style.isLight ? Color.black.opacity(0.85) : .white)
+                    .lineLimit(1)
+                    .fixedSize()
+                    .rotationEffect(.degrees(-90))
+            }
+            .frame(width: width, height: height)
+    }
+}
+
+/// Farbe, Dicke und Höhe einer Scheibe nach ihrem Gewicht in kg.
+private struct PlateStyle {
     let color: Color
-    let width: CGFloat
+    let thickness: CGFloat
     let height: CGFloat
+    /// Helle Scheiben (gelb, weiß, silber) bekommen dunkle Schrift.
+    let isLight: Bool
 
     init(weight: Double) {
         switch weight {
-        case 24.9...: self.init(hex: 0xD9433B, width: 9, height: Self.maxHeight)
-        case 19.9...: self.init(hex: 0x3D6FD8, width: 8, height: Self.maxHeight)
-        case 14.9...: self.init(hex: 0xE8C22F, width: 7, height: 36)
-        case 9.9...: self.init(hex: 0x3FA35B, width: 6, height: 31)
-        case 4.9...: self.init(hex: 0xEDEDED, width: 5, height: 25)
-        case 2.4...: self.init(hex: 0xC0392B, width: 4, height: 20)
-        case 1.2...: self.init(hex: 0xB8BCC4, width: 4, height: 17)
-        default: self.init(hex: 0x8A8E96, width: 3, height: 14)
+        case 24.9...: self.init(hex: 0xD9433B, thickness: 20, height: 64, isLight: false)
+        case 19.9...: self.init(hex: 0x3D6FD8, thickness: 18, height: 64, isLight: false)
+        case 14.9...: self.init(hex: 0xE8C22F, thickness: 16, height: 56, isLight: true)
+        case 9.9...: self.init(hex: 0x3FA35B, thickness: 14, height: 48, isLight: false)
+        case 4.9...: self.init(hex: 0xEDEDED, thickness: 12, height: 38, isLight: true)
+        case 2.4...: self.init(hex: 0xC0392B, thickness: 10, height: 30, isLight: false)
+        case 1.2...: self.init(hex: 0xB8BCC4, thickness: 9, height: 26, isLight: true)
+        default: self.init(hex: 0x8A8E96, thickness: 8, height: 22, isLight: false)
         }
     }
 
-    private init(hex: UInt32, width: CGFloat, height: CGFloat) {
+    private init(hex: UInt32, thickness: CGFloat, height: CGFloat, isLight: Bool) {
         color = Color(hex: hex)
-        self.width = width
+        self.thickness = thickness
         self.height = height
+        self.isLight = isLight
     }
 }
 
