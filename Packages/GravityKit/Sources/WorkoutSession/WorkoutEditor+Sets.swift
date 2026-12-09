@@ -156,6 +156,15 @@ public extension WorkoutEditor {
         return lastPerformance(for: entry).values(at: index, side: set.side) ?? plannedValues(at: index, in: entry)
     }
 
+    /// Werte desselben Satzes beim letzten Mal (WO-31), z. B. für „Letztes Mal 80 kg × 8“. Nur Arbeitssätze von Jonathan.
+    func lastValues(for group: SetGroup, in entry: WorkoutExercise) -> SetValues? {
+        guard group.type != .warmup, let set = group.userSets.first, let kind = entry.exercise?.kind,
+              let index = entry.setGroups.firstIndex(where: { $0.order == group.order }),
+              let values = lastPerformance(for: entry).values(at: index, side: set.side),
+              !values.isEmpty(for: kind) else { return nil }
+        return values
+    }
+
     /// Unterschied des Satzes zum selben Satz beim letzten Mal (WO-31), z. B. „+2,5 kg“.
     /// Vergleicht, was gerade im Satz steht: eingetragene Werte, sonst den Platzhalter. Nur Arbeitssätze von Jonathan.
     func comparison(for group: SetGroup, in entry: WorkoutExercise) -> SetComparison? {

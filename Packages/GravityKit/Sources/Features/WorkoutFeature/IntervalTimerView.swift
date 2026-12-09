@@ -123,16 +123,18 @@ struct IntervalTimerView: View {
             let elapsed = context.date.timeIntervalSince(start)
             let status = config.status(elapsed: elapsed)
             VStack(spacing: GravitySpacing.large) {
-                Spacer(minLength: 0)
-                Text(headline(status))
-                    .font(.title3.weight(.semibold))
-                    .foregroundStyle(GravityColor.textSecondary)
-                    .monospacedDigit()
-                ring(status)
                 if mode == .amrap {
-                    roundCounter
+                    amrapClock(status)
+                    roundButton
+                } else {
+                    Spacer(minLength: 0)
+                    Text(headline(status))
+                        .font(.title3.weight(.semibold))
+                        .foregroundStyle(GravityColor.textSecondary)
+                        .monospacedDigit()
+                    ring(status)
+                    Spacer(minLength: 0)
                 }
-                Spacer(minLength: 0)
                 PrimaryActionButton(
                     status.isFinished ? String(localized: "Fertig") : String(localized: "Beenden und eintragen"),
                     systemImage: "flag.checkered",
@@ -177,35 +179,58 @@ struct IntervalTimerView: View {
         .frame(width: 260, height: 260)
     }
 
-    private var roundCounter: some View {
-        HStack(spacing: GravitySpacing.medium) {
+    /// AMRAP: Restzeit groß oben, ohne Ring, damit der Runden-Knopf viel Platz hat (Variante 13B).
+    private func amrapClock(_ status: IntervalTimerStatus) -> some View {
+        VStack(spacing: GravitySpacing.xxSmall) {
+            Text(status.isFinished ? String(localized: "Zeit um!") : String(localized: "AMRAP · noch"))
+                .font(.headline)
+                .foregroundStyle(GravityColor.textSecondary)
+            Text(GravityFormat.clock(status.remainingTotal.rounded(.up)))
+                .font(.system(size: 64, weight: .bold, design: .rounded))
+                .monospacedDigit()
+                .foregroundStyle(status.isFinished ? GravityColor.Status.success : GravityColor.textPrimary)
+        }
+        .padding(.top, GravitySpacing.xLarge)
+    }
+
+    /// Riesiger weißer Knopf für „+1 Runde“: ohne Zielen zu treffen, auch mit Kreide an den Händen.
+    /// Oben rechts ein kleiner Knopf zum Zurücknehmen einer Runde.
+    private var roundButton: some View {
+        Button {
+            rounds += 1
+        } label: {
+            VStack(spacing: GravitySpacing.xxSmall) {
+                Text("\(rounds)")
+                    .font(.system(size: 96, weight: .heavy, design: .rounded))
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
+                Text("Tippen = +1 Runde")
+                    .font(.headline)
+            }
+            .foregroundStyle(GravityColor.background)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(GravityColor.textPrimary, in: .rect(cornerRadius: 32, style: .continuous))
+            .contentShape(.rect(cornerRadius: 32, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("\(rounds) Runden, eine Runde hinzufügen"))
+        .overlay(alignment: .topTrailing) {
             Button {
                 rounds = max(rounds - 1, 0)
             } label: {
-                Image(systemName: "minus")
-                    .font(.title3.weight(.bold))
-                    .frame(width: 56, height: 56)
-                    .background(GravityColor.surfaceElevated, in: .circle)
+                Text("−1")
+                    .font(.headline.monospacedDigit())
+                    .foregroundStyle(GravityColor.background)
+                    .frame(width: 52, height: 40)
+                    .background(GravityColor.background.opacity(0.1), in: .capsule)
+                    .padding(GravitySpacing.small)
+                    .contentShape(.rect)
             }
+            .buttonStyle(.plain)
+            .disabled(rounds == 0)
             .accessibilityLabel("Runde abziehen")
-            Button {
-                rounds += 1
-            } label: {
-                VStack(spacing: 2) {
-                    Text("\(rounds)")
-                        .font(.system(size: 40, weight: .bold, design: .rounded))
-                        .monospacedDigit()
-                        .contentTransition(.numericText())
-                    Text(rounds == 1 ? "Runde" : "Runden")
-                        .font(.subheadline.weight(.semibold))
-                }
-                .frame(width: 140, height: 96)
-                .background(GravityColor.surfaceElevated, in: .rect(cornerRadius: GravityRadius.tile, style: .continuous))
-            }
-            .accessibilityLabel(Text("\(rounds) Runden, eine Runde hinzufügen"))
         }
-        .buttonStyle(.plain)
-        .foregroundStyle(GravityColor.textPrimary)
+        .sensoryFeedback(.increase, trigger: rounds)
         .animation(.snappy, value: rounds)
     }
 

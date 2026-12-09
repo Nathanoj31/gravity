@@ -41,6 +41,24 @@ struct SetGroupRow: View {
     }
 
     var body: some View {
+        if group.type == .warmup && group.isCompleted {
+            // Erledigte Aufwärmsätze schrumpfen auf eine kleine Zeile (Variante 9A).
+            CompactWarmupRow(text: summary) {
+                editor.toggleCompletion(of: group, in: entry)
+            }
+        } else {
+            fullRow
+        }
+    }
+
+    /// „40 kg × 10“ bzw. bei einseitigen Übungen beide Seiten.
+    private var summary: String {
+        group.userSets
+            .map { SetValuesFormat.describe($0.values, kind: kind, includesRIR: false) }
+            .joined(separator: " · ")
+    }
+
+    private var fullRow: some View {
         VStack(alignment: .leading, spacing: GravitySpacing.xSmall) {
             HStack(alignment: .top, spacing: GravitySpacing.xSmall) {
                 SetTypeBadge(type: group.type, number: number, isCompleted: group.isCompleted, isNext: isNext, isActive: isActive) { type in
@@ -209,9 +227,12 @@ struct SetGroupRow: View {
     }
 
     @ViewBuilder private var details: some View {
-        if isActive, showsComparison, let comparison = editor.comparison(for: group, in: entry) {
-            // Bewusst leise: eine graue Zeile, kein Chip, keine Farbe (Jonathan: Training nicht überladen).
-            SetComparisonLabel(comparison: comparison)
+        if isActive, showsComparison, let last = editor.lastValues(for: group, in: entry) {
+            // Bewusst leise: eine graue Zeile, nur die Differenz farbig (Variante 6C, Training nicht überladen).
+            SetComparisonLabel(
+                last: SetValuesFormat.describe(last, kind: kind, includesRIR: false),
+                comparison: editor.comparison(for: group, in: entry)
+            )
                 .padding(.leading, 44)
                 .transition(.opacity)
         }
@@ -272,7 +293,7 @@ struct SetGroupRow: View {
             if asksForRIR {
                 // Direkt nach dem Abhaken groß fragen; ältere Sätze zeigen die RIR nur als kleine Kapsel.
                 RIRPicker(value: group.sets.first?.rir, onSelect: setRIR)
-                    .padding(.leading, 44)
+                    .padding(.leading, 48)
                     .transition(.opacity)
             } else if let rir = group.sets.first?.rir {
                 RIRChip(value: rir, onSelect: setRIR)
@@ -303,28 +324,55 @@ struct SetGroupRow: View {
         }
     }
 
+    /// Nur der beste Vorschlag als ein Chip (Variante 5A): das Angebot für ein neues Gewicht, sonst der erste
+    /// Vorschlag (letztes Mal, wie vorher, + Gewicht, +1 Wdh.).
     @ViewBuilder private var suggestionChips: some View {
-        let offer = progressionOffer
-        // Das Angebot ersetzt den Chip „+ Gewicht“, damit nicht zwei Chips dasselbe vorschlagen.
-        let suggestions = editor.suggestions(for: group, in: entry).filter { offer?.direction != .heavier || !$0.isAddWeight }
-        if !suggestions.isEmpty || offer != nil {
-            ScrollView(.horizontal) {
-                HStack(spacing: GravitySpacing.xSmall) {
-                    if let offer {
-                        offerChip(offer)
-                    }
-                    ForEach(suggestions, id: \.self) { suggestion in
-                        SuggestionChip(SetText.chipTitle(suggestion, kind: kind), systemImage: SetText.chipIcon(suggestion)) {
-                            editor.apply(suggestion.values, to: group)
-                        }
-                    }
-                }
+        if let offer = progressionOffer {
+            offerChip(offer)
+                .padding(.leading, 44)
+        } else if let suggestion = editor.suggestions(for: group, in: entry).first {
+            SuggestionChip(SetText.chipTitle(suggestion, kind: kind), systemImage: SetText.chipIcon(suggestion)) {
+                editor.apply(suggestion.values, to: group)
             }
-            .scrollIndicators(.hidden)
-            .contentMargins(.leading, 44, for: .scrollContent)
+            .padding(.leading, 44)
             // Vorschläge sind Eingabehilfen, keine Hauptaktion: neutral statt in der Akzentfarbe.
             .tint(GravityColor.textPrimary)
         }
+    }
+}
+
+/// Erledigter Aufwärmsatz als kleine Zeile: Flamme, Werte in Grün, kleiner Haken zum Wieder-Öffnen.
+struct CompactWarmupRow: View {
+    let text: String
+    let onReopen: @MainActor () -> Void
+
+    var body: some View {
+        HStack(spacing: GravitySpacing.xSmall) {
+            Image(systemName: "flame.fill")
+                .font(.caption.weight(.bold))
+                .foregroundStyle(SetType.warmup.tint)
+                .frame(width: 36)
+                .accessibilityHidden(true)
+            Text(text)
+                .font(.subheadline.weight(.semibold).monospacedDigit())
+                .foregroundStyle(GravityColor.Status.success)
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Button(action: onReopen) {
+                Image(systemName: "checkmark")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(.white)
+                    .frame(width: 28, height: 28)
+                    .background(GravityColor.Status.success.opacity(0.8), in: .circle)
+                    .frame(width: 44, height: 36)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Aufwärmsatz wieder öffnen")
+        }
+        .opacity(0.85)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(Text("Aufwärmsatz \(text), erledigt"))
     }
 }
 
@@ -402,14 +450,25 @@ struct RIRChip: View {
     }
 }
 
-/// Leiser Vergleich zum letzten Mal unter dem aktuellen Satz, z. B. „+2,5 kg zum letzten Mal“ (WO-31).
+/// Leiser Vergleich zum letzten Mal unter dem aktuellen Satz (WO-31, Variante 6C):
+/// „Letztes Mal 80 kg × 8 · +2,5 kg“. Nur die Differenz ist farbig, grün bei Fortschritt.
 struct SetComparisonLabel: View {
-    let comparison: SetComparison
+    let last: String
+    let comparison: SetComparison?
 
     var body: some View {
-        Text(String(localized: "\(SetText.delta(comparison)) zum letzten Mal"))
-            .font(.caption.weight(.medium).monospacedDigit())
-            .foregroundStyle(GravityColor.textTertiary)
-            .lineLimit(1)
+        HStack(spacing: 5) {
+            Text("Letztes Mal \(last)")
+                .foregroundStyle(GravityColor.textTertiary)
+            if let comparison {
+                Text(verbatim: "·")
+                    .foregroundStyle(GravityColor.textTertiary)
+                    .accessibilityHidden(true)
+                Text(SetText.delta(comparison))
+                    .foregroundStyle(comparison.isProgress ? GravityColor.Status.success : GravityColor.textSecondary)
+            }
+        }
+        .font(.caption.weight(.medium).monospacedDigit())
+        .lineLimit(1)
     }
 }
