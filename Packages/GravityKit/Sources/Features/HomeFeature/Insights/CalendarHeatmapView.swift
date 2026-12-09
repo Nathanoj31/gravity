@@ -11,6 +11,7 @@ import SwiftUI
 struct CalendarHeatmapView: View {
     @Query(GravityQueries.finishedWorkouts) private var workouts: [Workout]
     @AppStorage(AnalyticsSettings.weeklyTargetKey) private var weeklyTarget = AnalyticsSettings.defaultWeeklyTarget
+    @AppStorage(PlannedRestDays.storageKey) private var restDaysStorage = ""
 
     /// So viele Monate zeigt die Ansicht, neuester zuerst.
     private let monthCount = 6
@@ -23,14 +24,16 @@ struct CalendarHeatmapView: View {
 
     @ViewBuilder private var page: some View {
         let analytics = WorkoutAnalytics.cached(workouts)
-        let streak = analytics.streaks(weeklyTarget: weeklyTarget, now: .now)
+        let restDays = PlannedRestDays(storage: restDaysStorage)
+        let streak = analytics.streaks(weeklyTarget: weeklyTarget, restDays: restDays, now: .now)
+        let goal = analytics.weeklyGoal(target: weeklyTarget, restDays: restDays, now: .now)
         let heatmap = analytics.heatmap
         GravityScreen("Kalender") {
             TileGrid {
                 GravityTile(
                     title: "Aktueller Streak",
                     value: streak.current == 1 ? "1 Woche" : "\(streak.current) Wochen",
-                    subtitle: "\(streak.thisWeek) von \(GravityFormat.count(weeklyTarget, "Tag", "Tagen")) diese Woche",
+                    subtitle: "\(streak.thisWeek) von \(GravityFormat.count(goal.target, "Tag", "Tagen")) diese Woche",
                     accent: GravityColor.warning,
                     showsDisclosure: false
                 )

@@ -42,6 +42,8 @@ public struct TrainingView: View {
     @State private var openedPlan: Plan?
     @State private var planToDelete: Plan?
     @State private var errorMessage: String?
+    /// Geplante Ruhetage (Urlaub, krank): senken das Wochenziel bei längeren Pausen und brechen die Serie nicht.
+    @AppStorage(PlannedRestDays.storageKey) private var restDaysStorage = ""
 
     public init(
         hasActiveWorkout: Bool,
@@ -64,9 +66,9 @@ public struct TrainingView: View {
     }
 
     @ViewBuilder private var page: some View {
-        let week = TrainingWeek(workouts: recentWorkouts)
+        let week = TrainingWeek(workouts: recentWorkouts, restDays: PlannedRestDays(storage: restDaysStorage))
         GravityScreen("Training") {
-            DayPillStrip(days: week.days)
+            DayPillStrip(days: week.days, onToggleRestDay: toggleRestDay)
             NextWorkoutCard(next: nextWorkout, canStart: !hasActiveWorkout, weekSummary: week.summary, onAction: onAction)
         } content: {
             plansSection
@@ -104,6 +106,12 @@ public struct TrainingView: View {
             Text("Bisherige Trainings bleiben im Verlauf erhalten.")
         }
         .errorAlert($errorMessage)
+    }
+
+    private func toggleRestDay(_ day: DayPillStrip.Day) {
+        var restDays = PlannedRestDays(storage: restDaysStorage)
+        restDays.set(!day.isRestDay, on: day.id, calendar: Calendar(identifier: .gregorian))
+        withAnimation(.snappy) { restDaysStorage = restDays.storage }
     }
 
     private var sortedPlans: [Plan] {

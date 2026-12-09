@@ -202,12 +202,16 @@ public extension WorkoutEditor {
     // MARK: Pausen (WO-12)
 
     /// Smarte Pause nach einem abgehakten Satz oder `nil` für keine Pause.
+    /// Schwere Sätze (Grundübung bis 5 Wdh., RIR 0, Versagen) bekommen einen Zuschlag, außer die Pause steht fest im Plan.
     func restSeconds(after group: SetGroup, in entry: WorkoutExercise, policy: SmartRestPolicy) -> Int? {
-        policy.restSeconds(
+        let set = group.userSets.first
+        return policy.restSeconds(
             after: group.type,
             demand: demand(of: entry),
             exerciseDefault: target(for: entry).restSeconds,
-            continuesSuperset: continuesSuperset(entry)
+            continuesSuperset: continuesSuperset(entry),
+            intensity: SetIntensity(reps: set?.reps, rir: set?.rir),
+            isFixed: plannedEntry(for: entry)?.restSeconds != nil
         )
     }
 

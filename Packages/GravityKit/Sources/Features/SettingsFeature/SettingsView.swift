@@ -87,6 +87,9 @@ public struct SettingsView: View {
                 link("Pausen", systemImage: "timer", tint: GravityColor.strength) {
                     RestSettingsSection(session: session)
                 }
+                link("Gym-Tasche", systemImage: "bag.fill", tint: GravityColor.cardio) {
+                    GymBagSection()
+                }
                 link("Plattenrechner", systemImage: "circle.circle.fill", tint: GravityColor.body) {
                     PlateSettingsSection(session: session)
                 }

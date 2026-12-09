@@ -1,4 +1,5 @@
 import Analytics
+import Domain
 import Foundation
 import GymOccupancyService
 import HomeWidgetService
@@ -18,12 +19,14 @@ extension AppContainer {
         let defaults = UserDefaults.standard
         let weeklyTarget = defaults.object(forKey: AnalyticsSettings.weeklyTargetKey) as? Int ?? AnalyticsSettings.defaultWeeklyTarget
         let showsOccupancy = defaults.object(forKey: GymSettings.isOccupancyEnabledKey) as? Bool ?? true
-        store.save(HomeWidgetSnapshot(
+        var snapshot = HomeWidgetSnapshot(
             workoutDates: analytics.digests.map(\.startedAt),
             weeklyTarget: weeklyTarget,
             showsOccupancy: showsOccupancy,
             clubID: FitnessFirstOccupancyService.storedClubID,
             calendar: analytics.calendar
-        ))
+        )
+        snapshot.restDays = PlannedRestDays.load(from: defaults).storage
+        store.save(snapshot)
     }
 }

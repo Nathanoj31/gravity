@@ -1,3 +1,4 @@
+import Domain
 import Foundation
 import InsightsEngine
 
@@ -16,6 +17,8 @@ public struct HomeWidgetSnapshot: Codable, Hashable, Sendable {
     /// Club-ID für die Auslastung.
     public var clubID: String
     public var updatedAt: Date
+    /// Geplante Ruhetage als `PlannedRestDays.storage`; optional, damit ältere Stände lesbar bleiben.
+    public var restDays: String?
 
     public init(trainingDays: [Date], weeklyTarget: Int, showsOccupancy: Bool, clubID: String, updatedAt: Date = .now) {
         self.trainingDays = trainingDays
@@ -40,14 +43,22 @@ public struct HomeWidgetSnapshot: Codable, Hashable, Sendable {
 
     /// Serie und Wochenziel zum Zeitpunkt `now`, mit denselben Regeln wie im Home-Tab.
     public func status(now: Date, calendar: Calendar = .gravity) -> HomeWidgetStatus {
-        let streak = StreakCalculator(weeklyTarget: weeklyTarget, calendar: calendar).streaks(for: trainingDays, now: now)
+        let restDays = PlannedRestDays(storage: restDays ?? "")
+        let streak = StreakCalculator(weeklyTarget: weeklyTarget, restDays: restDays, calendar: calendar)
+            .streaks(for: trainingDays, now: now)
+        let weekStart = calendar.dateInterval(of: .weekOfYear, for: now)?.start ?? now
         let week = calendar.dateInterval(of: .weekOfYear, for: now)
         let weekdays: [Bool] = (0..<7).map { offset in
             guard let start = week?.start, let day = calendar.date(byAdding: .day, value: offset, to: start) else { return false }
             return trainingDays.contains { calendar.isDate($0, inSameDayAs: day) }
         }
         return HomeWidgetStatus(
-            goal: WeeklyGoalProgress(days: streak.thisWeek, sessions: streak.thisWeek, target: weeklyTarget),
+            goal: WeeklyGoalProgress(
+                days: streak.thisWeek,
+                sessions: streak.thisWeek,
+                target: max(StreakCalculator(weeklyTarget: weeklyTarget, restDays: restDays, calendar: calendar)
+                    .target(forWeekStarting: weekStart), 1)
+            ),
             streakWeeks: streak.current,
             trainedWeekdays: weekdays
         )

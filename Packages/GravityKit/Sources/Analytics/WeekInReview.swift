@@ -89,7 +89,12 @@ public extension WorkoutAnalytics {
     }
 
     /// Rückblick auf die Woche von `date` oder `nil`, wenn es darin kein Training gibt.
-    func weekInReview(containing date: Date, weeklyTarget: Int) -> WeekInReview? {
+    /// Geplante Ruhetage senken das Wochenziel und brechen die Serie nicht (`PlannedRestDays`).
+    func weekInReview(
+        containing date: Date,
+        weeklyTarget: Int,
+        restDays: PlannedRestDays = PlannedRestDays.load()
+    ) -> WeekInReview? {
         let interval = week(containing: date)
         let weekDigests = digests(in: interval)
         guard !weekDigests.isEmpty,
@@ -111,7 +116,7 @@ public extension WorkoutAnalytics {
         }
         let cardio = cardioTotals(in: interval)
         let lastMoment = min(interval.end.addingTimeInterval(-1), max(.now, interval.start))
-        let streak = StreakCalculator(weeklyTarget: weeklyTarget, calendar: calendar)
+        let streak = StreakCalculator(weeklyTarget: weeklyTarget, restDays: restDays, calendar: calendar)
             .streaks(for: digests.map(\.startedAt), now: lastMoment)
 
         return WeekInReview(
@@ -119,7 +124,7 @@ public extension WorkoutAnalytics {
             weekNumber: calendar.component(.weekOfYear, from: interval.start),
             stats: current,
             previous: previous,
-            weeklyTarget: weeklyTarget,
+            weeklyTarget: max(restDays.weeklyTarget(weeklyTarget, week: interval, calendar: calendar), 1),
             dailyWorkouts: dailyWorkouts(weekDigests, weekStart: interval.start),
             records: records(in: interval),
             topMuscles: Self.topMuscles(current.setsPerMuscle),

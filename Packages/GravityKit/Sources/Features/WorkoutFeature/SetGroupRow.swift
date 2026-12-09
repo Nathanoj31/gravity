@@ -24,6 +24,7 @@ struct SetGroupRow: View {
 
     @State private var keypadStart: SetField?
     @AppStorage(WorkoutPreferences.setInputModeKey) private var inputMode = SetInputMode.keypad
+    @AppStorage(WorkoutPreferences.showsSetComparisonKey) private var showsComparison = true
     @State private var isHolding = false
 
     private var kind: ExerciseKind {
@@ -195,6 +196,12 @@ struct SetGroupRow: View {
     }
 
     @ViewBuilder private var details: some View {
+        if isActive, showsComparison, let comparison = editor.comparison(for: group, in: entry) {
+            // Bewusst leise: eine graue Zeile, kein Chip, keine Farbe (Jonathan: Training nicht überladen).
+            SetComparisonLabel(comparison: comparison)
+                .padding(.leading, 44)
+                .transition(.opacity)
+        }
         if let unavailable = editor.unavailableWeight(in: group, of: entry) {
             UnavailableWeightHint(unavailable: unavailable) { weight in
                 editor.replaceWeight(in: group, of: entry, with: weight)
@@ -374,5 +381,17 @@ struct RIRChip: View {
                 .background(GravityColor.surfaceElevated, in: .capsule)
         }
         .accessibilityLabel(Text("RIR \(value), ändern"))
+    }
+}
+
+/// Leiser Vergleich zum letzten Mal unter dem aktuellen Satz, z. B. „+2,5 kg zum letzten Mal“ (WO-31).
+struct SetComparisonLabel: View {
+    let comparison: SetComparison
+
+    var body: some View {
+        Text(String(localized: "\(SetText.delta(comparison)) zum letzten Mal"))
+            .font(.caption.weight(.medium).monospacedDigit())
+            .foregroundStyle(GravityColor.textTertiary)
+            .lineLimit(1)
     }
 }

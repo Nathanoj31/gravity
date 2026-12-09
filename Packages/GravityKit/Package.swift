@@ -14,7 +14,7 @@
 //   GymOccupancyService → (nur Foundation; inoffizielle Website-Schnittstelle bleibt hier isoliert)
 //   LocationService     → (nur Systemframeworks; Check-in-Erinnerung)
 //   LiveActivityService → (nur Systemframeworks; wird auch von der Widget-Extension genutzt)
-//   HomeWidgetService   → InsightsEngine (gemeinsamer Stand App ↔ Home-Widget per App Group)
+//   HomeWidgetService   → Domain, InsightsEngine (gemeinsamer Stand App ↔ Home-Widget per App Group)
 //   MusicService        → Spotify iOS SDK (einzige Fremdabhängigkeit, architecture.md Abschnitt 1)
 //   WorkoutSession      → Domain, Persistence, NotificationService (nur das Protokoll), ProgressionEngine
 //   Analytics           → Domain, Persistence, Engines (übersetzt Modelle in Engine-Eingaben)
@@ -99,7 +99,7 @@ let services: KeyValuePairs<String, [Target.Dependency]> = [
     "LocationService": [],
     "LiveActivityService": [],
     "MusicService": [.product(name: "SpotifyiOS", package: "ios-sdk")],
-    "HomeWidgetService": ["InsightsEngine"],
+    "HomeWidgetService": ["Domain", "InsightsEngine"],
 ]
 
 let serviceNames = services.map(\.key)

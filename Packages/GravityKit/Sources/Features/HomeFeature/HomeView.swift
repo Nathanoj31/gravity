@@ -21,6 +21,7 @@ public struct HomeView: View {
     @Query(GravityQueries.activePlans) private var plans: [Plan]
     @Query(GravityQueries.skillExercises) private var skillExercises: [Exercise]
     @AppStorage(AnalyticsSettings.weeklyTargetKey) private var weeklyTarget = AnalyticsSettings.defaultWeeklyTarget
+    @AppStorage(PlannedRestDays.storageKey) private var restDaysStorage = ""
     @AppStorage("dashboard.deloadDismissedUntil") private var deloadDismissedUntil: Double = 0
     @AppStorage(GymSettings.isOccupancyEnabledKey) private var showsOccupancy = true
     @AppStorage(WeekStorySettings.isReminderEnabledKey) private var isWeekStoryReminderOn = true
@@ -80,6 +81,7 @@ public struct HomeView: View {
             analytics: WorkoutAnalytics.cached(workouts),
             bodyWeights: measurements.filter { $0.kind == .bodyWeight }.map { DatedValue(date: $0.date, value: $0.value) },
             weeklyTarget: weeklyTarget,
+            restDays: PlannedRestDays(storage: restDaysStorage),
             fitness: fitness,
             milestones: MilestoneReport.cached(workouts, exercises: skillExercises, weeklyTarget: weeklyTarget),
             now: .now

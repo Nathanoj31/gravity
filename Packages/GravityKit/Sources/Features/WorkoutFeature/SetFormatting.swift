@@ -22,6 +22,24 @@ enum SetText {
         }
     }
 
+    /// Unterschied zum letzten Mal mit Vorzeichen: „+2,5 kg“, „−1 Wdh.“, „−2,5 kg Hilfe“, „+5 s“.
+    static func delta(_ comparison: SetComparison) -> String {
+        switch comparison {
+        case .load(let kilograms):
+            sign(kilograms) + GravityFormat.weight(abs(kilograms))
+        case .assist(let kilograms):
+            String(localized: "\(sign(kilograms))\(GravityFormat.weight(abs(kilograms))) Hilfe")
+        case .reps(let reps):
+            String(localized: "\(sign(Double(reps)))\(abs(reps)) Wdh.")
+        case .seconds(let seconds):
+            "\(sign(Double(seconds)))\(abs(seconds)) s"
+        }
+    }
+
+    private static func sign(_ value: Double) -> String {
+        value < 0 ? "−" : "+"
+    }
+
     static func chipIcon(_ suggestion: SetSuggestion) -> String? {
         switch suggestion.kind {
         case .lastTime: "clock.arrow.circlepath"

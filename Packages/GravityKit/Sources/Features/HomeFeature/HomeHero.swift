@@ -1,5 +1,6 @@
 import Analytics
 import DesignSystem
+import Domain
 import Foundation
 import InsightsEngine
 import SwiftUI
@@ -11,7 +12,7 @@ struct HomeWeekHeader: View {
     let data: DashboardData
 
     var body: some View {
-        let streaks = data.analytics.streaks(weeklyTarget: data.weeklyTarget, now: data.now)
+        let streaks = data.streaks
         let progress = data.weeklyGoal
         VStack(alignment: .leading, spacing: GravitySpacing.medium) {
             DetailHeader(
@@ -54,7 +55,8 @@ struct HomeWeekHeader: View {
             return WeekDots.Day(
                 label: label,
                 isDone: trained.contains(calendar.startOfDay(for: day)),
-                isToday: calendar.isDate(day, inSameDayAs: data.now)
+                isToday: calendar.isDate(day, inSameDayAs: data.now),
+                isRestDay: data.restDays.contains(day, calendar: calendar)
             )
         }
     }

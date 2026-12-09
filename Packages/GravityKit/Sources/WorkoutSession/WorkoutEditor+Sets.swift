@@ -156,6 +156,16 @@ public extension WorkoutEditor {
         return lastPerformance(for: entry).values(at: index, side: set.side) ?? plannedValues(at: index, in: entry)
     }
 
+    /// Unterschied des Satzes zum selben Satz beim letzten Mal (WO-31), z. B. „+2,5 kg“.
+    /// Vergleicht, was gerade im Satz steht: eingetragene Werte, sonst den Platzhalter. Nur Arbeitssätze von Jonathan.
+    func comparison(for group: SetGroup, in entry: WorkoutExercise) -> SetComparison? {
+        guard group.type != .warmup, let set = group.userSets.first, let kind = entry.exercise?.kind,
+              let index = entry.setGroups.firstIndex(where: { $0.order == group.order }) else { return nil }
+        let shown = set.values.isEmpty(for: kind) ? placeholder(for: set, in: entry) : set.values
+        guard let shown else { return nil }
+        return SetComparison.make(current: shown, last: lastPerformance(for: entry).values(at: index, side: set.side), kind: kind)
+    }
+
     /// Tagesziel aus dem Overload-Vorschlag als Satzwerte, aber nur bei gleichem Gewicht (eine Wdh. mehr, halten).
     ///
     /// Ein anderes Gewicht trägt Gravity nicht selbst ein: Das bietet `progressionOffer(for:)` am Satz an,

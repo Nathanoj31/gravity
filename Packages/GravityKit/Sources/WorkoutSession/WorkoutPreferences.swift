@@ -15,6 +15,9 @@ public enum WorkoutPreferences {
         defaults.object(forKey: addsWarmupsKey) as? Bool ?? true
     }
 
+    /// Unter dem aktuellen Satz klein den Unterschied zum letzten Mal zeigen, z. B. „+2,5 kg“ (WO-31). Standard: an.
+    public static let showsSetComparisonKey = "workout.showsSetComparison"
+
     /// Wie Satzwerte eingetragen werden (`SetInputMode`). Standard: Ziffernblock.
     public static let setInputModeKey = "workout.setInputMode"
 }
