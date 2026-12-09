@@ -9,6 +9,9 @@ struct GravityLiveActivityBundle: WidgetBundle {
     var body: some Widget {
         WorkoutLiveActivity()
         HomeWidget()
+        UpNextWidget()
+        WeekGoalWidget()
+        OccupancyWidget()
     }
 }
 

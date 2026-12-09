@@ -9,6 +9,10 @@ import WidgetKit
 public struct HomeWidgetStore: Sendable {
     /// Art des Widgets für `WidgetCenter`; muss zur Widget-Konfiguration in der Extension passen.
     public static let widgetKind = "GravityHomeWidget"
+    /// Weitere Widgets zur Auswahl (Jonathan wollte alle Varianten selbst aussuchen können).
+    public static let upNextWidgetKind = "GravityUpNextWidget"
+    public static let weekWidgetKind = "GravityWeekWidget"
+    public static let occupancyWidgetKind = "GravityOccupancyWidget"
     static let snapshotKey = "homeWidget.snapshot"
     public static let infoPlistKey = "GravityAppGroup"
 
@@ -43,6 +47,7 @@ public struct HomeWidgetStore: Sendable {
         comparable?.updatedAt = snapshot.updatedAt
         guard comparable != snapshot, let data = try? JSONEncoder().encode(snapshot) else { return }
         defaults.set(data, forKey: Self.snapshotKey)
-        WidgetCenter.shared.reloadTimelines(ofKind: Self.widgetKind)
+        // Alle Widgets (Überblick, Heute, Wochenziel, Auslastung) lesen denselben Stand.
+        WidgetCenter.shared.reloadAllTimelines()
     }
 }

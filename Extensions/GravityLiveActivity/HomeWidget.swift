@@ -3,7 +3,8 @@ import HomeWidgetService
 import SwiftUI
 import WidgetKit
 
-/// Homescreen-Widget (SY-06): Serie, Wochenziel und die Auslastung im Gym.
+/// Homescreen-Widget „Überblick“ (SY-06): Serie, Wochenziel und die Auslastung im Gym.
+/// Die übrigen Widgets zur Auswahl stehen in HomeWidgetVariants.swift.
 ///
 /// Serie und Wochenziel rechnet das Widget aus den Trainingstagen, die die App in die App Group schreibt.
 /// Die Auslastung lädt es selbst von der Website, damit sie auch ohne geöffnete App aktuell ist.
@@ -14,7 +15,7 @@ struct HomeWidget: Widget {
                 .containerBackground(WidgetColor.background, for: .widget)
                 .widgetURL(URL(string: "gravity://home"))
         }
-        .configurationDisplayName("Gravity")
+        .configurationDisplayName("Überblick")
         .description("Serie, Wochenziel und wie voll es gerade im Gym ist.")
         .supportedFamilies([.systemSmall, .systemMedium])
     }
@@ -34,6 +35,8 @@ enum WidgetColor {
     static let success = Color(red: 123 / 255, green: 194 / 255, blue: 144 / 255)
     /// `GravityColor.Data.occupancy`
     static let occupancy = Color(red: 160 / 255, green: 140 / 255, blue: 240 / 255)
+    /// `GravityColor.accentDefault` (Start-Taste im Widget „Heute“)
+    static let accent = Color(red: 1, green: 48 / 255, blue: 48 / 255)
 }
 
 // MARK: - Daten
@@ -43,6 +46,8 @@ struct HomeWidgetEntry: TimelineEntry {
     /// `nil`, wenn die App noch nichts geschrieben hat oder die App Group fehlt.
     let status: HomeWidgetStatus?
     let occupancy: WidgetOccupancy?
+    /// Nächster Plan-Tag für das Widget „Heute“; `nil` ohne Plan.
+    var upNext: HomeWidgetUpNext?
 }
 
 /// Auslastung für einen Zeitpunkt: laufende Stunde laut Website bzw. erwarteter Wert für spätere Stunden.
@@ -71,7 +76,14 @@ struct HomeWidgetProvider: TimelineProvider {
                 streakWeeks: 4,
                 trainedWeekdays: [true, false, true, false, false, false, false]
             ),
-            occupancy: WidgetOccupancy(state: .live(OccupancySlot(hour: 18, percentage: 38)), hours: [], highlightedHour: nil)
+            occupancy: WidgetOccupancy(
+                state: .live(OccupancySlot(hour: 18, percentage: 38)),
+                hours: [12, 18, 24, 30, 28, 26, 31, 38, 47, 58, 64, 52, 36, 22, 12].enumerated().map {
+                    OccupancySlot(hour: 8 + $0.offset, percentage: $0.element)
+                },
+                highlightedHour: 15
+            ),
+            upNext: HomeWidgetUpNext(planName: "Push Pull Beine", dayName: "Pull", dayID: UUID(), exerciseCount: 5, setCount: 17)
         )
     }
 
@@ -113,7 +125,8 @@ struct HomeWidgetProvider: TimelineProvider {
             HomeWidgetEntry(
                 date: date,
                 status: snapshot?.status(now: date),
-                occupancy: week.map { occupancy(from: $0, at: date, isFirst: date == now, calendar: calendar) }
+                occupancy: week.map { occupancy(from: $0, at: date, isFirst: date == now, calendar: calendar) },
+                upNext: snapshot?.upNext
             )
         }
     }
@@ -258,7 +271,7 @@ private struct OccupancyColumn: View {
 // MARK: - Bausteine
 
 /// „5 Wochen“ mit Flamme; Serie wie im Home-Tab.
-private struct StreakLabel: View {
+struct StreakLabel: View {
     let weeks: Int
 
     var body: some View {
@@ -281,16 +294,17 @@ private struct StreakLabel: View {
 }
 
 /// Ring mit Trainingstagen gegen das Wochenziel.
-private struct GoalRing: View {
+struct GoalRing: View {
     let status: HomeWidgetStatus
     let size: CGFloat
+    var lineWidth: CGFloat = 5
 
     var body: some View {
         ZStack {
-            Circle().stroke(WidgetColor.strength.opacity(0.2), lineWidth: 5)
+            Circle().stroke(WidgetColor.strength.opacity(0.2), lineWidth: lineWidth)
             Circle()
                 .trim(from: 0, to: status.goal.fraction)
-                .stroke(status.goal.isReached ? WidgetColor.success : WidgetColor.strength, style: StrokeStyle(lineWidth: 5, lineCap: .round))
+                .stroke(status.goal.isReached ? WidgetColor.success : WidgetColor.strength, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                 .rotationEffect(.degrees(-90))
             Text("\(status.goal.days)/\(status.goal.target)")
                 .font(.system(size: size * 0.28, weight: .bold, design: .rounded))
@@ -304,7 +318,7 @@ private struct GoalRing: View {
 }
 
 /// Montag bis Sonntag als Punkte; Trainingstage gefüllt.
-private struct WeekDots: View {
+struct WeekDots: View {
     let trained: [Bool]
     private let letters = ["M", "D", "M", "D", "F", "S", "S"]
 
@@ -326,7 +340,7 @@ private struct WeekDots: View {
 }
 
 /// Auslastung als Zahl mit Einordnung wie im Home-Tab, z. B. „38 % Normal“.
-private struct OccupancyLabel: View {
+struct OccupancyLabel: View {
     let occupancy: WidgetOccupancy
     let compact: Bool
 
@@ -366,9 +380,10 @@ private struct OccupancyLabel: View {
 }
 
 /// Heutige Stunden als feine Balken in Violett, die aktuelle bzw. erwartete Stunde kräftig.
-private struct OccupancyBars: View {
+struct OccupancyBars: View {
     let hours: [OccupancySlot]
     let highlightedHour: Int?
+    var height: CGFloat = 34
 
     var body: some View {
         let peak = max(hours.map(\.percentage).max() ?? 1, 1)
@@ -376,10 +391,10 @@ private struct OccupancyBars: View {
             ForEach(hours) { slot in
                 RoundedRectangle(cornerRadius: 1.5)
                     .fill(WidgetColor.occupancy.opacity(opacity(for: slot)))
-                    .frame(height: max(3, 34 * CGFloat(slot.percentage) / CGFloat(peak)))
+                    .frame(height: max(3, height * CGFloat(slot.percentage) / CGFloat(peak)))
             }
         }
-        .frame(height: 34, alignment: .bottom)
+        .frame(height: height, alignment: .bottom)
         .accessibilityHidden(true)
     }
 

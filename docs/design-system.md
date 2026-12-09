@@ -90,7 +90,7 @@ damit laufende Arbeit weiter baut. Neuer Code nimmt die Gruppen; alte Stellen we
 | Sheet (modal) | `CloseToolbarItem` (X) | `ConfirmToolbarItem` (✓), nur wenn es etwas zu sichern gibt |
 | Vollbild (laufendes Training, Wrapped) | eigener Kopf im Inhalt | – |
 
-- Aktionen einer Tab-Startseite stehen im Inhalt: `ActionChipRow` oben oder `SectionHeader` mit rundem „+“.
+- Aktionen einer Tab-Startseite stehen im Inhalt: `ActionChipRow` oben, auf Home runde `ActionCircle`s in einer `ActionCircleRow` (alle ohne Wischen sichtbar) oder `SectionHeader` mit rundem „+“.
 - Mehr als eine Nebenaktion → alle ins …-Menü. Löschen steht immer im …-Menü, als letzte Zeile.
 - `ConfirmToolbarItem` zeigt ein Häkchen. Text nur, wenn der Titel Information trägt („Weiter“, „Hinzufügen (3)“).
 - Eingabe-Sheets: `CloseToolbarItem("Abbrechen")` (VoiceOver sagt „Abbrechen“, sichtbar ist das X).

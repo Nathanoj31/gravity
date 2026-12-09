@@ -3,50 +3,62 @@ import Domain
 import Persistence
 import SwiftUI
 
-/// Karte „Heute: Pull“ auf Home: welcher Tag des Splits dran ist, mit Start-Knopf (PL-02).
+/// Karte „Heute: Pull“ auf Home: welcher Tag des Splits dran ist, mit runder Start-Taste (PL-02).
 ///
-/// Gleiche Regel wie „Als Nächstes“ im Training-Tab (`UpNextPlanDay`): Tag nach dem zuletzt trainierten
-/// des zuletzt genutzten Plans. Wurde heute schon ein Tag des Plans trainiert, nennt die Karte ihn und
-/// bietet den nächsten nur leise an, damit Home nicht zu einem zweiten Training am selben Tag drängt.
+/// Schlank gehalten (Jonathans Wahl): Plan, Tag und Umfang links, rechts nur die Taste. Die Übungsliste
+/// steht im Training-Tab. Gleiche Regel wie „Als Nächstes“ dort (`UpNextPlanDay`). Wurde heute schon
+/// ein Tag des Plans trainiert, nennt die Karte ihn und die Taste tritt zurück, damit Home nicht zu einem
+/// zweiten Training am selben Tag drängt.
 struct UpNextCard: View {
     let upNext: UpNextPlanDay
     let hasActiveWorkout: Bool
     let onAction: @MainActor (HomeAction) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: GravitySpacing.small) {
-            HStack(alignment: .firstTextBaseline) {
+        HStack(spacing: GravitySpacing.medium) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(caption)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(GravityColor.textSecondary)
                     .lineLimit(1)
-                Spacer(minLength: GravitySpacing.small)
-                if let done = upNext.doneToday, !hasActiveWorkout {
-                    Label(String(localized: "\(done.name) erledigt"), systemImage: "checkmark.circle.fill")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(GravityColor.Status.success)
-                        .lineLimit(1)
-                }
+                Text(title)
+                    .font(.title2.bold())
+                    .foregroundStyle(GravityColor.textPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                Text(detail)
+                    .font(.footnote.weight(isDoneToday ? .semibold : .regular))
+                    .foregroundStyle(isDoneToday ? GravityColor.Status.success : GravityColor.textSecondary)
+                    .lineLimit(1)
             }
-            Text(title)
-                .font(.title2.bold())
-                .foregroundStyle(GravityColor.textPrimary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-            if !hasActiveWorkout {
-                Text(exerciseSummary)
-                    .font(.subheadline)
-                    .foregroundStyle(GravityColor.textSecondary)
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            PrimaryActionButton(buttonTitle, systemImage: "play.fill", isProminent: isProminent, action: start)
-                .disabled(!hasActiveWorkout && upNext.day.orderedExercises.isEmpty)
-                .padding(.top, GravitySpacing.xxSmall)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            startButton
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(GravitySpacing.medium)
         .panelSurface()
+    }
+
+    private var startButton: some View {
+        Button(action: start) {
+            Image(systemName: "play.fill")
+                .font(.title3.weight(.bold))
+                .foregroundStyle(GravityColor.textPrimary)
+                .frame(width: 56, height: 56)
+                .background(isProminent ? GravityColor.Action.primary : GravityColor.surfaceElevated, in: .circle)
+                .contentShape(.circle)
+        }
+        .buttonStyle(.plain)
+        .disabled(isEmpty)
+        .opacity(isEmpty ? 0.4 : 1)
+        .accessibilityLabel(Text(buttonTitle))
+    }
+
+    private var isDoneToday: Bool {
+        upNext.doneToday != nil && !hasActiveWorkout
+    }
+
+    private var isEmpty: Bool {
+        !hasActiveWorkout && upNext.day.orderedExercises.isEmpty
     }
 
     private var caption: String {
@@ -59,17 +71,23 @@ struct UpNextCard: View {
         hasActiveWorkout ? String(localized: "Training läuft") : upNext.day.name
     }
 
-    private var exerciseSummary: String {
-        let names = upNext.day.orderedExercises.compactMap { $0.exercise?.name }
-        guard !names.isEmpty else { return String(localized: "Noch keine Übungen. Füge im Training-Tab welche hinzu.") }
-        return String(localized: "\(GravityFormat.count(names.count, "Übung", "Übungen")) · \(names.joined(separator: ", "))")
+    /// „5 Übungen · 17 Sätze“, nach einem Training am selben Tag „Push erledigt“.
+    private var detail: String {
+        if hasActiveWorkout { return String(localized: "Tippe zum Fortsetzen") }
+        if let done = upNext.doneToday { return String(localized: "\(done.name) erledigt") }
+        let exercises = upNext.day.orderedExercises
+        guard !exercises.isEmpty else { return String(localized: "Noch keine Übungen") }
+        let sets = exercises.reduce(0) { $0 + $1.workingSetCount }
+        let exerciseText = GravityFormat.count(exercises.count, "Übung", "Übungen")
+        guard sets > 0 else { return exerciseText }
+        return "\(exerciseText) · \(GravityFormat.count(sets, "Satz", "Sätze"))"
     }
 
     private var buttonTitle: String {
         hasActiveWorkout ? String(localized: "Fortsetzen") : String(localized: "\(upNext.day.name) starten")
     }
 
-    /// Nach einem Training am selben Tag tritt der Knopf zurück.
+    /// Nach einem Training am selben Tag tritt die Taste zurück.
     private var isProminent: Bool {
         hasActiveWorkout || upNext.doneToday == nil
     }

@@ -41,8 +41,9 @@ public struct GravitySplash: View {
 public extension View {
     /// Legt beim Start den `GravitySplash` über die App und blendet ihn aus, sobald die erste Seite steht.
     ///
-    /// - Parameter minimumDuration: So lange bleibt er mindestens, damit Logo und Name nicht nur aufblitzen.
-    func launchSplash(minimumDuration: Duration = .milliseconds(900)) -> some View {
+    /// - Parameter minimumDuration: So lange bleibt er mindestens, damit man „Gravity“ in Ruhe lesen kann
+    ///   (Jonathan: 0,9 s waren zu kurz).
+    func launchSplash(minimumDuration: Duration = .milliseconds(1600)) -> some View {
         modifier(LaunchSplashModifier(minimumDuration: minimumDuration))
     }
 }
