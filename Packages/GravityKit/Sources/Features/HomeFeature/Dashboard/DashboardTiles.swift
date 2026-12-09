@@ -21,6 +21,7 @@ enum DashboardTiles {
         SplitBalanceTile(),
         WeeklyGoalTile(),
         StreakTile(),
+        MilestonesTile(),
         ActiveDurationTile(),
         TrainingTimeTile(),
         ComparisonTile(),

@@ -1,0 +1,70 @@
+import Foundation
+import InsightsEngine
+
+/// Was das Home-Widget von der App braucht (SY-06). Die App schreibt es in den gemeinsamen App-Group-Bereich,
+/// das Widget liest es beim Zeichnen.
+///
+/// Gespeichert werden Trainingstage statt fertiger Zahlen: So stimmen Wochenziel und Serie auch nach
+/// einem Wochenwechsel, ohne dass die App dafür laufen muss.
+public struct HomeWidgetSnapshot: Codable, Hashable, Sendable {
+    /// Tage mit mindestens einem gezählten Training (`Workout.countsAsTraining`), Tagesbeginn.
+    public var trainingDays: [Date]
+    /// Wochenziel an Trainingstagen.
+    public var weeklyTarget: Int
+    /// Gym-Auslastung anzeigen (Einstellung „Gym-Auslastung“).
+    public var showsOccupancy: Bool
+    /// Club-ID für die Auslastung.
+    public var clubID: String
+    public var updatedAt: Date
+
+    public init(trainingDays: [Date], weeklyTarget: Int, showsOccupancy: Bool, clubID: String, updatedAt: Date = .now) {
+        self.trainingDays = trainingDays
+        self.weeklyTarget = max(weeklyTarget, 1)
+        self.showsOccupancy = showsOccupancy
+        self.clubID = clubID
+        self.updatedAt = updatedAt
+    }
+
+    /// - Parameter workoutDates: Startzeiten aller gezählten Trainings; mehrere am selben Tag werden zusammengefasst.
+    public init(
+        workoutDates: [Date],
+        weeklyTarget: Int,
+        showsOccupancy: Bool,
+        clubID: String,
+        calendar: Calendar = .gravity,
+        updatedAt: Date = .now
+    ) {
+        let days = Set(workoutDates.map { calendar.startOfDay(for: $0) }).sorted()
+        self.init(trainingDays: days, weeklyTarget: weeklyTarget, showsOccupancy: showsOccupancy, clubID: clubID, updatedAt: updatedAt)
+    }
+
+    /// Serie und Wochenziel zum Zeitpunkt `now`, mit denselben Regeln wie im Home-Tab.
+    public func status(now: Date, calendar: Calendar = .gravity) -> HomeWidgetStatus {
+        let streak = StreakCalculator(weeklyTarget: weeklyTarget, calendar: calendar).streaks(for: trainingDays, now: now)
+        let week = calendar.dateInterval(of: .weekOfYear, for: now)
+        let weekdays: [Bool] = (0..<7).map { offset in
+            guard let start = week?.start, let day = calendar.date(byAdding: .day, value: offset, to: start) else { return false }
+            return trainingDays.contains { calendar.isDate($0, inSameDayAs: day) }
+        }
+        return HomeWidgetStatus(
+            goal: WeeklyGoalProgress(days: streak.thisWeek, sessions: streak.thisWeek, target: weeklyTarget),
+            streakWeeks: streak.current,
+            trainedWeekdays: weekdays
+        )
+    }
+}
+
+/// Fertige Werte für die Darstellung im Widget.
+public struct HomeWidgetStatus: Hashable, Sendable {
+    public var goal: WeeklyGoalProgress
+    /// Wochen in Folge mit erreichtem Ziel.
+    public var streakWeeks: Int
+    /// Montag bis Sonntag der laufenden Woche: an welchen Tagen trainiert wurde.
+    public var trainedWeekdays: [Bool]
+
+    public init(goal: WeeklyGoalProgress, streakWeeks: Int, trainedWeekdays: [Bool]) {
+        self.goal = goal
+        self.streakWeeks = streakWeeks
+        self.trainedWeekdays = trainedWeekdays
+    }
+}

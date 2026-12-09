@@ -37,15 +37,3 @@ public final class GymOccupancyModel {
         }
     }
 }
-
-extension OccupancySlot {
-    /// Einordnung in Worten, unabhängig von der Schreibweise der Website.
-    var levelText: String {
-        switch percentage {
-        case ..<25: "Wenig los"
-        case ..<50: "Normal"
-        case ..<75: "Gut besucht"
-        default: "Voll"
-        }
-    }
-}

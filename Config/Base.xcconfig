@@ -14,9 +14,23 @@ DEVELOPMENT_TEAM =
 // Personal Team signieren. Mit Account in Local.xcconfig auf YES stellen.
 GRAVITY_ICLOUD = NO
 
-GRAVITY_ENTITLEMENTS_NO = Config/Gravity.entitlements
-GRAVITY_ENTITLEMENTS_YES = Config/Gravity-iCloud.entitlements
-CODE_SIGN_ENTITLEMENTS = $(GRAVITY_ENTITLEMENTS_$(GRAVITY_ICLOUD))
+// App Group: gemeinsamer Speicher von App und Homescreen-Widget (Serie, Wochenziel).
+// Geht auch mit dem kostenlosen Personal Team. Meldet Xcode beim Signieren trotzdem einen Fehler zur
+// App Group, in Local.xcconfig auf NO stellen: Die App läuft dann normal, das Widget zeigt nur die Auslastung.
+GRAVITY_APP_GROUP = YES
+GRAVITY_APP_GROUP_ID = group.$(GRAVITY_BUNDLE_ID)
+
+// Berechtigungen nach iCloud und App Group (iCloud setzt einen bezahlten Account voraus und enthält die App Group immer).
+GRAVITY_ENTITLEMENTS_NO_NO = Config/Gravity.entitlements
+GRAVITY_ENTITLEMENTS_NO_YES = Config/Gravity-AppGroup.entitlements
+GRAVITY_ENTITLEMENTS_YES_NO = Config/Gravity-iCloud.entitlements
+GRAVITY_ENTITLEMENTS_YES_YES = Config/Gravity-iCloud.entitlements
+CODE_SIGN_ENTITLEMENTS = $(GRAVITY_ENTITLEMENTS_$(GRAVITY_ICLOUD)_$(GRAVITY_APP_GROUP))
+
+// Widget-Extension (Live Activity + Homescreen-Widget): nur die App Group.
+GRAVITY_EXTENSION_ENTITLEMENTS_NO =
+GRAVITY_EXTENSION_ENTITLEMENTS_YES = Config/GravityLiveActivity.entitlements
+GRAVITY_EXTENSION_ENTITLEMENTS = $(GRAVITY_EXTENSION_ENTITLEMENTS_$(GRAVITY_APP_GROUP))
 
 // Schaltet im Code `#if ICLOUD_SYNC` frei (siehe AppContainer).
 GRAVITY_SWIFT_CONDITIONS_NO =

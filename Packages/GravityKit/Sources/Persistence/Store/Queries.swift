@@ -20,6 +20,11 @@ public enum GravityQueries {
         )
     }
 
+    /// Übungen, die zu einer Skill-Stufe gehören (CA-01), für Skill-Auswertungen und Abzeichen.
+    public static var skillExercises: FetchDescriptor<Exercise> {
+        FetchDescriptor<Exercise>(predicate: #Predicate<Exercise> { $0.skillStageRaw != nil })
+    }
+
     /// Archivierte Übungen, alphabetisch.
     public static var archivedExercises: FetchDescriptor<Exercise> {
         FetchDescriptor<Exercise>(

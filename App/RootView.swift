@@ -88,6 +88,7 @@ struct RootView: View {
             // Abgeschlossenes Training nach Apple Health schreiben (DA-02).
             if wasActive && !isActive {
                 container.syncHealth()
+                container.refreshHomeWidget()
             }
         }
         .onOpenURL { url in
@@ -109,6 +110,7 @@ struct RootView: View {
             if phase == .background {
                 container.music.appWillResignActive()
                 container.refreshMaxTestReminder()
+                container.refreshHomeWidget()
                 Task { await container.backups.runAutomaticBackupIfDue() }
             } else if phase == .active {
                 container.music.appDidBecomeActive()
@@ -120,6 +122,7 @@ struct RootView: View {
             if container.session.isActive {
                 router.isWorkoutPresented = true
             }
+            container.refreshHomeWidget()
             await container.backups.runAutomaticBackupIfDue()
         }
     }
