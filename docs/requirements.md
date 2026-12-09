@@ -79,6 +79,7 @@ Schwebende, halbtransparente Pill-Leiste unten (siehe `design.md`, Referenz 1 un
 | EX-10 | **Ersatzübungen:** pro Übung Alternativen hinterlegen; zusätzlich Vorschläge nach gleichen primären Muskeln | P1 |
 | EX-11 | Unilaterale Übungen markieren (siehe WO-08) | P1★ |
 | EX-12 | **Geräte-Einstellungen** je Gerät bzw. Übung als feste Felder (Name + Wert, z. B. „Sitz 4“, „Lehne 2“; Vorschläge Sitz, Lehne, Polster …). Erscheinen im Training an der Übung und in der Pause vor der Übung; im Training über „…“ › Geräte-Einstellungen änderbar (Schema V3) | P1 |
+| EX-13 | **Angeheftete Notiz:** Im Training über „…“ › Notiz eine Erinnerung wie „Griff enger“ anheften (Standard). Sie steht bei jedem Training oben an der Übung, bis man sie mit dem Haken abhakt; dann wird sie gelöscht. Die angehefteten IDs liegen in `UserDefaults` (`PinnedNotes`), kein Schema-Wechsel | P1 |
 
 ### 3.2 Pläne, Splits und Mesozyklen (PL)
 
@@ -105,7 +106,7 @@ Schwebende, halbtransparente Pill-Leiste unten (siehe `design.md`, Referenz 1 un
 | WO-09 | **Bodyweight + Zusatzgewicht:** das aktuelle Körpergewicht wird beim Satz gespeichert und für Volumen und 1RM eingerechnet | P1★ |
 | WO-10 | **Cardio im Training:** Geräte wie Laufband, Crosstrainer, Rudergerät, Rad mit Dauer, Distanz, Steigung, Geschwindigkeit, Watt, Stufe; Herzfrequenz aus Apple Health | P1 |
 | WO-11 | **Pausentimer** startet nach jedem abgehakten Satz automatisch; **läuft im Hintergrund weiter** und meldet das Ende per Mitteilung und Haptik. Die Pause zeigt, was als Nächstes kommt: Übung, Satz, Gewicht × Wdh., Geräte-Einstellungen (EX-12) und Scheiben | P1★ |
-| WO-12 | **Smarte Satzpausen:** Standardpause hängt von Übung und Satztyp ab (z. B. schwere Grundübung 3 min, Isolation 90 s, im Supersatz keine Pause zwischen den Übungen); manuell ±15 s anpassbar | P1 |
+| WO-12 | **Smarte Satzpausen:** Standardpause hängt von Übung und Satztyp ab (z. B. schwere Grundübung 3 min, Isolation 90 s, im Supersatz keine Pause zwischen den Übungen); manuell ±15 s anpassbar. Nach schweren Sätzen (Grundübung bis 5 Wdh., RIR 0, Versagen) 30 s mehr, außer die Pause steht fest im Plan (`SetIntensity`) | P1 |
 | WO-13 | **„Gerät belegt“:** aktuelle Übung mit einem Tipp nach hinten schieben, eine andere vorziehen („Jetzt machen“) oder tauschen; Reihenfolge per Drag & Drop änderbar (Karte zwischen zwei Übungen ziehen), Drag auf eine andere Karte verbindet beide zum Supersatz | P1 |
 | WO-14 | **Ersatzübung im Training:** Übung per Tipp gegen eine Alternative tauschen (EX-10) | P1 |
 | WO-15 | **Aufwärm-Rechner:** schlägt Aufwärmsätze aus dem geplanten Arbeitsgewicht vor (siehe 4.5) | P1 |
@@ -124,6 +125,8 @@ Schwebende, halbtransparente Pill-Leiste unten (siehe `design.md`, Referenz 1 un
 | WO-28 | Langes Drücken auf den Haken: **Dropset anhängen** (ca. −20 %, auf echte Stufe gerundet) und **Teilwiederholungen** (+1 bis +5; zählen nicht ins Volumen/1RM) | P1 |
 | WO-29 | **Echte Pausen:** Abstand zwischen zwei Haken minus geschätzter Satzdauer (3 s je Wdh.), Ø und längste Pause in Zusammenfassung und Trainingsdetail | P1 |
 | WO-30 | **Schnellknöpfe** als zweite Satz-Eingabe (Einstellungen › Training › Satz-Eingabe: *Ziffernblock* oder *Schnellknöpfe*): unter dem aktuellen Satz „Wie angezeigt“, „+1 Wdh.“ und „+ Gewichtsschritt“; ein Tipp trägt ein und hakt ab. Tipp auf die Werte öffnet weiter den Ziffernblock | P1 |
+| WO-31 | **Vergleich zum letzten Mal:** unter dem aktuellen Satz eine leise graue Zeile, z. B. „+2,5 kg zum letzten Mal“ (erst Last, bei gleicher Last Wdh., bei Zeit-Übungen Sekunden). Gleich wie letztes Mal = keine Zeile. Abschaltbar in Einstellungen › Training (`SetComparison`) | P2 |
+| WO-32 | **Gym-Tasche:** Packliste in Einstellungen › Gym-Tasche; jeder Gegenstand gilt immer oder nur an gewählten Plan-Tagen. Erscheint als Kapseln zum Abhaken in der Karte „Als Nächstes“, abgehakt gilt nur für heute; alles gepackt = eine Zeile (`GymBag`) | P2 |
 
 ### 3.4 System-Integration (SY)
 
@@ -156,7 +159,7 @@ Umfang wie hier beschrieben; Jonathan meldet, wenn etwas fehlt. Neue Auswertunge
 | AN-02 | **Geschätztes 1RM** pro Übung mit Verlauf (Epley, siehe 4.1) | P1 |
 | AN-03 | **Bestleistungs-Arten:** schwerstes Gewicht, meiste Wdh. (je Gewicht), bestes Satzvolumen, bestes Einheitsvolumen, bestes geschätztes 1RM | P1 |
 | AN-04 | **Volumen pro Muskelgruppe** und Woche (Arbeitssätze und kg), primäre Muskeln voll, sekundäre halb; zeigt damit auch die **Muskel-Balance** (Push/Pull, Ober-/Unterkörper, links/rechts) | P1 |
-| AN-05 | **Kalender-Heatmap** der Trainingstage mit aktuellem und längstem Streak (Streak in Wochen mit Ziel-Anzahl **Trainingstage**). Begriffe überall gleich: *Training* = eine Einheit, *Trainingstag* = Tag mit mindestens einem Training. Es zählen nur Gym-Trainings mit mindestens einem abgehakten Satz (`Workout.countsAsTraining`); leere, abgebrochene Trainings und Spaziergänge aus Health zählen nirgends. | P1 |
+| AN-05 | **Kalender-Heatmap** der Trainingstage mit aktuellem und längstem Streak (Streak in Wochen mit Ziel-Anzahl **Trainingstage**). Begriffe überall gleich: *Training* = eine Einheit, *Trainingstag* = Tag mit mindestens einem Training. Es zählen nur Gym-Trainings mit mindestens einem abgehakten Satz (`Workout.countsAsTraining`); leere, abgebrochene Trainings und Spaziergänge aus Health zählen nirgends. **Geplante Ruhetage** (Tipp auf einen Tag ohne Training in der Wochenleiste des Training-Tabs): Bleiben in einer Woche weniger freie Tage als das Wochenziel, sinkt das Ziel dieser Woche auf die freien Tage; eine ganze Woche Ruhe überbrückt die Serie (`PlannedRestDays`). | P1 |
 | AN-06 | **Wochenrückblick:** Einheiten, Dauer, Volumen, Sätze je Muskelgruppe, Bestleistungen, Vergleich zur Vorwoche | P1 |
 | AN-07 | **Trainingszeit-Statistik:** Dauer je Training, Summe je Woche/Monat, Verteilung über Wochentage und Tageszeit | P1 |
 | AN-08 | **Session-Score** je Training (0–100, siehe 4.7) | P1 |

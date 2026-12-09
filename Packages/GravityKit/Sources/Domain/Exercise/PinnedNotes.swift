@@ -42,9 +42,4 @@ public struct PinnedNotes: Hashable, Sendable {
             ids.remove(id)
         }
     }
-
-    /// Entfernt IDs von Notizen, die es nicht mehr gibt.
-    public mutating func keep(only existing: Set<UUID>) {
-        ids.formIntersection(existing)
-    }
 }

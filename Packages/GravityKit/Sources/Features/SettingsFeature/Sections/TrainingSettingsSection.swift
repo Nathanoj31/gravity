@@ -11,6 +11,7 @@ struct WorkoutPreferencesSection: View {
     @AppStorage(WorkoutPreferences.keepsScreenAwakeKey) private var keepsScreenAwake = false
     @AppStorage(WorkoutPreferences.setInputModeKey) private var setInputMode = SetInputMode.keypad
     @AppStorage(WorkoutPreferences.addsWarmupsKey) private var addsWarmups = true
+    @AppStorage(WorkoutPreferences.showsSetComparisonKey) private var showsSetComparison = true
     @AppStorage(GravityHaptic.isEnabledKey) private var isHapticsEnabled = true
 
     var body: some View {
@@ -55,6 +56,13 @@ struct WorkoutPreferencesSection: View {
                 isOn: $addsWarmups
             )
             PanelToggleRow(
+                title: "Vergleich zum letzten Mal",
+                subtitle: "Unter dem aktuellen Satz klein, z. B. „+2,5 kg zum letzten Mal“",
+                systemImage: "arrow.up.arrow.down",
+                tint: GravityColor.Data.comparison,
+                isOn: $showsSetComparison
+            )
+            PanelToggleRow(
                 title: "Display anlassen",
                 subtitle: "iPhone sperrt sich im Training nicht von selbst",
                 systemImage: "sun.max.fill",
@@ -95,7 +103,13 @@ struct RestSettingsSection: View {
 
     var body: some View {
         TrainingSettingsEditor(session: session) { $settings in
-            GravityPanel("Standard-Pausen", footer: "Gilt, wenn an der Übung oder im Plan keine eigene Pause hinterlegt ist.") {
+            GravityPanel(
+                "Standard-Pausen",
+                footer: """
+                    Gilt, wenn an der Übung oder im Plan keine eigene Pause hinterlegt ist. Nach schweren Sätzen \
+                    (Grundübung bis 5 Wdh. oder bis zum Versagen) kommen 30 s dazu, außer die Pause steht fest im Plan.
+                    """
+            ) {
                 restRow("Schwere Grundübungen", tint: GravityColor.accent, value: $settings.heavyCompoundRestSeconds)
                 restRow("Grundübungen", tint: GravityColor.strength, value: $settings.compoundRestSeconds)
                 restRow("Isolationsübungen", tint: GravityColor.warning, value: $settings.isolationRestSeconds)

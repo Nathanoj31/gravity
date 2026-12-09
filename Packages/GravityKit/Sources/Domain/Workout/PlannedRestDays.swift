@@ -78,8 +78,7 @@ public struct PlannedRestDays: Hashable, Sendable {
 
     /// Schlüssel eines Tages im angegebenen Kalender, z. B. „2026-12-24“.
     public static func key(for date: Date, calendar: Calendar) -> String {
-        let parts = calendar.dateComponents([.year, .month, .day], from: date)
-        return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
+        DayKey.make(date, calendar: calendar)
     }
 
     private static func isValidKey(_ key: String) -> Bool {

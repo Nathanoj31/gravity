@@ -79,6 +79,9 @@ struct NextWorkoutCard: View {
                 .foregroundStyle(GravityColor.textSecondary)
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
+            if showsGymBag {
+                GymBagChecklist(planDayID: planDayID)
+            }
             PrimaryActionButton(buttonTitle, systemImage: "play.fill", action: start)
                 .disabled(!isStartable)
                 .padding(.top, GravitySpacing.xxSmall)
@@ -119,6 +122,17 @@ struct NextWorkoutCard: View {
                 SecondaryActionButton("Nachtragen", systemImage: "clock.arrow.circlepath") { onAction(.addPastWorkout) }
             }
         }
+    }
+
+    /// Die Gym-Tasche gilt vor dem Training, nicht während es läuft.
+    private var showsGymBag: Bool {
+        if case .running = next { return false }
+        return true
+    }
+
+    private var planDayID: UUID? {
+        if case .planDay(_, let day) = next { return day.id }
+        return nil
     }
 
     private var caption: String {

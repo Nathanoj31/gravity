@@ -51,11 +51,4 @@ struct SetComparisonAndNotesTests {
         #expect(!restored.contains(second))
         #expect(PinnedNotes(storage: "kein-uuid,\(first.uuidString)").ids == [first])
     }
-
-    @Test func pinnedNotesForgetDeletedNotes() {
-        let kept = UUID()
-        var pinned = PinnedNotes(ids: [kept, UUID()])
-        pinned.keep(only: [kept])
-        #expect(pinned.ids == [kept])
-    }
 }
