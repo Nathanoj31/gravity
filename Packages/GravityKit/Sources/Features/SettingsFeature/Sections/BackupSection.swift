@@ -18,44 +18,36 @@ struct BackupSection: View {
     @State private var errorMessage: String?
 
     var body: some View {
-        GravityPanel(footer: footerText) {
-            PanelButtonRow(
-                title: "Backup erstellen",
-                subtitle: "Alle Daten als Datei",
-                systemImage: "externaldrive.fill.badge.plus",
-                tint: GravityColor.recovery
-            ) {
-                run {
-                    let file = try await backups.makeBackup()
-                    export([file])
+        // Status oben, ein großer Knopf, darunter die übrigen Wege (Variante 16A vom 09.12.2026).
+        VStack(spacing: GravitySpacing.large) {
+            statusCard
+            GravityPanel(footer: footerText) {
+                PanelButtonRow(
+                    title: "Als CSV exportieren",
+                    subtitle: "Zum Auswerten in Numbers oder Excel",
+                    systemImage: "tablecells.fill",
+                    tint: GravityColor.cardio
+                ) {
+                    run {
+                        let files = try backups.makeCSVExport()
+                        export(files)
+                    }
+                }
+                PanelToggleRow(
+                    title: "Wöchentlich automatisch sichern",
+                    systemImage: "clock.arrow.circlepath",
+                    tint: GravityColor.body,
+                    isOn: automaticBinding
+                )
+                PanelButtonRow(
+                    title: "Backup einspielen …",
+                    subtitle: "Ersetzt alle aktuellen Daten",
+                    systemImage: "arrow.counterclockwise",
+                    tint: GravityColor.Status.alert
+                ) {
+                    isImporting = true
                 }
             }
-            PanelButtonRow(
-                title: "Als CSV exportieren",
-                subtitle: "Zum Auswerten in Numbers oder Excel",
-                systemImage: "tablecells.fill",
-                tint: GravityColor.cardio
-            ) {
-                run {
-                    let files = try backups.makeCSVExport()
-                    export(files)
-                }
-            }
-            PanelButtonRow(
-                title: "Backup einspielen",
-                subtitle: "Ersetzt alle aktuellen Daten",
-                systemImage: "arrow.counterclockwise",
-                tint: GravityColor.warning
-            ) {
-                isImporting = true
-            }
-            PanelToggleRow(
-                title: "Wöchentlich automatisch sichern",
-                subtitle: lastBackupText,
-                systemImage: "clock.arrow.circlepath",
-                tint: GravityColor.body,
-                isOn: automaticBinding
-            )
         }
         .disabled(isWorking)
         .fileExporter(
@@ -107,9 +99,45 @@ struct BackupSection: View {
         }
     }
 
-    private var lastBackupText: String? {
-        guard backups.isAutomaticBackupEnabled, let last = backups.lastAutomaticBackup else { return nil }
-        return "Zuletzt \(GravityFormat.day(last)), \(GravityFormat.time(last))"
+    /// Stand der Sicherung mit „Jetzt sichern“ als Hauptaktion.
+    private var statusCard: some View {
+        let last = backups.lastAutomaticBackup
+        return VStack(alignment: .leading, spacing: GravitySpacing.medium) {
+            HStack(alignment: .top, spacing: GravitySpacing.small) {
+                Image(systemName: last == nil ? "exclamationmark.circle.fill" : "checkmark.circle.fill")
+                    .font(.title2)
+                    .foregroundStyle(last == nil ? GravityColor.Status.warning : GravityColor.Status.success)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(last.map { String(localized: "Gesichert \($0.formatted(.relative(presentation: .named)))") }
+                        ?? String(localized: "Noch keine automatische Sicherung"))
+                        .font(.headline)
+                        .foregroundStyle(GravityColor.textPrimary)
+                    Text(statusDetail(last))
+                        .font(.subheadline)
+                        .foregroundStyle(GravityColor.textSecondary)
+                }
+                Spacer(minLength: 0)
+            }
+            PrimaryActionButton(String(localized: "Jetzt sichern"), systemImage: "externaldrive.fill.badge.plus", isWorking: isWorking) {
+                run {
+                    let file = try await backups.makeBackup()
+                    export([file])
+                }
+            }
+        }
+        .padding(GravitySpacing.medium)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .panelSurface()
+        .accessibilityElement(children: .contain)
+    }
+
+    private func statusDetail(_ last: Date?) -> String {
+        let schedule = backups.isAutomaticBackupEnabled
+            ? String(localized: "Automatisch jede Woche")
+            : String(localized: "Automatische Sicherung ist aus")
+        guard let last else { return schedule }
+        return "\(schedule) · \(GravityFormat.day(last)), \(GravityFormat.time(last))"
     }
 
     private var footerText: String {

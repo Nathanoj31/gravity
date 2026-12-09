@@ -33,11 +33,26 @@ struct GymBagSection: View {
             !bag.items.contains { $0.name.localizedCaseInsensitiveCompare(name) == .orderedSame }
         }
         if !suggestions.isEmpty {
-            GravityPanel("Vorschläge") {
-                ForEach(suggestions, id: \.self) { name in
-                    PanelAddRow(title: name) { add(name) }
+            // Vorschläge als Chips (Variante 13A vom 09.12.2026).
+            VStack(alignment: .leading, spacing: GravitySpacing.xSmall) {
+                SectionTitle("Vorschläge")
+                FlowLayout(spacing: GravitySpacing.xSmall) {
+                    ForEach(suggestions, id: \.self) { name in
+                        Button {
+                            add(name)
+                        } label: {
+                            Label(name, systemImage: "plus")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(GravityColor.textPrimary)
+                                .padding(.horizontal, GravitySpacing.small)
+                                .frame(minHeight: 36)
+                                .background(GravityColor.surface, in: .capsule)
+                        }
+                        .buttonStyle(.plain)
+                    }
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
@@ -59,7 +74,7 @@ struct GymBagSection: View {
                 update { $0.remove(item) }
             }
         } label: {
-            PanelItem(item.name, subtitle: subtitle(for: item), systemImage: "bag.fill", tint: GravityColor.cardio) {
+            PanelItem(item.name, subtitle: subtitle(for: item), systemImage: GymBagSymbol.systemImage(for: item.name), tint: GravityColor.cardio) {
                 PanelChevron()
             }
         }

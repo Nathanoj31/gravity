@@ -78,6 +78,7 @@ public struct OnboardingView: View {
     private var content: some View {
         switch step {
         case .welcome:
+            OnboardingIllustration(kind: .logging)
             page(
                 "Willkommen bei Gravity",
                 systemImage: "dumbbell.fill",
@@ -113,6 +114,7 @@ public struct OnboardingView: View {
             .padding(GravitySpacing.medium)
             .panelSurface()
         case .health:
+            OnboardingIllustration(kind: .health)
             page(
                 "Apple Health",
                 systemImage: "heart.fill",
@@ -122,8 +124,10 @@ public struct OnboardingView: View {
                 """
             )
         case .notifications:
+            OnboardingIllustration(kind: .notification)
             page("Mitteilungen", systemImage: "bell.badge.fill", text: "Damit du das Pausenende auch bei gesperrtem iPhone mitbekommst.")
         case .done:
+            OnboardingIllustration(kind: .ready)
             page("Alles bereit", systemImage: "checkmark.seal.fill", text: "Du kannst jetzt dein erstes Training starten.")
             if health.isEnabled {
                 GravityPanel {

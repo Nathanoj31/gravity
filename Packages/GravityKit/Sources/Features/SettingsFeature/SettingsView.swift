@@ -1,5 +1,8 @@
+import Analytics
 import DataTransfer
 import DesignSystem
+import Domain
+import GymOccupancyService
 import HealthService
 import LocationService
 import MusicService
@@ -36,6 +39,12 @@ public struct SettingsView: View {
     private let onRestored: () -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var isShowingIntro = false
+    @State private var trainingSettings = TrainingSettings.load()
+    @AppStorage(GravityUnits.weightKey) private var weightUnit = WeightUnit.kilograms
+    @AppStorage(GravityUnits.distanceKey) private var distanceUnit = DistanceUnit.kilometers
+    @AppStorage(AnalyticsSettings.weeklyTargetKey) private var weeklyTarget = AnalyticsSettings.defaultWeeklyTarget
+    @AppStorage(GymBag.storageKey) private var bagData = Data()
+    @AppStorage(GymSettings.isOccupancyEnabledKey) private var showsOccupancy = true
 
     /// - Parameter onRestored: Wird nach dem Einspielen eines Backups aufgerufen, damit die App
     ///   Navigation und laufendes Training neu lädt.
@@ -64,7 +73,7 @@ public struct SettingsView: View {
     public var body: some View {
         GravityScreen("Einstellungen") {
             NavigationLink {
-                page("Über Gravity") {
+                page("Profil") {
                     AboutSection(info: info) { isShowingIntro = true }
                 }
             } label: {
@@ -77,38 +86,58 @@ public struct SettingsView: View {
             }
             .buttonStyle(.plain)
 
+            // Jede Zeile zeigt rechts ihren aktuellen Stand (Variante 11A vom 09.12.2026),
+            // Verbindungen mit Statuspunkt (Variante 14C).
             GravityPanel("Allgemein") {
-                link("Darstellung", systemImage: "circle.lefthalf.filled", tint: GravityColor.occupancy) {
+                link("Darstellung", value: unitsSummary, systemImage: "circle.lefthalf.filled", tint: GravityColor.occupancy) {
                     PreferencesSection()
                 }
-                link("Training", systemImage: "dumbbell.fill", tint: GravityColor.Data.strength) {
+                link("Training", value: weeklyTargetSummary, systemImage: "dumbbell.fill", tint: GravityColor.Data.strength) {
                     WorkoutPreferencesSection()
                 }
-                link("Pausen", systemImage: "timer", tint: GravityColor.strength) {
+                link("Pausen", value: restSummary, systemImage: "timer", tint: GravityColor.strength) {
                     RestSettingsSection(session: session)
                 }
-                link("Gym-Tasche", systemImage: "bag.fill", tint: GravityColor.cardio) {
+                link("Gym-Tasche", value: bagSummary, systemImage: "bag.fill", tint: GravityColor.cardio) {
                     GymBagSection()
                 }
-                link("Plattenrechner", systemImage: "circle.circle.fill", tint: GravityColor.body) {
+                link("Plattenrechner", value: barSummary, systemImage: "circle.circle.fill", tint: GravityColor.body) {
                     PlateSettingsSection(session: session)
                 }
             }
 
             GravityPanel("Verbindungen") {
-                link("Apple Health", systemImage: "heart.fill", tint: Color(hex: 0xFF375F)) {
+                link(
+                    "Apple Health",
+                    value: health.isEnabled ? String(localized: "An") : String(localized: "Aus"),
+                    status: health.isEnabled,
+                    systemImage: "heart.fill",
+                    tint: Color(hex: 0xFF375F)
+                ) {
                     HealthSection(health: health)
                 }
-                link(music.serviceName, systemImage: "music.note", tint: GravityColor.recovery) {
+                link(
+                    music.serviceName,
+                    value: music.state.isConnected ? String(localized: "Verbunden") : String(localized: "Nicht verbunden"),
+                    status: music.state.isConnected,
+                    systemImage: "music.note",
+                    tint: GravityColor.recovery
+                ) {
                     MusicSection(music: music)
                 }
-                link("Gym", systemImage: "building.2.fill", tint: GravityColor.cardio) {
+                link(
+                    "Gym",
+                    value: showsOccupancy ? String(localized: "Auslastung an") : String(localized: "Auslastung aus"),
+                    status: showsOccupancy,
+                    systemImage: "building.2.fill",
+                    tint: GravityColor.cardio
+                ) {
                     GymSection(checkIn: checkIn)
                 }
             }
 
             GravityPanel("Daten") {
-                link("Datensicherung", systemImage: "externaldrive.fill", tint: GravityColor.body) {
+                link("Datensicherung", value: backupSummary, systemImage: "externaldrive.fill", tint: GravityColor.body) {
                     BackupSection(backups: backups, onRestored: onRestored)
                 }
                 PanelButtonRow(
@@ -120,6 +149,7 @@ public struct SettingsView: View {
                 }
             }
         }
+        .onAppear { trainingSettings = TrainingSettings.load() }
         .panelIconStyle(.filled)
         .toolbar {
             CloseToolbarItem { dismiss() }
@@ -138,18 +168,55 @@ public struct SettingsView: View {
     }
 
     /// Menüpunkt mit vollem Farbsymbol, der eine Unterseite öffnet (wie bei Bevel).
+    /// Menüzeile mit aktuellem Stand rechts. `status` färbt den Stand grün (an) oder grau (aus) mit Punkt davor.
     private func link<Page: View>(
         _ title: String,
+        value: String? = nil,
+        status: Bool? = nil,
         systemImage: String,
         tint: Color,
         @ViewBuilder content: @escaping () -> Page
     ) -> some View {
-        PanelLinkRow(title: title, systemImage: systemImage, tint: tint) {
+        PanelLinkRow(
+            title: title,
+            value: value,
+            valueColor: status.map { $0 ? GravityColor.Status.success : GravityColor.textTertiary },
+            systemImage: systemImage,
+            tint: tint
+        ) {
             page(title, content: content)
         }
     }
 
-    /// Unterseite: Panels mit kleinem Titel, Symbole wieder getönt statt voll.
+    private var unitsSummary: String {
+        "\(weightUnit.symbol) · \(distanceUnit.symbol)"
+    }
+
+    private var weeklyTargetSummary: String {
+        String(localized: "Ziel \(weeklyTarget)/Woche")
+    }
+
+    /// Standard-Pause für Grundübungen als Richtwert.
+    private var restSummary: String {
+        GravityFormat.clock(TimeInterval(trainingSettings.compoundRestSeconds))
+    }
+
+    private var barSummary: String {
+        String(localized: "Stange \(GravityFormat.weight(trainingSettings.barWeight))")
+    }
+
+    private var bagSummary: String {
+        let count = GymBag(data: bagData).items.count
+        return count == 0 ? String(localized: "Leer") : GravityFormat.count(count, String(localized: "Ding"), String(localized: "Dinge"))
+    }
+
+    private var backupSummary: String? {
+        guard let last = backups.lastAutomaticBackup else {
+            return backups.isAutomaticBackupEnabled ? nil : String(localized: "Aus")
+        }
+        return last.formatted(.relative(presentation: .named))
+    }
+
     private func page<Page: View>(_ title: String, @ViewBuilder content: () -> Page) -> some View {
         DetailScreen(title) {
             content()

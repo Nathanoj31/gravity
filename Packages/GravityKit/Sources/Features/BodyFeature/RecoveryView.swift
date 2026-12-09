@@ -85,16 +85,10 @@ struct RecoveryView: View {
         let snapshot = makeSnapshot()
         ScrollViewReader { proxy in
             DetailScreen(mode.title) {
-                Picker("Ansicht", selection: $mode) {
-                    ForEach(MuscleMapMode.allCases) { Text($0.title).tag($0) }
-                }
-                .pickerStyle(.segmented)
+                PillSelector(MuscleMapMode.allCases, selection: $mode) { $0.title }
 
                 if mode == .load {
-                    Picker("Zeitraum", selection: $period) {
-                        ForEach(LoadPeriod.allCases) { Text($0.title).tag($0) }
-                    }
-                    .pickerStyle(.segmented)
+                    PillSelector(LoadPeriod.allCases, selection: $period) { $0.title }
                 }
 
                 header(snapshot)
@@ -102,16 +96,19 @@ struct RecoveryView: View {
                 bodyModel(snapshot)
                     .id(Self.modelAnchor)
             } content: {
-                GravityPanel("Muskeln", footer: footer) {
-                    ForEach(sortedMuscles(in: snapshot), id: \.self) { muscle in
-                        Button {
-                            select(muscle)
-                            withAnimation(.snappy) { proxy.scrollTo(Self.modelAnchor, anchor: .top) }
-                        } label: {
-                            MuscleRow(muscle: muscle, mode: mode, snapshot: snapshot, isSelected: muscle == selectedMuscle)
-                                .contentShape(.rect)
+                // Liste nach Körperbereich gruppiert (Variante 9A vom 09.12.2026).
+                ForEach(BodyRegion.allCases, id: \.self) { region in
+                    GravityPanel(Self.title(of: region), footer: region == BodyRegion.allCases.last ? footer : nil) {
+                        ForEach(sortedMuscles(in: snapshot).filter { $0.region == region }, id: \.self) { muscle in
+                            Button {
+                                select(muscle)
+                                withAnimation(.snappy) { proxy.scrollTo(Self.modelAnchor, anchor: .top) }
+                            } label: {
+                                MuscleRow(muscle: muscle, mode: mode, snapshot: snapshot, isSelected: muscle == selectedMuscle)
+                                    .contentShape(.rect)
+                            }
+                            .buttonStyle(.plain)
                         }
-                        .buttonStyle(.plain)
                     }
                 }
             }
@@ -165,18 +162,19 @@ struct RecoveryView: View {
                             .transition(.opacity)
                     }
                 }
-
-            VStack(spacing: GravitySpacing.medium) {
-                Picker("Seite", selection: $facing) {
-                    ForEach(BodyFacing.allCases) { Text($0.title).tag($0) }
+                // Drehen-Knopf statt Vorne/Hinten-Umschalter (Variante 9A vom 09.12.2026).
+                .overlay(alignment: .bottomTrailing) {
+                    RoundIconButton(
+                        facing == .front ? String(localized: "Rückseite zeigen") : String(localized: "Vorderseite zeigen"),
+                        systemImage: "arrow.triangle.2.circlepath"
+                    ) {
+                        withAnimation(.snappy) { facing = facing == .front ? .back : .front }
+                    }
                 }
-                .pickerStyle(.segmented)
-                .frame(maxWidth: 220)
 
-                switch mode {
-                case .recovery: RecoveryLegend()
-                case .load: LoadLegend()
-                }
+            switch mode {
+            case .recovery: RecoveryLegend()
+            case .load: LoadLegend()
             }
 
             if let muscle = selectedMuscle {
@@ -196,6 +194,14 @@ struct RecoveryView: View {
         selectedMuscle = muscle == selectedMuscle ? nil : muscle
         if selectedMuscle != nil {
             facing = muscle.visibleSide
+        }
+    }
+
+    private static func title(of region: BodyRegion) -> String {
+        switch region {
+        case .upperBody: String(localized: "Oberkörper")
+        case .core: String(localized: "Rumpf")
+        case .lowerBody: String(localized: "Beine")
         }
     }
 
