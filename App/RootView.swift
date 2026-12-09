@@ -32,7 +32,7 @@ struct RootView: View {
             Tab("Training", systemImage: "dumbbell.fill", value: AppTab.training) {
                 tabRoot(.training) { TrainingTab(container: container, router: router) }
             }
-            Tab("Verlauf", systemImage: "chart.bar.xaxis", value: AppTab.history) {
+            Tab("Verlauf", systemImage: "calendar", value: AppTab.history) {
                 tabRoot(.history) { HistoryTab(container: container, router: router) }
             }
             Tab("Körper", systemImage: "figure.stand", value: AppTab.body) {
@@ -141,10 +141,11 @@ struct RootView: View {
                         Button {
                             router.navigate(to: .settings)
                         } label: {
-                            Image(systemName: "person.crop.circle")
+                            // Initiale im Kreis (Variante 22A vom 09.12.2026).
+                            ProfileAvatar(size: 32)
                         }
                         .tint(GravityColor.textPrimary)
-                        .accessibilityLabel("Einstellungen")
+                        .accessibilityLabel("Profil und Einstellungen")
                     }
                 }
         }

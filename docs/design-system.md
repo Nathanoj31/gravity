@@ -199,3 +199,13 @@ Vorbild ist Bevels Fitness-Übersicht. Nachgebaut wird nur der Stil; keine Bevel
 - Bausteine: `StoryTheme` (Seitenfarben), `StoryEyebrow`, `StoryNumber` (zählt hoch), `StoryFont`, `.storyReveal(_:delay:)`, `StoryFactRow`, `StoryColumns`, `StoryShareBar`, `StoryEmojiPile` + `StoryComparison.volume`, `StoryCapsuleLabel` und `StoryShareImage` für die Teilen-Karte auf der letzten Seite.
 - Hier sind kräftige Farben ausdrücklich erlaubt; die Farbregeln aus Abschnitt 1 gelten für die normale App, nicht für Story-Seiten.
 - Wochen-Rückblick (AN-15): `WeekStoryView` in HomeFeature/WeekStory, Daten aus `WorkoutAnalytics.weekInReview`. Home-Karte nur sonntags und montags, bis sie angesehen oder ausgeblendet ist.
+
+## 11. Eingaben, Auswahl und Menüzeilen (Variantenwahl 09.12.2026)
+
+- **Umschalter in Übersichten** sind Pillen (`PillSelector`, gewählt weiß), keine segmentierten Picker. Beispiele: Regeneration/Belastung, Suchfilter.
+- **Zahlen eintragen** (Körpergewicht, Maße): große Zahl (`BigValueDisplay`) über dem eigenen Ziffernfeld (`DecimalKeypad`), letzter Wert grau als Platzhalter. Mehrere Maße nacheinander: ein Schritt je Maß mit „Zurück“ und „Weiter/Überspringen“.
+- **Mehrere Aktionen eines Bereichs** hinter einem Knopf „Eintragen“ (`Menu`), nicht als Chip-Reihe.
+- **Menüzeilen** in den Einstellungen zeigen rechts ihren Stand (`PanelLinkRow(value:)`); Verbindungen mit Statuspunkt (`valueColor`, grün = an, grau = aus).
+- **Profil**: `ProfileAvatar` (Initiale im Kreis) als Profil-Knopf oben rechts und in der Profilkarte; Name unter `ProfileSettings.nameKey`.
+- **Hantelscheiben** von vorne: `PlateDisc` (Wettkampffarben, Gewicht in der Mitte).
+- **Fließende Chips** (z. B. Vorschläge): `FlowLayout` aus DesignSystem/Layout.
