@@ -5,10 +5,13 @@ import Observation
 public struct MusicTrack: Equatable, Sendable {
     public var title: String
     public var artist: String
+    /// Cover des Albums bzw. Podcasts, falls die Musik-App eines liefert.
+    public var artworkURL: URL?
 
-    public init(title: String, artist: String) {
+    public init(title: String, artist: String, artworkURL: URL? = nil) {
         self.title = title
         self.artist = artist
+        self.artworkURL = artworkURL
     }
 }
 

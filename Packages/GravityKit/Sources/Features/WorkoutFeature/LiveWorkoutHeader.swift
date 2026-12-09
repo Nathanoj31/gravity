@@ -5,7 +5,8 @@ import SwiftUI
 import WorkoutSession
 
 /// Kopf des Live-Workouts im Bevel-Stil: links groß die Dauer und darunter der Trainingsname,
-/// rechts Minimieren und „…“. Darunter eine Reihe ruhiger Kapseln (Spind, Sätze, Volumen).
+/// rechts Minimieren und „…“. Unter dem Namen der Spind als Text, darunter
+/// der Satz-Fortschritt als Textzeile mit einem Strich je Satz (keine Kapseln).
 ///
 /// „Beenden“ liegt bewusst nicht oben rechts neben „…“, wo man es mit verschwitzten Fingern leicht
 /// erwischt, sondern im „…“-Menü, am Ende der Liste („Fertigstellen“) und in der Satzleiste,
@@ -30,16 +31,13 @@ struct LiveWorkoutHeader: View {
                         .foregroundStyle(GravityColor.textPrimary)
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
-                    Text(subtitle)
-                        .font(.headline)
-                        .foregroundStyle(GravityColor.textSecondary)
-                        .lineLimit(2)
+                    subtitleRow
                 }
                 Spacer(minLength: GravitySpacing.xSmall)
                 CircleIconButton("Minimieren", systemImage: "chevron.down", action: onMinimize)
                 actionsMenu
             }
-            chips
+            metrics
         }
         .padding(.top, GravitySpacing.xSmall)
         .sheet(isPresented: $isEditingLocker) {
@@ -66,6 +64,31 @@ struct LiveWorkoutHeader: View {
         return String(localized: "\(title) · mit \(partner)")
     }
 
+    /// „Beine · Spind 50“: Der Spind steht als ruhiger Text hinter dem Trainingsnamen, ein Tipp ändert ihn.
+    private var subtitleRow: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 0) {
+            Text(subtitle)
+                .lineLimit(2)
+            if let locker = editor.workout.lockerNumber {
+                Button {
+                    isEditingLocker = true
+                } label: {
+                    HStack(spacing: 0) {
+                        Text(verbatim: " · ")
+                        Text("Spind \(locker)")
+                    }
+                }
+                .buttonStyle(.plain)
+                .lineLimit(1)
+                .fixedSize()
+                .accessibilityLabel(Text("Spind \(locker)"))
+                .accessibilityHint(Text("Spindnummer ändern"))
+            }
+        }
+        .font(.headline)
+        .foregroundStyle(GravityColor.textSecondary)
+    }
+
     private var actionsMenu: some View {
         Menu {
             Section {
@@ -90,78 +113,82 @@ struct LiveWorkoutHeader: View {
         .accessibilityLabel("Weitere Aktionen")
     }
 
-    // MARK: Kapseln
+    // MARK: Fortschritt
 
-    /// Spind, Satz-Fortschritt und Volumen als ruhige Kapseln wie Bevels „Notiz hinzufügen“.
-    /// Passt nicht alles in eine Zeile, entfällt das Volumen, statt abzuschneiden.
-    private var chips: some View {
+    /// Satz-Fortschritt als Textzeile („4 von 5 Sätzen“, rechts das Volumen) und darunter je Satz ein Strich,
+    /// erledigte grün. Keine Kapseln: offen und ruhig, damit der Kopf nicht mit der Satzliste konkurriert.
+    @ViewBuilder private var metrics: some View {
         let groups = editor.exercises.flatMap(\.setGroups)
         let done = groups.count(where: \.isCompleted)
         let volume = editor.workout.totals.volume
-        return ViewThatFits(in: .horizontal) {
-            chipRow(groups: groups.count, done: done, volume: volume)
-            chipRow(groups: groups.count, done: done, volume: nil)
-        }
-    }
-
-    private func chipRow(groups: Int, done: Int, volume: Double?) -> some View {
-        HStack(spacing: GravitySpacing.xSmall) {
-            if let locker = editor.workout.lockerNumber {
-                Button {
-                    isEditingLocker = true
-                } label: {
-                    HeaderChip(title: locker, systemImage: "lock.fill")
+        if !groups.isEmpty || editor.wornLoad != nil {
+            VStack(alignment: .leading, spacing: GravitySpacing.xSmall) {
+                HStack(alignment: .firstTextBaseline, spacing: GravitySpacing.xSmall) {
+                    if !groups.isEmpty {
+                        Text("\(done) von \(GravityFormat.count(groups.count, String(localized: "Satz"), String(localized: "Sätzen")))")
+                            .foregroundStyle(done == groups.count ? GravityColor.Status.success : GravityColor.textSecondary)
+                            .contentTransition(.numericText())
+                            .animation(.snappy, value: done)
+                    }
+                    if let load = editor.wornLoad {
+                        // Angelegte Weste/Gürtel bleibt sichtbar, ein Tipp legt sie ab (CA-06).
+                        Menu {
+                            Button("\(WornLoadText.title(load)) ablegen", systemImage: "minus.circle") { editor.putOn(nil) }
+                        } label: {
+                            Label(WornLoadText.title(load), systemImage: WornLoadText.icon(load.kind))
+                                .foregroundStyle(GravityColor.textSecondary)
+                        }
+                        .accessibilityLabel(Text("\(WornLoadText.title(load)) angelegt"))
+                    }
+                    Spacer(minLength: 0)
+                    if volume > 0 {
+                        Text(GravityFormat.volume(volume))
+                            .foregroundStyle(GravityColor.textSecondary)
+                            .accessibilityLabel(Text("Volumen \(GravityFormat.volume(volume))"))
+                    }
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Text("Spind \(locker)"))
-                .accessibilityHint(Text("Spindnummer ändern"))
-            }
-            if let load = editor.wornLoad {
-                // Angelegte Weste/Gürtel bleibt sichtbar, ein Tipp legt sie ab (CA-06).
-                Menu {
-                    Button("\(WornLoadText.title(load)) ablegen", systemImage: "minus.circle") { editor.putOn(nil) }
-                } label: {
-                    HeaderChip(title: WornLoadText.title(load), systemImage: WornLoadText.icon(load.kind))
+                .font(.subheadline.weight(.semibold))
+                .monospacedDigit()
+                .lineLimit(1)
+                if !groups.isEmpty {
+                    SetProgressStrokes(total: groups.count, done: done)
                 }
-                .accessibilityLabel(Text("\(WornLoadText.title(load)) angelegt"))
-            }
-            if groups > 0 {
-                HeaderChip(
-                    title: "\(done) von \(GravityFormat.count(groups, String(localized: "Satz"), String(localized: "Sätzen")))",
-                    systemImage: done == groups ? "checkmark.circle.fill" : "checklist",
-                    iconColor: done == groups ? GravityColor.Status.success : nil
-                )
-                .contentTransition(.numericText())
-                .animation(.snappy, value: done)
-            }
-            if let volume, volume > 0 {
-                HeaderChip(title: GravityFormat.volume(volume), systemImage: "scalemass")
             }
         }
-        .fixedSize()
     }
 }
 
-/// Ruhige Kapsel im Kopf des Trainings, z. B. Spind oder Satz-Fortschritt.
-private struct HeaderChip: View {
-    let title: String
-    let systemImage: String
-    var iconColor: Color?
+/// Je Satz ein kurzer Strich, erledigte grün. Bei sehr vielen Sätzen ein durchgehender Balken,
+/// damit die Striche nicht zu Punkten schrumpfen.
+private struct SetProgressStrokes: View {
+    private static let maxStrokes = 24
+
+    let total: Int
+    let done: Int
 
     var body: some View {
-        HStack(spacing: 6) {
-            Image(systemName: systemImage)
-                .foregroundStyle(iconColor ?? GravityColor.textSecondary)
-                .accessibilityHidden(true)
-            Text(title)
-                .foregroundStyle(GravityColor.textPrimary)
-                .monospacedDigit()
+        Group {
+            if total <= Self.maxStrokes {
+                HStack(spacing: 4) {
+                    ForEach(0..<total, id: \.self) { index in
+                        Capsule()
+                            .fill(index < done ? GravityColor.Status.success : GravityColor.surfaceElevated)
+                    }
+                }
+            } else {
+                GeometryReader { proxy in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(GravityColor.surfaceElevated)
+                        Capsule()
+                            .fill(GravityColor.Status.success)
+                            .frame(width: proxy.size.width * CGFloat(done) / CGFloat(max(total, 1)))
+                    }
+                }
+            }
         }
-        .font(.subheadline.weight(.semibold))
-        .lineLimit(1)
-        .padding(.horizontal, GravitySpacing.small)
-        .frame(height: 36)
-        .background(GravityColor.surfaceElevated, in: .capsule)
+        .frame(height: 4)
+        .animation(.snappy, value: done)
+        .accessibilityHidden(true)
     }
 }
 
