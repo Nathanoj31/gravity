@@ -1,13 +1,12 @@
 import SwiftUI
 
-/// Woche als Reihe senkrechter Pillen: Wochentag, Datum und darunter ein Kreis für den Tag.
+/// Woche als Reihe von Tageskreisen (Variante „Datum im Kreis“, 09.12.2026): Wochentag oben, darunter das Datum im Kreis.
 ///
-/// - Trainierte Tage: gefüllter Kreis mit Symbol; bei mehreren Trainings steht statt des Symbols
-///   die Anzahl („2×“), damit die Zahl ohne Legende lesbar ist.
-/// - Vergangene Ruhetage: nur ein kleiner Punkt, damit nichts nach Schlaf-Tracking aussieht.
-/// - Kommende Tage: gestrichelter Kreis.
-/// - Geplante Ruhetage: Mond-Symbol. Ein Tipp auf einen Tag ohne Training plant bzw. entfernt ihn (`onToggleRestDay`).
-/// - Heute: die ganze Pille ist in der Akzentfarbe umrandet.
+/// - Trainierte Tage: Kreis in der Datenfarbe gefüllt; bei mehreren Trainings ein zusätzlicher Ring außen.
+/// - Geplante Ruhetage: gestrichelter Kreis mit Mond statt Datum.
+/// - Heute: weißer Ring, nie rot.
+/// - Vergangene Tage ohne Training: graue Fläche; kommende Tage: nur das Datum, blass.
+/// Ein Tipp auf einen Tag ohne Training ruft `onSelectDay` auf (z. B. Ruhetag planen).
 public struct DayPillStrip: View {
     /// Ein Tag in der Leiste.
     public struct Day: Identifiable, Hashable, Sendable {
@@ -41,104 +40,89 @@ public struct DayPillStrip: View {
     }
 
     private let days: [Day]
-    private let systemImage: String
     private let color: Color
-    private let onToggleRestDay: (@MainActor (Day) -> Void)?
+    private let onSelectDay: (@MainActor (Day) -> Void)?
 
-    /// - Parameters:
-    ///   - systemImage: Symbol für trainierte Tage, z. B. eine Hantel.
-    ///   - color: Farbe trainierter Tage.
-    ///   - onToggleRestDay: Tipp auf einen Tag ohne Training plant bzw. entfernt einen Ruhetag; ohne Angabe nur Anzeige.
     public init(
         days: [Day],
-        systemImage: String = "dumbbell.fill",
         color: Color = GravityColor.Data.strength,
-        onToggleRestDay: (@MainActor (Day) -> Void)? = nil
+        onSelectDay: (@MainActor (Day) -> Void)? = nil
     ) {
         self.days = days
-        self.systemImage = systemImage
         self.color = color
-        self.onToggleRestDay = onToggleRestDay
+        self.onSelectDay = onSelectDay
     }
 
     public var body: some View {
-        HStack(spacing: GravitySpacing.xSmall) {
+        HStack(spacing: 0) {
             ForEach(days) { day in
-                if let onToggleRestDay, day.workouts == 0 {
-                    Menu {
-                        Button(
-                            day.isRestDay ? "Ruhetag entfernen" : "Als Ruhetag planen",
-                            systemImage: day.isRestDay ? "xmark" : "moon.zzz"
-                        ) {
-                            onToggleRestDay(day)
-                        }
+                if let onSelectDay, day.workouts == 0 {
+                    Button {
+                        onSelectDay(day)
                     } label: {
-                        pill(day)
+                        cell(day)
                     }
                     .buttonStyle(.plain)
-                    .accessibilityHint("Geplante Ruhetage brechen die Serie nicht")
+                    .accessibilityHint("Ruhetag planen; geplante Ruhetage brechen die Serie nicht")
                 } else {
-                    pill(day)
+                    cell(day)
                 }
             }
         }
     }
 
-    private func pill(_ day: Day) -> some View {
+    private func cell(_ day: Day) -> some View {
         VStack(spacing: 6) {
             Text(day.weekday)
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(day.isToday ? GravityColor.textPrimary : GravityColor.textTertiary)
-            Text("\(day.dayOfMonth)")
-                .font(.headline)
-                .monospacedDigit()
-                .foregroundStyle(GravityColor.textPrimary)
-            marker(day)
+            circle(day)
         }
-        .padding(.top, GravitySpacing.xSmall)
-        .padding(.bottom, 5)
         .frame(maxWidth: .infinity)
-        .panelSurface(cornerRadius: 40, fill: GravityColor.surfaceElevated.opacity(day.isFuture ? 0.45 : 0.8))
-        .overlay {
-            if day.isToday {
-                Capsule().strokeBorder(GravityColor.textPrimary.opacity(0.85), lineWidth: 1.5)
-            }
-        }
+        .contentShape(.rect)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(day.isToday ? String(localized: "Heute, \(day.weekday) \(day.dayOfMonth)") : "\(day.weekday) \(day.dayOfMonth)")
         .accessibilityValue(accessibilityValue(day))
     }
 
-    private func marker(_ day: Day) -> some View {
-        Group {
-            if day.workouts > 1 {
-                Text("\(day.workouts)×")
-                    .font(.footnote.weight(.heavy))
-                    .monospacedDigit()
-                    .foregroundStyle(color)
-            } else if day.workouts == 1 {
-                Image(systemName: systemImage)
-                    .font(.footnote.weight(.bold))
-                    .foregroundStyle(color)
+    private static let size: CGFloat = 40
+
+    private func circle(_ day: Day) -> some View {
+        ZStack {
+            if day.workouts > 0 {
+                Circle().fill(color)
             } else if day.isRestDay {
-                Image(systemName: "moon.zzz.fill")
+                Circle().strokeBorder(GravityColor.textTertiary, style: StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
+            } else if !day.isFuture {
+                Circle().fill(GravityColor.surface)
+            }
+            if day.isToday {
+                Circle().strokeBorder(GravityColor.textPrimary, lineWidth: 2)
+            }
+            if day.isRestDay && day.workouts == 0 {
+                Image(systemName: "moon.fill")
                     .font(.footnote.weight(.bold))
                     .foregroundStyle(GravityColor.textSecondary)
-            } else if day.isFuture || day.isToday {
-                Circle()
-                    .strokeBorder(GravityColor.hairline, style: StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
             } else {
-                Circle()
-                    .fill(GravityColor.textTertiary)
-                    .frame(width: 5, height: 5)
+                Text("\(day.dayOfMonth)")
+                    .font(.headline)
+                    .monospacedDigit()
+                    .foregroundStyle(dateColor(day))
             }
         }
-        .frame(width: 34, height: 34)
-        .background {
-            if day.workouts > 0 {
-                Circle().fill(color.opacity(0.22))
+        .frame(width: Self.size, height: Self.size)
+        .padding(3)
+        .overlay {
+            if day.workouts > 1 {
+                Circle().strokeBorder(color, lineWidth: 1.5)
             }
         }
+    }
+
+    private func dateColor(_ day: Day) -> Color {
+        if day.workouts > 0 { return GravityColor.background }
+        if day.isFuture && !day.isToday { return GravityColor.textTertiary }
+        return GravityColor.textPrimary
     }
 
     private func accessibilityValue(_ day: Day) -> String {

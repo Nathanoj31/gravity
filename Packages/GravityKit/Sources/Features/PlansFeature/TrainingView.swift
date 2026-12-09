@@ -44,6 +44,8 @@ public struct TrainingView: View {
     @State private var openedPlan: Plan?
     @State private var planToDelete: Plan?
     @State private var errorMessage: String?
+    /// Tag, für den das Ruhetag-Blatt offen ist.
+    @State private var selectedDay: DayPillStrip.Day?
     /// Geplante Ruhetage (Urlaub, krank): senken das Wochenziel bei längeren Pausen und brechen die Serie nicht.
     @AppStorage(PlannedRestDays.storageKey) private var restDaysStorage = ""
 
@@ -70,7 +72,7 @@ public struct TrainingView: View {
     @ViewBuilder private var page: some View {
         let week = TrainingWeek(workouts: recentWorkouts, restDays: PlannedRestDays(storage: restDaysStorage))
         GravityScreen("Training") {
-            DayPillStrip(days: week.days, onToggleRestDay: toggleRestDay)
+            DayPillStrip(days: week.days) { selectedDay = $0 }
             NextWorkoutCard(next: nextWorkout, canStart: !hasActiveWorkout, weekSummary: week.summary, onAction: onAction)
         } content: {
             plansSection
@@ -94,6 +96,9 @@ public struct TrainingView: View {
                 }
             }
         }
+        .sheet(item: $selectedDay) { day in
+            RestDaySheet(day: day)
+        }
         .confirmationDialog(
             "„\(planToDelete?.name ?? "")“ löschen?",
             isPresented: Binding { planToDelete != nil } set: { if !$0 { planToDelete = nil } },
@@ -108,12 +113,6 @@ public struct TrainingView: View {
             Text("Bisherige Trainings bleiben im Verlauf erhalten.")
         }
         .errorAlert($errorMessage)
-    }
-
-    private func toggleRestDay(_ day: DayPillStrip.Day) {
-        var restDays = PlannedRestDays(storage: restDaysStorage)
-        restDays.set(!day.isRestDay, on: day.id, calendar: Calendar(identifier: .gregorian))
-        withAnimation(.snappy) { restDaysStorage = restDays.storage }
     }
 
     private var sortedPlans: [Plan] {
@@ -189,36 +188,11 @@ public struct TrainingView: View {
         }
     }
 
-    /// Übungskatalog: kein Trainingsstart, darum eigener Abschnitt statt Schnellaktion.
+    /// Übungskatalog, Skills und Ziele als drei Kacheln mit Stand (Variante 8A, 09.12.2026).
     private var librarySection: some View {
         VStack(alignment: .leading, spacing: GravitySpacing.small) {
             SectionHeader("Bibliothek")
-            GravityPanel {
-                PanelButtonRow(
-                    title: String(localized: "Übungen"),
-                    subtitle: String(localized: "Katalog, eigene Übungen und Verlauf je Übung"),
-                    systemImage: "list.bullet",
-                    tint: GravityColor.Data.strength
-                ) {
-                    onAction(.openExercises)
-                }
-                PanelButtonRow(
-                    title: String(localized: "Skills"),
-                    subtitle: String(localized: "Calisthenics-Stufen, Skill-Baum und Max-Tests"),
-                    systemImage: "sparkles",
-                    tint: GravityColor.highlight
-                ) {
-                    onAction(.openSkills)
-                }
-                PanelButtonRow(
-                    title: String(localized: "Ziele"),
-                    subtitle: String(localized: "Z. B. 100 kg Bank oder Front Lever 10 s, mit Prognose"),
-                    systemImage: "flag.checkered",
-                    tint: GravityColor.Data.records
-                ) {
-                    onAction(.openGoals)
-                }
-            }
+            LibraryTiles(onAction: onAction)
         }
     }
 
