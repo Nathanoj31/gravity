@@ -8,6 +8,11 @@ import Foundation
 public protocol LiveActivityControlling: AnyObject {
     /// `nil` beendet die Live Activity.
     func sync(_ snapshot: WorkoutActivitySnapshot?)
+    /// Wie `sync`, wartet aber, bis die Live Activity den Stand übernommen hat.
+    ///
+    /// Für Knöpfe in der Live Activity: Die App läuft dann im Hintergrund, die Oberfläche zeichnet nicht neu
+    /// und würde den neuen Stand (z. B. die gestartete Pause) nicht weitergeben. Danach darf iOS die App anhalten.
+    func syncNow(_ snapshot: WorkoutActivitySnapshot?) async
 }
 
 /// Attrappe für Previews und Tests.
@@ -18,6 +23,10 @@ public final class PreviewLiveActivityController: LiveActivityControlling {
     public init() {}
 
     public func sync(_ snapshot: WorkoutActivitySnapshot?) {
+        self.snapshot = snapshot
+    }
+
+    public func syncNow(_ snapshot: WorkoutActivitySnapshot?) async {
         self.snapshot = snapshot
     }
 }
@@ -35,5 +44,7 @@ public enum WorkoutActivityCommand: Sendable {
 /// Verbindung zwischen den Intents und dem laufenden Training. Die App setzt `handler` beim Start.
 @MainActor
 public enum WorkoutActivityCommands {
-    public static var handler: (@MainActor (WorkoutActivityCommand) -> Void)?
+    /// Führt den Befehl aus und aktualisiert danach die Live Activity. Der Intent wartet darauf,
+    /// damit iOS die App nicht vorher wieder anhält.
+    public static var handler: (@MainActor (WorkoutActivityCommand) async -> Void)?
 }

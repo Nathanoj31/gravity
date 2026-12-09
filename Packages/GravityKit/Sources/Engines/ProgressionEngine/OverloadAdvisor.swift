@@ -37,6 +37,14 @@ public enum OverloadSuggestion: Hashable, Sendable {
             reps
         }
     }
+
+    /// Ob der Vorschlag ein anderes Gewicht als beim letzten Mal bedeutet (rauf oder runter).
+    public var changesWeight: Bool {
+        switch self {
+        case .increaseWeight, .decreaseWeight: true
+        case .addRep, .hold: false
+        }
+    }
 }
 
 /// Doppelte Progression mit RIR (requirements.md 4.2). Grundlage ist die letzte Einheit auf demselben Gerät.

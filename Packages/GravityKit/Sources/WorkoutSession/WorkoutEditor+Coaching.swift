@@ -227,9 +227,10 @@ public extension WorkoutEditor {
         )
     }
 
-    /// Arbeitsgewicht: Overload-Vorschlag, sonst erster offener Arbeitssatz, sonst das letzte Mal.
+    /// Arbeitsgewicht: Tagesziel mit gleichem Gewicht, sonst erster offener Arbeitssatz, sonst das letzte Mal.
+    /// Ein vorgeschlagenes neues Gewicht zählt erst, wenn es übernommen ist (dann steht es im Satz).
     private func plannedWorkingWeight(for entry: WorkoutExercise) -> Double? {
-        if let suggestion = overloadSuggestion(for: entry) { return suggestion.weight }
+        if let target = targetValues(for: entry)?.weight { return target }
         let working = entry.setGroups.filter { $0.type != .warmup }
         if let weight = working.compactMap({ $0.sets.first?.weight }).first { return weight }
         let lastTime = lastPerformance(for: entry)
@@ -252,7 +253,7 @@ public extension WorkoutEditor {
     }
 
     /// Arbeitssätze der letzten Einheiten auf demselben Gerät, neueste zuerst.
-    private func recentResults(for entry: WorkoutExercise, limit: Int) -> [[WorkingSetResult]] {
+    internal func recentResults(for entry: WorkoutExercise, limit: Int) -> [[WorkingSetResult]] {
         guard let exercise = entry.exercise else { return [] }
         let key = "\(entry.id)|\(exercise.id)|\(entry.variant?.id.uuidString ?? "-")"
         if let cached = recentResultsCache[key] { return Array(cached.prefix(limit)) }

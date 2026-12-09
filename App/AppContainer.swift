@@ -5,6 +5,7 @@ import ExercisesFeature
 import Foundation
 import GymOccupancyService
 import HealthService
+import HistoryFeature
 import LiveActivityService
 import LocationService
 import MusicService
@@ -89,6 +90,8 @@ final class AppContainer {
     /// Kurzbefehle, Live-Activity-Buttons (SY-02, SY-03) und Befehle von der Watch (WA-02 bis WA-04).
     private func connectCommands(session: WorkoutSessionController) {
         IntentDataSource.plans = plans
+        let heartRate = heartRate
+        let liveActivity = liveActivity
         WorkoutActivityCommands.handler = { command in
             switch command {
             case .completeSet: session.completeNextSet()
@@ -96,8 +99,10 @@ final class AppContainer {
             case .extendRest: session.adjustRest(by: RestTimer.adjustmentStep)
             case .adjustReps(let delta): session.editor?.adjustRepsOfNextSet(by: delta)
             }
+            // Im Hintergrund zeichnet SwiftUI nicht neu: Den neuen Stand (z. B. die Pause nach dem Haken)
+            // direkt an die Live Activity geben, bevor iOS die App wieder anhält.
+            await liveActivity.syncNow(WorkoutActivityMapper.snapshot(for: session, heartRate: heartRate.latest))
         }
-        let heartRate = heartRate
         watch.onCommand = { command in
             switch command {
             case let .completeSet(setID, load, reps): session.editor?.completeSet(id: setID, load: load, reps: reps)
@@ -188,6 +193,40 @@ final class AppContainer {
     /// Editor für ein abgeschlossenes oder nachgetragenes Training (WO-21).
     func pastWorkoutEditor(for workout: Workout) -> WorkoutEditor {
         WorkoutEditor(workout: workout, mode: .past, workouts: workouts, bodyMeasurements: bodyMeasurements)
+    }
+
+    /// Vorlagen fürs Nachtragen (WO-21): zuerst der nächste Tag des zuletzt genutzten Plans, dann dessen übrige
+    /// Tage und die Tage weiterer Pläne, danach die letzten Trainings mit Übungen.
+    func pastWorkoutSources() -> [PastWorkoutSource] {
+        var result: [PastWorkoutSource] = []
+        let allPlans = (try? plans.plans()) ?? []
+        for (index, plan) in allPlans.enumerated() {
+            var days = plan.orderedDays
+            if index == 0, let next = plans.nextDay(of: plan), let position = days.firstIndex(where: { $0.id == next.id }) {
+                days.insert(days.remove(at: position), at: 0)
+            }
+            let showsPlanName = allPlans.count > 1
+            result += days.map { day in
+                PastWorkoutSource(kind: .planDay(day.id), title: showsPlanName ? "\(plan.name) · \(day.name)" : day.name)
+            }
+        }
+        let recent = ((try? workouts.recentWorkouts(limit: 12)) ?? []).filter { !$0.orderedExercises.isEmpty }.prefix(5)
+        result += recent.map { workout in
+            let date = workout.startedAt.formatted(.dateTime.day().month(.abbreviated))
+            return PastWorkoutSource(kind: .repeatWorkout(workout.id), title: "\(workout.displayTitle) · \(date)")
+        }
+        return result
+    }
+
+    /// Übernimmt Übungen und Sätze der gewählten Vorlage in ein gerade nachgetragenes Training.
+    func prefill(_ workout: Workout, from source: PastWorkoutSource.Kind?) {
+        let start: WorkoutStart? = switch source {
+        case .planDay(let id): .planDay(id)
+        case .repeatWorkout(let id): .repeatWorkout(id)
+        case nil: nil
+        }
+        guard let start, let blueprint = blueprint(for: start) else { return }
+        pastWorkoutEditor(for: workout).apply(blueprint)
     }
 
     /// Legt die mitgelieferte Grundliste an (EX-02), einmal pro Katalog-Version.

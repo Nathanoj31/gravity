@@ -80,7 +80,8 @@ private struct QuickSetOption: Identifiable {
     let detail: String
 }
 
-private extension SetSuggestion {
+extension SetSuggestion {
+    /// Chip „+ Gewicht“ (ein Gewichtsschritt mehr).
     var isAddWeight: Bool {
         if case .addWeight = kind { return true }
         return false
