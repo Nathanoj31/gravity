@@ -27,6 +27,23 @@ extension AppContainer {
             calendar: analytics.calendar
         )
         snapshot.restDays = PlannedRestDays.load(from: defaults).storage
+        snapshot.upNext = upNextForWidget()
         store.save(snapshot)
+    }
+
+    /// Nächster Plan-Tag nach derselben Regel wie die Home-Karte (`UpNextPlanDay`).
+    private func upNextForWidget() -> HomeWidgetUpNext? {
+        let plans = (try? modelContainer.mainContext.fetch(GravityQueries.activePlans)) ?? []
+        guard let upNext = UpNextPlanDay.find(in: plans) else { return nil }
+        let exercises = upNext.day.orderedExercises
+        return HomeWidgetUpNext(
+            planName: upNext.plan.name,
+            dayName: upNext.day.name,
+            dayID: upNext.day.id,
+            exerciseCount: exercises.count,
+            setCount: exercises.reduce(0) { $0 + $1.workingSetCount },
+            doneName: upNext.doneToday?.name,
+            doneDate: upNext.doneToday == nil ? nil : upNext.plan.lastFinishedWorkout?.workout.startedAt
+        )
     }
 }
