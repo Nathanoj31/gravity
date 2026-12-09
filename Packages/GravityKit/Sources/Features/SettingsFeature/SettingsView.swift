@@ -40,8 +40,8 @@ public struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var isShowingIntro = false
     @State private var trainingSettings = TrainingSettings.load()
-    @AppStorage(GravityUnits.weightKey) private var weightUnit = WeightUnit.kilograms
-    @AppStorage(GravityUnits.distanceKey) private var distanceUnit = DistanceUnit.kilometers
+    @AppStorage(GravityUnits.weightKey) private var weightUnit = DesignSystem.WeightUnit.kilograms
+    @AppStorage(GravityUnits.distanceKey) private var distanceUnit = DesignSystem.DistanceUnit.kilometers
     @AppStorage(AnalyticsSettings.weeklyTargetKey) private var weeklyTarget = AnalyticsSettings.defaultWeeklyTarget
     @AppStorage(GymBag.storageKey) private var bagData = Data()
     @AppStorage(GymSettings.isOccupancyEnabledKey) private var showsOccupancy = true
