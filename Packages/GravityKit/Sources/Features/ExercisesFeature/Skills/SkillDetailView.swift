@@ -39,15 +39,7 @@ struct SkillDetailView: View {
 
     private func hero(_ progress: SkillProgress) -> some View {
         VStack(alignment: .leading, spacing: GravitySpacing.medium) {
-            HStack(alignment: .firstTextBaseline, spacing: GravitySpacing.xxSmall) {
-                Text("\(progress.achievedCount)")
-                    .font(GravityFont.heroValue)
-                    .monospacedDigit()
-                    .foregroundStyle(GravityColor.textPrimary)
-                Text("von \(progress.stages.count) Stufen")
-                    .font(GravityFont.heroUnit)
-                    .foregroundStyle(GravityColor.textSecondary)
-            }
+            HeroCount("\(progress.achievedCount)", unit: String(localized: "von \(progress.stages.count) Stufen"))
             SkillConstellation(progress: progress, nodeSize: 36)
         }
     }

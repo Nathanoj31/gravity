@@ -44,5 +44,7 @@
 	<array>
 		<string>remote-notification</string>
 	</array>
+	<key>GravityAppGroup</key>
+	<string>$(GRAVITY_APP_GROUP_ID)</string>
 </dict>
 </plist>

@@ -240,6 +240,10 @@ struct SetGroupRow: View {
         if isNext {
             if isActive && inputMode == .quickButtons && tracksRIR {
                 // Schnellknöpfe statt Chips: ein Tipp trägt ein und hakt ab (WO-30).
+                if let offer = progressionOffer {
+                    offerChip(offer)
+                        .padding(.leading, 44)
+                }
                 QuickSetButtons(editor: editor, entry: entry, group: group)
                     .padding(.leading, 44)
             } else {
@@ -259,6 +263,22 @@ struct SetGroupRow: View {
         }
     }
 
+    /// Angebot für ein neues Gewicht, nur in der Zeile des ersten Arbeitssatzes.
+    private var progressionOffer: ProgressionOffer? {
+        guard !group.isCompleted, group.type != .warmup,
+              entry.setGroups.first(where: { $0.type != .warmup })?.order == group.order else { return nil }
+        return editor.progressionOffer(for: entry)
+    }
+
+    /// Neues Gewicht als Vorschlags-Chip (WO-18): übernehmen per Tipp, ausblenden per langem Druck.
+    private func offerChip(_ offer: ProgressionOffer) -> some View {
+        ProgressionOfferChip(offer: offer) {
+            editor.acceptProgressionOffer(offer, for: entry)
+        } onDecline: {
+            editor.declineProgressionOffer(for: entry)
+        }
+    }
+
     private func setRIR(_ rir: Int?) {
         for set in group.sets {
             editor.update(set) { $0.rir = rir }
@@ -266,10 +286,15 @@ struct SetGroupRow: View {
     }
 
     @ViewBuilder private var suggestionChips: some View {
-        let suggestions = editor.suggestions(for: group, in: entry)
-        if !suggestions.isEmpty {
+        let offer = progressionOffer
+        // Das Angebot ersetzt den Chip „+ Gewicht“, damit nicht zwei Chips dasselbe vorschlagen.
+        let suggestions = editor.suggestions(for: group, in: entry).filter { offer?.direction != .heavier || !$0.isAddWeight }
+        if !suggestions.isEmpty || offer != nil {
             ScrollView(.horizontal) {
                 HStack(spacing: GravitySpacing.xSmall) {
+                    if let offer {
+                        offerChip(offer)
+                    }
                     ForEach(suggestions, id: \.self) { suggestion in
                         SuggestionChip(SetText.chipTitle(suggestion, kind: kind), systemImage: SetText.chipIcon(suggestion)) {
                             editor.apply(suggestion.values, to: group)

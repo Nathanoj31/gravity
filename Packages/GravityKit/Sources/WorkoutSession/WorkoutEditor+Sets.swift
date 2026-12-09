@@ -166,9 +166,12 @@ public extension WorkoutEditor {
         return SetComparison.make(current: shown, last: lastPerformance(for: entry).values(at: index, side: set.side), kind: kind)
     }
 
-    /// Tagesziel aus dem Overload-Vorschlag als Satzwerte.
+    /// Tagesziel aus dem Overload-Vorschlag als Satzwerte, aber nur bei gleichem Gewicht (eine Wdh. mehr, halten).
+    ///
+    /// Ein anderes Gewicht trägt Gravity nicht selbst ein: Das bietet `progressionOffer(for:)` am Satz an,
+    /// und Jonathan entscheidet, ob er es übernimmt.
     func targetValues(for entry: WorkoutExercise) -> SetValues? {
-        guard mode == .live, let suggestion = overloadSuggestion(for: entry) else { return nil }
+        guard mode == .live, let suggestion = overloadSuggestion(for: entry), !suggestion.changesWeight else { return nil }
         return SetValues(weight: suggestion.weight, reps: suggestion.reps)
     }
 

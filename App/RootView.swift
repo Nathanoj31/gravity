@@ -88,6 +88,7 @@ struct RootView: View {
             // Abgeschlossenes Training nach Apple Health schreiben (DA-02).
             if wasActive && !isActive {
                 container.syncHealth()
+                container.refreshHomeWidget()
             }
         }
         .onOpenURL { url in
@@ -109,6 +110,7 @@ struct RootView: View {
             if phase == .background {
                 container.music.appWillResignActive()
                 container.refreshMaxTestReminder()
+                container.refreshHomeWidget()
                 Task { await container.backups.runAutomaticBackupIfDue() }
             } else if phase == .active {
                 container.music.appDidBecomeActive()
@@ -120,6 +122,7 @@ struct RootView: View {
             if container.session.isActive {
                 router.isWorkoutPresented = true
             }
+            container.refreshHomeWidget()
             await container.backups.runAutomaticBackupIfDue()
         }
     }
@@ -202,8 +205,9 @@ extension RootView {
                 router.isWorkoutPresented = true
             }
         case .addPastWorkout:
-            AddPastWorkoutView(repository: container.workouts) {
-                router.present(.editWorkout($0.id))
+            AddPastWorkoutView(repository: container.workouts, sources: container.pastWorkoutSources()) { workout, source in
+                container.prefill(workout, from: source)
+                router.present(.editWorkout(workout.id))
             }
         case .editWorkout(let id):
             if let workout = try? container.workouts.workout(withID: id) {

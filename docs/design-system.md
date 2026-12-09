@@ -96,6 +96,17 @@ damit laufende Arbeit weiter baut. Neuer Code nimmt die Gruppen; alte Stellen we
 - Eingabe-Sheets: `CloseToolbarItem("Abbrechen")` (VoiceOver sagt „Abbrechen“, sichtbar ist das X).
 - Eingabe-Sheets öffnen in voller Höhe (`.gravityFormSheet()`), damit oben kein unruhiger Screen durchscheint. Halbhohe Sheets nur für reine Infos oder Zahlenfelder.
 
+### 3.1 Hintergrund und Aufbau von Übersichten (Skills-Look)
+
+Jonathan mochte Hintergrund und Aufbau des Skill-Baums so sehr, dass alle Übersichten ihn übernehmen (Dezember 2026):
+
+- **Sternenhimmel**: Übersichten (`GravityScreen`, also alle Tab-Startseiten, Skills, Kalender, Suche, Einstellungen) liegen auf `ScreenBackdrop.overview`: Sternenhimmel, solange die Einstellung „Sternenhimmel“ (Darstellung, `showsStarField` in der Umgebung, Standard an) an ist; sonst der Look davor mit grauer Kopf-Fläche und deckenden Panels. Der Skill-Baum nutzt `.starField` und hat immer Sterne. Der Kopfbereich steht direkt auf den Sternen, ohne graue Kopf-Fläche. Listen mit Wisch-Aktionen nutzen `GravityList(backdrop: .overview)` (Übungen, Archiv, Bibliothek). Eigene ScrollViews: `.screenBackground()`.
+- **Einfarbig** (`.plain`) bleiben Detailseiten (`DetailScreen` mit heller Kopf-Fläche), Formulare (`GravityForm`) und das laufende Training. Skeletons folgen automatisch der fertigen Seite.
+- **Kopf einer Übersicht**: große Zahl mit Einheit über `HeroCount` („12 von 40 Stufen“, „86 Übungen“), darunter eine Zeile: grau als Hinweis oder mit Symbol in `GravityColor.highlight` für einen neuen Erfolg. In einer `GravityList` mit `.listHeaderRow()`.
+- **Abschnittstitel ohne Symbol**: Jonathan will keine Symbole vor Überschriften (nur der Skill-Baum behält seine Bereichs-Symbole). In Listen `Section { … } header: { SectionTitle(_:) }`.
+- **Umschalten**: Einstellungen › Darstellung › „Sternenhimmel“. Neue Bausteine lesen dafür `@Environment(\.showsStarField)`; `.panelSurface()` ohne `fill` und `GravityList` folgen automatisch.
+- **Flächen**: Panels und Karten nutzen mit Sternen `GravityColor.panelFill` (leicht durchscheinend, wie die Skill-Karten), ohne Sterne deckend `surface`.
+
 ## 4. Flächen: Panel oder Karte
 
 | Ebene | Baustein | Wann |

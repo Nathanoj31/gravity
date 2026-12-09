@@ -3,11 +3,12 @@ import LiveActivityService
 import SwiftUI
 import WidgetKit
 
-/// Widget-Extension von Gravity. Enthält bisher nur die Live Activity des Trainings (SY-01, SY-02).
+/// Widget-Extension von Gravity: Live Activity des Trainings (SY-01, SY-02) und Homescreen-Widget (SY-06).
 @main
 struct GravityLiveActivityBundle: WidgetBundle {
     var body: some Widget {
         WorkoutLiveActivity()
+        HomeWidget()
     }
 }
 

@@ -112,10 +112,10 @@ Schwebende, halbtransparente Pill-Leiste unten (siehe `design.md`, Referenz 1 un
 | WO-15 | **Aufwärm-Rechner:** schlägt Aufwärmsätze aus dem geplanten Arbeitsgewicht vor (siehe 4.5) | P1 |
 | WO-16 | **Kalibrierung:** bei neuer Übung bzw. neuem Gerät ohne Verlauf ein Startgewicht über kurze Test-Sätze ermitteln (siehe 4.6) | P1 |
 | WO-17 | **Trainingspartner-Modus:** zweite Wertereihe pro Satz für einen Partner (Name frei); Partnerwerte fließen nicht in Jonathans Statistik, sind aber im Training gespeichert | P1 |
-| WO-18 | Hinweise im Training: Trainingsnotiz der Übung, aktive Schmerznotiz (BO-06), Overload-Vorschlag (4.2) | P1 |
+| WO-18 | Hinweise im Training: Trainingsnotiz der Übung, aktive Schmerznotiz (BO-06), Overload-Vorschlag (4.2). Gleiches Gewicht (eine Wdh. mehr, halten) steht als Platzhalter im Satz; ein neues Gewicht (rauf/runter) nur als Chip „Heute 82,5 kg?“ am ersten Arbeitssatz, Tipp übernimmt, langer Druck blendet aus | P1 |
 | WO-19 | **Haptisches Feedback:** Satz abgehakt, Pausenende, neue Bestleistung, Training beendet | P1 |
 | WO-20 | Training beenden: Zusammenfassung mit Dauer, Volumen, Bestleistungen, Session-Score; Speichern in Apple Health als Workout | P1 |
-| WO-21 | **Nachtragen:** Training oder einzelne Sätze nachträglich mit Datum/Uhrzeit erfassen oder bearbeiten | P1 |
+| WO-21 | **Nachtragen:** Training oder einzelne Sätze nachträglich mit Datum/Uhrzeit erfassen oder bearbeiten; beim Anlegen optional Übungen und Sätze eines Plan-Tags oder früheren Trainings übernehmen | P1 |
 | WO-22 | Ein laufendes Training übersteht App-Beenden, Absturz und Neustart des iPhones ohne Datenverlust | P1★ |
 | WO-23 | **Musiksteuerung (Spotify)** in der Workout-Ansicht: Titel anzeigen, Play/Pause, vor/zurück | P1 |
 | WO-24 | **Satz-Eingabe per Ziffernblock** für den ganzen Satz (Gewicht → Weiter → Wdh. → Abhaken); Standard, alternativ Schnellknöpfe (WO-30). Wischen über den Wert wurde getestet und wieder entfernt (zu umständlich, Entscheidung 08.12.2026) | P1 |
@@ -133,10 +133,11 @@ Schwebende, halbtransparente Pill-Leiste unten (siehe `design.md`, Referenz 1 un
 | ID | Anforderung | Prio |
 |---|---|---|
 | SY-01 | **Live Activity** auf dem Sperrbildschirm: aktuelle Übung, nächster Satz, Pausen-Countdown, Spindnummer | P1★ |
-| SY-02 | **Dynamic Island:** kompakt Pausen-Countdown, erweitert wie SY-01 inkl. „Satz erledigt“- bzw. „Pause überspringen“-Button, dazu −1/+1 Wdh. für den nächsten Satz | P1★ |
+| SY-02 | **Dynamic Island:** kompakt Pausen-Countdown, erweitert wie SY-01 inkl. „Satz erledigt“- bzw. „Pause überspringen“-Button, dazu −1/+1 Wdh. für den nächsten Satz. Ein Tipp aktualisiert die Live Activity sofort (auch im Hintergrund), zum Pausenende erscheint der Haken wieder | P1★ |
 | SY-03 | **Kurzbefehl „Training starten“** (App Intent, optional mit Plan/Split-Tag) – nutzbar für eine Kurzbefehle-Automation per NFC-Sticker im Gym | P1 |
 | SY-04 | **Gym-Check-in-Erinnerung:** in der Nähe des Gyms eine Mitteilung „Training starten?“ – **kein automatischer Start** (Gym liegt im selben Gebäude wie ein Supermarkt). An-/abschaltbar, Gym-Standort in den Einstellungen | P1 |
 | SY-05 | **Gym-Auslastung** (Fitness First Ettlingen) von der Website abrufen: aktuelle Auslastung in % als Kachel, dazu Tagesverlauf pro Stunde (vergangen, aktuell, voraussichtlich) für jeden Wochentag. Bei Fehler oder geändertem Format „nicht verfügbar“ anzeigen, ohne dass etwas anderes beeinträchtigt wird. Technik siehe Abschnitt 7 | P1 |
+| SY-06 | **Homescreen-Widget** (klein und mittel): Serie, Wochenziel (Trainingstage, Wochenpunkte) und Gym-Auslastung (jetzt bzw. erwartet, mittel mit Tagesverlauf). Die App schreibt die Trainingstage per App Group (`GRAVITY_APP_GROUP`), das Widget rechnet Serie und Ziel selbst und lädt die Auslastung selbst. Kein Sperrbildschirm-Widget | P2 |
 
 ### 3.5 Körper (BO)
 
@@ -170,6 +171,7 @@ Umfang wie hier beschrieben; Jonathan meldet, wenn etwas fehlt. Neue Auswertunge
 | AN-13 | **Deload-Hinweis** im Home-Dashboard (siehe 4.4) | P1 |
 | AN-14 | **Herz & Fitness** (aus Health, wie Bevel): aktive Energie der Trainings und aktive Dauer als aufsummierte letzte 7 Tage (heute rechts) gegen die 7 Tage davor, VO₂max (Einstufung nach Alter/Geschlecht, ACSM-Richtwerte), Ruhepuls (30 Tage), Pulszonen 1–5 der Trainings (Anteil von HFmax = 208 − 0,7 × Alter). Dazu Gesamt-Sätze, Bestleistungen im Monat und Muskel-Balance Push/Pull/Beine (4 Wochen). Keine Ernährung, kein Schlaf, keine HRV | P1 |
 | AN-15 | **Wochen-Rückblick als Story:** Mini-Wrapped je Kalenderwoche (Trainingstage und Wochenziel, Volumen gegen Vorwoche, Bestleistungen, Muskel und Übung der Woche, Cardio, Serie, Teilen-Karte). Karte auf Home sonntags und montags, Mitteilung sonntags 19 Uhr (abschaltbar), „Als Story ansehen“ im Wochenrückblick | P1 |
+| AN-16 | **Abzeichen (Meilensteine):** ruhige Medaillen ohne Feier-Animation für Trainings (1–500), Serie (1–52 Wochen), Volumen (5/10/20 t in einer Woche, 100–1.000 t gesamt), Bestleistungen (1–100) und Skills (erste saubere Wdh. bzw. 3 s Halten der Ziel-Stufe, z. B. „Erster Muscle-up“; Anzahl Skill-Stufen; gemeisterte Skills). Jedes Abzeichen mit Datum, offene mit Fortschritt. Übersicht über die Home-Kachel „Abzeichen“, neue Abzeichen in der Zusammenfassung des Trainings. Skill-Abzeichen erst sichtbar, wenn der Skill begonnen ist. Katalog: `MilestoneCatalog` (IDs nie ändern) | P2 |
 
 ### 3.7 Daten (DA)
 
@@ -288,7 +290,7 @@ Für neue Übungen bzw. Geräte: mit leichtem Gewicht starten, nach jedem Test-S
 |---|---|
 | Apple Watch App | Gewünscht, nächste Version |
 | PR-Feier-Animation | Später (haptisches Feedback bei Bestleistung ist in V1) |
-| Widgets (Home-Bildschirm) | Später (Live Activity ist in V1) |
+| Widgets (Home-Bildschirm) | Homescreen-Widget umgesetzt (SY-06); Sperrbildschirm-Widget bewusst nicht |
 | Große kuratierte Übungsbibliothek | Später |
 | Equipment-Profil je Studio | Später |
 | Ziele mit Prognose | Später |

@@ -1,14 +1,22 @@
-import DesignSystem
 import SwiftUI
 
-/// Ruhiger Sternenhimmel als Hintergrund des Skill-Baums (Weltraum-Look, CA-05).
-/// Die Sterne liegen fest (gleicher Startwert), damit nichts beim Scrollen flackert.
-struct StarField: View {
-    var count = 140
+/// Ruhiger Sternenhimmel als Seitenhintergrund (Weltraum-Look, zuerst im Skill-Baum).
+/// Die Sterne liegen fest (gleicher Startwert), damit nichts beim Scrollen oder Neuzeichnen flackert.
+public struct StarField: View {
+    private let count: Int
+    private let seed: UInt64
 
-    var body: some View {
+    /// - Parameters:
+    ///   - count: Anzahl der Sterne auf der ganzen Fläche.
+    ///   - seed: Startwert der Verteilung; gleicher Wert = gleicher Himmel.
+    public init(count: Int = 140, seed: UInt64 = 42) {
+        self.count = count
+        self.seed = seed
+    }
+
+    public var body: some View {
         Canvas { context, size in
-            var generator = SeededGenerator(seed: 42)
+            var generator = SeededGenerator(seed: seed)
             for _ in 0..<count {
                 let x = Double.random(in: 0...1, using: &generator) * size.width
                 let y = Double.random(in: 0...1, using: &generator) * size.height

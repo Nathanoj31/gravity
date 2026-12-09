@@ -85,9 +85,14 @@ public extension WorkoutEditor {
         perform {
             workout.planDay = blueprint.planDay
             workout.title = blueprint.workoutTitle
-            // Für die Sortierung „zuletzt genutzt“ in der Trainingsübersicht.
-            blueprint.planDay?.plan?.lastUsedAt = workout.startedAt
-            blueprint.template?.lastUsedAt = workout.startedAt
+            // Für die Sortierung „zuletzt genutzt“ in der Trainingsübersicht. Ein nachgetragenes Training
+            // liegt in der Vergangenheit und schiebt den Zeitpunkt nicht zurück.
+            if let plan = blueprint.planDay?.plan, (plan.lastUsedAt ?? .distantPast) < workout.startedAt {
+                plan.lastUsedAt = workout.startedAt
+            }
+            if let template = blueprint.template, (template.lastUsedAt ?? .distantPast) < workout.startedAt {
+                template.lastUsedAt = workout.startedAt
+            }
             for item in blueprint.entries {
                 let entry = try workouts.addExercise(item.exercise, variant: item.variant, to: workout)
                 entry.supersetGroup = item.supersetGroup

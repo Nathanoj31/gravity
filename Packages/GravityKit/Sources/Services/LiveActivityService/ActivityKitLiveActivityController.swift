@@ -18,9 +18,20 @@ public final class ActivityKitLiveActivityController: LiveActivityControlling {
         Task { await Self.show(snapshot) }
     }
 
+    public func syncNow(_ snapshot: WorkoutActivitySnapshot?) async {
+        lastSnapshot = snapshot
+        guard let snapshot else {
+            await Self.endAll()
+            return
+        }
+        await Self.show(snapshot)
+    }
+
     /// Läuft ohne Actor-Bindung, weil `Activity` nicht `Sendable` ist und den Main Actor nicht verlassen dürfte.
     nonisolated private static func show(_ snapshot: WorkoutActivitySnapshot) async {
-        let content = ActivityContent(state: snapshot.state, staleDate: nil)
+        // Zum Pausenende zeichnet iOS die Live Activity neu (veraltet = Pause vorbei): Dann steht dort wieder
+        // der Haken für den nächsten Satz, auch wenn die App im Hintergrund nichts mehr schickt.
+        let content = ActivityContent(state: snapshot.state, staleDate: snapshot.state.restEndsAt)
         let activities = Activity<WorkoutActivityAttributes>.activities
         if let current = activities.first(where: { $0.attributes.startedAt == snapshot.startedAt }) {
             await current.update(content)

@@ -70,6 +70,23 @@ struct CoachingTests {
         #expect(plan.lastUsedAt == live.workout.startedAt)
     }
 
+    @Test func pastWorkoutFromPlanDayKeepsLaterLastUsedDate() throws {
+        let plan = try plans.createPlan(name: "PPL", dayNames: ["Push"])
+        let day = try #require(plan.orderedDays.first)
+        _ = try plans.addExercise(try exercises.save(ExerciseDraft(name: "Bank"), to: nil), variant: nil, to: day)
+        let recent = start.addingTimeInterval(5 * 86_400)
+        plan.lastUsedAt = recent
+
+        // Nachgetragen für einen Tag davor: Übungen kommen aus dem Plan, „zuletzt genutzt“ bleibt.
+        let workout = try workouts.createPastWorkout(start: start, end: start.addingTimeInterval(3_600))
+        let past = editor(for: workout, mode: .past)
+        past.apply(WorkoutBlueprint(day: day))
+        #expect(past.exercises.map { $0.exercise?.name } == ["Bank"])
+        #expect(past.exercises.first?.setGroups.count == 3)
+        #expect(workout.planDay?.id == day.id)
+        #expect(plan.lastUsedAt == recent)
+    }
+
     @Test func overloadSuggestsMoreWeightAtTopOfRange() throws {
         let bench = try exercises.save(ExerciseDraft(name: "Bankdrücken"), to: nil)
         bench.repRange = RepRange(lower: 8, upper: 12)
@@ -86,7 +103,7 @@ struct CoachingTests {
         #expect(!live.needsCalibration(entry))
     }
 
-    @Test func overloadTargetIsPlaceholderOfFirstOpenSet() throws {
+    @Test func heavierWeightIsOnlyOfferedNotFilledIn() throws {
         let bench = try exercises.save(ExerciseDraft(name: "Bankdrücken"), to: nil)
         bench.repRange = RepRange(lower: 8, upper: 12)
         bench.targetRIR = 1
@@ -97,13 +114,66 @@ struct CoachingTests {
         let entry = try #require(live.exercises.first)
         let first = try #require(entry.setGroups.first)
         let set = try #require(first.sets.first)
-        #expect(live.placeholder(for: set, in: entry) == SetValues(weight: 82.5, reps: 8))
 
-        // Abhaken ohne Eingabe übernimmt das Tagesziel, der nächste Satz folgt dem vorherigen.
+        // Der Satz zeigt weiter das letzte Mal, das neue Gewicht steht nur als Angebot daneben.
+        let shown = live.placeholder(for: set, in: entry)
+        #expect(shown?.weight == 80 && shown?.reps == 12)
+        let offer = try #require(live.progressionOffer(for: entry))
+        #expect(offer.direction == .heavier)
+        #expect(offer.weight == 82.5 && offer.reps == 8)
+        #expect(offer.previousWeight == 80 && offer.targetReps == 12)
+
+        live.acceptProgressionOffer(offer, for: entry)
+        #expect(entry.setGroups.allSatisfy { $0.sets.first?.weight == 82.5 && $0.sets.first?.reps == 8 })
+        #expect(live.progressionOffer(for: entry) == nil)
+
+        // Rückgängig stellt die leeren Felder wieder her, das Angebot ist zurück.
+        live.undo()
+        #expect(set.weight == nil)
+        #expect(live.progressionOffer(for: entry) != nil)
+    }
+
+    @Test func declinedOfferStaysHiddenAndCheckingKeepsLastTime() throws {
+        let bench = try exercises.save(ExerciseDraft(name: "Bankdrücken"), to: nil)
+        bench.repRange = RepRange(lower: 8, upper: 12)
+        try logPrevious(bench, weight: 80, reps: [12, 12], rir: 2)
+
+        let live = try liveWorkout()
+        live.add(bench)
+        let entry = try #require(live.exercises.first)
+        #expect(live.progressionOffer(for: entry) != nil)
+        live.declineProgressionOffer(for: entry)
+        #expect(live.progressionOffer(for: entry) == nil)
+
+        let first = try #require(entry.setGroups.first)
         live.toggleCompletion(of: first, in: entry)
-        #expect(set.values.weight == 82.5)
-        let second = try #require(entry.setGroups[1].sets.first)
-        #expect(live.placeholder(for: second, in: entry)?.weight == 82.5)
+        #expect(first.sets.first?.weight == 80)
+    }
+
+    @Test func offerDisappearsAfterFirstWorkingSet() throws {
+        let bench = try exercises.save(ExerciseDraft(name: "Bankdrücken"), to: nil)
+        bench.repRange = RepRange(lower: 8, upper: 12)
+        try logPrevious(bench, weight: 80, reps: [12, 12], rir: 2)
+
+        let live = try liveWorkout()
+        live.add(bench)
+        let entry = try #require(live.exercises.first)
+        live.toggleCompletion(of: try #require(entry.setGroups.first), in: entry)
+        #expect(live.progressionOffer(for: entry) == nil)
+    }
+
+    @Test func sameWeightTargetStaysPlaceholder() throws {
+        let bench = try exercises.save(ExerciseDraft(name: "Bankdrücken"), to: nil)
+        bench.repRange = RepRange(lower: 8, upper: 12)
+        try logPrevious(bench, weight: 80, reps: [10, 9], rir: 2)
+
+        let live = try liveWorkout()
+        live.add(bench)
+        let entry = try #require(live.exercises.first)
+        let set = try #require(entry.setGroups.first?.sets.first)
+        let shown = live.placeholder(for: set, in: entry)
+        #expect(shown?.weight == 80 && shown?.reps == 10)
+        #expect(live.progressionOffer(for: entry) == nil)
     }
 
     @Test func warmupsGoBeforeWorkingSets() throws {

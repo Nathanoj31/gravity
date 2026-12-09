@@ -14,6 +14,7 @@
 //   GymOccupancyService → (nur Foundation; inoffizielle Website-Schnittstelle bleibt hier isoliert)
 //   LocationService     → (nur Systemframeworks; Check-in-Erinnerung)
 //   LiveActivityService → (nur Systemframeworks; wird auch von der Widget-Extension genutzt)
+//   HomeWidgetService   → Domain, InsightsEngine (gemeinsamer Stand App ↔ Home-Widget per App Group)
 //   MusicService        → Spotify iOS SDK (einzige Fremdabhängigkeit, architecture.md Abschnitt 1)
 //   WorkoutSession      → Domain, Persistence, NotificationService (nur das Protokoll), ProgressionEngine
 //   Analytics           → Domain, Persistence, Engines (übersetzt Modelle in Engine-Eingaben)
@@ -98,6 +99,7 @@ let services: KeyValuePairs<String, [Target.Dependency]> = [
     "LocationService": [],
     "LiveActivityService": [],
     "MusicService": [.product(name: "SpotifyiOS", package: "ios-sdk")],
+    "HomeWidgetService": ["Domain", "InsightsEngine"],
 ]
 
 let serviceNames = services.map(\.key)
@@ -121,7 +123,7 @@ let features: KeyValuePairs<String, [Target.Dependency]> = [
     "HomeFeature": ["Analytics", "InsightsEngine", "StrengthEngine", "ProgressionEngine", "RecoveryEngine", "GymOccupancyService", "NotificationService"],
     "PlansFeature": [],
     "ExercisesFeature": ["Analytics", "StrengthEngine", "InsightsEngine", "ProgressionEngine"],
-    "WorkoutFeature": ["WorkoutSession", "ProgressionEngine", "Analytics", "MusicService", "HealthService"],
+    "WorkoutFeature": ["WorkoutSession", "ProgressionEngine", "InsightsEngine", "Analytics", "MusicService", "HealthService"],
     "HistoryFeature": ["Analytics", "InsightsEngine"],
     "BodyFeature": ["Analytics", "RecoveryEngine", "StrengthEngine", "InsightsEngine"],
     "SearchFeature": [],
@@ -169,6 +171,7 @@ let testTargets: [Target] = [
     ),
     .testTarget(name: "WatchLinkTests", dependencies: ["Domain", "WatchLink"], swiftSettings: swiftSettings),
     .testTarget(name: "GymOccupancyServiceTests", dependencies: ["GymOccupancyService"], swiftSettings: swiftSettings),
+    .testTarget(name: "HomeWidgetServiceTests", dependencies: ["HomeWidgetService", "InsightsEngine"], swiftSettings: swiftSettings),
     .testTarget(name: "MusicServiceTests", dependencies: ["MusicService"], swiftSettings: swiftSettings),
     .testTarget(
         name: "HealthServiceTests",
