@@ -1,3 +1,4 @@
+import Domain
 import Foundation
 import Observation
 
@@ -11,6 +12,8 @@ final class LaunchRequests {
     private(set) var pendingStart: WorkoutStart?
     /// Antippen der Sonntags-Mitteilung: Wochen-Rückblick öffnen.
     private(set) var pendingWeekStory = false
+    /// Knopf „Starten“ an einer Erinnerungs-Mitteilung.
+    private(set) var pendingReminderStart: ReminderKind?
 
     func requestWorkout(_ start: WorkoutStart = .free) {
         pendingStart = start
@@ -18,6 +21,16 @@ final class LaunchRequests {
 
     func requestWeekStory() {
         pendingWeekStory = true
+    }
+
+    func requestReminderStart(_ kind: ReminderKind) {
+        pendingReminderStart = kind
+    }
+
+    /// Liefert den offenen Start-Wunsch einer Erinnerung einmal aus.
+    func consumeReminderStart() -> ReminderKind? {
+        defer { pendingReminderStart = nil }
+        return pendingReminderStart
     }
 
     /// Liefert den offenen Story-Wunsch einmal aus.

@@ -1,3 +1,4 @@
+import Domain
 import Foundation
 import HistoryFeature
 import HomeFeature
@@ -159,6 +160,24 @@ final class AppRouter {
             openWorkout()
         case .openGoals:
             push(.goals, on: .home)
+        case .startReminder(let kind):
+            openReminder(kind)
+        }
+    }
+
+    /// Ob zu einer Erinnerung etwas gestartet werden kann (Knopf „Start“ auf der Tagesleiste).
+    /// Handstand, Samstagseinheit und GtG kommen dazu, sobald es ihre Vorlagen gibt.
+    static func canStartReminder(_ kind: ReminderKind) -> Bool {
+        kind == .maxTest
+    }
+
+    /// Startet die Sache einer Erinnerung; sonst bleibt es beim Öffnen der App auf Home.
+    func openReminder(_ kind: ReminderKind) {
+        switch kind {
+        case .maxTest:
+            openWorkout(.maxTest)
+        case .handstand, .gtg, .creatine, .phoneAway, .saturdaySession, .protein:
+            selectedTab = .home
         }
     }
 

@@ -1,3 +1,4 @@
+import Domain
 import Foundation
 
 /// Aktionen aus dem Home-Tab, die andere Bereiche betreffen.
@@ -21,4 +22,6 @@ public enum HomeAction: Hashable, Sendable {
     case resumeWorkout
     /// Ziele mit Prognose (AN-17).
     case openGoals
+    /// Sache einer Erinnerung starten, z. B. Max-Test aus der Tagesleiste „Dein Tag“.
+    case startReminder(ReminderKind)
 }

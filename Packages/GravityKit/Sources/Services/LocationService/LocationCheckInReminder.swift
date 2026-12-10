@@ -80,14 +80,22 @@ public final class LocationCheckInReminder: CheckInReminding {
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [CheckInNotification.identifier])
     }
 
-    /// Aktion „Training starten“ direkt an der Mitteilung.
-    public static func registerCategory() {
+    /// Kategorie mit der Aktion „Training starten“ direkt an der Mitteilung.
+    public static var category: UNNotificationCategory {
         let start = UNNotificationAction(
             identifier: CheckInNotification.startActionIdentifier,
             title: String(localized: "Training starten"),
             options: [.foreground]
         )
-        let category = UNNotificationCategory(identifier: CheckInNotification.categoryIdentifier, actions: [start], intentIdentifiers: [])
-        UNUserNotificationCenter.current().setNotificationCategories([category])
+        return UNNotificationCategory(identifier: CheckInNotification.categoryIdentifier, actions: [start], intentIdentifiers: [])
+    }
+
+    /// Meldet die Kategorie nach, ohne andere (z. B. die der Erinnerungen) zu überschreiben.
+    public static func registerCategory() {
+        Task { @MainActor in
+            let center = UNUserNotificationCenter.current()
+            let existing = await center.notificationCategories()
+            center.setNotificationCategories(existing.filter { $0.identifier != CheckInNotification.categoryIdentifier }.union([category]))
+        }
     }
 }

@@ -7,7 +7,6 @@ import UserNotifications
 public final class UserNotificationScheduler: NotificationScheduling {
     private static let restEndIdentifier = "gravity.rest-end"
     private static let weekStoryIdentifier = "gravity.week-story"
-    private static let maxTestIdentifier = "gravity.max-test"
 
     public init() {}
 
@@ -64,25 +63,5 @@ public final class UserNotificationScheduler: NotificationScheduling {
 
     public func cancelWeekStory() {
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [Self.weekStoryIdentifier])
-    }
-
-    public func scheduleMaxTestReminder(at date: Date?) {
-        let center = UNUserNotificationCenter.current()
-        center.removePendingNotificationRequests(withIdentifiers: [Self.maxTestIdentifier])
-        guard let date else { return }
-        // Nie in der Vergangenheit und nie mitten in der Nacht: spätestens morgen um 17 Uhr.
-        let calendar = Calendar.current
-        let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: .now)) ?? date
-        let day = max(calendar.startOfDay(for: date), tomorrow)
-        guard let fireDate = calendar.date(bySettingHour: 17, minute: 0, second: 0, of: day) else { return }
-
-        let content = UNMutableNotificationContent()
-        content.title = String(localized: "Zeit für einen Max-Test")
-        content.body = String(localized: "Wie viele Klimmzüge schaffst du heute? Teste deine Bestwerte und sieh deinen Fortschritt.")
-        content.sound = .default
-
-        let components = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: fireDate)
-        let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
-        center.add(UNNotificationRequest(identifier: Self.maxTestIdentifier, content: content, trigger: trigger), withCompletionHandler: nil)
     }
 }

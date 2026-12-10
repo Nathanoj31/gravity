@@ -111,10 +111,11 @@ public struct MaxTestReport {
 
 /// Einstellung der Max-Test-Erinnerung (CA-09), gemeinsam für Skill-Ansicht und App.
 public enum MaxTestReminder {
-    /// Wochen zwischen zwei Tests; 0 = aus. Standard: alle 6 Wochen.
+    /// Wochen zwischen zwei Tests; 0 = aus. Standard: alle 5 Wochen (Jonathan, 10.12.2026).
+    /// Uhrzeit und An/Aus der Mitteilung stehen in Einstellungen → Erinnerungen (`ReminderKind.maxTest`).
     public static let intervalKey = "maxTest.intervalWeeks"
-    public static let defaultIntervalWeeks = 6
-    public static let options = [0, 4, 6, 8, 12]
+    public static let defaultIntervalWeeks = 5
+    public static let options = [0, 4, 5, 6, 8, 12]
 
     public static var intervalWeeks: Int {
         UserDefaults.standard.object(forKey: intervalKey) as? Int ?? defaultIntervalWeeks

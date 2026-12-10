@@ -106,15 +106,21 @@ struct RootView: View {
             guard isPending, LaunchRequests.shared.consumeWeekStory() else { return }
             router.openWeekStory()
         }
+        // Knopf „Starten“ an einer Erinnerung (Halte-Timer, Samstagseinheit, Max-Test).
+        .onChange(of: LaunchRequests.shared.pendingReminderStart, initial: true) { _, kind in
+            guard kind != nil, let kind = LaunchRequests.shared.consumeReminderStart() else { return }
+            router.handle(.startReminder(kind))
+        }
         .onChange(of: scenePhase) { _, phase in
             if phase == .background {
                 container.music.appWillResignActive()
-                container.refreshMaxTestReminder()
+                container.refreshReminders()
                 container.refreshHomeWidget()
                 Task { await container.backups.runAutomaticBackupIfDue() }
             } else if phase == .active {
                 container.music.appDidBecomeActive()
                 container.syncHealth()
+                container.refreshReminders()
             }
         }
         .task {
@@ -123,6 +129,7 @@ struct RootView: View {
                 router.isWorkoutPresented = true
             }
             container.refreshHomeWidget()
+            container.refreshReminders()
             await container.backups.runAutomaticBackupIfDue()
         }
     }
@@ -195,7 +202,8 @@ extension RootView {
                     session: container.session,
                     music: container.music,
                     bodyMeasurements: container.bodyMeasurements,
-                    notifications: container.notifications
+                    notifications: container.notifications,
+                    reminders: container.reminders
                 ) {
                     // Nach dem Einspielen zeigen offene Seiten evtl. gelöschte Objekte: Stacks leeren.
                     router.resetNavigation()

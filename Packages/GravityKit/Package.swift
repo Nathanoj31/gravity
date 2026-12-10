@@ -7,7 +7,7 @@
 //   Domain              hängt von nichts ab
 //   Persistence         → Domain
 //   DesignSystem        → Domain
-//   NotificationService → (nur Systemframeworks)
+//   NotificationService → Domain (Erinnerungs-Regeln), sonst nur Systemframeworks
 //   Engines             → Domain (ProgressionEngine zusätzlich → StrengthEngine)
 //   DataTransfer        → Domain, Persistence
 //   HealthService       → Domain, Persistence (HealthKit nur hier)
@@ -92,7 +92,7 @@ let engineTargets: [Target] = engines.map { name, extraDependencies in
 ///
 /// Abhängigkeiten stehen als Wert hinter dem Namen.
 let services: KeyValuePairs<String, [Target.Dependency]> = [
-    "NotificationService": [],
+    "NotificationService": ["Domain"],
     "DataTransfer": ["Domain", "Persistence"],
     "HealthService": ["Domain", "Persistence"],
     "GymOccupancyService": [],
@@ -173,6 +173,7 @@ let testTargets: [Target] = [
     .testTarget(name: "GymOccupancyServiceTests", dependencies: ["GymOccupancyService"], swiftSettings: swiftSettings),
     .testTarget(name: "HomeWidgetServiceTests", dependencies: ["HomeWidgetService", "InsightsEngine"], swiftSettings: swiftSettings),
     .testTarget(name: "MusicServiceTests", dependencies: ["MusicService"], swiftSettings: swiftSettings),
+    .testTarget(name: "NotificationServiceTests", dependencies: ["Domain", "NotificationService"], swiftSettings: swiftSettings),
     .testTarget(
         name: "HealthServiceTests",
         dependencies: ["Domain", "Persistence", "HealthService"],

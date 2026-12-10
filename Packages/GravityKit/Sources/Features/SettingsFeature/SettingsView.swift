@@ -36,6 +36,7 @@ public struct SettingsView: View {
     private let music: any MusicControlling
     private let bodyMeasurements: any BodyMeasurementRepository
     private let notifications: any NotificationScheduling
+    private let reminders: ReminderCenter
     private let onRestored: () -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var isShowingIntro = false
@@ -57,6 +58,7 @@ public struct SettingsView: View {
         music: any MusicControlling,
         bodyMeasurements: any BodyMeasurementRepository,
         notifications: any NotificationScheduling,
+        reminders: ReminderCenter,
         onRestored: @escaping () -> Void
     ) {
         self.info = info
@@ -67,6 +69,7 @@ public struct SettingsView: View {
         self.music = music
         self.bodyMeasurements = bodyMeasurements
         self.notifications = notifications
+        self.reminders = reminders
         self.onRestored = onRestored
     }
 
@@ -94,6 +97,9 @@ public struct SettingsView: View {
                 }
                 link("Training", value: weeklyTargetSummary, systemImage: "dumbbell.fill", tint: GravityColor.Data.strength) {
                     WorkoutPreferencesSection()
+                }
+                link("Erinnerungen", value: remindersSummary, systemImage: "bell.fill", tint: GravityColor.highlight) {
+                    RemindersSection(reminders: reminders, notifications: notifications)
                 }
                 link("Pausen", value: restSummary, systemImage: "timer", tint: GravityColor.strength) {
                     RestSettingsSection(session: session)
@@ -192,6 +198,11 @@ public struct SettingsView: View {
         "\(weightUnit.symbol) · \(distanceUnit.symbol)"
     }
 
+    private var remindersSummary: String {
+        let count = reminders.settings.all.filter(\.isEnabled).count
+        return count == 0 ? String(localized: "Aus") : String(localized: "\(count) an")
+    }
+
     private var weeklyTargetSummary: String {
         String(localized: "Ziel \(weeklyTarget)/Woche")
     }
@@ -243,6 +254,7 @@ public struct SettingsView: View {
             music: PreviewMusicController(),
             bodyMeasurements: SwiftDataBodyMeasurementRepository(context: container.mainContext),
             notifications: PreviewNotificationScheduler(),
+            reminders: ReminderCenter(store: InMemoryReminderStore(), notifier: PreviewReminderNotifier()),
             onRestored: {}
         )
     }

@@ -25,6 +25,8 @@ struct HomeTab: View {
         HomeView(
             occupancy: container.occupancy,
             notifications: container.notifications,
+            reminders: container.reminders,
+            canStartReminder: AppRouter.canStartReminder,
             hasActiveWorkout: container.session.isActive,
             loadFitness: { await container.health.fitnessData(for: $0) },
             onAction: { router.handle($0) }
