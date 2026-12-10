@@ -1,0 +1,241 @@
+import Foundation
+
+/// Heutiger Protein-Stand aus Apple Health.
+public struct ProteinStatus: Hashable, Sendable {
+    public let grams: Double
+    public let goal: Double
+
+    /// Unter diesem Anteil am Ziel kommt die Erinnerung (ca. 70 %).
+    public static let reminderShare = NutritionGoals.proteinReminderShare
+
+    public init(grams: Double, goal: Double) {
+        self.grams = grams
+        self.goal = goal
+    }
+
+    public var isBehind: Bool {
+        goal > 0 && grams < goal * Self.reminderShare
+    }
+}
+
+/// Angaben von außerhalb, die über „erledigt“ und den Text entscheiden.
+public struct ReminderContext: Hashable, Sendable {
+    /// GtG-Sätze pro Tag. Ist es erreicht, entfallen alle restlichen GtG-Erinnerungen des Tages.
+    public var gtgDailyTarget: Int
+    /// `nil` ohne Apple Health: Dann plant Gravity keine Protein-Erinnerung.
+    public var protein: ProteinStatus?
+    /// Fälliger Max-Test; `nil` ohne bisherigen Test.
+    public var maxTestDue: Date?
+    /// Heute schon in den Daten erledigt, z. B. eine gespeicherte Samstagseinheit (zusätzlich zum `ReminderLog`).
+    public var completedToday: Set<ReminderKind>
+
+    public init(gtgDailyTarget: Int = 5, protein: ProteinStatus? = nil, maxTestDue: Date? = nil, completedToday: Set<ReminderKind> = []) {
+        self.gtgDailyTarget = max(gtgDailyTarget, 1)
+        self.protein = protein
+        self.maxTestDue = maxTestDue
+        self.completedToday = completedToday
+    }
+}
+
+/// Eine Mitteilung, die geplant werden soll.
+public struct PlannedReminder: Hashable, Sendable {
+    public let kind: ReminderKind
+    public let fireDate: Date
+    public let title: String
+    public let body: String
+
+    /// Eindeutig je Art und Zeitpunkt, z. B. `gravity.reminder.gtg.202612101300`.
+    public var identifier: String {
+        let stamp = Int(fireDate.timeIntervalSince1970 / 60)
+        return "\(Self.identifierPrefix)\(kind.rawValue).\(stamp)"
+    }
+
+    public static let identifierPrefix = "gravity.reminder."
+}
+
+/// Ein Termin auf der heutigen Tagesleiste (Home, Variante 4E).
+public struct ReminderDayItem: Identifiable, Hashable, Sendable {
+    public let kind: ReminderKind
+    public let time: Date
+    public let isDone: Bool
+    /// Fortschritt für die Anzeige, z. B. „3 von 5 Sätzen“ oder „64 von 115 g“.
+    public let detail: String?
+
+    public var id: String { "\(kind.rawValue)-\(Int(time.timeIntervalSince1970))" }
+}
+
+/// Entscheidet, welche Erinnerungen wann kommen. Reine Rechenlogik, ohne Mitteilungs-API.
+///
+/// Grundregel: Eine Erinnerung kommt nur, wenn die Sache an dem Tag noch nicht erledigt ist.
+/// - Handstand, Samstagseinheit, Creatin, „Handy weg“: ein Eintrag heute streicht alle Termine von heute.
+/// - GtG: ein Satz streicht den nächsten Termin danach; ist das Tagesziel erreicht, entfallen alle.
+/// - Protein: nur heute geplant und nur, solange weniger als ca. 70 % des Ziels gegessen sind.
+/// - Max-Test: am fälligen Tag (frühestens heute) zur eingestellten Uhrzeit.
+public struct ReminderPlanner: Sendable {
+    public let settings: ReminderSettings
+    public let log: ReminderLog
+    public let context: ReminderContext
+    public let calendar: Calendar
+
+    public init(settings: ReminderSettings, log: ReminderLog, context: ReminderContext, calendar: Calendar = .current) {
+        self.settings = settings
+        self.log = log
+        self.context = context
+        self.calendar = calendar
+    }
+
+    // MARK: - Planen
+
+    /// Mitteilungen ab jetzt für die nächsten `days` Tage, früheste zuerst, höchstens `limit`
+    /// (iOS hält nur 64 geplante Mitteilungen je App; Pause und Wochen-Rückblick brauchen auch Platz).
+    public func plan(now: Date, days: Int = 7, limit: Int = 48) -> [PlannedReminder] {
+        let today = calendar.startOfDay(for: now)
+        var result: [PlannedReminder] = []
+        for offset in 0..<max(days, 1) {
+            guard let day = calendar.date(byAdding: .day, value: offset, to: today) else { continue }
+            for setting in settings.all where setting.isEnabled {
+                result += reminders(for: setting, on: day, now: now)
+            }
+        }
+        return Array(result.sorted { $0.fireDate < $1.fireDate }.prefix(limit))
+    }
+
+    private func reminders(for setting: ReminderSetting, on day: Date, now: Date) -> [PlannedReminder] {
+        slots(for: setting, on: day, now: now).compactMap { slot in
+            guard slot.time > now, !slot.isDone else { return nil }
+            let message = text(for: setting.kind, on: day, now: now)
+            return PlannedReminder(kind: setting.kind, fireDate: slot.time, title: message.title, body: message.body)
+        }
+    }
+
+    // MARK: - Heute
+
+    /// Geplante Uhrzeiten einer Erinnerung an diesem Tag, unabhängig von „erledigt“ (z. B. GtG-Tageslinie im Widget).
+    public func times(of kind: ReminderKind, on day: Date) -> [Date] {
+        let setting = settings[kind]
+        guard setting.isEnabled, setting.isScheduled(on: day, calendar: calendar) else { return [] }
+        return setting.times.compactMap { $0.date(on: calendar.startOfDay(for: day), calendar: calendar) }
+    }
+
+    /// Termine von heute für die Tagesleiste, nach Uhrzeit sortiert. Ausgeschaltete fehlen.
+    public func today(now: Date) -> [ReminderDayItem] {
+        let day = calendar.startOfDay(for: now)
+        return settings.all
+            .filter(\.isEnabled)
+            .flatMap { setting in
+                slots(for: setting, on: day, now: now).map { slot in
+                    ReminderDayItem(kind: setting.kind, time: slot.time, isDone: slot.isDone, detail: detail(for: setting.kind, on: day))
+                }
+            }
+            .sorted { $0.time < $1.time }
+    }
+
+    /// Ob die Sache an diesem Tag schon ganz erledigt ist (für „heute erledigt“ in den Einstellungen).
+    public func isDone(_ kind: ReminderKind, on day: Date, now: Date) -> Bool {
+        let slots = slots(for: settings[kind], on: calendar.startOfDay(for: day), now: now)
+        return !slots.isEmpty && slots.allSatisfy(\.isDone)
+    }
+
+    // MARK: - Termine eines Tages
+
+    private struct Slot {
+        let time: Date
+        let isDone: Bool
+    }
+
+    private func slots(for setting: ReminderSetting, on day: Date, now: Date) -> [Slot] {
+        switch setting.kind {
+        case .maxTest:
+            return maxTestSlot(setting, on: day, now: now).map { [$0] } ?? []
+        case .protein:
+            // Nur heute: ob genug gegessen wurde, weiß Gravity erst am Tag selbst.
+            guard calendar.isDate(day, inSameDayAs: now), let protein = context.protein,
+                  let time = setting.times.first?.date(on: day, calendar: calendar) else { return [] }
+            return [Slot(time: time, isDone: !protein.isBehind)]
+        case .gtg:
+            return gtgSlots(setting, on: day)
+        case .handstand, .saturdaySession, .creatine, .phoneAway:
+            guard setting.isScheduled(on: day, calendar: calendar) else { return [] }
+            let isDone = log.isLogged(setting.kind, on: day, calendar: calendar)
+                || (calendar.isDate(day, inSameDayAs: now) && context.completedToday.contains(setting.kind))
+            return setting.times.compactMap { $0.date(on: day, calendar: calendar) }.map { Slot(time: $0, isDone: isDone) }
+        }
+    }
+
+    /// Ein Satz streicht den nächsten Termin nach ihm; ist das Tagesziel erreicht, sind alle erledigt.
+    private func gtgSlots(_ setting: ReminderSetting, on day: Date) -> [Slot] {
+        guard setting.isScheduled(on: day, calendar: calendar) else { return [] }
+        let sets = log.entries(.gtg, on: day, calendar: calendar)
+        let isComplete = sets.count >= context.gtgDailyTarget
+        let times = setting.times.compactMap { $0.date(on: day, calendar: calendar) }
+        return times.enumerated().map { index, time in
+            // Fenster seit dem vorigen Termin (beim ersten seit Mitternacht).
+            let start = index == 0 ? day : times[index - 1]
+            let hasSet = sets.contains { (index == 0 ? $0 >= start : $0 > start) && $0 <= time }
+            return Slot(time: time, isDone: isComplete || hasSet)
+        }
+    }
+
+    /// Am fälligen Tag. Ist er erreicht oder vorbei, heute bzw. morgen, wenn die Uhrzeit heute schon vorbei ist,
+    /// bis ein neuer Test den Termin verschiebt.
+    private func maxTestSlot(_ setting: ReminderSetting, on day: Date, now: Date) -> Slot? {
+        guard let due = context.maxTestDue, let time = setting.times.first else { return nil }
+        let today = calendar.startOfDay(for: now)
+        var target = max(calendar.startOfDay(for: due), today)
+        if target == today, let todaysTime = time.date(on: today, calendar: calendar), todaysTime <= now {
+            target = calendar.date(byAdding: .day, value: 1, to: today) ?? today
+        }
+        guard calendar.isDate(day, inSameDayAs: target), let fire = time.date(on: day, calendar: calendar) else { return nil }
+        return Slot(time: fire, isDone: false)
+    }
+
+    // MARK: - Texte (Variante 3B: mit Serie und Stand; 3C: Abhaken in der Mitteilung)
+
+    /// Titel und Text der Mitteilung an diesem Tag.
+    public func text(for kind: ReminderKind, on day: Date, now: Date) -> (title: String, body: String) {
+        let isToday = calendar.isDate(day, inSameDayAs: now)
+        let streak = log.streak(kind, before: day, calendar: calendar)
+        switch kind {
+        case .handstand:
+            let title = streak >= 2 ? String(localized: "Handstand · Serie \(streak) Tage") : kind.title
+            return (title, String(localized: "Heute fehlt noch. Ein paar Sekunden an der Wand reichen."))
+        case .gtg:
+            let done = isToday ? log.entries(.gtg, on: day, calendar: calendar).count : 0
+            return (kind.title, String(localized: "Zeit für einen Satz. Heute \(done) von \(context.gtgDailyTarget)."))
+        case .creatine:
+            return (kind.title, String(localized: "Schon genommen? Hak es direkt hier ab."))
+        case .phoneAway:
+            return (kind.title, String(localized: "Zeit, das Handy wegzulegen. Gute Nacht!"))
+        case .maxTest:
+            return (
+                String(localized: "Zeit für einen Max-Test"),
+                String(localized: "Wie viele Klimmzüge schaffst du heute? Teste deine Bestwerte und sieh deinen Fortschritt.")
+            )
+        case .saturdaySession:
+            let title = streak >= 2 ? String(localized: "Samstagseinheit · \(streak) in Folge") : kind.title
+            return (title, String(localized: "Deine Einheit für zu Hause steht an."))
+        case .protein:
+            guard let protein = context.protein else { return (kind.title, "") }
+            return (
+                String(localized: "Protein: \(Int(protein.grams)) von \(Int(protein.goal)) g"),
+                String(localized: "Dir fehlen noch \(Int(max(protein.goal - protein.grams, 0))) g für heute.")
+            )
+        }
+    }
+
+    /// Stand für die Tagesleiste, z. B. „3 von 5 Sätzen“.
+    private func detail(for kind: ReminderKind, on day: Date) -> String? {
+        switch kind {
+        case .gtg:
+            let done = log.entries(.gtg, on: day, calendar: calendar).count
+            return String(localized: "\(done) von \(context.gtgDailyTarget) Sätzen")
+        case .protein:
+            return context.protein.map { String(localized: "\(Int($0.grams)) von \(Int($0.goal)) g") }
+        case .handstand, .saturdaySession:
+            let streak = log.streak(kind, before: day, calendar: calendar) + (log.isLogged(kind, on: day, calendar: calendar) ? 1 : 0)
+            return streak >= 2 ? String(localized: "Serie \(streak) Tage") : nil
+        case .creatine, .phoneAway, .maxTest:
+            return log.entries(kind, on: day, calendar: calendar).last.map { $0.formatted(date: .omitted, time: .shortened) }
+        }
+    }
+}

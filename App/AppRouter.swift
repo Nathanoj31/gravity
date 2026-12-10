@@ -146,7 +146,7 @@ final class AppRouter {
 
     func handle(_ action: HomeAction) {
         switch action {
-        case .startFreeWorkout, .startCardio:
+        case .startFreeWorkout, .startCardio, .resumeWorkout:
             openWorkout()
         case .openPlans:
             navigate(to: .tab(.training))
@@ -160,13 +160,32 @@ final class AppRouter {
             openWeekStory(date)
         case .startPlanDay(let id):
             openWorkout(.planDay(id))
-        case .resumeWorkout:
-            openWorkout()
         case .openGoals:
             push(.goals, on: .home)
         case .logGtGSet, .undoGtGSet:
             // Zählt der App-Container (`AppContainer.gtg`), ohne Navigation.
             break
+        case .startReminder(let kind):
+            openReminder(kind)
+        }
+    }
+
+    /// Ob zu einer Erinnerung etwas gestartet werden kann (Knopf auf der Tagesleiste „Dein Tag“).
+    static func canStartReminder(_ kind: ReminderKind) -> Bool {
+        kind.isStartable || kind == .gtg
+    }
+
+    /// Startet die Sache einer Erinnerung (Mitteilungs-Knopf, Tagesleiste). GtG zählt der HomeTab selbst.
+    func openReminder(_ kind: ReminderKind) {
+        switch kind {
+        case .maxTest:
+            openWorkout(.maxTest)
+        case .handstand:
+            startHomeRoutine(HomeRoutine.handstand.id)
+        case .saturdaySession:
+            startHomeRoutine(HomeRoutine.saturday.id)
+        case .gtg, .creatine, .phoneAway, .protein:
+            selectedTab = .home
         }
     }
 

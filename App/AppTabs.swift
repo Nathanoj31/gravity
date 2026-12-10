@@ -25,11 +25,13 @@ struct HomeTab: View {
         HomeView(
             occupancy: container.occupancy,
             notifications: container.notifications,
+            reminders: container.reminders,
+            canStartReminder: AppRouter.canStartReminder,
             hasActiveWorkout: container.session.isActive,
             loadFitness: { await container.health.fitnessData(for: $0) },
             onAction: { action in
                 switch action {
-                case .logGtGSet: container.gtg.logSet()
+                case .logGtGSet, .startReminder(.gtg): container.gtg.logSet()
                 case .undoGtGSet: container.gtg.undoLastSet()
                 default: router.handle(action)
                 }

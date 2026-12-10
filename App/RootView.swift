@@ -79,8 +79,9 @@ struct RootView: View {
         .fullScreenCover(isPresented: $router.isHandstandPresented) {
             HandstandSessionView(logger: HomeRoutineLogger(workouts: container.workouts, exercises: container.exercises)) { saved in
                 router.isHandstandPresented = false
-                if saved != nil {
+                if let saved {
                     container.refreshHomeWidget()
+                    container.reminders.activityLogged(.handstand, at: saved.startedAt)
                 }
             }
         }
@@ -100,6 +101,8 @@ struct RootView: View {
             if wasActive && !isActive {
                 container.syncHealth()
                 container.refreshHomeWidget()
+                // Z. B. Samstagseinheit erledigt: deren Erinnerung entfällt für heute.
+                container.refreshReminders()
             }
         }
         .onOpenURL { url in
@@ -117,15 +120,21 @@ struct RootView: View {
             guard isPending, LaunchRequests.shared.consumeWeekStory() else { return }
             router.openWeekStory()
         }
-        // Neue GtG-Einstellungen sofort an Widgets, Watch und Live Activity geben.
+        // Knopf „Starten“ an einer Erinnerung (Halte-Timer, Samstagseinheit, Max-Test).
+        .onChange(of: LaunchRequests.shared.pendingReminderStart, initial: true) { _, kind in
+            guard kind != nil, let kind = LaunchRequests.shared.consumeReminderStart() else { return }
+            router.handle(.startReminder(kind))
+        }
+        // Neue GtG-Einstellungen sofort an Widgets, Watch und Live Activity geben; das Tagesziel gilt auch für die Erinnerung.
         .onChange(of: gtgSettingsData) {
             Task { await container.gtg.refresh() }
+            container.refreshReminders()
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .background {
                 container.music.appWillResignActive()
                 Task { await container.gtg.refresh() }
-                container.refreshMaxTestReminder()
+                container.refreshReminders()
                 container.refreshHomeWidget()
                 Task { await container.backups.runAutomaticBackupIfDue() }
             } else if phase == .active {
@@ -135,6 +144,7 @@ struct RootView: View {
                     await container.gtg.refresh()
                 }
                 container.syncHealth()
+                container.refreshReminders()
             }
         }
         .task {
@@ -145,6 +155,7 @@ struct RootView: View {
             container.refreshHomeWidget()
             await container.gtg.importPendingTaps()
             await container.gtg.refresh()
+            container.refreshReminders()
             await container.backups.runAutomaticBackupIfDue()
         }
     }
@@ -217,7 +228,8 @@ extension RootView {
                     session: container.session,
                     music: container.music,
                     bodyMeasurements: container.bodyMeasurements,
-                    notifications: container.notifications
+                    notifications: container.notifications,
+                    reminders: container.reminders
                 ) {
                     // Nach dem Einspielen zeigen offene Seiten evtl. gelöschte Objekte: Stacks leeren.
                     router.resetNavigation()

@@ -1,3 +1,4 @@
+import Domain
 import Foundation
 
 /// Aktionen aus dem Home-Tab, die andere Bereiche betreffen.
@@ -25,4 +26,6 @@ public enum HomeAction: Hashable, Sendable {
     case logGtGSet
     /// GtG: letzten Satz des Tages zurücknehmen.
     case undoGtGSet
+    /// Sache einer Erinnerung starten, z. B. Max-Test aus der Tagesleiste „Dein Tag“.
+    case startReminder(ReminderKind)
 }

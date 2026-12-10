@@ -15,6 +15,8 @@ public struct HomeView: View {
     private let onAction: @MainActor (HomeAction) -> Void
     private let loadFitness: @MainActor ([Workout]) async -> FitnessHealthData?
     private let notifications: (any NotificationScheduling)?
+    private let reminders: ReminderCenter?
+    private let canStartReminder: @MainActor (ReminderKind) -> Bool
     private let hasActiveWorkout: Bool
 
     @Query(GravityQueries.finishedWorkouts) private var workouts: [Workout]
@@ -40,16 +42,22 @@ public struct HomeView: View {
     /// - Parameter loadFitness: Werte aus Apple Health für „Herz & Fitness“ zu den übergebenen Trainings
     ///   (Energie, Puls) sowie VO₂max und Ruhepuls; `nil` ohne Health-Abgleich.
     /// - Parameter notifications: plant die Sonntags-Mitteilung zum Wochen-Rückblick; `nil` in Previews.
+    /// - Parameter reminders: Erinnerungen für die Tagesleiste „Dein Tag“; `nil` blendet sie aus.
+    /// - Parameter canStartReminder: Ob die App die Sache einer Erinnerung starten kann (Knopf „Start“).
     /// - Parameter hasActiveWorkout: Die Karte „Heute“ bietet dann „Fortsetzen“ statt eines neuen Starts.
     public init(
         occupancy: any GymOccupancyProviding,
         notifications: (any NotificationScheduling)? = nil,
+        reminders: ReminderCenter? = nil,
+        canStartReminder: @escaping @MainActor (ReminderKind) -> Bool = { _ in false },
         hasActiveWorkout: Bool = false,
         loadFitness: @escaping @MainActor ([Workout]) async -> FitnessHealthData? = { _ in nil },
         onAction: @escaping @MainActor (HomeAction) -> Void
     ) {
         _occupancy = State(initialValue: GymOccupancyModel(provider: occupancy))
         self.notifications = notifications
+        self.reminders = reminders
+        self.canStartReminder = canStartReminder
         self.hasActiveWorkout = hasActiveWorkout
         self.loadFitness = loadFitness
         self.onAction = onAction
@@ -107,6 +115,9 @@ public struct HomeView: View {
                 UpNextCard(upNext: upNext, hasActiveWorkout: hasActiveWorkout, onAction: onAction)
             }
             gtgCard(now: data.now)
+            if let reminders {
+                DayLineCard(reminders: reminders, canStart: canStartReminder) { onAction(.startReminder($0)) }
+            }
             quickAccess
             if showsOccupancy {
                 NavigationLink(value: HomeRoute.gymOccupancy) {

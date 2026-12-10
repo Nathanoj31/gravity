@@ -1,3 +1,4 @@
+import Analytics
 import DataTransfer
 import DesignSystem
 import Domain
@@ -35,6 +36,8 @@ final class AppContainer {
     let painNotes: any PainNoteRepository
     let session: WorkoutSessionController
     let notifications: any NotificationScheduling
+    /// Lokale Erinnerungen mit Uhrzeit (Handstand, GtG, Creatin …), Einstellungen → Erinnerungen.
+    let reminders = ReminderCenter()
     let backups: FileBackupManager
     let health: HealthSyncManager
     let occupancy: any GymOccupancyProviding = FitnessFirstOccupancyService()
@@ -98,6 +101,54 @@ final class AppContainer {
         session.resume()
 
         connectCommands(session: session)
+        connectReminders()
+    }
+
+    /// Angaben von außen für die Erinnerungen und die Knöpfe ihrer Mitteilungen.
+    private func connectReminders() {
+        Self.migrateMaxTestIntervalIfNeeded()
+        let exercises = exercises
+        let workouts = workouts
+        let health = health
+        let reminders = reminders
+        reminders.maxTestDue = {
+            MaxTestSupport.nextDue(exercises: (try? exercises.exercises(includeArchived: true)) ?? [])
+        }
+        reminders.gtgDailyTarget = { GtGSettings.load().setsPerDay }
+        reminders.proteinToday = {
+            guard let grams = await health.proteinToday() else { return nil }
+            return ProteinStatus(grams: grams, goal: NutritionGoals.proteinGoal())
+        }
+        reminders.completedToday = { Self.remindersCompletedToday(workouts: workouts) }
+        gtg.onSetLogged = { reminders.activityLogged(.gtg, at: $0) }
+        gtg.plannedTimes = { reminders.times(of: .gtg, on: $0) }
+        ReminderResponses.handler = { actionIdentifier, kind in
+            if await reminders.handleAction(actionIdentifier, kind: kind) {
+                LaunchRequests.shared.requestReminderStart(kind)
+            }
+        }
+    }
+
+    /// Heute gespeicherte Zuhause-Einheiten, die eine Erinnerung erledigen.
+    private static func remindersCompletedToday(workouts: any WorkoutRepository) -> Set<ReminderKind> {
+        let today = ((try? workouts.recentWorkouts(limit: 30)) ?? []).filter {
+            $0.endedAt != nil && Calendar.current.isDateInToday($0.startedAt)
+        }
+        var kinds: Set<ReminderKind> = []
+        if today.contains(where: { $0.routineID == HomeRoutine.handstand.id }) { kinds.insert(.handstand) }
+        if today.contains(where: { $0.routineID == HomeRoutine.saturday.id }) { kinds.insert(.saturdaySession) }
+        return kinds
+    }
+
+    /// Jonathan will den Max-Test alle 5 statt 6 Wochen (10.12.2026). Einmalig, danach gilt seine Einstellung.
+    private static func migrateMaxTestIntervalIfNeeded() {
+        let defaults = UserDefaults.standard
+        let key = "reminders.maxTestIntervalMigrated"
+        guard !defaults.bool(forKey: key) else { return }
+        if defaults.object(forKey: MaxTestReminder.intervalKey) as? Int == 6 {
+            defaults.set(MaxTestReminder.defaultIntervalWeeks, forKey: MaxTestReminder.intervalKey)
+        }
+        defaults.set(true, forKey: key)
     }
 
     /// Kurzbefehle, Live-Activity-Buttons (SY-02, SY-03) und Befehle von der Watch (WA-02 bis WA-04).
@@ -203,10 +254,9 @@ final class AppContainer {
         }
     }
 
-    /// Plant die Erinnerung an den nächsten Max-Test neu (CA-09), z. B. wenn die App in den Hintergrund geht.
-    func refreshMaxTestReminder() {
-        let all = (try? exercises.exercises(includeArchived: true)) ?? []
-        notifications.scheduleMaxTestReminder(at: MaxTestSupport.nextDue(exercises: all))
+    /// Plant alle Erinnerungen neu (auch den Max-Test, CA-09), z. B. beim Öffnen und Schließen der App.
+    func refreshReminders() {
+        Task { await reminders.refresh() }
     }
 
     /// Speichert ein Training als Vorlage (PL-04). Fehler sind hier unkritisch: Die Vorlage fehlt dann nur.

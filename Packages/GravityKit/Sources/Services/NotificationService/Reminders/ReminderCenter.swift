@@ -1,0 +1,159 @@
+import Domain
+import Foundation
+import Observation
+
+/// Steuert die lokalen Erinnerungen: Einstellungen, „heute erledigt“ und das Planen der Mitteilungen.
+///
+/// Andere Bereiche melden Einträge über `ReminderActivityLogging` (Zuhause-Einheit, GtG-Satz). Creatin und
+/// „Handy weg“ werden hier abgehakt (Home-Tagesleiste, Knopf in der Mitteilung). Nach jeder Änderung plant
+/// das Center die Mitteilungen der nächsten Tage neu. Was es von außen braucht (GtG-Tagesziel, Protein,
+/// fälliger Max-Test), liefert der AppContainer über die Closures.
+@MainActor
+@Observable
+public final class ReminderCenter: ReminderActivityLogging {
+    public private(set) var settings: ReminderSettings
+    public private(set) var log: ReminderLog
+    /// Zuletzt verwendete Angaben von außen; bleibt zwischen zwei `refresh()` stehen.
+    public private(set) var context = ReminderContext()
+
+    /// GtG-Sätze pro Tag (GtG-Einstellungen).
+    @ObservationIgnored public var gtgDailyTarget: @MainActor () -> Int = { 5 }
+    /// Heutiger Protein-Stand aus Apple Health; `nil` ohne Health.
+    @ObservationIgnored public var proteinToday: @MainActor () async -> ProteinStatus? = { nil }
+    /// Fälliger Max-Test; `nil` ohne bisherigen Test.
+    @ObservationIgnored public var maxTestDue: @MainActor () -> Date? = { nil }
+    /// Was die gespeicherten Trainings heute schon erledigen (Handstand, Samstagseinheit).
+    @ObservationIgnored public var completedToday: @MainActor () -> Set<ReminderKind> = { [] }
+
+    private let store: any ReminderStoring
+    private let notifier: any ReminderNotifying
+    private let calendar: Calendar
+    private let now: @MainActor () -> Date
+    /// Seit dem letzten Planen erledigt: deren „Später“-Mitteilungen und zugestellte Banner verschwinden.
+    @ObservationIgnored private var finishedSinceRefresh: Set<ReminderKind> = []
+    @ObservationIgnored private var refreshTask: Task<Void, Never>?
+
+    public init(
+        store: any ReminderStoring = UserDefaultsReminderStore(),
+        notifier: any ReminderNotifying = UserReminderNotifier(),
+        calendar: Calendar = .current,
+        now: @escaping @MainActor () -> Date = { .now }
+    ) {
+        self.store = store
+        self.notifier = notifier
+        self.calendar = calendar
+        self.now = now
+        settings = store.loadSettings()
+        log = store.loadLog()
+    }
+
+    // MARK: - Lesen
+
+    public func setting(_ kind: ReminderKind) -> ReminderSetting {
+        settings[kind]
+    }
+
+    /// Termine von heute für die Tagesleiste auf Home.
+    public func todayItems() -> [ReminderDayItem] {
+        planner.today(now: now())
+    }
+
+    /// Geplante Uhrzeiten an diesem Tag, z. B. für die GtG-Tageslinie.
+    public func times(of kind: ReminderKind, on day: Date) -> [Date] {
+        planner.times(of: kind, on: day)
+    }
+
+    /// Ob die Sache heute schon erledigt ist (Einstellungen: Uhrzeit durchgestrichen, Variante 5B).
+    public func isDoneToday(_ kind: ReminderKind) -> Bool {
+        planner.isDone(kind, on: now(), now: now())
+    }
+
+    // MARK: - Ändern
+
+    public func update(_ setting: ReminderSetting) {
+        guard settings[setting.kind] != setting else { return }
+        settings[setting.kind] = setting
+        store.save(settings)
+        scheduleRefresh()
+    }
+
+    public func setEnabled(_ isEnabled: Bool, for kind: ReminderKind) {
+        var setting = settings[kind]
+        setting.isEnabled = isEnabled
+        update(setting)
+    }
+
+    /// Etwas wurde eingetragen: Die Erinnerung entfällt für heute (GtG: der nächste Termin).
+    public func activityLogged(_ kind: ReminderKind, at date: Date) {
+        log.record(kind, at: date)
+        log.prune(now: now(), calendar: calendar)
+        store.save(log)
+        finishedSinceRefresh.insert(kind)
+        scheduleRefresh()
+    }
+
+    /// Hakt Creatin bzw. „Handy weg“ für heute ab oder nimmt das Abhaken zurück.
+    public func toggleCheck(_ kind: ReminderKind) {
+        if log.isLogged(kind, on: now(), calendar: calendar) {
+            log.removeEntries(kind, on: now(), calendar: calendar)
+            store.save(log)
+            scheduleRefresh()
+        } else {
+            activityLogged(kind, at: now())
+        }
+    }
+
+    // MARK: - Mitteilungen
+
+    /// Antwort auf einen Knopf der Mitteilung. Gibt `true` zurück, wenn die App etwas starten soll.
+    @discardableResult
+    public func handleAction(_ actionIdentifier: String, kind: ReminderKind) async -> Bool {
+        switch actionIdentifier {
+        case ReminderNotification.checkAction:
+            activityLogged(kind, at: now())
+            await refresh()
+            return false
+        case ReminderNotification.snoozeAction:
+            let message = planner.text(for: kind, on: now(), now: now())
+            notifier.snooze(kind, title: message.title, body: message.body, now: now())
+            return false
+        case ReminderNotification.startAction:
+            return true
+        default:
+            return false
+        }
+    }
+
+    /// Holt die Angaben von außen und plant alle Erinnerungen neu (App öffnen/schließen, nach Änderungen).
+    public func refresh() async {
+        refreshTask?.cancel()
+        refreshTask = nil
+        await performRefresh()
+    }
+
+    private func performRefresh() async {
+        context = ReminderContext(
+            gtgDailyTarget: gtgDailyTarget(),
+            protein: await proteinToday(),
+            maxTestDue: maxTestDue(),
+            completedToday: completedToday()
+        )
+        let finished = finishedSinceRefresh
+        finishedSinceRefresh = []
+        await notifier.replace(with: planner.plan(now: now()), clearingSnoozes: finished)
+    }
+
+    /// Fasst schnelle Änderungen (z. B. mehrere Schalter) zu einem Neuplanen zusammen.
+    private func scheduleRefresh() {
+        refreshTask?.cancel()
+        refreshTask = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(300))
+            guard !Task.isCancelled else { return }
+            await self?.performRefresh()
+        }
+    }
+
+    private var planner: ReminderPlanner {
+        ReminderPlanner(settings: settings, log: log, context: context, calendar: calendar)
+    }
+}

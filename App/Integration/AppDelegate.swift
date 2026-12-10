@@ -1,3 +1,4 @@
+import Domain
 import LocationService
 import NotificationService
 import UIKit
@@ -11,7 +12,9 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
         UNUserNotificationCenter.current().delegate = self
-        LocationCheckInReminder.registerCategory()
+        UNUserNotificationCenter.current().setNotificationCategories(
+            ReminderNotification.categories.union([LocationCheckInReminder.category])
+        )
         return true
     }
 
@@ -19,8 +22,14 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         _ center: UNUserNotificationCenter,
         didReceive response: UNNotificationResponse
     ) async {
-        let category = response.notification.request.content.categoryIdentifier
+        let content = response.notification.request.content
+        let category = content.categoryIdentifier
         guard response.actionIdentifier != UNNotificationDismissActionIdentifier else { return }
+        if let kind = ReminderNotification.kind(from: content.userInfo) {
+            let action = response.actionIdentifier
+            await ReminderResponses.handle(action, kind: kind)
+            return
+        }
         switch category {
         case CheckInNotification.categoryIdentifier:
             await MainActor.run { LaunchRequests.shared.requestWorkout() }
@@ -31,14 +40,46 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         }
     }
 
-    /// Im Vordergrund zeigen Check-in und Wochen-Rückblick ein Banner; das Pausenende meldet die App selbst.
+    /// Im Vordergrund zeigen Erinnerungen, Check-in und Wochen-Rückblick ein Banner; das Pausenende meldet die App selbst.
     nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         willPresent notification: UNNotification
     ) async -> UNNotificationPresentationOptions {
-        switch notification.request.content.categoryIdentifier {
-        case CheckInNotification.categoryIdentifier, WeekStoryNotification.categoryIdentifier: [.banner, .sound]
-        default: []
+        let content = notification.request.content
+        if ReminderNotification.kind(from: content.userInfo) != nil { return [.banner, .sound] }
+        switch content.categoryIdentifier {
+        case CheckInNotification.categoryIdentifier, WeekStoryNotification.categoryIdentifier: return [.banner, .sound]
+        default: return []
+        }
+    }
+}
+
+/// Brücke von den Mitteilungs-Knöpfen zum `ReminderCenter` im AppContainer.
+/// Kommt die Antwort, bevor der Container steht (Kaltstart), wartet sie, bis er den Handler setzt.
+@MainActor
+enum ReminderResponses {
+    static var handler: (@MainActor (String, ReminderKind) async -> Void)? {
+        didSet { flushPending() }
+    }
+
+    private static var pending: [(String, ReminderKind)] = []
+
+    static func handle(_ action: String, kind: ReminderKind) async {
+        guard let handler else {
+            pending.append((action, kind))
+            return
+        }
+        await handler(action, kind)
+    }
+
+    private static func flushPending() {
+        guard let handler, !pending.isEmpty else { return }
+        let queued = pending
+        pending = []
+        Task {
+            for (action, kind) in queued {
+                await handler(action, kind)
+            }
         }
     }
 }
