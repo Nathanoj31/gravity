@@ -86,7 +86,7 @@ public struct GtGSharedStore: Sendable {
     public static let widgetKinds = ["GravityGtGCounter", "GravityGtGRing", "GravityGtGDots", "GravityGtGTimeline"]
     static let stateKey = "gtg.dayState"
     static let pendingKey = "gtg.pending"
-    static let infoPlistKey = "GravityAppGroup"
+    public static let infoPlistKey = "GravityAppGroup"
 
     /// Ein Tipp, der noch nicht in der Datenbank steht.
     public struct PendingTap: Codable, Hashable, Sendable {
