@@ -37,3 +37,14 @@ struct GtGTests {
         #expect(settings.repsPerSet == 1)
     }
 }
+
+struct GtGSettingsStorageTests {
+    @Test func roundTripsThroughData() {
+        let settings = GtGSettings(isEnabled: false, exerciseID: UUID(), exerciseName: "Dips", setsPerDay: 4, repsPerSet: 8)
+        #expect(GtGSettings(data: settings.data) == settings)
+    }
+
+    @Test func brokenDataFallsBackToStandard() {
+        #expect(GtGSettings(data: Data("kaputt".utf8)) == .standard)
+    }
+}

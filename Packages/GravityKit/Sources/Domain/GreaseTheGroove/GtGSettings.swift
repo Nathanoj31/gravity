@@ -2,10 +2,14 @@ import Foundation
 
 /// Einstellungen für Grease the Groove (GtG): welche Übung, wie viele Sätze am Tag, wie viele Wiederholungen je Satz.
 ///
-/// Reiner Wert-Typ. Gespeichert wird er außerhalb von Domain (UserDefaults bzw. App Group), weil Widget,
-/// Watch und Live Activity ihn ohne die Datenbank lesen. Die Erinnerungs-Uhrzeiten gehören nicht hierher,
-/// sondern zu den Erinnerungen.
+/// Gespeichert als JSON in `UserDefaults` (`storageKey`), damit Views sie per `@AppStorage` beobachten können.
+/// Widget, Watch und Live Activity bekommen eine Kopie über die App Group bzw. WatchConnectivity.
+/// Die Erinnerungs-Uhrzeiten gehören nicht hierher, sondern zu den Erinnerungen.
 public struct GtGSettings: Hashable, Codable, Sendable {
+    public static let storageKey = "gtg.settings"
+
+    /// GtG überhaupt zeigen (Home-Kachel, Watch). Aus: Widgets und Live Activity bitten ums Einschalten.
+    public var isEnabled: Bool
     /// Gewählte Übung (`Exercise.id`); `nil`, solange keine gewählt ist.
     public var exerciseID: UUID?
     /// Anzeigename der Übung, damit Widget und Watch ihn ohne Datenbank zeigen können.
@@ -15,7 +19,14 @@ public struct GtGSettings: Hashable, Codable, Sendable {
     /// Wiederholungen je Satz, mindestens 1.
     public var repsPerSet: Int
 
-    public init(exerciseID: UUID? = nil, exerciseName: String = String(localized: "Klimmzüge"), setsPerDay: Int = 5, repsPerSet: Int = 5) {
+    public init(
+        isEnabled: Bool = true,
+        exerciseID: UUID? = nil,
+        exerciseName: String = String(localized: "Klimmzüge"),
+        setsPerDay: Int = 5,
+        repsPerSet: Int = 5
+    ) {
+        self.isEnabled = isEnabled
         self.exerciseID = exerciseID
         self.exerciseName = exerciseName
         self.setsPerDay = max(1, setsPerDay)
@@ -28,6 +39,25 @@ public struct GtGSettings: Hashable, Codable, Sendable {
     public static let repsRange = 1...50
 
     public static let standard = GtGSettings()
+
+    // MARK: Speichern
+
+    /// Liest den gespeicherten Stand; ohne Eintrag oder bei kaputten Daten der Standard.
+    public init(data: Data) {
+        self = (try? JSONDecoder().decode(GtGSettings.self, from: data)) ?? .standard
+    }
+
+    public var data: Data {
+        (try? JSONEncoder().encode(self)) ?? Data()
+    }
+
+    public static func load(from defaults: UserDefaults = .standard) -> GtGSettings {
+        defaults.data(forKey: storageKey).map(GtGSettings.init(data:)) ?? .standard
+    }
+
+    public func save(to defaults: UserDefaults = .standard) {
+        defaults.set(data, forKey: Self.storageKey)
+    }
 }
 
 /// Stand eines GtG-Tages: wie viele Sätze geschafft sind und wann.
