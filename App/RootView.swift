@@ -1,5 +1,6 @@
 import BodyFeature
 import DesignSystem
+import Domain
 import ExercisesFeature
 import HealthService
 import HistoryFeature
@@ -23,6 +24,7 @@ struct RootView: View {
     let container: AppContainer
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage(OnboardingView.completedKey) private var hasCompletedOnboarding = false
+    @AppStorage(GtGSettings.storageKey) private var gtgSettingsData = Data()
 
     var body: some View {
         TabView(selection: $router.selectedTab) {
@@ -115,14 +117,23 @@ struct RootView: View {
             guard isPending, LaunchRequests.shared.consumeWeekStory() else { return }
             router.openWeekStory()
         }
+        // Neue GtG-Einstellungen sofort an Widgets, Watch und Live Activity geben.
+        .onChange(of: gtgSettingsData) {
+            Task { await container.gtg.refresh() }
+        }
         .onChange(of: scenePhase) { _, phase in
             if phase == .background {
                 container.music.appWillResignActive()
+                Task { await container.gtg.refresh() }
                 container.refreshMaxTestReminder()
                 container.refreshHomeWidget()
                 Task { await container.backups.runAutomaticBackupIfDue() }
             } else if phase == .active {
                 container.music.appDidBecomeActive()
+                Task {
+                    await container.gtg.importPendingTaps()
+                    await container.gtg.refresh()
+                }
                 container.syncHealth()
             }
         }
@@ -132,6 +143,8 @@ struct RootView: View {
                 router.isWorkoutPresented = true
             }
             container.refreshHomeWidget()
+            await container.gtg.importPendingTaps()
+            await container.gtg.refresh()
             await container.backups.runAutomaticBackupIfDue()
         }
     }

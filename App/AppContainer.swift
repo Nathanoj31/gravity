@@ -45,6 +45,17 @@ final class AppContainer {
     let heartRate: any HeartRateMonitoring = HealthKitHeartRateMonitor()
     /// Verbindung zur Gravity-App auf der Apple Watch.
     let watch = WatchConnector()
+    /// GtG „+1 Satz“ aus App, Widgets, Live Activity und Watch.
+    private(set) lazy var gtg = GtGCoordinator(
+        logger: GtGLogger(
+            context: modelContainer.mainContext,
+            workouts: workouts,
+            exercises: exercises,
+            bodyMeasurements: bodyMeasurements
+        ),
+        watch: watch,
+        isWorkoutActive: { [weak self] in self?.session.isActive ?? false }
+    )
 
     init() {
         do {
@@ -105,13 +116,18 @@ final class AppContainer {
             // direkt an die Live Activity geben, bevor iOS die App wieder anhält.
             await liveActivity.syncNow(WorkoutActivityMapper.snapshot(for: session, heartRate: heartRate.latest))
         }
+        let gtg = gtg
+        // GtG-Knöpfe in Widgets und Live Activity (`LogGtGSetIntent`, `UndoGtGSetIntent`).
+        GtGCommands.handler = { command in
+            await gtg.handle(command)
+        }
         watch.onCommand = { command in
             switch command {
             case let .completeSet(setID, load, reps): session.editor?.completeSet(id: setID, load: load, reps: reps)
             case .skipRest: session.skipRest()
             case .extendRest: session.adjustRest(by: RestTimer.adjustmentStep)
             case let .heartRate(beatsPerMinute, date): heartRate.receive(HeartRateReading(beatsPerMinute: beatsPerMinute, date: date))
-            case .requestState: break
+            case .requestState, .logGtGSet, .undoGtGSet: Task { await gtg.handle(watch: command) }
             }
         }
         watch.activate()

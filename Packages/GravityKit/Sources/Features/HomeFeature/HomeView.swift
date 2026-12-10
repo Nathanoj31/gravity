@@ -29,6 +29,7 @@ public struct HomeView: View {
     @AppStorage(GymSettings.isOccupancyEnabledKey) private var showsOccupancy = true
     @AppStorage(WeekStorySettings.isReminderEnabledKey) private var isWeekStoryReminderOn = true
     @AppStorage(WeekStorySettings.lastSeenWeekKey) private var lastSeenWeekStory: Double = 0
+    @AppStorage(GtGSettings.storageKey) private var gtgSettingsData = Data()
     @State private var layout = DashboardLayout.load()
     @State private var isEditing = false
     @State private var occupancy: GymOccupancyModel
@@ -100,6 +101,7 @@ public struct HomeView: View {
             if let upNext = UpNextPlanDay.find(in: plans, now: data.now) {
                 UpNextCard(upNext: upNext, hasActiveWorkout: hasActiveWorkout, onAction: onAction)
             }
+            gtgCard(now: data.now)
             quickAccess
             if showsOccupancy {
                 NavigationLink(value: HomeRoute.gymOccupancy) {
@@ -143,6 +145,18 @@ public struct HomeView: View {
     }
 
     // MARK: - Abschnitte
+
+    /// „GtG heute“, solange GtG in den Einstellungen an ist.
+    @ViewBuilder private func gtgCard(now: Date) -> some View {
+        let settings = gtgSettingsData.isEmpty ? GtGSettings.load() : GtGSettings(data: gtgSettingsData)
+        if settings.isEnabled {
+            // Trainings sind neueste zuerst: Nur die von heute durchsehen.
+            let calendar = Calendar.current
+            let today = workouts.prefix { calendar.isDate($0.startedAt, inSameDayAs: now) || $0.startedAt > now }
+            let sets = today.filter { $0.trainingKind == .gtg }.flatMap(\.gtgSets)
+            GtGCard(settings: settings, progress: GtGProgress.on(now, sets: sets, settings: settings, calendar: calendar), onAction: onAction)
+        }
+    }
 
     /// Runde Schnellzugriffe, alle ohne Wischen sichtbar.
     private var quickAccess: some View {
