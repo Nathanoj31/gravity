@@ -64,6 +64,8 @@ Regeneration: `GravityColor.recovery(percent:)` liefert die passende Statusfarbe
 | `Data.occupancy` (Violett `#A08CF0`) | Gym-Auslastung |
 | `Data.records` (Rosa `#F08FB8`) | Bestleistungen, Rekorde, Wrapped |
 | `Data.comparison` (Grau transparent) | Vergleichslinien, inaktive Segmente |
+| `Data.protein` (Gold `#E6C35C`) | Protein, Ernährung |
+| `Data.sleep` (Indigo `#7C83FD`) | Schlaf, Schlaffenster, Regelmäßigkeit |
 
 Datenfarben färben Diagramme, Symbole und eine Einordnung in der Unterzeile, **nicht** Kacheltitel (die sind weiß). Sie bewerten nie etwas: „Wenig los“ in der Auslastung ist
 `Data.occupancy`, nicht Grün. Schnellaktionen bekommen die Farbe der Kategorie, die sie anlegen

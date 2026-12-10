@@ -99,8 +99,8 @@ public final class HealthSyncManager {
         return metrics
     }
 
-    /// Werte für die Fitness-Kacheln (Herz & Fitness): VO₂max und Ruhepuls der letzten `days` Tage,
-    /// dazu Energie und Pulswerte der übergebenen Trainings. `nil` ohne Abgleich.
+    /// Werte für die Kacheln „Herz & Fitness“ und „Ernährung & Schlaf“: VO₂max, Ruhepuls, Protein, Kalorien
+    /// und Schlaf der letzten `days` Tage, dazu Energie und Pulswerte der übergebenen Trainings. `nil` ohne Abgleich.
     ///
     /// Fragt die Leserechte für VO₂max, Ruhepuls, Geburtsdatum und Geschlecht einmal nach: Wer den
     /// Abgleich vor diesen Kacheln eingeschaltet hat, wurde danach noch nicht gefragt.
@@ -114,7 +114,10 @@ public final class HealthSyncManager {
         var data = FitnessHealthData(
             vo2Max: (try? await store.dailyAverages(of: .vo2Max, since: since)) ?? [],
             restingHeartRate: (try? await store.dailyAverages(of: .restingHeartRate, since: since)) ?? [],
-            profile: store.fitnessProfile()
+            profile: store.fitnessProfile(),
+            protein: (try? await store.dailySums(of: .protein, since: since)) ?? [],
+            dietaryEnergy: (try? await store.dailySums(of: .dietaryEnergy, since: since)) ?? [],
+            sleep: SleepNight.nights(from: (try? await store.sleepIntervals(since: since)) ?? [])
         )
         for workout in workouts {
             guard let end = workout.endedAt else { continue }
@@ -128,8 +131,19 @@ public final class HealthSyncManager {
         return data
     }
 
+    /// Protein, das heute in Health eingetragen ist, in Gramm; 0 ohne Eintrag, `nil` ohne Abgleich.
+    ///
+    /// Für die Protein-Erinnerung am Abend: mit `NutritionGoals.isProteinBehind(_:goal:)` vergleichen.
+    public func proteinToday() async -> Double? {
+        guard isEnabled, store.isAvailable else { return nil }
+        let today = Calendar.current.startOfDay(for: now())
+        let sums = (try? await store.dailySums(of: .protein, since: today)) ?? []
+        return sums.last { Calendar.current.isDate($0.date, inSameDayAs: today) }?.value ?? 0
+    }
+
     /// Erhöhen, wenn `HealthKitStore.requestAuthorization` neue Datentypen anfragt.
-    private static let authorizationVersion = 2
+    /// 3: Protein, Kalorien und Schlaf (Ernährung & Schlaf).
+    private static let authorizationVersion = 3
 
     /// Anzahl der Einträge, die noch nach Health geschrieben werden müssen.
     public func pendingCount() -> Int {

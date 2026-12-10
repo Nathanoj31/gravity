@@ -190,4 +190,24 @@ struct HealthSyncManagerTests {
         #expect(data.workoutEnergy[workout.id] == 312)
         #expect(data.workoutHeartRates[workout.id]?.map(\.value) == [120])
     }
+
+    @Test func fitnessDataReadsNutritionAndSleep() async throws {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: start)
+        store.nutrition[.protein] = [HealthReading(date: today, value: 82)]
+        store.nutrition[.dietaryEnergy] = [HealthReading(date: today, value: 2_140)]
+        // 23:00 bis 6:30 am Morgen von `start`.
+        let bedtime = today.addingTimeInterval(-3_600)
+        store.sleep = [DateInterval(start: bedtime, duration: 7.5 * 3_600)]
+        let manager = makeManager()
+        #expect(await manager.proteinToday() == nil)
+        await manager.enable()
+
+        let data = try #require(await manager.fitnessData(for: []))
+        #expect(data.protein.map(\.value) == [82])
+        #expect(data.dietaryEnergy.map(\.value) == [2_140])
+        #expect(data.sleep.count == 1)
+        #expect(data.sleep.first?.asleep == 7.5 * 3_600)
+        #expect(await manager.proteinToday() == 82)
+    }
 }
