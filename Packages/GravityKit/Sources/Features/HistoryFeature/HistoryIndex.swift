@@ -95,6 +95,10 @@ struct HistoryEntry: Identifiable, Equatable {
             : WorkoutRowText.details(for: workout)
         tag = if isEmpty {
             String(localized: "abgebrochen")
+        } else if workout.trainingKind == .home {
+            String(localized: "zuhause")
+        } else if workout.trainingKind == .gtg {
+            String(localized: "GtG")
         } else if isShort {
             String(localized: "kurz")
         } else if workout.source == .manual {

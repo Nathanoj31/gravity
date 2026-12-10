@@ -88,6 +88,8 @@ public enum GravityColor {
         public static var occupancy: Color { Color(hex: 0xA08CF0) }
         /// Bestleistungen und Rekorde.
         public static var records: Color { Color(hex: 0xF08FB8) }
+        /// Zuhause- und Skill-Einheiten (Handstand, Samstagseinheit, GtG) im Wochenziel und Kalender.
+        public static var home: Color { Color(hex: 0xA78BFA) }
         /// Vergleichslinien und inaktive Segmente in Diagrammen.
         public static var comparison: Color { .white.opacity(0.18) }
     }

@@ -12,6 +12,8 @@ struct CalendarHeatmapView: View {
     @Query(GravityQueries.finishedWorkouts) private var workouts: [Workout]
     @AppStorage(AnalyticsSettings.weeklyTargetKey) private var weeklyTarget = AnalyticsSettings.defaultWeeklyTarget
     @AppStorage(PlannedRestDays.storageKey) private var restDaysStorage = ""
+    @AppStorage(WeeklyGoalPlan.storageKey) private var goalStorage = ""
+    @AppStorage(GtGSettings.storageKey) private var gtgSettings: Data?
 
     /// So viele Monate zeigt die Ansicht, neuester zuerst.
     private let monthCount = 6
@@ -24,16 +26,22 @@ struct CalendarHeatmapView: View {
 
     @ViewBuilder private var page: some View {
         let analytics = WorkoutAnalytics.cached(workouts)
-        let restDays = PlannedRestDays(storage: restDaysStorage)
-        let streak = analytics.streaks(weeklyTarget: weeklyTarget, restDays: restDays, now: .now)
-        let goal = analytics.weeklyGoal(target: weeklyTarget, restDays: restDays, now: .now)
+        let context = WeeklyGoalContext(
+            planStorage: goalStorage,
+            restDaysStorage: restDaysStorage,
+            gtgSettings: gtgSettings,
+            legacyGymTarget: weeklyTarget
+        )
+        let streak = analytics.streaks(context, now: .now)
+        let goal = analytics.weeklyGoal(context, now: .now)
         let heatmap = analytics.heatmap
+        let homeDays = analytics.activityLog(context).homeDays
         GravityScreen("Kalender") {
             TileGrid {
                 GravityTile(
                     title: "Aktueller Streak",
                     value: streak.current == 1 ? "1 Woche" : "\(streak.current) Wochen",
-                    subtitle: "\(streak.thisWeek) von \(GravityFormat.count(goal.target, "Tag", "Tagen")) diese Woche",
+                    subtitle: "\(goal.unitsDone) von \(GravityFormat.count(goal.unitsTarget, "Einheit", "Einheiten")) diese Woche",
                     accent: GravityColor.warning,
                     showsDisclosure: false
                 )
@@ -46,12 +54,19 @@ struct CalendarHeatmapView: View {
                 )
             }
 
-            Stepper("Wochenziel: \(WeeklyGoalText.dayCount(weeklyTarget))", value: $weeklyTarget, in: 1...7)
-                .padding(GravitySpacing.medium)
-                .panelSurface()
+            GravityPanel {
+                PanelLinkRow(
+                    title: String(localized: "Wochenziel"),
+                    subtitle: context.plan.summary,
+                    systemImage: "target",
+                    tint: GravityColor.Data.strength
+                ) {
+                    WeeklyGoalEditorScreen()
+                }
+            }
 
             ForEach(months(calendar: analytics.calendar), id: \.self) { month in
-                MonthHeatmap(month: month, counts: heatmap, calendar: analytics.calendar)
+                MonthHeatmap(month: month, counts: heatmap, homeDays: homeDays, calendar: analytics.calendar)
             }
         }
     }
@@ -62,10 +77,12 @@ struct CalendarHeatmapView: View {
     }
 }
 
-/// Ein Monat als Raster mit Montag als erstem Tag; Trainingstage in Akzentfarbe.
+/// Ein Monat als Raster mit Montag als erstem Tag: Gym-Tage gefüllt in der Kraft-Farbe,
+/// Tage nur mit Zuhause-Einheit als violetter Ring (Jonathans Wahl 5C).
 private struct MonthHeatmap: View {
     let month: Date
     let counts: [Date: Int]
+    let homeDays: Set<Date>
     let calendar: Calendar
 
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 6), count: 7)
@@ -113,6 +130,7 @@ private struct MonthHeatmap: View {
     private func cell(for day: Date?) -> some View {
         if let day {
             let count = counts[calendar.startOfDay(for: day)] ?? 0
+            let isHomeOnly = count == 0 && homeDays.contains(calendar.startOfDay(for: day))
             let isToday = calendar.isDateInToday(day)
             Text("\(calendar.component(.day, from: day))")
                 .font(.caption.weight(count > 0 ? .bold : .regular))
@@ -123,6 +141,11 @@ private struct MonthHeatmap: View {
                     count > 0 ? GravityColor.Data.strength.opacity(count > 1 ? 1 : 0.75) : GravityColor.surfaceElevated,
                     in: .rect(cornerRadius: 8, style: .continuous)
                 )
+                .overlay {
+                    if isHomeOnly {
+                        RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(GravityColor.Data.home, lineWidth: 2)
+                    }
+                }
                 .overlay {
                     if isToday {
                         RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(GravityColor.textPrimary, lineWidth: 1)

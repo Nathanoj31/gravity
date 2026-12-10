@@ -73,6 +73,15 @@ struct RootView: View {
                 router.isWorkoutPresented = false
             }
         }
+        // Handstand-Einheit mit Halte-Timer (Training-Tab › Zuhause).
+        .fullScreenCover(isPresented: $router.isHandstandPresented) {
+            HandstandSessionView(logger: HomeRoutineLogger(workouts: container.workouts, exercises: container.exercises)) { saved in
+                router.isHandstandPresented = false
+                if saved != nil {
+                    container.refreshHomeWidget()
+                }
+            }
+        }
         // Wochen-Rückblick als Story (Home-Karte, Sonntags-Mitteilung, gravity://woche).
         .fullScreenCover(item: $router.presentedWeekStory) { request in
             WeekStoryView(weekContaining: request.date) { router.presentedWeekStory = nil }

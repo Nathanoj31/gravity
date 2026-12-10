@@ -26,6 +26,8 @@ struct TrainingWeek {
         let start = calendar.dateInterval(of: .weekOfYear, for: now)?.start ?? today
         let counts = Dictionary(grouping: workouts.filter(\.countsAsTraining)) { calendar.startOfDay(for: $0.startedAt) }
             .mapValues(\.count)
+        // Zuhause- und GtG-Einheiten mit Inhalt; im Streifen als violetter Ring (Variante 5C).
+        let homeDays = Set(workouts.filter { $0.trainingKind != .gym && !$0.isEmptySession }.map { calendar.startOfDay(for: $0.startedAt) })
         let letters = ["M", "D", "M", "D", "F", "S", "S"]
         days = (0..<7).map { offset in
             let date = calendar.date(byAdding: .day, value: offset, to: start) ?? start
@@ -36,7 +38,8 @@ struct TrainingWeek {
                 workouts: counts[date] ?? 0,
                 isToday: date == today,
                 isFuture: date > today,
-                isRestDay: restDays.contains(date, calendar: calendar)
+                isRestDay: restDays.contains(date, calendar: calendar),
+                hasHomeActivity: homeDays.contains(date)
             )
         }
     }

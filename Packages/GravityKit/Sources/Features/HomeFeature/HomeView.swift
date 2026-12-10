@@ -23,6 +23,8 @@ public struct HomeView: View {
     @Query(GravityQueries.skillExercises) private var skillExercises: [Exercise]
     @AppStorage(AnalyticsSettings.weeklyTargetKey) private var weeklyTarget = AnalyticsSettings.defaultWeeklyTarget
     @AppStorage(PlannedRestDays.storageKey) private var restDaysStorage = ""
+    @AppStorage(WeeklyGoalPlan.storageKey) private var goalStorage = ""
+    @AppStorage(GtGSettings.storageKey) private var gtgSettings: Data?
     @AppStorage("dashboard.deloadDismissedUntil") private var deloadDismissedUntil: Double = 0
     @AppStorage(GymSettings.isOccupancyEnabledKey) private var showsOccupancy = true
     @AppStorage(WeekStorySettings.isReminderEnabledKey) private var isWeekStoryReminderOn = true
@@ -81,17 +83,20 @@ public struct HomeView: View {
     }
 
     @ViewBuilder private var dashboard: some View {
+        let goal = goalContext
         let data = DashboardData(
             analytics: WorkoutAnalytics.cached(workouts),
             bodyWeights: measurements.filter { $0.kind == .bodyWeight }.map { DatedValue(date: $0.date, value: $0.value) },
-            weeklyTarget: weeklyTarget,
-            restDays: PlannedRestDays(storage: restDaysStorage),
+            goalContext: goal,
             fitness: fitness,
-            milestones: MilestoneReport.cached(workouts, exercises: skillExercises, weeklyTarget: weeklyTarget),
+            milestones: MilestoneReport.cached(workouts, exercises: skillExercises, goal: goal),
             now: .now
         )
         GravityScreen("Home") {
-            HomeWeekHeader(data: data)
+            NavigationLink(value: HomeRoute.weeklyGoal) {
+                HomeWeekHeader(data: data)
+            }
+            .buttonStyle(.plain)
             if let upNext = UpNextPlanDay.find(in: plans, now: data.now) {
                 UpNextCard(upNext: upNext, hasActiveWorkout: hasActiveWorkout, onAction: onAction)
             }
@@ -130,6 +135,11 @@ public struct HomeView: View {
                 .foregroundStyle(GravityColor.Action.secondary)
                 .frame(maxWidth: .infinity)
         }
+    }
+
+    /// Wochenziel, Ruhetage und GtG-Tagesziel aus den Einstellungen.
+    private var goalContext: WeeklyGoalContext {
+        WeeklyGoalContext(planStorage: goalStorage, restDaysStorage: restDaysStorage, gtgSettings: gtgSettings, legacyGymTarget: weeklyTarget)
     }
 
     // MARK: - Abschnitte
@@ -204,6 +214,7 @@ public struct HomeView: View {
         case .comparison: ComparisonView()
         case .gymOccupancy: GymOccupancyView(model: occupancy)
         case .milestones: MilestonesView()
+        case .weeklyGoal: WeeklyGoalEditorScreen()
         }
     }
 }

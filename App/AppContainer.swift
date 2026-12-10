@@ -58,6 +58,8 @@ final class AppContainer {
         let context = modelContainer.mainContext
         // Auswertungen merken sich ihr Ergebnis, bis sich der abgeschlossene Verlauf ändert (AnalyticsCache).
         WorkoutHistoryRevision.shared.observe(context)
+        // Wochenziel mit Zuhause-Bausteinen einmal festschreiben, damit es ab dieser Woche gilt.
+        WeeklyGoalPlan.persistIfMissing()
         exercises = SwiftDataExerciseRepository(context: context)
         workouts = SwiftDataWorkoutRepository(context: context)
         bodyMeasurements = SwiftDataBodyMeasurementRepository(context: context)
@@ -176,6 +178,12 @@ final class AppContainer {
         case .maxTest:
             let all = (try? exercises.exercises(includeArchived: false)) ?? []
             return WorkoutBlueprint(maxTest: MaxTestSupport.exercises(from: all))
+        case .homeRoutine(let id):
+            let routine = HomeRoutine.builtIn.first { $0.id == id } ?? HomeRoutine(id: id, name: id.capitalized)
+            // Gibt es eine Vorlage mit passendem Namen (z. B. „Samstag“), übernimmt die Einheit deren Übungen.
+            let keyword = routine.id == HomeRoutine.saturday.id ? "samstag" : routine.name.lowercased()
+            let template = ((try? plans.templates()) ?? []).first { $0.name.lowercased().contains(keyword) }
+            return WorkoutBlueprint(homeRoutine: routine, template: template)
         }
     }
 

@@ -21,6 +21,8 @@ public struct WorkoutBlueprint {
     public let planDay: PlanDay?
     public let template: WorkoutTemplate?
     public let entries: [Entry]
+    /// Zuhause-Vorlage (z. B. Samstagseinheit): Das Training zählt dann als Zuhause-Einheit statt als Gym.
+    public var homeRoutine: HomeRoutine?
 
     public init(title: String, workoutTitle: String?, planDay: PlanDay?, template: WorkoutTemplate? = nil, entries: [Entry]) {
         self.title = title
@@ -66,6 +68,18 @@ public struct WorkoutBlueprint {
         self.init(title: workout.displayTitle, workoutTitle: workout.title, planDay: workout.planDay, entries: entries)
     }
 
+    /// Zuhause-Einheit, optional mit den Übungen einer Vorlage (z. B. Vorlage „Samstag“).
+    public init(homeRoutine: HomeRoutine, template: WorkoutTemplate? = nil) {
+        self.init(
+            title: homeRoutine.name,
+            workoutTitle: homeRoutine.name,
+            planDay: nil,
+            template: template,
+            entries: template.map { Self.entries(from: $0.orderedExercises) } ?? []
+        )
+        self.homeRoutine = homeRoutine
+    }
+
     private static func entries(from planned: [PlanExercise]) -> [Entry] {
         planned.compactMap { entry in
             guard let exercise = entry.exercise, !exercise.isArchived else { return nil }
@@ -85,6 +99,10 @@ public extension WorkoutEditor {
         perform {
             workout.planDay = blueprint.planDay
             workout.title = blueprint.workoutTitle
+            if let routine = blueprint.homeRoutine {
+                workout.trainingKind = .home
+                workout.routineID = routine.id
+            }
             // Für die Sortierung „zuletzt genutzt“ in der Trainingsübersicht. Ein nachgetragenes Training
             // liegt in der Vergangenheit und schiebt den Zeitpunkt nicht zurück.
             if let plan = blueprint.planDay?.plan, (plan.lastUsedAt ?? .distantPast) < workout.startedAt {

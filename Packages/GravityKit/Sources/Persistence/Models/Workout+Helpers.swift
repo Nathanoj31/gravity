@@ -49,8 +49,9 @@ public extension Workout {
 
     /// Live geloggt, mit Inhalt, aber kürzer als `shortSessionThreshold` – meist ein Test oder versehentlich gestartet.
     /// Zählt weiter in den Kennzahlen; Verlauf und Detailansicht kennzeichnen es nur.
+    /// Zuhause- und GtG-Einheiten sind absichtlich kurz und gelten nie als Kurzeinheit.
     var isShortSession: Bool {
-        source == .live && !isEmptySession && endedAt != nil && duration() < Self.shortSessionThreshold
+        trainingKind == .gym && source == .live && !isEmptySession && endedAt != nil && duration() < Self.shortSessionThreshold
     }
 
     /// Reine Cardio-Einheit (z. B. Gehen, Laufband): alle abgehakten Sätze sind Cardio,

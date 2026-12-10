@@ -75,7 +75,7 @@ struct UpNextWidgetView: View {
                             VStack(alignment: .leading, spacing: 8) {
                                 StreakLabel(weeks: status.streakWeeks)
                                 Spacer(minLength: 0)
-                                WeekDots(trained: status.trainedWeekdays)
+                                WeekDots(trained: status.trainedWeekdays, home: status.homeWeekdays)
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
                         }
@@ -199,7 +199,7 @@ struct WeekGoalWidgetView: View {
                 VStack(spacing: 0) {
                     GoalRing(status: status, size: 84, lineWidth: 9)
                     Spacer(minLength: 6)
-                    WeekDots(trained: status.trainedWeekdays)
+                    WeekDots(trained: status.trainedWeekdays, home: status.homeWeekdays)
                 }
                 .frame(maxWidth: .infinity)
             }

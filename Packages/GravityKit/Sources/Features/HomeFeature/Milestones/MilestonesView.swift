@@ -15,7 +15,14 @@ struct MilestonesView: View {
     @Query(GravityQueries.finishedWorkouts) private var workouts: [Workout]
     @Query(GravityQueries.skillExercises) private var skillExercises: [Exercise]
     @AppStorage(AnalyticsSettings.weeklyTargetKey) private var weeklyTarget = AnalyticsSettings.defaultWeeklyTarget
+    @AppStorage(WeeklyGoalPlan.storageKey) private var goalStorage = ""
+    @AppStorage(PlannedRestDays.storageKey) private var restDaysStorage = ""
+    @AppStorage(GtGSettings.storageKey) private var gtgSettings: Data?
     @State private var selection: Milestone?
+
+    private var goalContext: WeeklyGoalContext {
+        WeeklyGoalContext(planStorage: goalStorage, restDaysStorage: restDaysStorage, gtgSettings: gtgSettings, legacyGymTarget: weeklyTarget)
+    }
 
     private let columns = [GridItem(.adaptive(minimum: 96), spacing: GravitySpacing.small, alignment: .top)]
 
@@ -26,7 +33,11 @@ struct MilestonesView: View {
     }
 
     @ViewBuilder private var page: some View {
-        let report = MilestoneReport.cached(workouts, exercises: skillExercises, weeklyTarget: weeklyTarget)
+        let report = MilestoneReport.cached(
+            workouts,
+            exercises: skillExercises,
+            goal: goalContext
+        )
         let visible = report.visible
         GravityScreen(String(localized: "Abzeichen"), backdrop: .starField) {
             MilestonesHero(achieved: report.achieved.count, total: visible.count, next: report.next)

@@ -43,6 +43,7 @@ public struct SettingsView: View {
     @AppStorage(GravityUnits.weightKey) private var weightUnit = DesignSystem.WeightUnit.kilograms
     @AppStorage(GravityUnits.distanceKey) private var distanceUnit = DesignSystem.DistanceUnit.kilometers
     @AppStorage(AnalyticsSettings.weeklyTargetKey) private var weeklyTarget = AnalyticsSettings.defaultWeeklyTarget
+    @AppStorage(WeeklyGoalPlan.storageKey) private var goalStorage = ""
     @AppStorage(GymBag.storageKey) private var bagData = Data()
     @AppStorage(GymSettings.isOccupancyEnabledKey) private var showsOccupancy = true
 
@@ -193,7 +194,11 @@ public struct SettingsView: View {
     }
 
     private var weeklyTargetSummary: String {
-        String(localized: "Ziel \(weeklyTarget)/Woche")
+        let plan = WeeklyGoalPlan(storage: goalStorage, legacyGymTarget: weeklyTarget)
+        let home = plan.activeRows.filter { !$0.activity.isGym }.reduce(0) { $0 + $1.target }
+        return home > 0
+            ? String(localized: "\(plan.gymTarget) Gym + \(home) zuhause")
+            : String(localized: "Ziel \(plan.gymTarget)/Woche")
     }
 
     /// Standard-Pause für Grundübungen als Richtwert.
