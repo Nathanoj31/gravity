@@ -1,0 +1,73 @@
+import Foundation
+
+/// Einstellungen für Grease the Groove (GtG): welche Übung, wie viele Sätze am Tag, wie viele Wiederholungen je Satz.
+///
+/// Reiner Wert-Typ. Gespeichert wird er außerhalb von Domain (UserDefaults bzw. App Group), weil Widget,
+/// Watch und Live Activity ihn ohne die Datenbank lesen. Die Erinnerungs-Uhrzeiten gehören nicht hierher,
+/// sondern zu den Erinnerungen.
+public struct GtGSettings: Hashable, Codable, Sendable {
+    /// Gewählte Übung (`Exercise.id`); `nil`, solange keine gewählt ist.
+    public var exerciseID: UUID?
+    /// Anzeigename der Übung, damit Widget und Watch ihn ohne Datenbank zeigen können.
+    public var exerciseName: String
+    /// Tagesziel in Sätzen, mindestens 1.
+    public var setsPerDay: Int
+    /// Wiederholungen je Satz, mindestens 1.
+    public var repsPerSet: Int
+
+    public init(exerciseID: UUID? = nil, exerciseName: String = String(localized: "Klimmzüge"), setsPerDay: Int = 5, repsPerSet: Int = 5) {
+        self.exerciseID = exerciseID
+        self.exerciseName = exerciseName
+        self.setsPerDay = max(1, setsPerDay)
+        self.repsPerSet = max(1, repsPerSet)
+    }
+
+    /// Erlaubter Bereich für das Tagesziel.
+    public static let setsRange = 1...20
+    /// Erlaubter Bereich für die Wiederholungen je Satz.
+    public static let repsRange = 1...50
+
+    public static let standard = GtGSettings()
+}
+
+/// Stand eines GtG-Tages: wie viele Sätze geschafft sind und wann.
+public struct GtGProgress: Hashable, Sendable {
+    /// Zeitpunkte der heutigen GtG-Sätze, aufsteigend.
+    public let setTimes: [Date]
+    /// Tagesziel in Sätzen.
+    public let target: Int
+    /// Summe der Wiederholungen der heutigen Sätze.
+    public let totalReps: Int
+
+    public init(setTimes: [Date], target: Int, totalReps: Int) {
+        self.setTimes = setTimes.sorted()
+        self.target = max(1, target)
+        self.totalReps = totalReps
+    }
+
+    public var done: Int { setTimes.count }
+    public var isComplete: Bool { done >= target }
+    /// Anteil 0…1 für Ring oder Balken, gekappt bei 1.
+    public var fraction: Double { min(1, Double(done) / Double(target)) }
+    public var remaining: Int { max(0, target - done) }
+    public var lastSetTime: Date? { setTimes.last }
+
+    /// Rechnet den Stand eines Tages aus beliebigen Sätzen: nur die, die am selben Kalendertag wie `day` liegen.
+    public static func on(
+        _ day: Date,
+        sets: [(date: Date, reps: Int)],
+        settings: GtGSettings,
+        calendar: Calendar = .current
+    ) -> GtGProgress {
+        let today = sets.filter { calendar.isDate($0.date, inSameDayAs: day) }
+        return GtGProgress(
+            setTimes: today.map(\.date),
+            target: settings.setsPerDay,
+            totalReps: today.reduce(0) { $0 + $1.reps }
+        )
+    }
+
+    public static func empty(_ settings: GtGSettings) -> GtGProgress {
+        GtGProgress(setTimes: [], target: settings.setsPerDay, totalReps: 0)
+    }
+}
