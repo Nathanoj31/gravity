@@ -34,7 +34,7 @@ struct ReminderPlannerTests {
         #expect(settings[.creatine].times == [ReminderTime(9)])
         #expect(settings[.phoneAway].times == [ReminderTime(23, 30)])
         #expect(settings[.saturdaySession].weekdays == [7])
-        #expect(settings.all.allSatisfy(\.isEnabled))
+        #expect(settings.all.allSatisfy { $0.isEnabled })
     }
 
     @Test func plansOnlyOpenRemindersOfToday() {
@@ -121,6 +121,7 @@ struct ReminderPlannerTests {
         let items = planner(log: log).today(now: wednesday(18))
         #expect(items.first { $0.kind == .creatine }?.isDone == true)
         #expect(items.first { $0.kind == .handstand }?.isDone == false)
-        #expect(items.map(\.time) == items.map(\.time).sorted())
+        let times = items.map { $0.time }
+        #expect(times == times.sorted())
     }
 }

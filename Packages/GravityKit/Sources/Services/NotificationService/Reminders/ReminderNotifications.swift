@@ -45,7 +45,6 @@ public enum ReminderNotification {
             return UNNotificationCategory(identifier: categoryIdentifier(for: kind), actions: actions, intentIdentifiers: [])
         })
     }
-
 }
 
 /// Plant und entfernt Erinnerungs-Mitteilungen.

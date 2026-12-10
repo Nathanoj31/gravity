@@ -44,13 +44,14 @@ struct RemindersSection: View {
     private func value(for setting: ReminderSetting) -> String {
         switch setting.kind {
         case .gtg:
-            "\(setting.times.count)×"
+            return "\(setting.times.count)×"
         case .maxTest:
-            maxTestWeeks > 0 ? String(localized: "\(maxTestWeeks) Wo.") : String(localized: "Aus")
+            guard maxTestWeeks > 0 else { return String(localized: "Aus") }
+            return String(localized: "\(maxTestWeeks) Wo.")
         case .saturdaySession where setting.weekdays == [7]:
-            String(localized: "Sa \(setting.times[0].text)")
+            return String(localized: "Sa \(setting.times[0].text)")
         default:
-            setting.times[0].text
+            return setting.times[0].text
         }
     }
 }
