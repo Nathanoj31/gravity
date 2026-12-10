@@ -1,4 +1,5 @@
 import DesignSystem
+import Domain
 import Foundation
 import InsightsEngine
 import Persistence
@@ -134,14 +135,19 @@ struct CalendarDayList: View {
     }
 }
 
-/// Kompakte Zeile mit Farbmarke (Kraft oder Cardio), Titel und Kennzahlen wie in der Liste darunter.
+/// Kompakte Zeile mit Farbmarke (Kraft, Cardio oder Zuhause), Titel und Kennzahlen wie in der Liste darunter.
 private struct CalendarWorkoutRow: View {
     let workout: Workout
+
+    static func color(of workout: Workout) -> Color {
+        if workout.trainingKind != .gym { return GravityColor.Data.home }
+        return workout.isCardioSession ? GravityColor.Data.cardio : GravityColor.Data.strength
+    }
 
     var body: some View {
         HStack(spacing: GravitySpacing.small) {
             RoundedRectangle(cornerRadius: 3, style: .continuous)
-                .fill(workout.isCardioSession ? GravityColor.Data.cardio : GravityColor.Data.strength)
+                .fill(Self.color(of: workout))
                 .frame(width: 4, height: 34)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: GravitySpacing.xSmall) {

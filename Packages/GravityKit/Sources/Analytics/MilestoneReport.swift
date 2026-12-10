@@ -17,15 +17,17 @@ public struct MilestoneReport {
     public let startedSkillIDs: Set<String>
 
     /// - Parameter exercises: Übungen mit Skill-Stufe (`GravityQueries.skillExercises`); andere werden ignoriert.
-    public init(analytics: WorkoutAnalytics, exercises: [Exercise], weeklyTarget: Int) {
+    /// - Parameter goal: Wochenziel für die Serien-Abzeichen, nach denselben Regeln wie die Serie auf Home.
+    public init(analytics: WorkoutAnalytics, exercises: [Exercise], goal: WeeklyGoalContext) {
         let skills = SkillReport(exercises: exercises)
         let sessions = Self.sessionsByStage(exercises)
         let input = MilestoneInput(
             digests: analytics.digests,
-            weeklyTarget: weeklyTarget,
+            weeklyTarget: max(goal.plan.gymTarget, 1),
             firstSkillReps: Self.firstReps(sessions),
             skillStageDates: skills.skills.flatMap(Self.stageDates),
-            completedSkillDates: skills.skills.compactMap { $0.isComplete ? Self.stageDates($0).max() : nil }
+            completedSkillDates: skills.skills.compactMap { $0.isComplete ? Self.stageDates($0).max() : nil },
+            weeklyGoal: (goal.rule(calendar: analytics.calendar), analytics.activityLog(goal))
         )
         milestones = MilestoneEvaluator(calendar: analytics.calendar).evaluate(input)
         startedSkillIDs = Set(skills.skills.filter(\.isStarted).map(\.skill.id))
@@ -105,15 +107,15 @@ public struct MilestoneReport {
 }
 
 public extension MilestoneReport {
-    /// Abzeichen aus dem gemeinsamen Cache, neu gerechnet bei geändertem Verlauf, Wochenziel oder Skill-Übungen.
+    /// Abzeichen aus dem gemeinsamen Cache, neu gerechnet bei geändertem Verlauf, Wochenziel, Ruhetagen oder Skill-Übungen.
     static func cached(
         _ workouts: [Workout],
         exercises: [Exercise],
-        weeklyTarget: Int,
+        goal: WeeklyGoalContext,
         cache: AnalyticsCache = .shared
     ) -> MilestoneReport {
-        cache.value("milestones-\(weeklyTarget)-\(exercises.count)", for: workouts) { workouts in
-            MilestoneReport(analytics: .cached(workouts, cache: cache), exercises: exercises, weeklyTarget: weeklyTarget)
+        cache.value("milestones-\(goal.cacheKey)-\(exercises.count)", for: workouts) { workouts in
+            MilestoneReport(analytics: .cached(workouts, cache: cache), exercises: exercises, goal: goal)
         }
     }
 }

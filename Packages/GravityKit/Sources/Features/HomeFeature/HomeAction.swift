@@ -22,6 +22,10 @@ public enum HomeAction: Hashable, Sendable {
     case resumeWorkout
     /// Ziele mit Prognose (AN-17).
     case openGoals
+    /// GtG: einen Satz mit den eingestellten Wdh. zählen.
+    case logGtGSet
+    /// GtG: letzten Satz des Tages zurücknehmen.
+    case undoGtGSet
     /// Sache einer Erinnerung starten, z. B. Max-Test aus der Tagesleiste „Dein Tag“.
     case startReminder(ReminderKind)
 }

@@ -25,10 +25,15 @@ public struct HomeView: View {
     @Query(GravityQueries.skillExercises) private var skillExercises: [Exercise]
     @AppStorage(AnalyticsSettings.weeklyTargetKey) private var weeklyTarget = AnalyticsSettings.defaultWeeklyTarget
     @AppStorage(PlannedRestDays.storageKey) private var restDaysStorage = ""
+    @AppStorage(WeeklyGoalPlan.storageKey) private var goalStorage = ""
+    @AppStorage(GtGSettings.storageKey) private var gtgSettings: Data?
     @AppStorage("dashboard.deloadDismissedUntil") private var deloadDismissedUntil: Double = 0
     @AppStorage(GymSettings.isOccupancyEnabledKey) private var showsOccupancy = true
     @AppStorage(WeekStorySettings.isReminderEnabledKey) private var isWeekStoryReminderOn = true
     @AppStorage(WeekStorySettings.lastSeenWeekKey) private var lastSeenWeekStory: Double = 0
+    @AppStorage(NutritionGoals.proteinGoalKey) private var proteinGoal = NutritionGoals.defaultProteinGoal
+    @AppStorage(NutritionGoals.energyGoalKey) private var energyGoal = NutritionGoals.defaultEnergyGoal
+    @AppStorage(GtGSettings.storageKey) private var gtgSettingsData = Data()
     @State private var layout = DashboardLayout.load()
     @State private var isEditing = false
     @State private var occupancy: GymOccupancyModel
@@ -73,6 +78,7 @@ public struct HomeView: View {
         }
         .task(id: workouts.count) {
             // Energie und Puls nur für diese und letzte Woche: mehr zeigen die Kacheln nicht.
+            // Protein, Kalorien und Schlaf kommen für 90 Tage mit (Detailseiten bis 3 Monate).
             let start = Date.now.addingTimeInterval(-15 * 86_400)
             fitness = await loadFitness(workouts.filter { $0.startedAt >= start })
         }
@@ -89,20 +95,26 @@ public struct HomeView: View {
     }
 
     @ViewBuilder private var dashboard: some View {
+        let goal = goalContext
         let data = DashboardData(
             analytics: WorkoutAnalytics.cached(workouts),
             bodyWeights: measurements.filter { $0.kind == .bodyWeight }.map { DatedValue(date: $0.date, value: $0.value) },
-            weeklyTarget: weeklyTarget,
-            restDays: PlannedRestDays(storage: restDaysStorage),
+            goalContext: goal,
             fitness: fitness,
-            milestones: MilestoneReport.cached(workouts, exercises: skillExercises, weeklyTarget: weeklyTarget),
+            milestones: MilestoneReport.cached(workouts, exercises: skillExercises, goal: goal),
+            proteinGoal: Double(proteinGoal),
+            energyGoal: Double(energyGoal),
             now: .now
         )
         GravityScreen("Home") {
-            HomeWeekHeader(data: data)
+            NavigationLink(value: HomeRoute.weeklyGoal) {
+                HomeWeekHeader(data: data)
+            }
+            .buttonStyle(.plain)
             if let upNext = UpNextPlanDay.find(in: plans, now: data.now) {
                 UpNextCard(upNext: upNext, hasActiveWorkout: hasActiveWorkout, onAction: onAction)
             }
+            gtgCard(now: data.now)
             if let reminders {
                 DayLineCard(reminders: reminders, canStart: canStartReminder) { onAction(.startReminder($0)) }
             }
@@ -128,9 +140,16 @@ public struct HomeView: View {
                     VStack(alignment: .leading, spacing: GravitySpacing.small) {
                         // Kein „Bearbeiten“ je Abschnitt: Anpassen geht zentral über den Knopf unten.
                         SectionHeader(section.title)
-                        TileGrid {
-                            ForEach(tiles, id: \.id) { tile in
-                                tileView(tile, data: data)
+                        // Breite Kacheln stehen über dem Raster, der Rest zu zweit nebeneinander.
+                        ForEach(tiles.filter(\.isWide), id: \.id) { tile in
+                            tileView(tile, data: data)
+                        }
+                        let regular = tiles.filter { !$0.isWide }
+                        if !regular.isEmpty {
+                            TileGrid {
+                                ForEach(regular, id: \.id) { tile in
+                                    tileView(tile, data: data)
+                                }
                             }
                         }
                     }
@@ -143,7 +162,24 @@ public struct HomeView: View {
         }
     }
 
+    /// Wochenziel, Ruhetage und GtG-Tagesziel aus den Einstellungen.
+    private var goalContext: WeeklyGoalContext {
+        WeeklyGoalContext(planStorage: goalStorage, restDaysStorage: restDaysStorage, gtgSettings: gtgSettings, legacyGymTarget: weeklyTarget)
+    }
+
     // MARK: - Abschnitte
+
+    /// „GtG heute“, solange GtG in den Einstellungen an ist.
+    @ViewBuilder private func gtgCard(now: Date) -> some View {
+        let settings = gtgSettingsData.isEmpty ? GtGSettings.load() : GtGSettings(data: gtgSettingsData)
+        if settings.isEnabled {
+            // Trainings sind neueste zuerst: Nur die von heute durchsehen.
+            let calendar = Calendar.current
+            let today = workouts.prefix { calendar.isDate($0.startedAt, inSameDayAs: now) || $0.startedAt > now }
+            let sets = today.filter { $0.trainingKind == .gtg }.flatMap(\.gtgSets)
+            GtGCard(settings: settings, progress: GtGProgress.on(now, sets: sets, settings: settings, calendar: calendar), onAction: onAction)
+        }
+    }
 
     /// Runde Schnellzugriffe, alle ohne Wischen sichtbar.
     private var quickAccess: some View {
@@ -215,6 +251,16 @@ public struct HomeView: View {
         case .comparison: ComparisonView()
         case .gymOccupancy: GymOccupancyView(model: occupancy)
         case .milestones: MilestonesView()
+        case .sleep: SleepDetailView(nights: fitness?.sleep ?? [])
+        case .nutrition:
+            NutritionDetailView(
+                protein: fitness?.protein ?? [],
+                energy: fitness?.dietaryEnergy ?? [],
+                proteinGoal: Double(proteinGoal),
+                energyGoal: Double(energyGoal),
+                bodyWeight: measurements.last { $0.kind == .bodyWeight }?.value
+            )
+        case .weeklyGoal: WeeklyGoalEditorScreen()
         }
     }
 }

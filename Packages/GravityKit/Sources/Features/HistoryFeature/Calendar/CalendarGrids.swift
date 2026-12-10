@@ -31,6 +31,7 @@ private let weekdaySymbols = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
 struct WeekStrip: View {
     let days: [Date]
     let trainingDays: [Date: TrainingDay]
+    var homeDays: Set<Date> = []
     let calendar: TrainingCalendar
     let now: Date
     @Binding var selection: Date?
@@ -74,11 +75,7 @@ struct WeekStrip: View {
                     }
                 }
                 .frame(height: barHeight)
-                .overlay {
-                    if isSelected {
-                        shape.stroke(GravityColor.textPrimary, lineWidth: 2)
-                    }
-                }
+                .overlay { outline(shape, isHomeOnly: trainingDay == nil && homeDays.contains(day), isSelected: isSelected) }
 
                 VStack(spacing: 1) {
                     Text(weekdaySymbols[calendar.weekdayIndex(of: day)])
@@ -102,6 +99,16 @@ struct WeekStrip: View {
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
+    /// Nur zuhause trainiert: violetter Rand statt Füllung (Variante 5C); ausgewählt: weißer Rand.
+    @ViewBuilder
+    private func outline(_ shape: RoundedRectangle, isHomeOnly: Bool, isSelected: Bool) -> some View {
+        if isSelected {
+            shape.stroke(GravityColor.textPrimary, lineWidth: 2)
+        } else if isHomeOnly {
+            shape.strokeBorder(GravityColor.Data.home, lineWidth: 2)
+        }
+    }
+
     /// Kurz für die Beschriftung über der Säule, z. B. „45 min“ oder „1:20 h“.
     static func minutes(_ duration: TimeInterval) -> String {
         let total = max(Int((duration / 60).rounded()), 1)
@@ -115,6 +122,7 @@ struct WeekStrip: View {
 struct MonthGrid: View {
     let weeks: [[Date?]]
     let trainingDays: [Date: TrainingDay]
+    var homeDays: Set<Date> = []
     let calendar: TrainingCalendar
     let now: Date
     @Binding var selection: Date?
@@ -162,6 +170,12 @@ struct MonthGrid: View {
                 .frame(width: 34, height: 34)
                 .background(level > 0 ? HeatmapColor.color(level: level) : .clear, in: .circle)
                 .overlay {
+                    // Nur zuhause trainiert: violetter Ring statt Füllung (Variante 5C).
+                    if level == 0, homeDays.contains(day) {
+                        Circle().strokeBorder(GravityColor.Data.home, lineWidth: 2.5)
+                    }
+                }
+                .overlay {
                     if isSelected || isToday {
                         Circle().stroke(GravityColor.textPrimary, lineWidth: isSelected ? 2.5 : 1.5)
                     }
@@ -182,6 +196,7 @@ struct MonthGrid: View {
 struct YearHeatmap: View {
     let year: Int
     let trainingDays: [Date: TrainingDay]
+    var homeDays: Set<Date> = []
     let calendar: TrainingCalendar
     let now: Date
     @Binding var selection: Date?
@@ -230,6 +245,11 @@ struct YearHeatmap: View {
             } label: {
                 Circle()
                     .fill(isFuture ? GravityColor.surfaceElevated.opacity(0.4) : HeatmapColor.color(level: trainingDay?.level ?? 0))
+                    .overlay {
+                        if (trainingDay?.level ?? 0) == 0, homeDays.contains(day) {
+                            Circle().strokeBorder(GravityColor.Data.home, lineWidth: 1.5)
+                        }
+                    }
                     .overlay {
                         if isSelected {
                             Circle().stroke(GravityColor.textPrimary, lineWidth: 1.5)

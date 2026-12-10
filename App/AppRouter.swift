@@ -25,6 +25,8 @@ enum WorkoutStart: Hashable {
     case repeatWorkout(UUID)
     /// Max-Test mit Grundübungen und aktuellen Skill-Stufen (CA-09).
     case maxTest
+    /// Zuhause-Vorlage als Live-Training, z. B. die Samstagseinheit (`HomeRoutine.id`).
+    case homeRoutine(String)
 }
 
 /// Woche, für die der Wochen-Rückblick als Story im Vollbild erscheint.
@@ -112,6 +114,8 @@ final class AppRouter {
     var presentedSheet: AppSheet?
     /// Live-Workout im Vollbild.
     var isWorkoutPresented = false
+    /// Handstand-Einheit mit Halte-Timer im Vollbild.
+    var isHandstandPresented = false
     /// Wochen-Rückblick als Story im Vollbild.
     var presentedWeekStory: WeekStoryRequest?
     /// Navigations-Stacks der Tabs.
@@ -142,7 +146,7 @@ final class AppRouter {
 
     func handle(_ action: HomeAction) {
         switch action {
-        case .startFreeWorkout, .startCardio:
+        case .startFreeWorkout, .startCardio, .resumeWorkout:
             openWorkout()
         case .openPlans:
             navigate(to: .tab(.training))
@@ -156,27 +160,31 @@ final class AppRouter {
             openWeekStory(date)
         case .startPlanDay(let id):
             openWorkout(.planDay(id))
-        case .resumeWorkout:
-            openWorkout()
         case .openGoals:
             push(.goals, on: .home)
+        case .logGtGSet, .undoGtGSet:
+            // Zählt der App-Container (`AppContainer.gtg`), ohne Navigation.
+            break
         case .startReminder(let kind):
             openReminder(kind)
         }
     }
 
-    /// Ob zu einer Erinnerung etwas gestartet werden kann (Knopf „Start“ auf der Tagesleiste).
-    /// Handstand, Samstagseinheit und GtG kommen dazu, sobald es ihre Vorlagen gibt.
+    /// Ob zu einer Erinnerung etwas gestartet werden kann (Knopf auf der Tagesleiste „Dein Tag“).
     static func canStartReminder(_ kind: ReminderKind) -> Bool {
-        kind == .maxTest
+        kind.isStartable || kind == .gtg
     }
 
-    /// Startet die Sache einer Erinnerung; sonst bleibt es beim Öffnen der App auf Home.
+    /// Startet die Sache einer Erinnerung (Mitteilungs-Knopf, Tagesleiste). GtG zählt der HomeTab selbst.
     func openReminder(_ kind: ReminderKind) {
         switch kind {
         case .maxTest:
             openWorkout(.maxTest)
-        case .handstand, .gtg, .creatine, .phoneAway, .saturdaySession, .protein:
+        case .handstand:
+            startHomeRoutine(HomeRoutine.handstand.id)
+        case .saturdaySession:
+            startHomeRoutine(HomeRoutine.saturday.id)
+        case .gtg, .creatine, .phoneAway, .protein:
             selectedTab = .home
         }
     }
@@ -189,6 +197,8 @@ final class AppRouter {
             openWorkout(.planDay(id))
         case .startTemplate(let id):
             openWorkout(.template(id))
+        case .startHomeRoutine(let id):
+            startHomeRoutine(id)
         case .addPastWorkout:
             presentedSheet = .addPastWorkout
         case .openExercises:
@@ -220,6 +230,17 @@ final class AppRouter {
         case .edit(let workout): present(.editWorkout(workout.id))
         case .repeatWorkout(let workout): openWorkout(.repeatWorkout(workout.id))
         case .saveTemplate: break
+        }
+    }
+
+    /// Startet eine Zuhause-Vorlage: Handstand als Halte-Timer im Vollbild (läuft auch neben einem Gym-Training),
+    /// alles andere als Live-Training mit Trainingsart „Zuhause“. Auch für Mitteilungs-Knöpfe der Erinnerungen.
+    func startHomeRoutine(_ id: String) {
+        if id == HomeRoutine.handstand.id {
+            presentedSheet = nil
+            isHandstandPresented = true
+        } else {
+            openWorkout(.homeRoutine(id))
         }
     }
 

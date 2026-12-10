@@ -44,8 +44,10 @@ public struct SettingsView: View {
     @AppStorage(GravityUnits.weightKey) private var weightUnit = DesignSystem.WeightUnit.kilograms
     @AppStorage(GravityUnits.distanceKey) private var distanceUnit = DesignSystem.DistanceUnit.kilometers
     @AppStorage(AnalyticsSettings.weeklyTargetKey) private var weeklyTarget = AnalyticsSettings.defaultWeeklyTarget
+    @AppStorage(WeeklyGoalPlan.storageKey) private var goalStorage = ""
     @AppStorage(GymBag.storageKey) private var bagData = Data()
     @AppStorage(GymSettings.isOccupancyEnabledKey) private var showsOccupancy = true
+    @AppStorage(GtGSettings.storageKey) private var gtgData = Data()
 
     /// - Parameter onRestored: Wird nach dem Einspielen eines Backups aufgerufen, damit die App
     ///   Navigation und laufendes Training neu lädt.
@@ -103,6 +105,9 @@ public struct SettingsView: View {
                 }
                 link("Pausen", value: restSummary, systemImage: "timer", tint: GravityColor.strength) {
                     RestSettingsSection(session: session)
+                }
+                link("GtG", value: gtgSummary, systemImage: "plus.circle.fill", tint: GravityColor.Data.strength) {
+                    GtGSection()
                 }
                 link("Gym-Tasche", value: bagSummary, systemImage: "bag.fill", tint: GravityColor.cardio) {
                     GymBagSection()
@@ -204,7 +209,11 @@ public struct SettingsView: View {
     }
 
     private var weeklyTargetSummary: String {
-        String(localized: "Ziel \(weeklyTarget)/Woche")
+        let plan = WeeklyGoalPlan(storage: goalStorage, legacyGymTarget: weeklyTarget)
+        let home = plan.activeRows.filter { !$0.activity.isGym }.reduce(0) { $0 + $1.target }
+        return home > 0
+            ? String(localized: "\(plan.gymTarget) Gym + \(home) zuhause")
+            : String(localized: "Ziel \(plan.gymTarget)/Woche")
     }
 
     /// Standard-Pause für Grundübungen als Richtwert.
@@ -219,6 +228,13 @@ public struct SettingsView: View {
     private var bagSummary: String {
         let count = GymBag(data: bagData).items.count
         return count == 0 ? String(localized: "Leer") : GravityFormat.count(count, String(localized: "Ding"), String(localized: "Dinge"))
+    }
+
+    /// „5 × 5 Klimmzüge“ bzw. „Aus“.
+    private var gtgSummary: String {
+        let settings = gtgData.isEmpty ? GtGSettings.load() : GtGSettings(data: gtgData)
+        guard settings.isEnabled else { return String(localized: "Aus") }
+        return "\(settings.setsPerDay) × \(settings.repsPerSet) \(settings.exerciseName)"
     }
 
     private var backupSummary: String? {

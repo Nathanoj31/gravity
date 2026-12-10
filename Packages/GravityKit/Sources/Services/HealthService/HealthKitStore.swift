@@ -39,6 +39,9 @@ public final class HealthKitStore: HealthStoring, @unchecked Sendable {
             HKQuantityType(.distanceSwimming),
             HKQuantityType(.vo2Max),
             HKQuantityType(.restingHeartRate),
+            HKQuantityType(.dietaryProtein),
+            HKQuantityType(.dietaryEnergyConsumed),
+            HKCategoryType(.sleepAnalysis),
         ]
         let characteristics: [HKObjectType] = [
             HKCharacteristicType(.dateOfBirth),
@@ -182,6 +185,41 @@ public final class HealthKitStore: HealthStoring, @unchecked Sendable {
         default: nil
         }
         return FitnessProfile(birthDate: birthDate, sex: sex)
+    }
+
+    public func dailySums(of kind: HealthNutritionKind, since start: Date) async throws -> [HealthReading] {
+        let anchor = Calendar.current.startOfDay(for: start)
+        let type: HKQuantityType
+        let unit: HKUnit
+        switch kind {
+        case .protein:
+            type = HKQuantityType(.dietaryProtein)
+            unit = .gram()
+        case .dietaryEnergy:
+            type = HKQuantityType(.dietaryEnergyConsumed)
+            unit = .kilocalorie()
+        }
+        let descriptor = HKStatisticsCollectionQueryDescriptor(
+            predicate: .quantitySample(type: type, predicate: HKQuery.predicateForSamples(withStart: anchor, end: nil)),
+            options: .cumulativeSum,
+            anchorDate: anchor,
+            intervalComponents: DateComponents(day: 1)
+        )
+        return try await descriptor.result(for: store).statistics().compactMap { statistics in
+            statistics.sumQuantity().map { HealthReading(date: statistics.startDate, value: $0.doubleValue(for: unit)) }
+        }
+    }
+
+    public func sleepIntervals(since start: Date) async throws -> [DateInterval] {
+        let asleep = Set(HKCategoryValueSleepAnalysis.allAsleepValues.map(\.rawValue))
+        let predicate = HKSamplePredicate.categorySample(
+            type: HKCategoryType(.sleepAnalysis),
+            predicate: HKQuery.predicateForSamples(withStart: start, end: nil)
+        )
+        let descriptor = HKSampleQueryDescriptor(predicates: [predicate], sortDescriptors: [SortDescriptor(\.startDate)])
+        return try await descriptor.result(for: store)
+            .filter { asleep.contains($0.value) && $0.endDate > $0.startDate }
+            .map { DateInterval(start: $0.startDate, end: $0.endDate) }
     }
 
     // MARK: - Typen und Einheiten

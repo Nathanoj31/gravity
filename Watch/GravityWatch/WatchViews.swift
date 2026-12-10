@@ -7,6 +7,8 @@ enum WatchColor {
     static let success = Color(red: 48 / 255, green: 209 / 255, blue: 88 / 255)
     static let heart = Color(red: 1, green: 55 / 255, blue: 95 / 255)
     static let tile = Color.white.opacity(0.12)
+    /// `GravityColor.Data.strength` für GtG.
+    static let strength = Color(red: 234 / 255, green: 121 / 255, blue: 77 / 255)
 }
 
 /// Wählt die passende Ansicht: kein Training, Pause, aktueller Satz oder fertig.
@@ -16,7 +18,9 @@ struct WatchRootView: View {
     var body: some View {
         NavigationStack {
             Group {
-                if !model.state.isActive {
+                if !model.state.isActive, let gtg = model.gtg, gtg.isEnabled {
+                    GtGWatchView(model: model, gtg: gtg)
+                } else if !model.state.isActive {
                     IdleView(heartRate: model.heartRate)
                 } else if let rest = model.state.restInterval() {
                     RestView(model: model, interval: rest)

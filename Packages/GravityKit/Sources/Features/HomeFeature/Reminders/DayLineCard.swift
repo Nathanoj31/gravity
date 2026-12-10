@@ -77,6 +77,7 @@ struct DayLineCard: View {
 
     private func buttonTitle(for kind: ReminderKind) -> String? {
         if kind.isCheckable { return String(localized: "Abhaken") }
+        if kind == .gtg { return String(localized: "+1 Satz") }
         return canStart(kind) ? String(localized: "Start") : nil
     }
 

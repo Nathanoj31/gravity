@@ -122,6 +122,18 @@ public protocol HealthStoring: Sendable {
     func heartRateSamples(from start: Date, to end: Date) async throws -> [HealthReading]
     /// Geburtsdatum und Geschlecht aus dem Health-Profil; leer, wenn nicht freigegeben.
     func fitnessProfile() -> FitnessProfile
+    /// Eine Summe je Tag ab `start`, älteste zuerst; Tage ohne Eintrag fehlen.
+    func dailySums(of kind: HealthNutritionKind, since start: Date) async throws -> [HealthReading]
+    /// Abschnitte, in denen geschlafen wurde (ohne „Im Bett“ und „Wach“), ab `start`, älteste zuerst.
+    func sleepIntervals(since start: Date) async throws -> [DateInterval]
+}
+
+/// Ernährungswerte, die Gravity aus Apple Health liest (z. B. aus einer Tracking-App).
+public enum HealthNutritionKind: String, CaseIterable, Sendable {
+    /// Protein in Gramm.
+    case protein
+    /// Aufgenommene Energie in kcal.
+    case dietaryEnergy
 }
 
 /// Fitnesswerte, die Apple Health täglich misst (Herz & Fitness).

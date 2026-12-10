@@ -11,6 +11,8 @@ import SwiftUI
 struct TrainingCalendarCard: View {
     /// Trainingstage, Schlüssel ist der Tagesbeginn.
     let days: [Date: TrainingDay]
+    /// Tage mit Zuhause- oder GtG-Einheit; ohne Gym-Training als violetter Ring (Jonathans Wahl 5C).
+    var homeDays: Set<Date> = []
     /// Kennzahlen der gezählten Trainings für die Zusammenfassung.
     let digests: [WorkoutDigest]
     /// Gezählte Trainings, neueste zuerst, für die Liste unter dem Kalender.
@@ -168,13 +170,28 @@ struct TrainingCalendarCard: View {
     private var grid: some View {
         switch scope {
         case .week:
-            WeekStrip(days: calendar.days(in: interval), trainingDays: days, calendar: calendar, now: now, selection: $selectedDay)
+            WeekStrip(
+                days: calendar.days(in: interval),
+                trainingDays: days,
+                homeDays: homeDays,
+                calendar: calendar,
+                now: now,
+                selection: $selectedDay
+            )
         case .month:
-            MonthGrid(weeks: calendar.monthWeeks(containing: anchor), trainingDays: days, calendar: calendar, now: now, selection: $selectedDay)
+            MonthGrid(
+                weeks: calendar.monthWeeks(containing: anchor),
+                trainingDays: days,
+                homeDays: homeDays,
+                calendar: calendar,
+                now: now,
+                selection: $selectedDay
+            )
         case .year:
             YearHeatmap(
                 year: displayedYear,
                 trainingDays: days,
+                homeDays: homeDays,
                 calendar: calendar,
                 now: now,
                 selection: $selectedDay

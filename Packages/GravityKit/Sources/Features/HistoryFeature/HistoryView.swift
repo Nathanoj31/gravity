@@ -81,8 +81,10 @@ public struct HistoryView: View {
         return GravityScreen("Verlauf") {
             TrainingCalendarCard(
                 days: analytics.trainingDays,
+                homeDays: analytics.activityLog(gtgSetsPerDay: 1).homeDays,
                 digests: analytics.digests,
-                workouts: analytics.workouts.reversed(),
+                // Gezählte Gym-Trainings und Zuhause-/GtG-Einheiten mit Inhalt, für die Liste unter dem Kalender.
+                workouts: analytics.allWorkouts.filter { $0.countsAsTraining || ($0.trainingKind != .gym && !$0.isEmptySession) }.reversed(),
                 calendar: TrainingCalendar(calendar: analytics.calendar),
                 reviewYears: Set(analytics.reviewYears),
                 onOpenWrapped: { wrappedYear = WrappedYear(year: $0) }

@@ -6,7 +6,7 @@ public struct ProteinStatus: Hashable, Sendable {
     public let goal: Double
 
     /// Unter diesem Anteil am Ziel kommt die Erinnerung (ca. 70 %).
-    public static let reminderShare = 0.7
+    public static let reminderShare = NutritionGoals.proteinReminderShare
 
     public init(grams: Double, goal: Double) {
         self.grams = grams
@@ -26,11 +26,14 @@ public struct ReminderContext: Hashable, Sendable {
     public var protein: ProteinStatus?
     /// Fälliger Max-Test; `nil` ohne bisherigen Test.
     public var maxTestDue: Date?
+    /// Heute schon in den Daten erledigt, z. B. eine gespeicherte Samstagseinheit (zusätzlich zum `ReminderLog`).
+    public var completedToday: Set<ReminderKind>
 
-    public init(gtgDailyTarget: Int = 5, protein: ProteinStatus? = nil, maxTestDue: Date? = nil) {
+    public init(gtgDailyTarget: Int = 5, protein: ProteinStatus? = nil, maxTestDue: Date? = nil, completedToday: Set<ReminderKind> = []) {
         self.gtgDailyTarget = max(gtgDailyTarget, 1)
         self.protein = protein
         self.maxTestDue = maxTestDue
+        self.completedToday = completedToday
     }
 }
 
@@ -107,6 +110,13 @@ public struct ReminderPlanner: Sendable {
 
     // MARK: - Heute
 
+    /// Geplante Uhrzeiten einer Erinnerung an diesem Tag, unabhängig von „erledigt“ (z. B. GtG-Tageslinie im Widget).
+    public func times(of kind: ReminderKind, on day: Date) -> [Date] {
+        let setting = settings[kind]
+        guard setting.isEnabled, setting.isScheduled(on: day, calendar: calendar) else { return [] }
+        return setting.times.compactMap { $0.date(on: calendar.startOfDay(for: day), calendar: calendar) }
+    }
+
     /// Termine von heute für die Tagesleiste, nach Uhrzeit sortiert. Ausgeschaltete fehlen.
     public func today(now: Date) -> [ReminderDayItem] {
         let day = calendar.startOfDay(for: now)
@@ -147,6 +157,7 @@ public struct ReminderPlanner: Sendable {
         case .handstand, .saturdaySession, .creatine, .phoneAway:
             guard setting.isScheduled(on: day, calendar: calendar) else { return [] }
             let isDone = log.isLogged(setting.kind, on: day, calendar: calendar)
+                || (calendar.isDate(day, inSameDayAs: now) && context.completedToday.contains(setting.kind))
             return setting.times.compactMap { $0.date(on: day, calendar: calendar) }.map { Slot(time: $0, isDone: isDone) }
         }
     }

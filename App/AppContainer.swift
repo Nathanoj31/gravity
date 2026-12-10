@@ -48,6 +48,17 @@ final class AppContainer {
     let heartRate: any HeartRateMonitoring = HealthKitHeartRateMonitor()
     /// Verbindung zur Gravity-App auf der Apple Watch.
     let watch = WatchConnector()
+    /// GtG „+1 Satz“ aus App, Widgets, Live Activity und Watch.
+    private(set) lazy var gtg = GtGCoordinator(
+        logger: GtGLogger(
+            context: modelContainer.mainContext,
+            workouts: workouts,
+            exercises: exercises,
+            bodyMeasurements: bodyMeasurements
+        ),
+        watch: watch,
+        isWorkoutActive: { [weak self] in self?.session.isActive ?? false }
+    )
 
     init() {
         do {
@@ -61,6 +72,8 @@ final class AppContainer {
         let context = modelContainer.mainContext
         // Auswertungen merken sich ihr Ergebnis, bis sich der abgeschlossene Verlauf ändert (AnalyticsCache).
         WorkoutHistoryRevision.shared.observe(context)
+        // Wochenziel mit Zuhause-Bausteinen einmal festschreiben, damit es ab dieser Woche gilt.
+        WeeklyGoalPlan.persistIfMissing()
         exercises = SwiftDataExerciseRepository(context: context)
         workouts = SwiftDataWorkoutRepository(context: context)
         bodyMeasurements = SwiftDataBodyMeasurementRepository(context: context)
@@ -95,15 +108,36 @@ final class AppContainer {
     private func connectReminders() {
         Self.migrateMaxTestIntervalIfNeeded()
         let exercises = exercises
+        let workouts = workouts
+        let health = health
+        let reminders = reminders
         reminders.maxTestDue = {
             MaxTestSupport.nextDue(exercises: (try? exercises.exercises(includeArchived: true)) ?? [])
         }
-        let reminders = reminders
+        reminders.gtgDailyTarget = { GtGSettings.load().setsPerDay }
+        reminders.proteinToday = {
+            guard let grams = await health.proteinToday() else { return nil }
+            return ProteinStatus(grams: grams, goal: NutritionGoals.proteinGoal())
+        }
+        reminders.completedToday = { Self.remindersCompletedToday(workouts: workouts) }
+        gtg.onSetLogged = { reminders.activityLogged(.gtg, at: $0) }
+        gtg.plannedTimes = { reminders.times(of: .gtg, on: $0) }
         ReminderResponses.handler = { actionIdentifier, kind in
             if await reminders.handleAction(actionIdentifier, kind: kind) {
                 LaunchRequests.shared.requestReminderStart(kind)
             }
         }
+    }
+
+    /// Heute gespeicherte Zuhause-Einheiten, die eine Erinnerung erledigen.
+    private static func remindersCompletedToday(workouts: any WorkoutRepository) -> Set<ReminderKind> {
+        let today = ((try? workouts.recentWorkouts(limit: 30)) ?? []).filter {
+            $0.endedAt != nil && Calendar.current.isDateInToday($0.startedAt)
+        }
+        var kinds: Set<ReminderKind> = []
+        if today.contains(where: { $0.routineID == HomeRoutine.handstand.id }) { kinds.insert(.handstand) }
+        if today.contains(where: { $0.routineID == HomeRoutine.saturday.id }) { kinds.insert(.saturdaySession) }
+        return kinds
     }
 
     /// Jonathan will den Max-Test alle 5 statt 6 Wochen (10.12.2026). Einmalig, danach gilt seine Einstellung.
@@ -133,13 +167,18 @@ final class AppContainer {
             // direkt an die Live Activity geben, bevor iOS die App wieder anhält.
             await liveActivity.syncNow(WorkoutActivityMapper.snapshot(for: session, heartRate: heartRate.latest))
         }
+        let gtg = gtg
+        // GtG-Knöpfe in Widgets und Live Activity (`LogGtGSetIntent`, `UndoGtGSetIntent`).
+        GtGCommands.handler = { command in
+            await gtg.handle(command)
+        }
         watch.onCommand = { command in
             switch command {
             case let .completeSet(setID, load, reps): session.editor?.completeSet(id: setID, load: load, reps: reps)
             case .skipRest: session.skipRest()
             case .extendRest: session.adjustRest(by: RestTimer.adjustmentStep)
             case let .heartRate(beatsPerMinute, date): heartRate.receive(HeartRateReading(beatsPerMinute: beatsPerMinute, date: date))
-            case .requestState: break
+            case .requestState, .logGtGSet, .undoGtGSet: Task { await gtg.handle(watch: command) }
             }
         }
         watch.activate()
@@ -206,6 +245,12 @@ final class AppContainer {
         case .maxTest:
             let all = (try? exercises.exercises(includeArchived: false)) ?? []
             return WorkoutBlueprint(maxTest: MaxTestSupport.exercises(from: all))
+        case .homeRoutine(let id):
+            let routine = HomeRoutine.builtIn.first { $0.id == id } ?? HomeRoutine(id: id, name: id.capitalized)
+            // Gibt es eine Vorlage mit passendem Namen (z. B. „Samstag“), übernimmt die Einheit deren Übungen.
+            let keyword = routine.id == HomeRoutine.saturday.id ? "samstag" : routine.name.lowercased()
+            let template = ((try? plans.templates()) ?? []).first { $0.name.lowercased().contains(keyword) }
+            return WorkoutBlueprint(homeRoutine: routine, template: template)
         }
     }
 

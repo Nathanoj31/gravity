@@ -12,6 +12,11 @@ struct GravityLiveActivityBundle: WidgetBundle {
         UpNextWidget()
         WeekGoalWidget()
         OccupancyWidget()
+        GtGLiveActivity()
+        GtGCounterWidget()
+        GtGRingWidget()
+        GtGDotsWidget()
+        GtGTimelineWidget()
     }
 }
 

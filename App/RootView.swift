@@ -1,5 +1,6 @@
 import BodyFeature
 import DesignSystem
+import Domain
 import ExercisesFeature
 import HealthService
 import HistoryFeature
@@ -23,6 +24,7 @@ struct RootView: View {
     let container: AppContainer
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage(OnboardingView.completedKey) private var hasCompletedOnboarding = false
+    @AppStorage(GtGSettings.storageKey) private var gtgSettingsData = Data()
 
     var body: some View {
         TabView(selection: $router.selectedTab) {
@@ -73,6 +75,16 @@ struct RootView: View {
                 router.isWorkoutPresented = false
             }
         }
+        // Handstand-Einheit mit Halte-Timer (Training-Tab › Zuhause).
+        .fullScreenCover(isPresented: $router.isHandstandPresented) {
+            HandstandSessionView(logger: HomeRoutineLogger(workouts: container.workouts, exercises: container.exercises)) { saved in
+                router.isHandstandPresented = false
+                if let saved {
+                    container.refreshHomeWidget()
+                    container.reminders.activityLogged(.handstand, at: saved.startedAt)
+                }
+            }
+        }
         // Wochen-Rückblick als Story (Home-Karte, Sonntags-Mitteilung, gravity://woche).
         .fullScreenCover(item: $router.presentedWeekStory) { request in
             WeekStoryView(weekContaining: request.date) { router.presentedWeekStory = nil }
@@ -89,6 +101,8 @@ struct RootView: View {
             if wasActive && !isActive {
                 container.syncHealth()
                 container.refreshHomeWidget()
+                // Z. B. Samstagseinheit erledigt: deren Erinnerung entfällt für heute.
+                container.refreshReminders()
             }
         }
         .onOpenURL { url in
@@ -111,14 +125,24 @@ struct RootView: View {
             guard kind != nil, let kind = LaunchRequests.shared.consumeReminderStart() else { return }
             router.handle(.startReminder(kind))
         }
+        // Neue GtG-Einstellungen sofort an Widgets, Watch und Live Activity geben; das Tagesziel gilt auch für die Erinnerung.
+        .onChange(of: gtgSettingsData) {
+            Task { await container.gtg.refresh() }
+            container.refreshReminders()
+        }
         .onChange(of: scenePhase) { _, phase in
             if phase == .background {
                 container.music.appWillResignActive()
+                Task { await container.gtg.refresh() }
                 container.refreshReminders()
                 container.refreshHomeWidget()
                 Task { await container.backups.runAutomaticBackupIfDue() }
             } else if phase == .active {
                 container.music.appDidBecomeActive()
+                Task {
+                    await container.gtg.importPendingTaps()
+                    await container.gtg.refresh()
+                }
                 container.syncHealth()
                 container.refreshReminders()
             }
@@ -129,6 +153,8 @@ struct RootView: View {
                 router.isWorkoutPresented = true
             }
             container.refreshHomeWidget()
+            await container.gtg.importPendingTaps()
+            await container.gtg.refresh()
             container.refreshReminders()
             await container.backups.runAutomaticBackupIfDue()
         }

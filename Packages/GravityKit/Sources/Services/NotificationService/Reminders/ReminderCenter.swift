@@ -22,6 +22,8 @@ public final class ReminderCenter: ReminderActivityLogging {
     @ObservationIgnored public var proteinToday: @MainActor () async -> ProteinStatus? = { nil }
     /// Fälliger Max-Test; `nil` ohne bisherigen Test.
     @ObservationIgnored public var maxTestDue: @MainActor () -> Date? = { nil }
+    /// Was die gespeicherten Trainings heute schon erledigen (Handstand, Samstagseinheit).
+    @ObservationIgnored public var completedToday: @MainActor () -> Set<ReminderKind> = { [] }
 
     private let store: any ReminderStoring
     private let notifier: any ReminderNotifying
@@ -54,6 +56,11 @@ public final class ReminderCenter: ReminderActivityLogging {
     /// Termine von heute für die Tagesleiste auf Home.
     public func todayItems() -> [ReminderDayItem] {
         planner.today(now: now())
+    }
+
+    /// Geplante Uhrzeiten an diesem Tag, z. B. für die GtG-Tageslinie.
+    public func times(of kind: ReminderKind, on day: Date) -> [Date] {
+        planner.times(of: kind, on: day)
     }
 
     /// Ob die Sache heute schon erledigt ist (Einstellungen: Uhrzeit durchgestrichen, Variante 5B).
@@ -125,7 +132,12 @@ public final class ReminderCenter: ReminderActivityLogging {
     }
 
     private func performRefresh() async {
-        context = ReminderContext(gtgDailyTarget: gtgDailyTarget(), protein: await proteinToday(), maxTestDue: maxTestDue())
+        context = ReminderContext(
+            gtgDailyTarget: gtgDailyTarget(),
+            protein: await proteinToday(),
+            maxTestDue: maxTestDue(),
+            completedToday: completedToday()
+        )
         let finished = finishedSinceRefresh
         finishedSinceRefresh = []
         await notifier.replace(with: planner.plan(now: now()), clearingSnoozes: finished)
