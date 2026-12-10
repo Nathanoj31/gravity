@@ -302,12 +302,15 @@ extension SleepDetailView {
         }
     }
 
+    /// Einschlafzeit je Nacht. Später eingeschlafen steht weiter unten, wie auf einer Uhr von oben nach unten.
+    ///
+    /// Dafür wird die Uhrzeit negativ aufgetragen: Eine umgedrehte Range (`upper...lower`) stürzt ab.
     private func bedtimeLine(_ shown: [SleepNight], interval: DateInterval) -> some View {
         let bedtimes = shown.map { SleepRegularity.secondsSinceNoon($0.start, calendar: calendar) / 3_600 }
-        let lower = ((bedtimes.min() ?? 10) - 0.5).rounded(.down)
-        let upper = ((bedtimes.max() ?? 13) + 0.5).rounded(.up)
+        let earliest = ((bedtimes.min() ?? 10) - 0.5).rounded(.down)
+        let latest = max(((bedtimes.max() ?? 13) + 0.5).rounded(.up), earliest + 1)
         return Chart(shown, id: \.end) { night in
-            let bedtime = SleepRegularity.secondsSinceNoon(night.start, calendar: calendar) / 3_600
+            let bedtime = -SleepRegularity.secondsSinceNoon(night.start, calendar: calendar) / 3_600
             LineMark(x: .value("Nacht", night.end, unit: .day), y: .value("Uhrzeit", bedtime))
                 .foregroundStyle(GravityColor.Data.sleep)
             PointMark(x: .value("Nacht", night.end, unit: .day), y: .value("Uhrzeit", bedtime))
@@ -315,13 +318,12 @@ extension SleepDetailView {
                 .symbolSize(16)
         }
         .chartXScale(domain: interval.start...interval.end)
-        // Später eingeschlafen steht weiter unten, wie auf einer Uhr von oben nach unten.
-        .chartYScale(domain: upper...lower)
+        .chartYScale(domain: -latest...(-earliest))
         .chartXAxis(.hidden)
         .chartYAxis {
             AxisMarks(values: .automatic(desiredCount: 3)) { value in
                 AxisGridLine().foregroundStyle(GravityColor.hairline)
-                AxisValueLabel { Text(SleepText.clock(sinceNoon: (value.as(Double.self) ?? 0) * 3_600)) }
+                AxisValueLabel { Text(SleepText.clock(sinceNoon: -(value.as(Double.self) ?? 0) * 3_600)) }
             }
         }
     }
