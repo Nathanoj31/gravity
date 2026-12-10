@@ -18,6 +18,8 @@ public enum TrainingAction: Hashable, Sendable {
     case startPlanDay(UUID)
     /// Vorlage starten (PL-04).
     case startTemplate(UUID)
+    /// Zuhause-Vorlage starten (`HomeRoutine.id`): Handstand mit Halte-Timer oder Samstagseinheit.
+    case startHomeRoutine(String)
 }
 
 /// Ziele innerhalb des Training-Tabs.
@@ -48,6 +50,8 @@ public struct TrainingView: View {
     @State private var selectedDay: DayPillStrip.Day?
     /// Geplante Ruhetage (Urlaub, krank): senken das Wochenziel bei längeren Pausen und brechen die Serie nicht.
     @AppStorage(PlannedRestDays.storageKey) private var restDaysStorage = ""
+    @AppStorage(WeeklyGoalPlan.storageKey) private var goalStorage = ""
+    @AppStorage(WeeklyGoalPlan.legacyGymTargetKey) private var legacyGymTarget = 3
 
     public init(
         hasActiveWorkout: Bool,
@@ -76,6 +80,13 @@ public struct TrainingView: View {
             NextWorkoutCard(next: nextWorkout, canStart: !hasActiveWorkout, weekSummary: week.summary, onAction: onAction)
         } content: {
             plansSection
+            HomeRoutinesSection(
+                workouts: recentWorkouts,
+                plan: WeeklyGoalPlan(storage: goalStorage, legacyGymTarget: legacyGymTarget),
+                canStart: !hasActiveWorkout
+            ) { routine in
+                onAction(.startHomeRoutine(routine.id))
+            }
             if !templates.isEmpty {
                 templatesSection
             }

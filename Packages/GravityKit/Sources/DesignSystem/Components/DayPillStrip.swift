@@ -19,6 +19,8 @@ public struct DayPillStrip: View {
         public let isFuture: Bool
         /// Bewusst geplanter Ruhetag (Urlaub, krank); bricht die Serie nicht.
         public let isRestDay: Bool
+        /// Zuhause- oder GtG-Einheit an diesem Tag; ohne Gym-Training als violetter Ring (Variante 5C).
+        public let hasHomeActivity: Bool
 
         public init(
             date: Date,
@@ -27,7 +29,8 @@ public struct DayPillStrip: View {
             workouts: Int,
             isToday: Bool,
             isFuture: Bool,
-            isRestDay: Bool = false
+            isRestDay: Bool = false,
+            hasHomeActivity: Bool = false
         ) {
             id = date
             self.weekday = weekday
@@ -36,6 +39,7 @@ public struct DayPillStrip: View {
             self.isToday = isToday
             self.isFuture = isFuture
             self.isRestDay = isRestDay
+            self.hasHomeActivity = hasHomeActivity
         }
     }
 
@@ -56,7 +60,7 @@ public struct DayPillStrip: View {
     public var body: some View {
         HStack(spacing: 0) {
             ForEach(days) { day in
-                if let onSelectDay, day.workouts == 0 {
+                if let onSelectDay, day.workouts == 0, !day.hasHomeActivity {
                     Button {
                         onSelectDay(day)
                     } label: {
@@ -91,6 +95,8 @@ public struct DayPillStrip: View {
         ZStack {
             if day.workouts > 0 {
                 Circle().fill(color)
+            } else if day.hasHomeActivity {
+                Circle().strokeBorder(GravityColor.Data.home, lineWidth: 2.5)
             } else if day.isRestDay {
                 Circle().strokeBorder(GravityColor.textTertiary, style: StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
             } else if !day.isFuture {
@@ -98,8 +104,9 @@ public struct DayPillStrip: View {
             }
             if day.isToday {
                 Circle().strokeBorder(GravityColor.textPrimary, lineWidth: 2)
+                    .padding(day.hasHomeActivity && day.workouts == 0 ? 4 : 0)
             }
-            if day.isRestDay && day.workouts == 0 {
+            if day.isRestDay && day.workouts == 0 && !day.hasHomeActivity {
                 Image(systemName: "moon.fill")
                     .font(.footnote.weight(.bold))
                     .foregroundStyle(GravityColor.textSecondary)
@@ -127,6 +134,7 @@ public struct DayPillStrip: View {
 
     private func accessibilityValue(_ day: Day) -> String {
         switch day.workouts {
+        case 0 where day.hasHomeActivity: String(localized: "Zuhause trainiert")
         case 0 where day.isRestDay: String(localized: "Ruhetag")
         case 0 where day.isFuture: String(localized: "Noch offen")
         case 0: String(localized: "Kein Training")

@@ -48,6 +48,7 @@ enum HomeRoute: Hashable {
     case milestones
     case sleep
     case nutrition
+    case weeklyGoal
 }
 
 /// Alle Daten, die Kacheln brauchen. Einmal pro Darstellung berechnet und an alle Kacheln gereicht.
@@ -56,9 +57,8 @@ struct DashboardData {
     let analytics: WorkoutAnalytics
     /// Körpergewicht, älteste zuerst.
     let bodyWeights: [DatedValue]
-    let weeklyTarget: Int
-    /// Geplante Ruhetage: senken das Wochenziel bei längeren Pausen und brechen die Serie nicht.
-    var restDays = PlannedRestDays()
+    /// Zusammengesetztes Wochenziel (Gym + Zuhause), Ruhetage und GtG-Tagesziel.
+    let goalContext: WeeklyGoalContext
     /// Werte aus Apple Health für „Herz & Fitness“; `nil` ohne Health-Abgleich oder solange sie laden.
     var fitness: FitnessHealthData?
     /// Abzeichen (AN-16), aus dem gemeinsamen Cache.
@@ -73,14 +73,29 @@ struct DashboardData {
         analytics.week(containing: now)
     }
 
-    /// Trainingstage dieser Woche gegen das Wochenziel.
+    /// Gym-Ziel an Trainingstagen (Teil „Gym“ des Wochenziels).
+    var weeklyTarget: Int {
+        max(goalContext.plan.gymTarget, 1)
+    }
+
+    /// Geplante Ruhetage: senken das Wochenziel bei längeren Pausen und brechen die Serie nicht.
+    var restDays: PlannedRestDays {
+        goalContext.restDays
+    }
+
+    /// Gym-Trainingstage dieser Woche gegen das Gym-Ziel.
     var weeklyGoal: WeeklyGoalProgress {
         analytics.weeklyGoal(target: weeklyTarget, restDays: restDays, now: now)
     }
 
-    /// Serie in Wochen, geplante Ruhetage eingerechnet.
+    /// Alle Bausteine des Wochenziels dieser Woche (Gym, Handstand, Samstag, GtG).
+    var goal: CompositeGoalProgress {
+        analytics.weeklyGoal(goalContext, now: now)
+    }
+
+    /// Serie in Wochen nach dem zusammengesetzten Wochenziel, geplante Ruhetage eingerechnet.
     var streaks: StreakResult {
-        analytics.streaks(weeklyTarget: weeklyTarget, restDays: restDays, now: now)
+        analytics.streaks(goalContext, now: now)
     }
 
     var lastWeek: DateInterval {

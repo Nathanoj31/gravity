@@ -14,19 +14,23 @@ public struct MilestoneInput: Sendable {
     public var skillStageDates: [Date]
     /// Wann ein Skill vollständig gemeistert wurde, eine Angabe je Skill.
     public var completedSkillDates: [Date]
+    /// Zusammengesetztes Wochenziel mit Zuhause-Einheiten; ohne zählt die Serie nur Gym-Tage (`weeklyTarget`).
+    public var weeklyGoal: (rule: WeeklyGoalRule, log: ActivityLog)?
 
     public init(
         digests: [WorkoutDigest],
         weeklyTarget: Int,
         firstSkillReps: [String: Date] = [:],
         skillStageDates: [Date] = [],
-        completedSkillDates: [Date] = []
+        completedSkillDates: [Date] = [],
+        weeklyGoal: (rule: WeeklyGoalRule, log: ActivityLog)? = nil
     ) {
         self.digests = digests
         self.weeklyTarget = weeklyTarget
         self.firstSkillReps = firstSkillReps
         self.skillStageDates = skillStageDates
         self.completedSkillDates = completedSkillDates
+        self.weeklyGoal = weeklyGoal
     }
 }
 
@@ -52,7 +56,8 @@ public struct MilestoneEvaluator: Sendable {
             completedSkills: input.completedSkillDates.sorted().map { ($0, 1.0) }
         )
         let weekVolume = weekVolumeProgress(digests)
-        let streak = streakProgress(digests, target: input.weeklyTarget)
+        let streak = input.weeklyGoal.map { goalStreakProgress(rule: $0.rule, log: $0.log) }
+            ?? streakProgress(digests, target: input.weeklyTarget)
 
         return catalog.map { definition in
             switch definition.metric {
@@ -95,6 +100,30 @@ public struct MilestoneEvaluator: Sendable {
             }
             sum += digest.volume
             progress.record(sum, at: digest.startedAt)
+        }
+        return progress
+    }
+
+    /// Längste Serie nach dem zusammengesetzten Wochenziel, wie `WeeklyGoalRule.streaks`.
+    /// Erreicht an dem Tag, mit dem die Woche ihr Ziel schafft; Wochen ganz in Ruhe überbrücken.
+    private func goalStreakProgress(rule: WeeklyGoalRule, log: ActivityLog) -> PeakProgress {
+        var progress = PeakProgress()
+        guard let first = log.days.keys.min(), let last = log.days.keys.max() else { return progress }
+        var week = calendar.startOfWeek(for: first)
+        let lastWeek = calendar.startOfWeek(for: last)
+        var run = 0
+        while week <= lastWeek {
+            let status = rule.progress(forWeekStarting: week, log: log)
+            if !status.isRestWeek {
+                if let day = rule.reachedDay(forWeekStarting: week, log: log) {
+                    run += 1
+                    progress.record(Double(run), at: day)
+                } else {
+                    run = 0
+                }
+            }
+            guard let next = calendar.date(byAdding: .day, value: 7, to: week) else { break }
+            week = calendar.startOfWeek(for: next)
         }
         return progress
     }

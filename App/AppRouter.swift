@@ -1,3 +1,4 @@
+import Domain
 import Foundation
 import HistoryFeature
 import HomeFeature
@@ -24,6 +25,8 @@ enum WorkoutStart: Hashable {
     case repeatWorkout(UUID)
     /// Max-Test mit Grundübungen und aktuellen Skill-Stufen (CA-09).
     case maxTest
+    /// Zuhause-Vorlage als Live-Training, z. B. die Samstagseinheit (`HomeRoutine.id`).
+    case homeRoutine(String)
 }
 
 /// Woche, für die der Wochen-Rückblick als Story im Vollbild erscheint.
@@ -111,6 +114,8 @@ final class AppRouter {
     var presentedSheet: AppSheet?
     /// Live-Workout im Vollbild.
     var isWorkoutPresented = false
+    /// Handstand-Einheit mit Halte-Timer im Vollbild.
+    var isHandstandPresented = false
     /// Wochen-Rückblick als Story im Vollbild.
     var presentedWeekStory: WeekStoryRequest?
     /// Navigations-Stacks der Tabs.
@@ -159,6 +164,9 @@ final class AppRouter {
             openWorkout()
         case .openGoals:
             push(.goals, on: .home)
+        case .logGtGSet, .undoGtGSet:
+            // Zählt der App-Container (`AppContainer.gtg`), ohne Navigation.
+            break
         }
     }
 
@@ -170,6 +178,8 @@ final class AppRouter {
             openWorkout(.planDay(id))
         case .startTemplate(let id):
             openWorkout(.template(id))
+        case .startHomeRoutine(let id):
+            startHomeRoutine(id)
         case .addPastWorkout:
             presentedSheet = .addPastWorkout
         case .openExercises:
@@ -201,6 +211,17 @@ final class AppRouter {
         case .edit(let workout): present(.editWorkout(workout.id))
         case .repeatWorkout(let workout): openWorkout(.repeatWorkout(workout.id))
         case .saveTemplate: break
+        }
+    }
+
+    /// Startet eine Zuhause-Vorlage: Handstand als Halte-Timer im Vollbild (läuft auch neben einem Gym-Training),
+    /// alles andere als Live-Training mit Trainingsart „Zuhause“. Auch für Mitteilungs-Knöpfe der Erinnerungen.
+    func startHomeRoutine(_ id: String) {
+        if id == HomeRoutine.handstand.id {
+            presentedSheet = nil
+            isHandstandPresented = true
+        } else {
+            openWorkout(.homeRoutine(id))
         }
     }
 

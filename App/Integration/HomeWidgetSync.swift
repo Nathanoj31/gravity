@@ -27,6 +27,9 @@ extension AppContainer {
             calendar: analytics.calendar
         )
         snapshot.restDays = PlannedRestDays.load(from: defaults).storage
+        let goal = WeeklyGoalContext.load(from: defaults)
+        snapshot.goalPlan = goal.plan.storage
+        snapshot.activities = analytics.activityLog(goal).storage(calendar: analytics.calendar)
         snapshot.upNext = upNextForWidget()
         store.save(snapshot)
     }

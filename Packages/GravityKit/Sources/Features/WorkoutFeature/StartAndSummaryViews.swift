@@ -119,6 +119,13 @@ struct WorkoutSummaryView: View {
     @Query(GravityQueries.finishedWorkouts) private var workouts: [Workout]
     @Query(GravityQueries.skillExercises) private var skillExercises: [Exercise]
     @AppStorage(AnalyticsSettings.weeklyTargetKey) private var weeklyTarget = AnalyticsSettings.defaultWeeklyTarget
+    @AppStorage(WeeklyGoalPlan.storageKey) private var goalStorage = ""
+    @AppStorage(PlannedRestDays.storageKey) private var restDaysStorage = ""
+    @AppStorage(GtGSettings.storageKey) private var gtgSettings: Data?
+
+    private var goalContext: WeeklyGoalContext {
+        WeeklyGoalContext(planStorage: goalStorage, restDaysStorage: restDaysStorage, gtgSettings: gtgSettings, legacyGymTarget: weeklyTarget)
+    }
 
     var body: some View {
         // Nach „Fertigstellen“ rechnet die Zusammenfassung alle Bestleistungen neu: so lange das Skeleton.
@@ -135,7 +142,11 @@ struct WorkoutSummaryView: View {
         let records = isShort ? 0 : digest?.personalRecords ?? 0
         let items = statItems(records: records)
         let newMilestones = isShort ? [] : MilestoneReport
-            .cached(workouts, exercises: skillExercises, weeklyTarget: weeklyTarget)
+            .cached(
+                workouts,
+                exercises: skillExercises,
+                goal: goalContext
+            )
             .achieved(since: summary.startedAt)
         ScrollView {
             VStack(spacing: GravitySpacing.large) {

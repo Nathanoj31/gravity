@@ -21,9 +21,15 @@ public extension Workout {
         WorkoutTotals(sets: loggedSets)
     }
 
-    /// Fand im Gym statt; Spaziergänge und andere Health-Trainings zählen nicht (AN-05).
+    /// Trainingsart (Gym, Zuhause, GtG); Trainings vor Schema V5 gelten als Gym.
+    var trainingKind: TrainingKind {
+        get { TrainingKind(storedValue: trainingKindRaw) }
+        set { trainingKindRaw = newValue.rawValue }
+    }
+
+    /// Fand im Gym statt; Zuhause-Einheiten, GtG, Spaziergänge und andere Health-Trainings zählen nicht (AN-05).
     var isGymSession: Bool {
-        GymActivity.isGymSession(source: source, title: title)
+        trainingKind == .gym && GymActivity.isGymSession(source: source, title: title)
     }
 
     /// Live geloggt oder nachgetragen, aber kein einziger Satz abgehakt: abgebrochen und ohne Inhalt.
@@ -43,8 +49,9 @@ public extension Workout {
 
     /// Live geloggt, mit Inhalt, aber kürzer als `shortSessionThreshold` – meist ein Test oder versehentlich gestartet.
     /// Zählt weiter in den Kennzahlen; Verlauf und Detailansicht kennzeichnen es nur.
+    /// Zuhause- und GtG-Einheiten sind absichtlich kurz und gelten nie als Kurzeinheit.
     var isShortSession: Bool {
-        source == .live && !isEmptySession && endedAt != nil && duration() < Self.shortSessionThreshold
+        trainingKind == .gym && source == .live && !isEmptySession && endedAt != nil && duration() < Self.shortSessionThreshold
     }
 
     /// Reine Cardio-Einheit (z. B. Gehen, Laufband): alle abgehakten Sätze sind Cardio,

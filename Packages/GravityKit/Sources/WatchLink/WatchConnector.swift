@@ -13,8 +13,11 @@ public final class WatchConnector: NSObject {
     public var onCommand: (@MainActor (WatchCommand) -> Void)?
     /// Watch: neuer Stand vom iPhone.
     public var onState: (@MainActor (WatchWorkoutState) -> Void)?
+    /// Watch: neuer GtG-Stand vom iPhone.
+    public var onGtGState: (@MainActor (WatchGtGState) -> Void)?
 
     private var lastSentState: WatchWorkoutState?
+    private var lastSentGtG: WatchGtGState?
 
     override public init() {
         super.init()
@@ -37,12 +40,24 @@ public final class WatchConnector: NSObject {
         deliver(state)
     }
 
-    private func deliver(_ state: WatchWorkoutState) {
+    /// Schickt den GtG-Stand. Gleiche Stände werden nicht doppelt geschickt.
+    public func send(_ gtg: WatchGtGState) {
+        guard gtg != lastSentGtG else { return }
+        lastSentGtG = gtg
+        deliver(lastSentState)
+    }
+
+    private func deliver(_ state: WatchWorkoutState?) {
         guard WCSession.isSupported() else { return }
         let session = WCSession.default
         guard session.activationState == .activated, canReachCounterpart(session) else { return }
-        let message = WatchLinkCoding.message(for: state)
+        var message = state.map(WatchLinkCoding.message(for:)) ?? [:]
+        if let lastSentGtG, let data = WatchGtGCoding.encode(lastSentGtG) {
+            message[WatchGtGCoding.key] = data
+        }
+        guard !message.isEmpty else { return }
         // Der Kontext erreicht die Watch auch, wenn die App dort gerade nicht läuft; die Nachricht kommt sofort an.
+        // Er enthält immer Training und GtG zusammen, weil ein neuer Kontext den alten ganz ersetzt.
         try? session.updateApplicationContext(message)
         if session.isReachable {
             session.sendMessage(message, replyHandler: nil)
@@ -96,10 +111,12 @@ public final class WatchConnector: NSObject {
         case .state(let state):
             onState?(state)
         case .command(let command):
-            if command == .requestState, let lastSentState {
+            if command == .requestState, lastSentState != nil || lastSentGtG != nil {
                 deliver(lastSentState)
             }
             onCommand?(command)
+        case .gtg(let gtg):
+            onGtGState?(gtg)
         }
     }
 
@@ -107,18 +124,25 @@ public final class WatchConnector: NSObject {
     private enum Payload: Sendable {
         case state(WatchWorkoutState)
         case command(WatchCommand)
+        case gtg(WatchGtGState)
     }
 
-    nonisolated private static func decode(_ message: [String: Any]) -> Payload? {
-        if let state = WatchLinkCoding.state(from: message) { return .state(state) }
-        if let command = WatchLinkCoding.command(from: message) { return .command(command) }
-        return nil
+    /// Eine Nachricht kann Trainings- und GtG-Stand zugleich enthalten.
+    nonisolated private static func decode(_ message: [String: Any]) -> [Payload] {
+        var payloads: [Payload] = []
+        if let state = WatchLinkCoding.state(from: message) { payloads.append(.state(state)) }
+        if let gtg = WatchGtGCoding.state(from: message) { payloads.append(.gtg(gtg)) }
+        if let command = WatchLinkCoding.command(from: message) { payloads.append(.command(command)) }
+        return payloads
     }
 
     nonisolated private func receive(_ message: [String: Any]) {
-        guard let payload = Self.decode(message) else { return }
+        let payloads = Self.decode(message)
+        guard !payloads.isEmpty else { return }
         Task { @MainActor in
-            self.handle(payload)
+            for payload in payloads {
+                self.handle(payload)
+            }
         }
     }
 }
@@ -138,9 +162,7 @@ extension WatchConnector: WCSessionDelegate {
         }
         #else
         Task { @MainActor in
-            if let state = self.lastSentState {
-                self.deliver(state)
-            }
+            self.deliver(self.lastSentState)
         }
         #endif
     }
@@ -167,9 +189,7 @@ extension WatchConnector: WCSessionDelegate {
 
     nonisolated public func sessionWatchStateDidChange(_ session: WCSession) {
         Task { @MainActor in
-            if let state = self.lastSentState {
-                self.deliver(state)
-            }
+            self.deliver(self.lastSentState)
         }
     }
     #endif
