@@ -140,9 +140,14 @@ public struct HandstandSessionView: View {
 
     private func hint(reached: Bool) -> String {
         switch phase {
-        case .countdown: String(localized: "In Position gehen …")
-        case .holding: reached ? String(localized: "Ziel geschafft · weiter halten") : String(localized: "Tippe irgendwo zum Stoppen")
-        case .idle: attempts.isEmpty ? String(localized: "Tippe irgendwo zum Starten") : String(localized: "Tippe für den nächsten Versuch")
+        case .countdown:
+            return String(localized: "In Position gehen …")
+        case .holding:
+            if reached { return String(localized: "Ziel geschafft · weiter halten") }
+            return String(localized: "Tippe irgendwo zum Stoppen")
+        case .idle:
+            if attempts.isEmpty { return String(localized: "Tippe irgendwo zum Starten") }
+            return String(localized: "Tippe für den nächsten Versuch")
         }
     }
 
