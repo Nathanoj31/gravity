@@ -21,9 +21,15 @@ public extension Workout {
         WorkoutTotals(sets: loggedSets)
     }
 
-    /// Fand im Gym statt; Spaziergänge und andere Health-Trainings zählen nicht (AN-05).
+    /// Trainingsart (Gym, Zuhause, GtG); Trainings vor Schema V5 gelten als Gym.
+    var trainingKind: TrainingKind {
+        get { TrainingKind(storedValue: trainingKindRaw) }
+        set { trainingKindRaw = newValue.rawValue }
+    }
+
+    /// Fand im Gym statt; Zuhause-Einheiten, GtG, Spaziergänge und andere Health-Trainings zählen nicht (AN-05).
     var isGymSession: Bool {
-        GymActivity.isGymSession(source: source, title: title)
+        trainingKind == .gym && GymActivity.isGymSession(source: source, title: title)
     }
 
     /// Live geloggt oder nachgetragen, aber kein einziger Satz abgehakt: abgebrochen und ohne Inhalt.
