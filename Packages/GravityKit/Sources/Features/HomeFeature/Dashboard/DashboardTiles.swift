@@ -32,6 +32,9 @@ enum DashboardTiles {
         VO2MaxTile(),
         RestingHeartRateTile(),
         HeartRateZonesTile(),
+        NutritionTile(),
+        SleepTile(),
+        SleepRegularityTile(),
     ]
 }
 

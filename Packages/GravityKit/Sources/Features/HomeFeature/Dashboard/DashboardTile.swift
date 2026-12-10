@@ -13,6 +13,7 @@ public enum DashboardSection: String, CaseIterable, Codable, Identifiable, Senda
     case body
     case cardio
     case fitness
+    case nutritionSleep
 
     public var id: Self { self }
 
@@ -23,6 +24,7 @@ public enum DashboardSection: String, CaseIterable, Codable, Identifiable, Senda
         case .body: "Körper"
         case .cardio: "Cardio"
         case .fitness: "Herz & Fitness"
+        case .nutritionSleep: "Ernährung & Schlaf"
         }
     }
 }
@@ -44,6 +46,8 @@ enum HomeRoute: Hashable {
     case comparison
     case gymOccupancy
     case milestones
+    case sleep
+    case nutrition
     case weeklyGoal
 }
 
@@ -59,6 +63,10 @@ struct DashboardData {
     var fitness: FitnessHealthData?
     /// Abzeichen (AN-16), aus dem gemeinsamen Cache.
     let milestones: MilestoneReport
+    /// Protein-Ziel in Gramm pro Tag (Einstellungen › Apple Health).
+    var proteinGoal = Double(NutritionGoals.defaultProteinGoal)
+    /// Kalorien-Ziel in kcal pro Tag.
+    var energyGoal = Double(NutritionGoals.defaultEnergyGoal)
     let now: Date
 
     var thisWeek: DateInterval {
@@ -123,11 +131,17 @@ protocol DashboardTile {
     var section: DashboardSection { get }
     /// Ein bis zwei Sätze, was die Kachel zeigt und woraus sie berechnet wird. Steht im Bearbeiten-Modus.
     var summary: String { get }
+    /// Volle Breite statt halber Kachel im Raster, z. B. „Ernährung“ mit zwei Werten nebeneinander.
+    var isWide: Bool { get }
     func destination(_ data: DashboardData) -> DashboardDestination?
     func makeView(_ data: DashboardData) -> AnyView
 }
 
 extension DashboardTile {
+    var isWide: Bool {
+        false
+    }
+
     func destination(_ data: DashboardData) -> DashboardDestination? {
         nil
     }

@@ -35,7 +35,7 @@ public struct FitnessProfile: Hashable, Sendable {
     }
 }
 
-/// Werte aus Apple Health für die Fitness-Kacheln (Herz & Fitness).
+/// Werte aus Apple Health für die Kacheln „Herz & Fitness“ sowie „Ernährung & Schlaf“.
 ///
 /// Gravity speichert diese Werte nicht, sondern liest sie bei jeder Anzeige frisch aus Health.
 public struct FitnessHealthData: Hashable, Sendable {
@@ -48,18 +48,30 @@ public struct FitnessHealthData: Hashable, Sendable {
     /// Pulswerte je Training (Gravity-ID), älteste zuerst.
     public var workoutHeartRates: [UUID: [HealthReading]]
     public var profile: FitnessProfile
+    /// Protein in Gramm, Summe je Tag, älteste zuerst; Tage ohne Eintrag fehlen.
+    public var protein: [HealthReading]
+    /// Aufgenommene Energie in kcal, Summe je Tag, älteste zuerst; Tage ohne Eintrag fehlen.
+    public var dietaryEnergy: [HealthReading]
+    /// Schlaf je Nacht, älteste zuerst.
+    public var sleep: [SleepNight]
 
     public init(
         vo2Max: [HealthReading] = [],
         restingHeartRate: [HealthReading] = [],
         workoutEnergy: [UUID: Double] = [:],
         workoutHeartRates: [UUID: [HealthReading]] = [:],
-        profile: FitnessProfile = FitnessProfile()
+        profile: FitnessProfile = FitnessProfile(),
+        protein: [HealthReading] = [],
+        dietaryEnergy: [HealthReading] = [],
+        sleep: [SleepNight] = []
     ) {
         self.vo2Max = vo2Max
         self.restingHeartRate = restingHeartRate
         self.workoutEnergy = workoutEnergy
         self.workoutHeartRates = workoutHeartRates
         self.profile = profile
+        self.protein = protein
+        self.dietaryEnergy = dietaryEnergy
+        self.sleep = sleep
     }
 }

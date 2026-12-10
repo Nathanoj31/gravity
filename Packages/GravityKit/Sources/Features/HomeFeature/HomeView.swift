@@ -29,6 +29,8 @@ public struct HomeView: View {
     @AppStorage(GymSettings.isOccupancyEnabledKey) private var showsOccupancy = true
     @AppStorage(WeekStorySettings.isReminderEnabledKey) private var isWeekStoryReminderOn = true
     @AppStorage(WeekStorySettings.lastSeenWeekKey) private var lastSeenWeekStory: Double = 0
+    @AppStorage(NutritionGoals.proteinGoalKey) private var proteinGoal = NutritionGoals.defaultProteinGoal
+    @AppStorage(NutritionGoals.energyGoalKey) private var energyGoal = NutritionGoals.defaultEnergyGoal
     @AppStorage(GtGSettings.storageKey) private var gtgSettingsData = Data()
     @State private var layout = DashboardLayout.load()
     @State private var isEditing = false
@@ -68,6 +70,7 @@ public struct HomeView: View {
         }
         .task(id: workouts.count) {
             // Energie und Puls nur für diese und letzte Woche: mehr zeigen die Kacheln nicht.
+            // Protein, Kalorien und Schlaf kommen für 90 Tage mit (Detailseiten bis 3 Monate).
             let start = Date.now.addingTimeInterval(-15 * 86_400)
             fitness = await loadFitness(workouts.filter { $0.startedAt >= start })
         }
@@ -91,6 +94,8 @@ public struct HomeView: View {
             goalContext: goal,
             fitness: fitness,
             milestones: MilestoneReport.cached(workouts, exercises: skillExercises, goal: goal),
+            proteinGoal: Double(proteinGoal),
+            energyGoal: Double(energyGoal),
             now: .now
         )
         GravityScreen("Home") {
@@ -124,9 +129,16 @@ public struct HomeView: View {
                     VStack(alignment: .leading, spacing: GravitySpacing.small) {
                         // Kein „Bearbeiten“ je Abschnitt: Anpassen geht zentral über den Knopf unten.
                         SectionHeader(section.title)
-                        TileGrid {
-                            ForEach(tiles, id: \.id) { tile in
-                                tileView(tile, data: data)
+                        // Breite Kacheln stehen über dem Raster, der Rest zu zweit nebeneinander.
+                        ForEach(tiles.filter(\.isWide), id: \.id) { tile in
+                            tileView(tile, data: data)
+                        }
+                        let regular = tiles.filter { !$0.isWide }
+                        if !regular.isEmpty {
+                            TileGrid {
+                                ForEach(regular, id: \.id) { tile in
+                                    tileView(tile, data: data)
+                                }
                             }
                         }
                     }
@@ -228,6 +240,15 @@ public struct HomeView: View {
         case .comparison: ComparisonView()
         case .gymOccupancy: GymOccupancyView(model: occupancy)
         case .milestones: MilestonesView()
+        case .sleep: SleepDetailView(nights: fitness?.sleep ?? [])
+        case .nutrition:
+            NutritionDetailView(
+                protein: fitness?.protein ?? [],
+                energy: fitness?.dietaryEnergy ?? [],
+                proteinGoal: Double(proteinGoal),
+                energyGoal: Double(energyGoal),
+                bodyWeight: measurements.last { $0.kind == .bodyWeight }?.value
+            )
         case .weeklyGoal: WeeklyGoalEditorScreen()
         }
     }

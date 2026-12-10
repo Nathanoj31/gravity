@@ -87,6 +87,19 @@ public final class PreviewHealthStore: HealthStoring, @unchecked Sendable {
         lock.withLock { profile }
     }
 
+    /// Tagessummen für Protein und Kalorien; in Tests frei setzbar.
+    public var nutrition: [HealthNutritionKind: [HealthReading]] = [:]
+    /// Schlafabschnitte; in Tests frei setzbar.
+    public var sleep: [DateInterval] = []
+
+    public func dailySums(of kind: HealthNutritionKind, since start: Date) async throws -> [HealthReading] {
+        lock.withLock { (nutrition[kind] ?? []).filter { $0.date >= Calendar.current.startOfDay(for: start) } }
+    }
+
+    public func sleepIntervals(since start: Date) async throws -> [DateInterval] {
+        lock.withLock { sleep.filter { $0.start >= start } }
+    }
+
     /// Fügt eine Probe hinzu, als käme sie aus einer anderen App (z. B. einer Waage).
     public func addExternalSample(_ sample: HealthQuantitySample) {
         lock.withLock { storedSamples.append(sample) }

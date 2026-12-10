@@ -41,6 +41,17 @@ public enum GravityFormat {
         return hours > 0 ? String(format: "%d h %02d min", hours, minutes) : "\(minutes) min"
     }
 
+    /// Stunden und Minuten wie eine Uhr, z. B. `7:15 h` für Schlaf.
+    public static func hours(_ seconds: TimeInterval) -> String {
+        let totalMinutes = max(Int((seconds / 60).rounded()), 0)
+        return String(format: "%d:%02d h", totalMinutes / 60, totalMinutes % 60)
+    }
+
+    /// Schwankung in Minuten mit ±, z. B. `±27 min`.
+    public static func deviation(_ seconds: TimeInterval) -> String {
+        "±\(Int((seconds / 60).rounded())) min"
+    }
+
     /// Distanz, z. B. `2,4 km` oder `1,5 mi`.
     public static func distance(_ meters: Double, unit: DistanceUnit = GravityUnits.distance) -> String {
         "\(number(meters / unit.meters)) \(unit.symbol)"
