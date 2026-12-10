@@ -71,19 +71,28 @@ public struct PanelButtonRow: View {
 public struct PanelLinkRow<Destination: View>: View {
     private let title: String
     private let subtitle: String?
+    private let value: String?
+    private let valueColor: Color?
     private let systemImage: String?
     private let tint: Color
     private let destination: () -> Destination
 
+    /// - Parameters:
+    ///   - value: Aktueller Stand rechts vor dem Pfeil, z. B. „kg · km“ oder „90 s“.
+    ///   - valueColor: Färbt den Wert und setzt einen Statuspunkt davor, z. B. grün für „Verbunden“.
     public init(
         title: String,
         subtitle: String? = nil,
+        value: String? = nil,
+        valueColor: Color? = nil,
         systemImage: String?,
         tint: Color,
         @ViewBuilder destination: @escaping () -> Destination
     ) {
         self.title = title
         self.subtitle = subtitle
+        self.value = value
+        self.valueColor = valueColor
         self.systemImage = systemImage
         self.tint = tint
         self.destination = destination
@@ -92,10 +101,40 @@ public struct PanelLinkRow<Destination: View>: View {
     public var body: some View {
         NavigationLink(destination: destination) {
             PanelItem(title, subtitle: subtitle, systemImage: systemImage, tint: tint) {
+                if let value {
+                    PanelValueText(value, color: valueColor)
+                }
                 PanelChevron()
             }
         }
         .buttonStyle(.plain)
+    }
+}
+
+/// Wert rechts in einer Zeile; mit Farbe als Status („● Verbunden“).
+public struct PanelValueText: View {
+    private let text: String
+    private let color: Color?
+
+    public init(_ text: String, color: Color? = nil) {
+        self.text = text
+        self.color = color
+    }
+
+    public var body: some View {
+        HStack(spacing: 5) {
+            if let color {
+                Circle()
+                    .fill(color)
+                    .frame(width: 7, height: 7)
+                    .accessibilityHidden(true)
+            }
+            Text(text)
+                .lineLimit(1)
+                .monospacedDigit()
+        }
+        .font(.subheadline)
+        .foregroundStyle(color ?? GravityColor.textSecondary)
     }
 }
 

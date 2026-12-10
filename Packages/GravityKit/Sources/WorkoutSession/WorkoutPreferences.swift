@@ -15,8 +15,34 @@ public enum WorkoutPreferences {
         defaults.object(forKey: addsWarmupsKey) as? Bool ?? true
     }
 
+    /// Unter dem aktuellen Satz klein den Unterschied zum letzten Mal zeigen, z. B. „+2,5 kg“ (WO-31). Standard: an.
+    public static let showsSetComparisonKey = "workout.showsSetComparison"
+
     /// Wie Satzwerte eingetragen werden (`SetInputMode`). Standard: Ziffernblock.
     public static let setInputModeKey = "workout.setInputMode"
+
+    /// Aussehen des Eingabe-Blatts für einen Satz (`SetKeypadStyle`). Standard: Stufen.
+    public static let keypadStyleKey = "workout.keypadStyle"
+}
+
+/// Aussehen des Eingabe-Blatts (WO-04, Variante 8B). Im Blatt und in den Einstellungen umschaltbar.
+public enum SetKeypadStyle: String, CaseIterable, Sendable {
+    /// Gewicht aus den Stufen des Geräts, Wdh. aus einem Zahlenraster: zwei Tipps pro Satz.
+    case steps
+    /// Klassischer Ziffernblock zum Eintippen.
+    case digits
+
+    public var title: String {
+        switch self {
+        case .steps: String(localized: "Stufen")
+        case .digits: String(localized: "Ziffernblock")
+        }
+    }
+
+    /// Die jeweils andere Darstellung, für den Umschalter im Blatt.
+    public var toggled: Self {
+        self == .steps ? .digits : .steps
+    }
 }
 
 /// Eingabe der Satzwerte im Training (WO-24, WO-30).

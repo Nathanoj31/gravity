@@ -102,13 +102,16 @@ public struct WeekDots: View {
         public let label: String
         public let isDone: Bool
         public let isToday: Bool
+        /// Geplanter Ruhetag: leiser Mond statt leerem Kreis.
+        public let isRestDay: Bool
 
         public var id: String { label }
 
-        public init(label: String, isDone: Bool, isToday: Bool) {
+        public init(label: String, isDone: Bool, isToday: Bool, isRestDay: Bool = false) {
             self.label = label
             self.isDone = isDone
             self.isToday = isToday
+            self.isRestDay = isRestDay
         }
     }
 
@@ -130,6 +133,10 @@ public struct WeekDots: View {
                             Image(systemName: "checkmark")
                                 .font(.caption.weight(.heavy))
                                 .foregroundStyle(GravityColor.textPrimary)
+                        } else if day.isRestDay {
+                            Image(systemName: "moon.zzz.fill")
+                                .font(.caption2.weight(.bold))
+                                .foregroundStyle(GravityColor.textTertiary)
                         }
                     }
                     .overlay {
@@ -145,7 +152,7 @@ public struct WeekDots: View {
                 .frame(maxWidth: .infinity)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(day.label)
-                .accessibilityValue(day.isDone ? "trainiert" : "kein Training")
+                .accessibilityValue(day.isDone ? "trainiert" : (day.isRestDay ? "Ruhetag" : "kein Training"))
             }
         }
     }

@@ -12,6 +12,8 @@ public enum TrainingAction: Hashable, Sendable {
     case openExercises
     /// Skill-Baum mit Progressionen und Max-Tests (CA-05, CA-09).
     case openSkills
+    /// Ziele mit Prognose (AN-17).
+    case openGoals
     /// Trainingstag eines Plans starten (PL-01, PL-02).
     case startPlanDay(UUID)
     /// Vorlage starten (PL-04).
@@ -42,6 +44,10 @@ public struct TrainingView: View {
     @State private var openedPlan: Plan?
     @State private var planToDelete: Plan?
     @State private var errorMessage: String?
+    /// Tag, für den das Ruhetag-Blatt offen ist.
+    @State private var selectedDay: DayPillStrip.Day?
+    /// Geplante Ruhetage (Urlaub, krank): senken das Wochenziel bei längeren Pausen und brechen die Serie nicht.
+    @AppStorage(PlannedRestDays.storageKey) private var restDaysStorage = ""
 
     public init(
         hasActiveWorkout: Bool,
@@ -64,9 +70,9 @@ public struct TrainingView: View {
     }
 
     @ViewBuilder private var page: some View {
-        let week = TrainingWeek(workouts: recentWorkouts)
+        let week = TrainingWeek(workouts: recentWorkouts, restDays: PlannedRestDays(storage: restDaysStorage))
         GravityScreen("Training") {
-            DayPillStrip(days: week.days)
+            DayPillStrip(days: week.days) { selectedDay = $0 }
             NextWorkoutCard(next: nextWorkout, canStart: !hasActiveWorkout, weekSummary: week.summary, onAction: onAction)
         } content: {
             plansSection
@@ -89,6 +95,9 @@ public struct TrainingView: View {
                     openedPlan = plan
                 }
             }
+        }
+        .sheet(item: $selectedDay) { day in
+            RestDaySheet(day: day)
         }
         .confirmationDialog(
             "„\(planToDelete?.name ?? "")“ löschen?",
@@ -113,9 +122,8 @@ public struct TrainingView: View {
     /// Laufendes Training, sonst der nächste Tag des zuletzt genutzten Plans, sonst frei.
     private var nextWorkout: NextWorkout {
         if hasActiveWorkout { return .running }
-        for plan in sortedPlans {
-            if let day = repository.nextDay(of: plan) { return .planDay(plan, day) }
-        }
+        // Dieselbe Regel wie die Karte „Heute“ auf Home.
+        if let upNext = UpNextPlanDay.find(in: plans) { return .planDay(upNext.plan, upNext.day) }
         return .free
     }
 
@@ -180,28 +188,11 @@ public struct TrainingView: View {
         }
     }
 
-    /// Übungskatalog: kein Trainingsstart, darum eigener Abschnitt statt Schnellaktion.
+    /// Übungskatalog, Skills und Ziele als drei Kacheln mit Stand (Variante 8A, 09.12.2026).
     private var librarySection: some View {
         VStack(alignment: .leading, spacing: GravitySpacing.small) {
             SectionHeader("Bibliothek")
-            GravityPanel {
-                PanelButtonRow(
-                    title: String(localized: "Übungen"),
-                    subtitle: String(localized: "Katalog, eigene Übungen und Verlauf je Übung"),
-                    systemImage: "list.bullet",
-                    tint: GravityColor.Data.strength
-                ) {
-                    onAction(.openExercises)
-                }
-                PanelButtonRow(
-                    title: String(localized: "Skills"),
-                    subtitle: String(localized: "Calisthenics-Stufen, Skill-Baum und Max-Tests"),
-                    systemImage: "sparkles",
-                    tint: GravityColor.highlight
-                ) {
-                    onAction(.openSkills)
-                }
-            }
+            LibraryTiles(onAction: onAction)
         }
     }
 

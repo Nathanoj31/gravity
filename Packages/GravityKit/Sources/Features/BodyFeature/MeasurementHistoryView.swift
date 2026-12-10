@@ -100,8 +100,14 @@ struct MeasurementHistoryView: View {
         return DetailHeader(
             value: current.map { series.format($0) } ?? "–",
             caption: "\(showsTrend ? String(localized: "Trend") : String(localized: "Aktuell")) · \(GravityFormat.dateRange(range.interval()))",
-            rating: change.map { series.formatChange($0) },
-            ratingColor: GravityColor.body
+            change: change.map { difference in
+                MetricTrend(
+                    text: series.formatChange(difference),
+                    direction: abs(difference) < 1e-9 ? .unchanged : (difference > 0 ? .increase : .decrease),
+                    isImprovement: nil
+                )
+            },
+            changeCaption: String(localized: "im Zeitraum")
         )
     }
 

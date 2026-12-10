@@ -202,12 +202,16 @@ public extension WorkoutEditor {
     // MARK: Pausen (WO-12)
 
     /// Smarte Pause nach einem abgehakten Satz oder `nil` für keine Pause.
+    /// Schwere Sätze (Grundübung bis 5 Wdh., RIR 0, Versagen) bekommen einen Zuschlag, außer die Pause steht fest im Plan.
     func restSeconds(after group: SetGroup, in entry: WorkoutExercise, policy: SmartRestPolicy) -> Int? {
-        policy.restSeconds(
+        let set = group.userSets.first
+        return policy.restSeconds(
             after: group.type,
             demand: demand(of: entry),
             exerciseDefault: target(for: entry).restSeconds,
-            continuesSuperset: continuesSuperset(entry)
+            continuesSuperset: continuesSuperset(entry),
+            intensity: SetIntensity(reps: set?.reps, rir: set?.rir),
+            isFixed: plannedEntry(for: entry)?.restSeconds != nil
         )
     }
 
@@ -227,9 +231,10 @@ public extension WorkoutEditor {
         )
     }
 
-    /// Arbeitsgewicht: Overload-Vorschlag, sonst erster offener Arbeitssatz, sonst das letzte Mal.
+    /// Arbeitsgewicht: Tagesziel mit gleichem Gewicht, sonst erster offener Arbeitssatz, sonst das letzte Mal.
+    /// Ein vorgeschlagenes neues Gewicht zählt erst, wenn es übernommen ist (dann steht es im Satz).
     private func plannedWorkingWeight(for entry: WorkoutExercise) -> Double? {
-        if let suggestion = overloadSuggestion(for: entry) { return suggestion.weight }
+        if let target = targetValues(for: entry)?.weight { return target }
         let working = entry.setGroups.filter { $0.type != .warmup }
         if let weight = working.compactMap({ $0.sets.first?.weight }).first { return weight }
         let lastTime = lastPerformance(for: entry)
@@ -252,7 +257,7 @@ public extension WorkoutEditor {
     }
 
     /// Arbeitssätze der letzten Einheiten auf demselben Gerät, neueste zuerst.
-    private func recentResults(for entry: WorkoutExercise, limit: Int) -> [[WorkingSetResult]] {
+    internal func recentResults(for entry: WorkoutExercise, limit: Int) -> [[WorkingSetResult]] {
         guard let exercise = entry.exercise else { return [] }
         let key = "\(entry.id)|\(exercise.id)|\(entry.variant?.id.uuidString ?? "-")"
         if let cached = recentResultsCache[key] { return Array(cached.prefix(limit)) }

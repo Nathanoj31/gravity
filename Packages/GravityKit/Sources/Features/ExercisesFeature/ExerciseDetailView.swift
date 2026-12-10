@@ -33,7 +33,11 @@ public struct ExerciseDetailView: View {
         } content: {
             infoPanel
             SkillStagePanel(exercise: exercise)
+            ExerciseGoalsPanel(exercise: exercise, repository: repository)
             ExerciseHistoryPanels(history: history)
+            if exercise.isUnilateral {
+                SideBalancePanel(history: history)
+            }
             VariantsSection(exercise: exercise, repository: repository) { sheet = $0 }
             NotesSection(exercise: exercise, repository: repository) { sheet = $0 }
             AlternativesSection(exercise: exercise, repository: repository, errorMessage: $errorMessage) { sheet = .alternative }
@@ -45,29 +49,46 @@ public struct ExerciseDetailView: View {
         .errorAlert($errorMessage)
     }
 
+    /// Angaben als Muskelfigur mit Kurzinfos daneben (Variante 17A, 09.12.2026).
     private var infoPanel: some View {
-        GravityPanel("Angaben") {
-            PanelRow("Typ", value: exercise.kind.displayName, systemImage: "square.grid.2x2.fill", color: GravityColor.strength)
-            PanelRow("Equipment", value: exercise.equipment.displayName, systemImage: "dumbbell.fill", color: GravityColor.strength)
-            if exercise.isUnilateral {
-                PanelRow("Ausführung", value: String(localized: "Einseitig"), systemImage: "arrow.left.and.right", color: GravityColor.cardio)
+        let primary = exercise.muscles(.primary)
+        let secondary = exercise.muscles(.secondary).subtracting(primary)
+        let facts = [
+            exercise.kind.displayName,
+            exercise.equipment.displayName,
+            exercise.isUnilateral ? String(localized: "Einseitig") : nil,
+        ].compactMap(\.self).joined(separator: " · ")
+        return HStack(spacing: GravitySpacing.medium) {
+            ExerciseThumbnail(primary: primary, secondary: secondary, kind: exercise.kind, size: 96)
+            VStack(alignment: .leading, spacing: 6) {
+                if !primary.isEmpty {
+                    HStack(alignment: .firstTextBaseline, spacing: GravitySpacing.xxSmall) {
+                        Text(MuscleSelectionView.summary(primary))
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(GravityColor.Data.strength)
+                        if !secondary.isEmpty {
+                            Text("· \(MuscleSelectionView.summary(secondary))")
+                                .font(.subheadline)
+                                .foregroundStyle(GravityColor.textSecondary)
+                        }
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                }
+                Text(facts)
+                    .font(.footnote)
+                    .foregroundStyle(GravityColor.textSecondary)
+                if let rest = exercise.defaultRestSeconds {
+                    Text("Pause \(GravityFormat.clock(TimeInterval(rest)))")
+                        .font(.footnote)
+                        .monospacedDigit()
+                        .foregroundStyle(GravityColor.textSecondary)
+                }
             }
-            PanelRow(
-                "Primär",
-                value: MuscleSelectionView.summary(exercise.muscles(.primary)),
-                systemImage: "figure.strengthtraining.traditional",
-                color: GravityColor.Data.strength
-            )
-            PanelRow(
-                "Sekundär",
-                value: MuscleSelectionView.summary(exercise.muscles(.secondary)),
-                systemImage: "figure.cooldown",
-                color: GravityColor.textSecondary
-            )
-            if let rest = exercise.defaultRestSeconds {
-                PanelRow("Pause", value: GravityFormat.clock(TimeInterval(rest)), systemImage: "timer", color: GravityColor.warning)
-            }
+            Spacer(minLength: 0)
         }
+        .padding(GravitySpacing.medium)
+        .panelSurface()
+        .accessibilityElement(children: .combine)
     }
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {

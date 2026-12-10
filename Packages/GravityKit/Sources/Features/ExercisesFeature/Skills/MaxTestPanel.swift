@@ -3,7 +3,8 @@ import DesignSystem
 import Domain
 import SwiftUI
 
-/// Max-Tests (CA-09): letzte Ergebnisse je Übung mit Verlauf, Erinnerungs-Abstand und Start.
+/// Max-Tests (CA-09) als Kacheln mit Fälligkeit (Variante 20A, 09.12.2026): letzter Wert je Übung,
+/// oben rechts wann der nächste Test fällig ist (antippen ändert die Erinnerung), darunter ein leiser Start-Knopf.
 struct MaxTestPanel: View {
     let report: MaxTestReport
     let canStart: Bool
@@ -11,46 +12,104 @@ struct MaxTestPanel: View {
 
     @AppStorage(MaxTestReminder.intervalKey) private var intervalWeeks = MaxTestReminder.defaultIntervalWeeks
 
+    private let columns = Array(repeating: GridItem(.flexible(), spacing: GravitySpacing.xSmall), count: 3)
+
     var body: some View {
-        GravityPanel(String(localized: "Max-Test"), footer: footer) {
+        VStack(alignment: .leading, spacing: GravitySpacing.small) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Max-Test")
+                    .font(GravityFont.sectionTitle)
+                    .foregroundStyle(GravityColor.textPrimary)
+                Spacer(minLength: GravitySpacing.small)
+                reminderMenu
+            }
             if report.entries.isEmpty {
                 PanelNote(
                     text: String(localized: "Teste alle paar Wochen, wie viele saubere Wdh. bzw. wie lange Halten du schaffst."),
                     systemImage: "flag.checkered"
                 )
-            }
-            ForEach(report.entries.prefix(6)) { entry in
-                NavigationLink(value: ExerciseRoute.detail(entry.exerciseID)) {
-                    PanelRow(entry.name, value: value(entry.latest?.value, kind: entry.kind), detail: history(entry))
-                }
-                .buttonStyle(.plain)
-            }
-            Menu {
-                Picker("Erinnerung", selection: $intervalWeeks) {
-                    ForEach(MaxTestReminder.options, id: \.self) { weeks in
-                        Text(intervalText(weeks)).tag(weeks)
+            } else {
+                LazyVGrid(columns: columns, spacing: GravitySpacing.xSmall) {
+                    ForEach(report.entries.prefix(6)) { entry in
+                        NavigationLink(value: ExerciseRoute.detail(entry.exerciseID)) {
+                            tile(entry)
+                        }
+                        .buttonStyle(.plain)
                     }
                 }
-            } label: {
-                PanelRow(String(localized: "Erinnerung"), value: intervalText(intervalWeeks), systemImage: "bell.fill", color: GravityColor.warning)
             }
-            PanelButtonRow(
-                title: String(localized: "Max-Test starten"),
-                subtitle: canStart ? startSubtitle : String(localized: "Erst das laufende Training beenden"),
-                systemImage: "flag.checkered",
-                tint: GravityColor.highlight
-            ) {
-                onStart()
+            Button(action: onStart) {
+                Text(canStart ? String(localized: "Max-Test starten") : String(localized: "Erst das laufende Training beenden"))
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(GravityColor.textPrimary)
+                    .frame(maxWidth: .infinity, minHeight: 40)
+                    .overlay(Capsule().strokeBorder(GravityColor.textPrimary.opacity(0.14), lineWidth: 1.5))
+                    .contentShape(.capsule)
             }
+            .buttonStyle(.plain)
             .disabled(!canStart)
+            .accessibilityHint(startSubtitle)
         }
     }
 
-    private var footer: String? {
-        guard let due = report.nextDue(intervalWeeks: intervalWeeks) else { return nil }
+    private func tile(_ entry: MaxTestReport.Entry) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(entry.name)
+                .font(.caption)
+                .foregroundStyle(GravityColor.textSecondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+            Text(value(entry.latest?.value, kind: entry.kind))
+                .font(.headline)
+                .monospacedDigit()
+                .foregroundStyle(GravityColor.textPrimary)
+                .lineLimit(1)
+            if let history = history(entry) {
+                Text(history)
+                    .font(.caption2)
+                    .monospacedDigit()
+                    .foregroundStyle(GravityColor.textTertiary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(GravitySpacing.small)
+        .panelSurface()
+        .accessibilityElement(children: .combine)
+    }
+
+    private var reminderMenu: some View {
+        Menu {
+            Picker("Erinnerung", selection: $intervalWeeks) {
+                ForEach(MaxTestReminder.options, id: \.self) { weeks in
+                    Text(intervalText(weeks)).tag(weeks)
+                }
+            }
+        } label: {
+            Text(dueText)
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(isDue ? GravityColor.Status.warning : GravityColor.textSecondary)
+                .contentShape(.rect)
+        }
+        .accessibilityHint("Erinnerung ändern")
+    }
+
+    private var isDue: Bool {
+        guard let due = report.nextDue(intervalWeeks: intervalWeeks) else { return false }
         return due <= .now
-            ? String(localized: "Der nächste Test ist fällig.")
-            : String(localized: "Nächster Test ab \(GravityFormat.day(due)).")
+    }
+
+    private var dueText: String {
+        guard intervalWeeks > 0 else { return String(localized: "Erinnerung aus") }
+        guard let due = report.nextDue(intervalWeeks: intervalWeeks) else { return intervalText(intervalWeeks) }
+        let calendar = Calendar.current
+        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: .now), to: calendar.startOfDay(for: due)).day ?? 0
+        switch days {
+        case ...0: return String(localized: "Jetzt fällig")
+        case 1..<14: return String(localized: "fällig in \(GravityFormat.count(days, "Tag", "Tagen"))")
+        default: return String(localized: "fällig in \(GravityFormat.count(days / 7, "Woche", "Wochen"))")
+        }
     }
 
     private var startSubtitle: String {

@@ -90,6 +90,27 @@ struct ProgressionEngineTests {
         #expect(policy.restSeconds(after: .working, demand: squat, exerciseDefault: nil, continuesSuperset: true) == nil)
     }
 
+    @Test func hardSetsGetLongerRest() {
+        let policy = SmartRestPolicy()
+        let heavy = SetIntensity(reps: 5)
+        // Schwere Grundübung mit 5 Wdh.: 30 s mehr, auch auf eine an der Übung hinterlegte Pause.
+        #expect(policy.restSeconds(after: .working, demand: .heavyCompound, exerciseDefault: nil, continuesSuperset: false, intensity: heavy) == 210)
+        #expect(policy.restSeconds(after: .working, demand: .compound, exerciseDefault: 150, continuesSuperset: false, intensity: heavy) == 180)
+        // Isolation mit wenigen Wdh. bleibt, bis zum Versagen aber mehr.
+        #expect(policy.restSeconds(after: .working, demand: .isolation, exerciseDefault: nil, continuesSuperset: false, intensity: heavy) == 90)
+        #expect(policy.restSeconds(after: .failure, demand: .isolation, exerciseDefault: nil, continuesSuperset: false) == 120)
+        #expect(policy.restSeconds(
+            after: .working, demand: .isolation, exerciseDefault: nil, continuesSuperset: false, intensity: SetIntensity(reps: 12, rir: 0)
+        ) == 120)
+        // Normale Sätze und fest im Plan eingestellte Pausen bleiben unverändert.
+        #expect(policy.restSeconds(
+            after: .working, demand: .heavyCompound, exerciseDefault: nil, continuesSuperset: false, intensity: SetIntensity(reps: 8)
+        ) == 180)
+        #expect(policy.restSeconds(
+            after: .working, demand: .heavyCompound, exerciseDefault: 120, continuesSuperset: false, intensity: heavy, isFixed: true
+        ) == 120)
+    }
+
     @Test func deloadReasons() {
         let advisor = DeloadAdvisor()
         let stagnant: [Double] = [100, 102, 101, 100, 102]

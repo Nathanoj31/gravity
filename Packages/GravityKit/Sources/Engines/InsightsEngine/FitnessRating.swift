@@ -50,13 +50,18 @@ public enum VO2MaxRating {
 
     /// Ohne Alter gilt die Gruppe bis 39, ohne Geschlecht der Mittelwert beider Tabellen.
     public static func rating(_ value: Double, age: Int?, sex: HealthSex?) -> FitnessRating {
+        FitnessRating.rate(value, bounds: bounds(age: age, sex: sex))
+    }
+
+    /// Untere Grenzen von „Unterdurchschnittlich“, „Durchschnittlich“, „Überdurchschnittlich“ und „Hoch“,
+    /// z. B. für eine Skala mit Markierung.
+    public static func bounds(age: Int?, sex: HealthSex?) -> [Double] {
         let group = min(max(((age ?? 35) - 20) / 10, 0), male.count - 1)
-        let bounds: [Double] = switch sex {
+        return switch sex {
         case .male: male[group]
         case .female: female[group]
         case .other, nil: zip(male[group], female[group]).map { ($0 + $1) / 2 }
         }
-        return FitnessRating.rate(value, bounds: bounds)
     }
 }
 

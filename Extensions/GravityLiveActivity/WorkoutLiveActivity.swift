@@ -17,8 +17,9 @@ enum ActivityColor {
 
 /// Live Activity auf dem Sperrbildschirm und in der Dynamic Island (SY-01, SY-02).
 ///
-/// Sperrbildschirm: Kopfzeile mit Training, Puls und Dauer, darunter groß die Übung bzw. die Pause,
-/// Satz-Fortschritt, die nächste Übung und Knöpfe. Bewusst ohne leuchtenden Rand.
+/// Sperrbildschirm: Kopfzeile mit Übung, Puls und Dauer, darunter groß die Werte des nächsten Satzes
+/// bzw. der Pausen-Countdown, darunter eine eigene Knopfzeile über die volle Breite. So wird nichts
+/// abgeschnitten, auch nicht bei langen Werten. Bewusst ohne leuchtenden Rand.
 struct WorkoutLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: WorkoutActivityAttributes.self) { context in
@@ -57,22 +58,18 @@ private struct LockScreenView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             TopRow(attributes: attributes, state: state)
-            HStack(alignment: .center, spacing: 12) {
-                MainStatus(state: state)
-                Spacer(minLength: 4)
+            MainStatus(state: state)
+            if state.hasActions {
                 ActionButtons(state: state)
             }
             ProgressRow(state: state)
-            if let next = state.nextExerciseName {
-                NextExerciseLine(name: next, values: state.nextExerciseSet)
-            }
         }
         .foregroundStyle(.white)
         .padding(14)
     }
 }
 
-/// Training, Spind, Puls und Dauer in einer ruhigen Kopfzeile.
+/// Übung, Spind, Puls und Dauer in einer Kopfzeile.
 private struct TopRow: View {
     let attributes: WorkoutActivityAttributes
     let state: WorkoutActivityAttributes.ContentState
@@ -81,7 +78,8 @@ private struct TopRow: View {
         HStack(spacing: 8) {
             Image(systemName: "dumbbell.fill")
                 .foregroundStyle(ActivityColor.accent)
-            Text(attributes.workoutTitle)
+            Text(state.exerciseName)
+                .foregroundStyle(.white)
                 .lineLimit(1)
             if let locker = state.lockerNumber {
                 Label(locker, systemImage: "lock.fill")
@@ -92,6 +90,7 @@ private struct TopRow: View {
             Spacer(minLength: 4)
             if let heartRate = state.heartRate {
                 HeartRateLabel(value: heartRate)
+                    .fixedSize()
             }
             Text(timerInterval: attributes.startedAt...Date.distantFuture, countsDown: false)
                 .monospacedDigit()
@@ -103,41 +102,59 @@ private struct TopRow: View {
     }
 }
 
-/// Übung mit Satz und Werten, während der Pause stattdessen der große Countdown.
+/// Groß die Werte des nächsten Satzes, rechts daneben der Satz. In der Pause der Countdown, rechts was danach kommt.
 private struct MainStatus: View {
     let state: WorkoutActivityAttributes.ContentState
 
     var body: some View {
-        if let rest = state.restInterval() {
-            VStack(alignment: .leading, spacing: 0) {
-                Text("Pause · danach \(state.setLabel)")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(ActivityColor.secondary)
-                    .lineLimit(1)
+        HStack(alignment: .lastTextBaseline, spacing: 12) {
+            if let rest = state.restInterval() {
                 Text(timerInterval: rest, countsDown: true)
                     .font(.system(size: 34, weight: .bold, design: .rounded))
                     .monospacedDigit()
                     .foregroundStyle(ActivityColor.accent)
                     .lineLimit(1)
-            }
-        } else {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(state.exerciseName)
-                    .font(.title3.weight(.bold))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                Text(setDetail)
-                    .font(.subheadline.weight(.medium))
-                    .monospacedDigit()
-                    .foregroundStyle(ActivityColor.secondary)
-                    .lineLimit(1)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .trailing, spacing: 1) {
+                    Text("Danach \(state.setLabel)")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(ActivityColor.tertiary)
+                    if let values = state.nextSet {
+                        Text(values)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(ActivityColor.secondary)
+                    }
+                }
+                .monospacedDigit()
+                .lineLimit(1)
+                .fixedSize()
+            } else {
+                SetValuesText(state: state, size: 34)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if state.nextSet != nil {
+                    Text(state.setLabel)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(ActivityColor.secondary)
+                        .lineLimit(1)
+                        .fixedSize()
+                }
             }
         }
     }
+}
 
-    private var setDetail: String {
-        guard let values = state.nextSet else { return state.setLabel }
-        return "\(state.setLabel) · \(values)"
+/// „80 kg × 8“ groß und gut lesbar; ohne Werte steht dort der Satz („Satz 2 von 4“).
+private struct SetValuesText: View {
+    let state: WorkoutActivityAttributes.ContentState
+    let size: CGFloat
+
+    var body: some View {
+        Text(state.nextSet ?? state.setLabel)
+            .font(.system(size: state.nextSet == nil ? size * 0.7 : size, weight: .bold, design: .rounded))
+            .monospacedDigit()
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+            .contentTransition(.numericText())
     }
 }
 
@@ -155,84 +172,63 @@ private struct ProgressRow: View {
                 ForEach(0..<min(state.exerciseSetsTotal, 12), id: \.self) { index in
                     Capsule()
                         .fill(index < state.exerciseSetsDone ? ActivityColor.accent : ActivityColor.muted)
-                        .frame(height: 6)
+                        .frame(height: 5)
                 }
             }
         }
     }
 }
 
-/// „Danach: Rudern · 60 kg × 10“.
-private struct NextExerciseLine: View {
-    let name: String
-    let values: String?
-
-    var body: some View {
-        HStack(spacing: 6) {
-            Image(systemName: "arrow.turn.down.right")
-                .foregroundStyle(ActivityColor.tertiary)
-            Text("Danach")
-                .foregroundStyle(ActivityColor.tertiary)
-            Text(name)
-                .foregroundStyle(ActivityColor.secondary)
-                .lineLimit(1)
-            if let values {
-                Text(values)
-                    .foregroundStyle(ActivityColor.tertiary)
-                    .monospacedDigit()
-                    .lineLimit(1)
-            }
-        }
-        .font(.footnote.weight(.medium))
-    }
-}
-
-/// Buttons laufen als App Intents im Prozess der App (SY-02).
-/// Ohne Pause: Satz abhaken. In der Pause: +15 s und Überspringen.
+/// Eigene Knopfzeile über die volle Breite, damit die Werte darüber nie abgeschnitten werden.
+/// Ohne Pause: −1, +1 und breit „Erledigt“. In der Pause: +15 s und breit „Überspringen“.
+/// Die Knöpfe laufen als App Intents im Prozess der App (SY-02).
 private struct ActionButtons: View {
     let state: WorkoutActivityAttributes.ContentState
+    var height: CGFloat = 44
 
     var body: some View {
         HStack(spacing: 8) {
             if state.restInterval() != nil {
                 Button(intent: ExtendRestIntent()) {
-                    Text("+15")
+                    Text("+15 s")
                         .font(.subheadline.weight(.bold).monospacedDigit())
-                        .frame(width: 46, height: 46)
-                        .background(ActivityColor.button, in: .circle)
+                        .frame(width: 76, height: height)
+                        .background(ActivityColor.button, in: .capsule)
                 }
                 .accessibilityLabel("Pause um 15 Sekunden verlängern")
                 Button(intent: SkipRestIntent()) {
-                    Image(systemName: "forward.end.fill")
-                        .font(.headline)
+                    Label("Überspringen", systemImage: "forward.end.fill")
+                        .font(.subheadline.weight(.bold))
                         .foregroundStyle(.black)
-                        .frame(width: 60, height: 46)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: height)
                         .background(.white, in: .capsule)
                 }
                 .accessibilityLabel("Pause überspringen")
-            } else if state.exerciseSetsDone < state.exerciseSetsTotal {
+            } else if state.hasOpenSet {
                 // Wdh. anpassen, bevor der Satz abgehakt wird, ohne das iPhone zu entsperren.
                 if state.nextSet != nil {
                     Button(intent: AdjustRepsIntent(delta: -1)) {
                         Text("−1")
-                            .font(.subheadline.weight(.bold).monospacedDigit())
-                            .frame(width: 40, height: 46)
-                            .background(ActivityColor.button, in: .circle)
+                            .font(.headline.weight(.bold).monospacedDigit())
+                            .frame(width: 64, height: height)
+                            .background(ActivityColor.button, in: .capsule)
                     }
                     .accessibilityLabel("Eine Wiederholung weniger")
                     Button(intent: AdjustRepsIntent(delta: 1)) {
                         Text("+1")
-                            .font(.subheadline.weight(.bold).monospacedDigit())
-                            .frame(width: 40, height: 46)
-                            .background(ActivityColor.button, in: .circle)
+                            .font(.headline.weight(.bold).monospacedDigit())
+                            .frame(width: 64, height: height)
+                            .background(ActivityColor.button, in: .capsule)
                     }
                     .accessibilityLabel("Eine Wiederholung mehr")
                 }
                 Button(intent: CompleteSetIntent()) {
-                    Image(systemName: "checkmark")
-                        .font(.headline.weight(.bold))
+                    Label("Erledigt", systemImage: "checkmark")
+                        .font(.subheadline.weight(.bold))
                         .foregroundStyle(.black)
-                        .frame(width: 60, height: 46)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: height)
                         .background(.white, in: .capsule)
                 }
                 .accessibilityLabel("Satz erledigt")
@@ -241,6 +237,13 @@ private struct ActionButtons: View {
         .buttonStyle(.plain)
         .foregroundStyle(.white)
     }
+}
+
+private extension WorkoutActivityAttributes.ContentState {
+    var hasOpenSet: Bool { exerciseSetsDone < exerciseSetsTotal }
+
+    /// Ob die Knopfzeile etwas zu zeigen hat.
+    var hasActions: Bool { restInterval() != nil || hasOpenSet }
 }
 
 private struct HeartRateLabel: View {
@@ -282,6 +285,7 @@ private struct ExpandedLeading: View {
                 .font(.headline)
                 .lineLimit(1)
             Text(state.restInterval() == nil ? state.setLabel : String(localized: "Danach: \(state.exerciseName)"))
+                .monospacedDigit()
                 .font(.caption.weight(.medium))
                 .foregroundStyle(ActivityColor.secondary)
                 .lineLimit(1)
@@ -318,43 +322,42 @@ private struct ExpandedTrailing: View {
     }
 }
 
+/// Unten in der aufgeklappten Insel: groß die Werte bzw. was nach der Pause kommt, darunter die Knöpfe in eigener Zeile.
 private struct ExpandedBottom: View {
     let state: WorkoutActivityAttributes.ContentState
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            ProgressRow(state: state)
-            HStack(alignment: .center) {
-                if state.restInterval() == nil, let values = state.nextSet {
-                    Text(values)
-                        .font(.title3.weight(.semibold))
-                        .monospacedDigit()
-                        .lineLimit(1)
-                } else if let next = state.nextExerciseName {
-                    NextExerciseLine(name: next, values: state.nextExerciseSet)
-                } else {
-                    Text(state.setLabel)
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(ActivityColor.secondary)
-                }
-                Spacer(minLength: 4)
-                ActionButtons(state: state)
+        VStack(alignment: .leading, spacing: 8) {
+            if state.restInterval() == nil {
+                SetValuesText(state: state, size: 28)
+            } else if let values = state.nextSet {
+                Text(values)
+                    .font(.headline)
+                    .monospacedDigit()
+                    .foregroundStyle(ActivityColor.secondary)
+                    .lineLimit(1)
+            }
+            if state.hasActions {
+                ActionButtons(state: state, height: 40)
             }
         }
         .padding(.horizontal, 4)
     }
 }
 
-/// Kompakt links: Pausen-Ring bzw. Hantel.
+/// Kompakt links: was als Nächstes kommt, kurz als „80×8“ (Variante 16A). Ohne Werte die Hantel.
 private struct CompactLeading: View {
     let state: WorkoutActivityAttributes.ContentState
 
     var body: some View {
-        if let rest = state.restInterval() {
-            ProgressView(timerInterval: rest, countsDown: true) { EmptyView() } currentValueLabel: { EmptyView() }
-                .progressViewStyle(.circular)
-                .tint(ActivityColor.accent)
-                .frame(width: 20, height: 20)
+        if let values = CompactValues.make(state.nextSet ?? state.nextExerciseSet) {
+            Text(values)
+                .font(.system(.subheadline, design: .rounded).weight(.semibold))
+                .monospacedDigit()
+                .foregroundStyle(.white)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .frame(maxWidth: 64, alignment: .leading)
         } else {
             Image(systemName: "dumbbell.fill")
                 .foregroundStyle(ActivityColor.accent)
@@ -362,7 +365,7 @@ private struct CompactLeading: View {
     }
 }
 
-/// Kompakt rechts: Pausen-Countdown in Akzentfarbe, sonst die Trainingsdauer.
+/// Kompakt rechts: in der Pause der Countdown in Akzentfarbe, sonst der Satz der Übung („2/3“).
 private struct CompactTrailing: View {
     let attributes: WorkoutActivityAttributes
     let state: WorkoutActivityAttributes.ContentState
@@ -372,6 +375,9 @@ private struct CompactTrailing: View {
             if let rest = state.restInterval() {
                 Text(timerInterval: rest, countsDown: true)
                     .foregroundStyle(ActivityColor.accent)
+            } else if state.exerciseSetsTotal > 0 {
+                Text(verbatim: "\(min(state.exerciseSetsDone + 1, state.exerciseSetsTotal))/\(state.exerciseSetsTotal)")
+                    .foregroundStyle(.white)
             } else {
                 Text(timerInterval: attributes.startedAt...Date.distantFuture, countsDown: false)
                     .foregroundStyle(.white)
@@ -381,6 +387,19 @@ private struct CompactTrailing: View {
         .monospacedDigit()
         .multilineTextAlignment(.trailing)
         .frame(width: 50, alignment: .trailing)
+    }
+}
+
+/// Kurzform der Satzwerte für die kleine Insel: „80 kg × 8“ → „80×8“.
+enum CompactValues {
+    static func make(_ values: String?) -> String? {
+        guard let values, !values.isEmpty else { return nil }
+        let units = [" kg", " lbs", " lb", " Wdh.", " s"]
+        var result = values
+        for unit in units {
+            result = result.replacingOccurrences(of: unit, with: "")
+        }
+        return result.replacingOccurrences(of: " × ", with: "×")
     }
 }
 

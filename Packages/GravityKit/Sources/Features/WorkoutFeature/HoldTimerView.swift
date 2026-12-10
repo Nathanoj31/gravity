@@ -4,9 +4,10 @@ import UIKit
 
 /// Stoppuhr für Halte-Übungen wie Front Lever, L-Sit oder Handstand (CA-02).
 ///
-/// Erst 3 Sekunden Countdown zum In-Position-Gehen, dann läuft die Zeit. Bei der Zielzeit vibriert es
-/// und der Ring wird grün; die Uhr läuft weiter. Ein Tipp irgendwo auf den Bildschirm stoppt und hakt
-/// den Satz ab. Bewusst bildschirmfüllend, damit man ihn beim Loslassen ohne Zielen trifft.
+/// Erst 3 Sekunden Countdown zum In-Position-Gehen, dann läuft die Zeit als riesige Zahl in ganzen
+/// Sekunden, aus zwei Metern lesbar (Variante 12C). Bei der Zielzeit vibriert es und der ganze Bildschirm
+/// wird grün; die Uhr läuft weiter. Ein Tipp irgendwo stoppt und hakt den Satz ab (gespeichert wird
+/// die genaue Zeit). Bewusst bildschirmfüllend, damit man ihn beim Loslassen ohne Zielen trifft.
 struct HoldTimerView: View {
     let title: String
     /// Zielzeit in Sekunden (vorheriger Satz, letztes Mal oder Plan).
@@ -27,7 +28,8 @@ struct HoldTimerView: View {
                 .contentShape(.rect)
                 .onTapGesture { stop(at: context.date) }
         }
-        .background(GravityColor.background.ignoresSafeArea())
+        .background((targetReached ? Self.reachedFill : GravityColor.background).ignoresSafeArea())
+        .animation(.easeInOut(duration: 0.4), value: targetReached)
         .overlay(alignment: .topLeading) { closeButton }
         .task { await run() }
         .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
@@ -38,53 +40,45 @@ struct HoldTimerView: View {
         .gravityTheme()
     }
 
+    /// Dunkles Grün für „Ziel geschafft“, hell genug, um es aus dem Augenwinkel zu sehen.
+    static let reachedFill = Color(hex: 0x173D22)
+
     private func content(elapsed: Double) -> some View {
-        VStack(spacing: GravitySpacing.large) {
+        VStack(spacing: GravitySpacing.medium) {
+            Spacer(minLength: 0)
             Text(title)
                 .font(.title3.weight(.semibold))
-                .foregroundStyle(GravityColor.textSecondary)
+                .foregroundStyle(targetReached ? Self.reachedText : GravityColor.textSecondary)
                 .multilineTextAlignment(.center)
                 .lineLimit(2)
-            ZStack {
-                Circle()
-                    .stroke(GravityColor.surfaceElevated, lineWidth: 14)
-                Circle()
-                    .trim(from: 0, to: progress(elapsed))
-                    .stroke(ringColor, style: StrokeStyle(lineWidth: 14, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-                centerText(elapsed: elapsed)
-            }
-            .frame(width: 280, height: 280)
-            Text(hint)
-                .font(.headline)
-                .foregroundStyle(GravityColor.textSecondary)
+            Text(holdStartedAt == nil ? "\(countdown)" : Self.format(elapsed))
+                .font(.system(size: 180, weight: .heavy, design: .rounded))
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.4)
+                .foregroundStyle(GravityColor.textPrimary)
+                .contentTransition(.numericText(countsDown: holdStartedAt == nil))
+                .animation(.snappy, value: holdStartedAt == nil ? countdown : Int(elapsed))
+            Text(status)
+                .font(.title3.weight(.bold).monospacedDigit())
+                .foregroundStyle(targetReached ? GravityColor.Status.success : GravityColor.textTertiary)
                 .multilineTextAlignment(.center)
+            Spacer(minLength: 0)
+            Text(hint)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(targetReached ? Self.reachedText : GravityColor.textTertiary)
         }
         .padding(GravitySpacing.large)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    @ViewBuilder
-    private func centerText(elapsed: Double) -> some View {
-        VStack(spacing: GravitySpacing.xxSmall) {
-            if holdStartedAt == nil {
-                Text("\(countdown)")
-                    .font(.system(size: 110, weight: .bold, design: .rounded))
-                    .foregroundStyle(GravityColor.textPrimary)
-                    .contentTransition(.numericText(countsDown: true))
-                    .animation(.snappy, value: countdown)
-            } else {
-                Text(Self.format(elapsed))
-                    .font(.system(size: 76, weight: .bold, design: .rounded))
-                    .monospacedDigit()
-                    .foregroundStyle(targetReached ? GravityColor.Status.success : GravityColor.textPrimary)
-            }
-            if let target {
-                Text("Ziel \(GravityFormat.clock(target))")
-                    .font(.subheadline.weight(.semibold).monospacedDigit())
-                    .foregroundStyle(GravityColor.textTertiary)
-            }
-        }
+    private static let reachedText = Color(hex: 0xBFE8C8)
+
+    /// Unter der Zahl: Ziel bzw. „Ziel geschafft · weiter halten“.
+    private var status: String {
+        if targetReached { return String(localized: "Ziel geschafft · weiter halten") }
+        if let target { return String(localized: "Ziel \(GravityFormat.clock(target))") }
+        return holdStartedAt == nil ? "" : String(localized: "Sekunden")
     }
 
     private var closeButton: some View {
@@ -103,18 +97,7 @@ struct HoldTimerView: View {
     }
 
     private var hint: String {
-        if holdStartedAt == nil { return String(localized: "In Position gehen …") }
-        return targetReached ? String(localized: "Ziel erreicht! Tippen zum Stoppen") : String(localized: "Tippen zum Stoppen")
-    }
-
-    private var ringColor: Color {
-        targetReached ? GravityColor.Status.success : GravityColor.accent
-    }
-
-    private func progress(_ elapsed: Double) -> Double {
-        guard holdStartedAt != nil else { return 0 }
-        guard let target, target > 0 else { return 1 }
-        return min(elapsed / target, 1)
+        holdStartedAt == nil ? String(localized: "In Position gehen …") : String(localized: "Tippen irgendwo = Stopp")
     }
 
     /// Countdown, Start und Ziel nacheinander; bricht ab, sobald die Ansicht schließt.
@@ -141,10 +124,10 @@ struct HoldTimerView: View {
         dismiss()
     }
 
-    /// Sekunden mit Zehnteln unter einer Minute („12,3“), darüber als Uhrzeit.
+    /// Ganze Sekunden unter einer Minute („21“), darüber als Uhrzeit („1:05“).
     static func format(_ seconds: Double) -> String {
-        guard seconds < 60 else { return GravityFormat.clock(seconds) }
-        let tenths = (max(seconds, 0) * 10).rounded(.down) / 10
-        return tenths.formatted(.number.precision(.fractionLength(1)))
+        let whole = max(seconds, 0).rounded(.down)
+        guard whole < 60 else { return GravityFormat.clock(whole) }
+        return "\(Int(whole))"
     }
 }

@@ -2,50 +2,42 @@ import DesignSystem
 import MusicService
 import SwiftUI
 
-/// Musiksteuerung im Live-Workout (WO-23): Titel, Play/Pause, vor und zurück.
+/// Musiksteuerung im Live-Workout (WO-23), offen ohne Kasten: Cover, Titel und Interpret, rechts zurück,
+/// ein weißer runder Play/Pause-Knopf und weiter.
 struct MusicBar: View {
     let music: any MusicControlling
 
     var body: some View {
         HStack(spacing: GravitySpacing.small) {
-            Image(systemName: "music.note")
-                .font(.title3)
-                .foregroundStyle(GravityColor.recovery)
-                .frame(width: 32)
+            MusicArtwork(url: music.state.track?.artworkURL)
             switch music.state {
             case .notConnected, .connecting:
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(music.serviceName).font(.subheadline.weight(.semibold))
-                    Text(music.state == .connecting ? "Verbinde…" : "Nicht verbunden")
-                        .font(.caption)
-                        .foregroundStyle(GravityColor.textSecondary)
-                }
-                Spacer()
+                trackText(music.serviceName, music.state == .connecting ? String(localized: "Verbinde…") : String(localized: "Nicht verbunden"))
+                Spacer(minLength: 0)
                 connectButton
             case .idle:
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(music.serviceName).font(.subheadline.weight(.semibold))
-                    Text("Bereit · nichts läuft")
-                        .font(.caption)
-                        .foregroundStyle(GravityColor.textSecondary)
-                }
-                Spacer()
-                Button("Abspielen", systemImage: "play.fill") { music.togglePlayPause() }
-                    .labelStyle(.iconOnly)
-                    .font(.title3)
-                    .buttonStyle(.plain)
-                    .foregroundStyle(GravityColor.textPrimary)
+                trackText(music.serviceName, String(localized: "Bereit · nichts läuft"))
+                Spacer(minLength: 0)
+                PlayPauseButton(isPlaying: false) { music.togglePlayPause() }
             case .playing(let track), .paused(let track):
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(track.title).font(.subheadline.weight(.semibold)).lineLimit(1)
-                    Text(track.artist).font(.caption).foregroundStyle(GravityColor.textSecondary).lineLimit(1)
-                }
-                Spacer()
+                trackText(track.title, track.artist)
+                Spacer(minLength: 0)
                 controls
             }
         }
-        .padding(GravitySpacing.small)
-        .panelSurface()
+        .padding(.vertical, GravitySpacing.xxSmall)
+    }
+
+    private func trackText(_ title: String, _ subtitle: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(GravityColor.textPrimary)
+            Text(subtitle)
+                .font(.footnote)
+                .foregroundStyle(GravityColor.textSecondary)
+        }
+        .lineLimit(1)
     }
 
     /// Schlichte Kapsel wie die übrigen Knöpfe im Training; kein Glas-Knopf, der auf der Karte hell absteht.
@@ -71,17 +63,61 @@ struct MusicBar: View {
     }
 
     private var controls: some View {
-        HStack(spacing: GravitySpacing.medium) {
+        HStack(spacing: GravitySpacing.small) {
             Button("Zurück", systemImage: "backward.fill") { music.skipToPrevious() }
-            Button(music.state.isPlaying ? "Pause" : "Abspielen", systemImage: music.state.isPlaying ? "pause.fill" : "play.fill") {
-                music.togglePlayPause()
-            }
-            .font(.title3)
+                .frame(width: 36, height: 44)
+            PlayPauseButton(isPlaying: music.state.isPlaying) { music.togglePlayPause() }
             Button("Weiter", systemImage: "forward.fill") { music.skipToNext() }
+                .frame(width: 36, height: 44)
         }
         .labelStyle(.iconOnly)
+        .font(.title3)
         .buttonStyle(.plain)
         .foregroundStyle(GravityColor.textPrimary)
+    }
+}
+
+/// Weißer runder Knopf für Abspielen/Pause, der einzige gefüllte Knopf der Musikzeile.
+private struct PlayPauseButton: View {
+    let isPlaying: Bool
+    let action: @MainActor () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: isPlaying ? "pause.fill" : "play.fill")
+                .font(.body.weight(.bold))
+                .foregroundStyle(GravityColor.background)
+                .contentTransition(.symbolEffect(.replace))
+                .frame(width: 40, height: 40)
+                .background(GravityColor.textPrimary, in: .circle)
+                .contentShape(.circle)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(isPlaying ? Text("Pause") : Text("Abspielen"))
+    }
+}
+
+/// Cover des laufenden Titels; ohne Cover eine ruhige Fläche mit Notensymbol.
+private struct MusicArtwork: View {
+    static let size: CGFloat = 44
+
+    let url: URL?
+
+    var body: some View {
+        AsyncImage(url: url) { phase in
+            if let image = phase.image {
+                image.resizable().scaledToFill()
+            } else {
+                Image(systemName: "music.note")
+                    .font(.title3)
+                    .foregroundStyle(GravityColor.textSecondary)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(GravityColor.surfaceElevated)
+            }
+        }
+        .frame(width: Self.size, height: Self.size)
+        .clipShape(.rect(cornerRadius: 10, style: .continuous))
+        .accessibilityHidden(true)
     }
 }
 

@@ -16,5 +16,9 @@
 	<array>
 		<string>CloudKit</string>
 	</array>
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>$(GRAVITY_APP_GROUP_ID)</string>
+	</array>
 </dict>
 </plist>

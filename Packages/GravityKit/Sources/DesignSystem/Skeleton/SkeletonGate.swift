@@ -18,6 +18,7 @@ import SwiftUI
 public struct SkeletonGate<Content: View>: View {
     private let layout: SkeletonLayout
     private let title: String?
+    private let backdrop: ScreenBackdrop?
     private let content: () -> Content
 
     @State private var isReady = false
@@ -25,10 +26,17 @@ public struct SkeletonGate<Content: View>: View {
     /// - Parameters:
     ///   - layout: Grundform des Skeletons, passend zur fertigen Seite.
     ///   - title: Titel der Navigationsleiste wie auf der fertigen Seite.
+    ///   - backdrop: Hintergrund wie auf der fertigen Seite, z. B. `.starField` für Ziele und Abzeichen.
     ///   - content: Die Seite. Wird erst gebaut, wenn das Skeleton zu sehen ist.
-    public init(_ layout: SkeletonLayout, title: String? = nil, @ViewBuilder content: @escaping () -> Content) {
+    public init(
+        _ layout: SkeletonLayout,
+        title: String? = nil,
+        backdrop: ScreenBackdrop? = nil,
+        @ViewBuilder content: @escaping () -> Content
+    ) {
         self.layout = layout
         self.title = title
+        self.backdrop = backdrop
         self.content = content
     }
 
@@ -38,7 +46,7 @@ public struct SkeletonGate<Content: View>: View {
                 content()
                     .transition(.opacity)
             } else {
-                SkeletonScreen(layout, title: title)
+                SkeletonScreen(layout, title: title, backdrop: backdrop)
                     .transition(.opacity)
                     .task {
                         // Ein Frame Luft, damit das Skeleton wirklich auf dem Bildschirm ist,

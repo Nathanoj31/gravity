@@ -1,3 +1,4 @@
+import Domain
 import Foundation
 import Observation
 import OSLog
@@ -90,6 +91,9 @@ public final class FileBackupManager: BackupManaging {
         let current = try await encodedSnapshot()
         try write(current, named: "Vor-Wiederherstellung-\(Self.stamp(now(), withTime: true))")
         try backup.restore(into: context)
+        if let goals = backup.goals {
+            defaults.set(TrainingGoals(goals).rawValue, forKey: TrainingGoals.storageKey)
+        }
         return backup.summary
     }
 
@@ -115,7 +119,7 @@ public final class FileBackupManager: BackupManaging {
 
     /// Liest die Datenbank auf dem Main Actor und kodiert das JSON im Hintergrund.
     private func encodedSnapshot() async throws -> Data {
-        let backup = try GravityBackup.snapshot(of: context, createdAt: now(), appVersion: appVersion)
+        let backup = try GravityBackup.snapshot(of: context, createdAt: now(), appVersion: appVersion, defaults: defaults)
         return try await Task.detached(priority: .userInitiated) { try backup.encoded() }.value
     }
 

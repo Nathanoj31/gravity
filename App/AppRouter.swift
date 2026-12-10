@@ -56,6 +56,8 @@ enum AppDestination: Hashable {
     case skills
     case exercise(UUID)
     case workout(UUID)
+    /// Ziele mit Prognose (AN-17).
+    case goals
 }
 
 /// Ziele, die von überall angesteuert werden können: aus Features, Deep Links
@@ -67,24 +69,37 @@ enum AppRoute: Equatable {
     case workout
     /// Wochen-Rückblick als Story (`gravity://woche`).
     case weekStory
+    /// Startet einen Tag des Splits (`gravity://plantag/<id>`, Widget „Heute“).
+    case planDay(UUID)
 
     static let urlScheme = "gravity"
 
-    /// Liest Deep Links wie `gravity://home`, `gravity://workout` oder `gravity://settings`.
+    /// Liest Deep Links wie `gravity://home`, `gravity://workout`, `gravity://settings`
+    /// oder `gravity://plantag/<id>` (Widget „Heute“).
     init?(url: URL) {
         guard url.scheme?.lowercased() == Self.urlScheme, let host = url.host()?.lowercased() else { return nil }
-        switch host {
-        case "home": self = .tab(.home)
-        case "training": self = .tab(.training)
-        case "history", "verlauf": self = .tab(.history)
-        case "body", "koerper": self = .tab(.body)
-        case "search", "suche": self = .tab(.search)
-        case "settings", "einstellungen": self = .settings
-        case "workout", "start": self = .workout
-        case "week", "woche", "wochenrueckblick": self = .weekStory
-        default: return nil
+        if let route = Self.hostRoutes[host] {
+            self = route
+        } else if Self.planDayHosts.contains(host),
+                  let id = url.pathComponents.dropFirst().first.flatMap(UUID.init(uuidString:)) {
+            self = .planDay(id)
+        } else {
+            return nil
         }
     }
+
+    private static let planDayHosts: Set<String> = ["plantag", "planday"]
+
+    private static let hostRoutes: [String: AppRoute] = [
+        "home": .tab(.home),
+        "training": .tab(.training),
+        "history": .tab(.history), "verlauf": .tab(.history),
+        "body": .tab(.body), "koerper": .tab(.body),
+        "search": .tab(.search), "suche": .tab(.search),
+        "settings": .settings, "einstellungen": .settings,
+        "workout": .workout, "start": .workout,
+        "week": .weekStory, "woche": .weekStory, "wochenrueckblick": .weekStory,
+    ]
 }
 
 /// Zentrale Navigation. Features kennen sich nicht gegenseitig; sie melden Absichten
@@ -114,6 +129,8 @@ final class AppRouter {
             openWorkout()
         case .weekStory:
             openWeekStory()
+        case .planDay(let id):
+            openWorkout(.planDay(id))
         }
     }
 
@@ -136,6 +153,12 @@ final class AppRouter {
             push(.workout(id), on: .home)
         case .openWeekStory(let date):
             openWeekStory(date)
+        case .startPlanDay(let id):
+            openWorkout(.planDay(id))
+        case .resumeWorkout:
+            openWorkout()
+        case .openGoals:
+            push(.goals, on: .home)
         }
     }
 
@@ -153,6 +176,8 @@ final class AppRouter {
             push(.exercises, on: .training)
         case .openSkills:
             push(.skills, on: .training)
+        case .openGoals:
+            push(.goals, on: .training)
         }
     }
 

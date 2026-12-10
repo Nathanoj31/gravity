@@ -47,7 +47,7 @@ public struct BodyView: View {
     @ViewBuilder private var page: some View {
         GravityScreen("Körper") {
             weightHero
-            ActionChipRow { quickActions }
+            entryMenu
         } content: {
             TileGrid {
                 bodyFatTile
@@ -143,20 +143,29 @@ public struct BodyView: View {
     }
 
     /// Einheitliche Schnellaktionen: alle in der Farbe des Körper-Bereichs, kurze Titel.
-    @ViewBuilder
-    private var quickActions: some View {
-        ActionChip("Gewicht", systemImage: "scalemass.fill", color: GravityColor.Data.body) {
-            newEntry = MeasurementEntry(series: .kind(.bodyWeight), value: latest(.kind(.bodyWeight))?.value)
+    /// Ein Knopf „Eintragen“, der die Auswahl erst beim Tippen aufklappt (Variante 2A vom 09.12.2026).
+    private var entryMenu: some View {
+        Menu {
+            Button("Gewicht", systemImage: "scalemass.fill") {
+                newEntry = MeasurementEntry(series: .kind(.bodyWeight), value: latest(.kind(.bodyWeight))?.value)
+            }
+            Button("Körperfett", systemImage: "percent") {
+                newEntry = MeasurementEntry(series: .kind(.bodyFat), value: latest(.kind(.bodyFat))?.value)
+            }
+            Button("Alle Maße", systemImage: "ruler.fill") {
+                isEnteringAll = true
+            }
+        } label: {
+            Label("Eintragen", systemImage: "plus")
+                .font(.headline)
+                .foregroundStyle(GravityColor.textPrimary)
+                .frame(maxWidth: .infinity, minHeight: 48)
+                .background(GravityColor.Data.body, in: .capsule)
+                .contentShape(.capsule)
         }
-        ActionChip("Körperfett", systemImage: "percent", color: GravityColor.Data.body) {
-            newEntry = MeasurementEntry(series: .kind(.bodyFat), value: latest(.kind(.bodyFat))?.value)
-        }
-        ActionChip("Alle Maße", systemImage: "ruler.fill", color: GravityColor.Data.body) {
-            isEnteringAll = true
-        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Gewicht, Körperfett oder alle Maße eintragen")
     }
-
-    // MARK: - Kacheln
 
     private var painTile: some View {
         NavigationLink(value: BodyRoute.painNotes) {
@@ -312,23 +321,39 @@ extension BodyView {
         }
     }
 
+    /// Maß-Zeile mit Änderung in 30 Tagen, Mini-Linie und Wert mit Einheit (Variante 5A vom 09.12.2026).
     private func measurementRow(_ series: MeasurementSeries) -> some View {
-        let last = latest(series)
+        let entries = values(of: series)
+        let last = entries.last
         return PanelItem(
             series.title,
-            subtitle: last.map { $0.date.formatted(.relative(presentation: .named)) },
+            subtitle: changeText(series, entries: entries) ?? last.map { $0.date.formatted(.relative(presentation: .named)) },
             systemImage: nil,
             tint: GravityColor.Data.body
         ) {
+            if entries.count >= 2 {
+                MiniLineChart(values: entries.suffix(12).map(\.value), color: GravityColor.Data.body)
+                    .frame(width: 56, height: 24)
+                    .accessibilityHidden(true)
+            }
             Text(last.map { series.format($0.value) } ?? "–")
                 .monospacedDigit()
-                .foregroundStyle(GravityColor.textSecondary)
+                .foregroundStyle(GravityColor.textPrimary)
+                .frame(minWidth: 72, alignment: .trailing)
             PanelChevron()
         }
     }
+
+    /// „+0,5 cm / 30 T“: letzter Wert gegen den letzten Wert vor 30 Tagen (oder den ersten danach).
+    private func changeText(_ series: MeasurementSeries, entries: [BodyMeasurement]) -> String? {
+        guard let last = entries.last, entries.count >= 2 else { return nil }
+        let start = last.date.addingTimeInterval(-30 * 86_400)
+        let base = entries.last { $0.date <= start } ?? entries.first { $0.date >= start && $0.id != last.id }
+        guard let base, base.id != last.id else { return nil }
+        return String(localized: "\(series.formatChange(last.value - base.value)) / 30 T")
+    }
 }
 
-/// Legende unter Diagrammen: kleines Zeichen links, Text rechts, eng beieinander.
 private struct LegendLabelStyle: LabelStyle {
     func makeBody(configuration: Configuration) -> some View {
         HStack(spacing: 6) {

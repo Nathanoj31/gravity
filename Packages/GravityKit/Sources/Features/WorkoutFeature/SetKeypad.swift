@@ -4,11 +4,14 @@ import Persistence
 import SwiftUI
 import WorkoutSession
 
-/// Ziffernblock für einen ganzen Satz (WO-04, Eingabe „Ziffernblock“).
+/// Eingabe-Blatt für einen ganzen Satz (WO-04), in zwei umschaltbaren Darstellungen (`SetKeypadStyle`):
 ///
-/// Ablauf ohne Umwege: Gewicht tippen, „Weiter“, Wdh. tippen, „Abhaken“. Bei Unilateral-Übungen
-/// folgen links und rechts nacheinander. Felder lassen sich auch direkt antippen, ± geht eine Stufe weiter
-/// (Gewichte nur auf Stufen, die es am Gerät gibt).
+/// - Stufen (Variante 8B): Gewicht aus den Stufen des Geräts antippen, dann Wdh. aus einem Zahlenraster.
+///   Jeder Tipp springt zum nächsten Feld, zwei Tipps pro Satz.
+/// - Ziffernblock: Gewicht tippen, „Weiter“, Wdh. tippen, „Abhaken“. ± geht eine Stufe weiter
+///   (Gewichte nur auf Stufen, die es am Gerät gibt).
+///
+/// Bei Unilateral-Übungen folgen links und rechts nacheinander. Felder lassen sich direkt antippen.
 struct SetKeypadSheet: View {
     let editor: WorkoutEditor
     let entry: WorkoutExercise
@@ -21,6 +24,7 @@ struct SetKeypadSheet: View {
     /// Getippter Text des aktuellen Felds; leer = Wert bleibt, wie er ist.
     @State private var text = ""
     @State private var didSelectStart = false
+    @AppStorage(WorkoutPreferences.keypadStyleKey) private var style = SetKeypadStyle.steps
 
     private var kind: ExerciseKind {
         entry.exercise?.kind ?? .weightReps
@@ -35,6 +39,11 @@ struct SetKeypadSheet: View {
     private var fields: [KeypadField] {
         guard let group else { return [] }
         let hasLoad = kind == .weightReps || kind == .weightedBodyweight || kind == .assistedBodyweight
+        // Einseitig in einer Zeile: ein Gewicht für beide Seiten, dann Wdh. links und rechts (WO-08).
+        if let pair = group.unilateralPair, UnilateralSetInputs.fits(kind, left: pair.left, right: pair.right) {
+            let load = hasLoad ? [KeypadField(set: pair.left, field: .load, mirrors: [pair.right])] : []
+            return load + [KeypadField(set: pair.left, field: .reps), KeypadField(set: pair.right, field: .reps)]
+        }
         return group.userSets.flatMap { set -> [KeypadField] in
             (hasLoad ? [KeypadField(set: set, field: .load)] : []) + [KeypadField(set: set, field: .reps)]
         }
@@ -59,13 +68,19 @@ struct SetKeypadSheet: View {
                     .foregroundStyle(GravityColor.warning)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            numberPad(current)
-            actionRow(fields)
+            if style == .steps, let current {
+                stepPicker(current, fields: fields)
+                    .frame(maxHeight: .infinity, alignment: .top)
+                stepActionRow(fields)
+            } else {
+                numberPad(current)
+                actionRow(fields)
+            }
         }
         .padding(.horizontal, GravitySpacing.screenHorizontal)
         .padding(.top, GravitySpacing.large)
         .padding(.bottom, GravitySpacing.small)
-        .presentationDetents([.height(500)])
+        .presentationDetents([.height(style == .steps ? 530 : 500)])
         .presentationDragIndicator(.visible)
         .gravityTheme()
         .onAppear {
@@ -90,6 +105,21 @@ struct SetKeypadSheet: View {
                     .foregroundStyle(GravityColor.textTertiary)
             }
             Spacer()
+            // Umschalter zwischen Stufen und Ziffernblock; das Blatt merkt sich die Wahl.
+            Button {
+                commit(fields)
+                withAnimation(.snappy) { style = style.toggled }
+            } label: {
+                Label(style.toggled.title, systemImage: style == .steps ? "number" : "square.grid.3x3")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(GravityColor.textSecondary)
+                    .padding(.horizontal, GravitySpacing.small)
+                    .padding(.vertical, 7)
+                    .background(GravityColor.surfaceElevated, in: .capsule)
+                    .contentShape(.capsule)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("Zu \(style.toggled.title) wechseln"))
         }
     }
 
@@ -198,6 +228,33 @@ struct SetKeypadSheet: View {
         .accessibilityLabel(increase ? Text("Eine Stufe mehr") : Text("Eine Stufe weniger"))
     }
 
+    // MARK: Stufen (Variante 8B)
+
+    private func stepPicker(_ field: KeypadField, fields: [KeypadField]) -> some View {
+        SetStepPicker(
+            field: field.field,
+            unit: metric(for: .load).unit,
+            selected: storedValue(field) ?? placeholderValue(field),
+            isPlaceholder: storedValue(field) == nil,
+            weights: editor.availableWeights(for: entry)
+        ) { value in
+            text = ""
+            write(value, to: field)
+            if index < fields.count - 1 {
+                withAnimation(.snappy) { index += 1 }
+            }
+        }
+        .id(index)
+    }
+
+    private func stepActionRow(_ fields: [KeypadField]) -> some View {
+        SetStepActions {
+            withAnimation(.snappy) { style = .digits }
+        } onComplete: {
+            complete()
+        }
+    }
+
     // MARK: Werte
 
     private func metric(for field: SetField) -> MetricKind {
@@ -208,7 +265,7 @@ struct SetKeypadSheet: View {
     }
 
     private func caption(for field: KeypadField) -> String {
-        let side = field.set.side == .both ? "" : (field.set.side == .left ? "L · " : "R · ")
+        let side = field.set.side == .both || !field.mirrors.isEmpty ? "" : (field.set.side == .left ? "L · " : "R · ")
         switch field.field {
         case .load:
             let prefix = kind == .weightedBodyweight ? "+" : (kind == .assistedBodyweight ? "−" : "")
@@ -265,10 +322,12 @@ struct SetKeypadSheet: View {
     }
 
     private func write(_ value: Double, to field: KeypadField) {
-        editor.update(field.set) { values in
-            switch field.field {
-            case .load: values.setLoad(value, for: kind)
-            case .reps: values.reps = Int(value.rounded())
+        for set in [field.set] + field.mirrors {
+            editor.update(set) { values in
+                switch field.field {
+                case .load: values.setLoad(value, for: kind)
+                case .reps: values.reps = Int(value.rounded())
+                }
             }
         }
     }
@@ -295,6 +354,8 @@ struct SetKeypadSheet: View {
 private struct KeypadField {
     let set: SetEntry
     let field: SetField
+    /// Sätze, die denselben Wert bekommen, z. B. das gemeinsame Gewicht einer einseitigen Übung.
+    var mirrors: [SetEntry] = []
 }
 
 /// Hinweis unter einem Satz, wenn das Gewicht am Gerät nicht existiert, mit den passenden Stufen zum Antippen.

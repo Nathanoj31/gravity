@@ -18,7 +18,7 @@ enum NextWorkout {
 struct TrainingWeek {
     let days: [DayPillStrip.Day]
 
-    init(workouts: [Workout], now: Date = .now) {
+    init(workouts: [Workout], restDays: PlannedRestDays = PlannedRestDays(), now: Date = .now) {
         var calendar = Calendar(identifier: .gregorian)
         calendar.locale = GravityFormat.locale
         calendar.firstWeekday = 2
@@ -35,7 +35,8 @@ struct TrainingWeek {
                 dayOfMonth: calendar.component(.day, from: date),
                 workouts: counts[date] ?? 0,
                 isToday: date == today,
-                isFuture: date > today
+                isFuture: date > today,
+                isRestDay: restDays.contains(date, calendar: calendar)
             )
         }
     }
@@ -78,6 +79,9 @@ struct NextWorkoutCard: View {
                 .foregroundStyle(GravityColor.textSecondary)
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
+            if showsGymBag {
+                GymBagChecklist(planDayID: planDayID)
+            }
             PrimaryActionButton(buttonTitle, systemImage: "play.fill", action: start)
                 .disabled(!isStartable)
                 .padding(.top, GravitySpacing.xxSmall)
@@ -112,12 +116,23 @@ struct NextWorkoutCard: View {
         } else {
             HStack(spacing: GravitySpacing.xSmall) {
                 if case .planDay = next {
-                    SecondaryActionButton("Freies Training", systemImage: "bolt.fill") { onAction(.startFreeWorkout) }
+                    SecondaryActionButton("Freies Training") { onAction(.startFreeWorkout) }
                         .disabled(!canStart)
                 }
-                SecondaryActionButton("Nachtragen", systemImage: "clock.arrow.circlepath") { onAction(.addPastWorkout) }
+                SecondaryActionButton("Nachtragen") { onAction(.addPastWorkout) }
             }
         }
+    }
+
+    /// Die Gym-Tasche gilt vor dem Training, nicht während es läuft.
+    private var showsGymBag: Bool {
+        if case .running = next { return false }
+        return true
+    }
+
+    private var planDayID: UUID? {
+        if case .planDay(_, let day) = next { return day.id }
+        return nil
     }
 
     private var caption: String {
@@ -175,27 +190,25 @@ struct NextWorkoutCard: View {
     }
 }
 
-/// Leiser Kapsel-Knopf unter dem Start-Knopf: graue Fläche, weiße Schrift, teilt sich die Breite.
+/// Leiser Kapsel-Knopf unter dem Start-Knopf (Variante 4C, 09.12.2026): feiner Rand, weiße Schrift, kein Symbol, teilt sich die Breite.
 struct SecondaryActionButton: View {
     let title: LocalizedStringKey
-    let systemImage: String
     let action: () -> Void
 
-    init(_ title: LocalizedStringKey, systemImage: String, action: @escaping () -> Void) {
+    init(_ title: LocalizedStringKey, action: @escaping () -> Void) {
         self.title = title
-        self.systemImage = systemImage
         self.action = action
     }
 
     var body: some View {
         Button(action: action) {
-            Label(title, systemImage: systemImage)
+            Text(title)
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(GravityColor.textPrimary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .background(GravityColor.surfaceElevated, in: .capsule)
+                .frame(maxWidth: .infinity, minHeight: 40)
+                .overlay(Capsule().strokeBorder(GravityColor.textPrimary.opacity(0.14), lineWidth: 1.5))
                 .contentShape(.capsule)
         }
         .buttonStyle(.plain)

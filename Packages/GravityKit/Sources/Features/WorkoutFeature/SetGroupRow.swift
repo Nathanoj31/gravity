@@ -24,6 +24,7 @@ struct SetGroupRow: View {
 
     @State private var keypadStart: SetField?
     @AppStorage(WorkoutPreferences.setInputModeKey) private var inputMode = SetInputMode.keypad
+    @AppStorage(WorkoutPreferences.showsSetComparisonKey) private var showsComparison = true
     @State private var isHolding = false
 
     private var kind: ExerciseKind {
@@ -40,6 +41,24 @@ struct SetGroupRow: View {
     }
 
     var body: some View {
+        if group.type == .warmup && group.isCompleted {
+            // Erledigte Aufwärmsätze schrumpfen auf eine kleine Zeile (Variante 9A).
+            CompactWarmupRow(text: summary) {
+                editor.toggleCompletion(of: group, in: entry)
+            }
+        } else {
+            fullRow
+        }
+    }
+
+    /// „40 kg × 10“ bzw. bei einseitigen Übungen beide Seiten.
+    private var summary: String {
+        group.userSets
+            .map { SetValuesFormat.describe($0.values, kind: kind, includesRIR: false) }
+            .joined(separator: " · ")
+    }
+
+    private var fullRow: some View {
         VStack(alignment: .leading, spacing: GravitySpacing.xSmall) {
             HStack(alignment: .top, spacing: GravitySpacing.xSmall) {
                 SetTypeBadge(type: group.type, number: number, isCompleted: group.isCompleted, isNext: isNext, isActive: isActive) { type in
@@ -47,9 +66,22 @@ struct SetGroupRow: View {
                 } onDelete: {
                     editor.delete(group)
                 }
-                VStack(spacing: GravitySpacing.xSmall) {
-                    ForEach(group.sets) { set in
-                        sideInputs(for: set)
+                if let pair = group.unilateralPair, UnilateralSetInputs.fits(kind, left: pair.left, right: pair.right) {
+                    UnilateralSetInputs(
+                        editor: editor,
+                        entry: entry,
+                        kind: kind,
+                        left: pair.left,
+                        right: pair.right,
+                        isCompleted: group.isCompleted,
+                        isCurrent: isActive,
+                        onTapField: keypadAction(for: pair.left)
+                    )
+                } else {
+                    VStack(spacing: GravitySpacing.xSmall) {
+                        ForEach(group.sets) { set in
+                            sideInputs(for: set)
+                        }
                     }
                 }
                 checkButton
@@ -195,11 +227,25 @@ struct SetGroupRow: View {
     }
 
     @ViewBuilder private var details: some View {
+        if isActive, showsComparison, let last = editor.lastValues(for: group, in: entry) {
+            // Bewusst leise: eine graue Zeile, nur die Differenz farbig (Variante 6C, Training nicht überladen).
+            SetComparisonLabel(
+                last: SetValuesFormat.describe(last, kind: kind, includesRIR: false),
+                comparison: editor.comparison(for: group, in: entry)
+            )
+                .padding(.leading, 44)
+                .transition(.opacity)
+        }
         if let unavailable = editor.unavailableWeight(in: group, of: entry) {
             UnavailableWeightHint(unavailable: unavailable) { weight in
                 editor.replaceWeight(in: group, of: entry, with: weight)
             }
             .padding(.leading, 44)
+        }
+        if group.isCompleted, let pair = group.unilateralPair,
+           let difference = SideDifference.between(left: pair.left.values, right: pair.right.values, kind: kind) {
+            SideDifferenceChip(difference: difference)
+                .padding(.leading, 44)
         }
         if let partialReps {
             Button {
@@ -233,6 +279,10 @@ struct SetGroupRow: View {
         if isNext {
             if isActive && inputMode == .quickButtons && tracksRIR {
                 // Schnellknöpfe statt Chips: ein Tipp trägt ein und hakt ab (WO-30).
+                if let offer = progressionOffer {
+                    offerChip(offer)
+                        .padding(.leading, 44)
+                }
                 QuickSetButtons(editor: editor, entry: entry, group: group)
                     .padding(.leading, 44)
             } else {
@@ -243,12 +293,28 @@ struct SetGroupRow: View {
             if asksForRIR {
                 // Direkt nach dem Abhaken groß fragen; ältere Sätze zeigen die RIR nur als kleine Kapsel.
                 RIRPicker(value: group.sets.first?.rir, onSelect: setRIR)
-                    .padding(.leading, 44)
+                    .padding(.leading, 48)
                     .transition(.opacity)
             } else if let rir = group.sets.first?.rir {
                 RIRChip(value: rir, onSelect: setRIR)
                     .padding(.leading, 44)
             }
+        }
+    }
+
+    /// Angebot für ein neues Gewicht, nur in der Zeile des ersten Arbeitssatzes.
+    private var progressionOffer: ProgressionOffer? {
+        guard !group.isCompleted, group.type != .warmup,
+              entry.setGroups.first(where: { $0.type != .warmup })?.order == group.order else { return nil }
+        return editor.progressionOffer(for: entry)
+    }
+
+    /// Neues Gewicht als Vorschlags-Chip (WO-18): übernehmen per Tipp, ausblenden per langem Druck.
+    private func offerChip(_ offer: ProgressionOffer) -> some View {
+        ProgressionOfferChip(offer: offer) {
+            editor.acceptProgressionOffer(offer, for: entry)
+        } onDecline: {
+            editor.declineProgressionOffer(for: entry)
         }
     }
 
@@ -258,23 +324,55 @@ struct SetGroupRow: View {
         }
     }
 
+    /// Nur der beste Vorschlag als ein Chip (Variante 5A): das Angebot für ein neues Gewicht, sonst der erste
+    /// Vorschlag (letztes Mal, wie vorher, + Gewicht, +1 Wdh.).
     @ViewBuilder private var suggestionChips: some View {
-        let suggestions = editor.suggestions(for: group, in: entry)
-        if !suggestions.isEmpty {
-            ScrollView(.horizontal) {
-                HStack(spacing: GravitySpacing.xSmall) {
-                    ForEach(suggestions, id: \.self) { suggestion in
-                        SuggestionChip(SetText.chipTitle(suggestion, kind: kind), systemImage: SetText.chipIcon(suggestion)) {
-                            editor.apply(suggestion.values, to: group)
-                        }
-                    }
-                }
+        if let offer = progressionOffer {
+            offerChip(offer)
+                .padding(.leading, 44)
+        } else if let suggestion = editor.suggestions(for: group, in: entry).first {
+            SuggestionChip(SetText.chipTitle(suggestion, kind: kind), systemImage: SetText.chipIcon(suggestion)) {
+                editor.apply(suggestion.values, to: group)
             }
-            .scrollIndicators(.hidden)
-            .contentMargins(.leading, 44, for: .scrollContent)
+            .padding(.leading, 44)
             // Vorschläge sind Eingabehilfen, keine Hauptaktion: neutral statt in der Akzentfarbe.
             .tint(GravityColor.textPrimary)
         }
+    }
+}
+
+/// Erledigter Aufwärmsatz als kleine Zeile: Flamme, Werte in Grün, kleiner Haken zum Wieder-Öffnen.
+struct CompactWarmupRow: View {
+    let text: String
+    let onReopen: @MainActor () -> Void
+
+    var body: some View {
+        HStack(spacing: GravitySpacing.xSmall) {
+            Image(systemName: "flame.fill")
+                .font(.caption.weight(.bold))
+                .foregroundStyle(SetType.warmup.tint)
+                .frame(width: 36)
+                .accessibilityHidden(true)
+            Text(text)
+                .font(.subheadline.weight(.semibold).monospacedDigit())
+                .foregroundStyle(GravityColor.Status.success)
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Button(action: onReopen) {
+                Image(systemName: "checkmark")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(.white)
+                    .frame(width: 28, height: 28)
+                    .background(GravityColor.Status.success.opacity(0.8), in: .circle)
+                    .frame(width: 44, height: 36)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Aufwärmsatz wieder öffnen")
+        }
+        .opacity(0.85)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(Text("Aufwärmsatz \(text), erledigt"))
     }
 }
 
@@ -349,5 +447,28 @@ struct RIRChip: View {
                 .background(GravityColor.surfaceElevated, in: .capsule)
         }
         .accessibilityLabel(Text("RIR \(value), ändern"))
+    }
+}
+
+/// Leiser Vergleich zum letzten Mal unter dem aktuellen Satz (WO-31, Variante 6C):
+/// „Letztes Mal 80 kg × 8 · +2,5 kg“. Nur die Differenz ist farbig, grün bei Fortschritt.
+struct SetComparisonLabel: View {
+    let last: String
+    let comparison: SetComparison?
+
+    var body: some View {
+        HStack(spacing: 5) {
+            Text("Letztes Mal \(last)")
+                .foregroundStyle(GravityColor.textTertiary)
+            if let comparison {
+                Text(verbatim: "·")
+                    .foregroundStyle(GravityColor.textTertiary)
+                    .accessibilityHidden(true)
+                Text(SetText.delta(comparison))
+                    .foregroundStyle(comparison.isProgress ? GravityColor.Status.success : GravityColor.textSecondary)
+            }
+        }
+        .font(.caption.weight(.medium).monospacedDigit())
+        .lineLimit(1)
     }
 }

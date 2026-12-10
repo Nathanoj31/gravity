@@ -1,3 +1,4 @@
+import Domain
 import Foundation
 
 /// Vollständiges Backup aller Gravity-Daten als JSON (DA-08).
@@ -36,6 +37,9 @@ struct GravityBackup: Codable, Sendable, Equatable {
     var plateInventory: [PlateInventoryRecord] = []
     var barProfiles: [BarProfileRecord] = []
     var importRecords: [ImportedItemRecord] = []
+    /// Ziele mit Prognose (AN-17) liegen in den Einstellungen statt in der Datenbank.
+    /// `nil` in älteren Backups: Beim Einspielen bleiben die vorhandenen Ziele dann stehen.
+    var goals: [TrainingGoal]?
 
     init(createdAt: Date, appVersion: String) {
         self.createdAt = createdAt
@@ -89,6 +93,7 @@ extension GravityBackup {
         plateInventory = try list(.plateInventory)
         barProfiles = try list(.barProfiles)
         importRecords = try list(.importRecords)
+        goals = try container.decodeIfPresent([TrainingGoal].self, forKey: .goals)
     }
 
     func encoded() throws -> Data {

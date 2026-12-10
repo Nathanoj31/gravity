@@ -21,6 +21,7 @@ enum DashboardTiles {
         SplitBalanceTile(),
         WeeklyGoalTile(),
         StreakTile(),
+        MilestonesTile(),
         ActiveDurationTile(),
         TrainingTimeTile(),
         ComparisonTile(),
@@ -54,8 +55,9 @@ struct VolumeTile: DashboardTile {
             title: title,
             value: GravityFormat.volume(progress.total),
             subtitle: progress.subtitle(fallback: "Letzte 7 Tage"),
-            subtitleColor: progress.change.map(DashboardFormat.changeColor),
-            accent: GravityColor.Data.strength
+            subtitleColor: GravityColor.textSecondary,
+            accent: GravityColor.Data.strength,
+            change: progress.trend
         ) {
             progress.chart(color: GravityColor.Data.strength)
         })
@@ -215,7 +217,7 @@ struct StreakTile: DashboardTile {
     }
 
     func makeView(_ data: DashboardData) -> AnyView {
-        let streak = data.analytics.streaks(weeklyTarget: data.weeklyTarget, now: data.now)
+        let streak = data.streaks
         let calendar = data.analytics.calendar
         let weeks = data.analytics.weeklyValues(weeks: 8, now: data.now) { Double(PeriodStats($0, calendar: calendar).trainingDays) }
         return AnyView(GravityTile(

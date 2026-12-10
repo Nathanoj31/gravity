@@ -4,7 +4,7 @@ import InsightsEngine
 import Persistence
 import SwiftUI
 
-/// Kennzahlen des gewählten Zeitraums nebeneinander, jeweils mit Veränderung zum Vorzeitraum.
+/// Kennzahlen des gewählten Zeitraums in vier Spalten, darunter ein kleiner Pfeil mit der Veränderung zum Vorzeitraum.
 struct CalendarSummary: View {
     let scope: CalendarScope
     let current: [WorkoutDigest]
@@ -12,32 +12,30 @@ struct CalendarSummary: View {
 
     var body: some View {
         let comparison = Comparison(current: current, previous: previous)
-        HStack(spacing: 0) {
+        HStack(alignment: .top, spacing: GravitySpacing.xSmall) {
             metric(
-                title: "Trainingstage",
+                title: "Tage",
                 value: "\(comparison.current.trainingDays)",
                 trend: trend(Double(comparison.current.trainingDays), Double(comparison.previous.trainingDays)) { "\(Int($0))" }
             )
-            separator
             metric(
                 title: "Zeit",
                 value: GravityFormat.duration(comparison.current.duration),
                 trend: trend(comparison.current.duration, comparison.previous.duration)
             )
-            separator
             metric(
                 title: "Volumen",
                 value: GravityFormat.volume(comparison.current.volume),
                 trend: trend(comparison.current.volume, comparison.previous.volume)
             )
+            metric(
+                title: "Sätze",
+                value: "\(comparison.current.workingSets)",
+                trend: trend(Double(comparison.current.workingSets), Double(comparison.previous.workingSets)) { "\(Int($0))" }
+            )
         }
+        .padding(.horizontal, GravitySpacing.medium)
         .padding(.vertical, GravitySpacing.small)
-    }
-
-    private var separator: some View {
-        Rectangle()
-            .fill(GravityColor.hairline)
-            .frame(width: 1, height: 52)
     }
 
     private var previousLabel: String {
@@ -55,7 +53,7 @@ struct CalendarSummary: View {
     }
 
     private func metric(title: String, value: String, trend: MetricTrend?) -> some View {
-        VStack(spacing: GravitySpacing.xxSmall) {
+        VStack(alignment: .leading, spacing: GravitySpacing.xxSmall) {
             Text(title)
                 .font(GravityFont.metricLabel)
                 .foregroundStyle(GravityColor.textSecondary)
@@ -68,8 +66,7 @@ struct CalendarSummary: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
             if let trend {
-                TrendBadge(trend)
-                    .font(.caption.weight(.semibold))
+                CompactTrend(trend: trend)
             } else {
                 Text("– \(previousLabel)")
                     .font(.caption2)
@@ -77,9 +74,34 @@ struct CalendarSummary: View {
                     .lineLimit(1)
             }
         }
-        .frame(maxWidth: .infinity)
-        .padding(.horizontal, GravitySpacing.xxSmall)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// Kleiner Dreieck-Pfeil mit der Veränderung, z. B. „▲ 2“ in Grün; ruhiger als ein `TrendBadge`.
+private struct CompactTrend: View {
+    let trend: MetricTrend
+
+    var body: some View {
+        HStack(spacing: 3) {
+            Image(systemName: icon)
+                .font(.system(size: 8, weight: .bold))
+            Text(trend.text.trimmingCharacters(in: CharacterSet(charactersIn: "+−±")))
+                .monospacedDigit()
+        }
+        .font(.caption.weight(.semibold))
+        .foregroundStyle(trend.color)
+        .lineLimit(1)
+        .minimumScaleFactor(0.8)
+    }
+
+    private var icon: String {
+        switch trend.direction {
+        case .increase: "arrowtriangle.up.fill"
+        case .decrease: "arrowtriangle.down.fill"
+        case .unchanged: "equal"
+        }
     }
 }
 

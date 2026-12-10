@@ -1,3 +1,4 @@
+import Charts
 import DesignSystem
 import Domain
 import Persistence
@@ -29,54 +30,6 @@ struct ExerciseVolumeChart: View {
                     .font(GravityFont.metricLabel)
                     .foregroundStyle(GravityColor.textSecondary)
                 LabeledBarList(rows: rows)
-            }
-        }
-    }
-}
-
-/// Ein Balken mit Beschriftung links und Wert mit Einheit rechts.
-struct LabeledBar: Identifiable {
-    let id: String
-    let label: String
-    let value: String
-    /// Anteil am größten Wert der Liste, 0…1.
-    let fraction: Double
-    let color: Color
-}
-
-/// Waagerechte Balken: Name und Wert stehen in einer Zeile über dem Balken, damit nichts gequetscht
-/// oder abgeschnitten wird (statt Diagramm-Achsenbeschriftungen neben dem Balken).
-struct LabeledBarList: View {
-    let rows: [LabeledBar]
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: GravitySpacing.small) {
-            ForEach(rows) { row in
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack(alignment: .firstTextBaseline, spacing: GravitySpacing.xSmall) {
-                        Text(row.label)
-                            .font(.subheadline)
-                            .foregroundStyle(GravityColor.textPrimary)
-                            .lineLimit(2)
-                        Spacer(minLength: GravitySpacing.xSmall)
-                        Text(row.value)
-                            .font(.subheadline.weight(.semibold))
-                            .monospacedDigit()
-                            .foregroundStyle(GravityColor.textSecondary)
-                            .fixedSize()
-                    }
-                    GeometryReader { proxy in
-                        ZStack(alignment: .leading) {
-                            Capsule().fill(GravityColor.surfaceElevated)
-                            Capsule()
-                                .fill(row.color)
-                                .frame(width: max(proxy.size.width * min(max(row.fraction, 0), 1), 8))
-                        }
-                    }
-                    .frame(height: 8)
-                }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(row.label), \(row.value)")
             }
         }
     }
@@ -194,6 +147,62 @@ struct HealthMetricsPanel: View {
             }
             if let energy = metrics.activeEnergy {
                 PanelRow("Aktive Energie", value: "\(Int(energy.rounded())) kcal", systemImage: "flame.fill", color: GravityColor.strength)
+            }
+        }
+    }
+}
+
+/// Pulsverlauf einer Cardio-Einheit aus Apple Health als Linie mit Fläche, Ø oben rechts.
+struct HeartRateCurvePanel: View {
+    let samples: [HealthReading]
+    let average: Double?
+
+    var body: some View {
+        let color = GravityColor.Data.heartRate
+        let values = samples.map(\.value)
+        let lower = max((values.min() ?? 0) - 8, 0)
+        let upper = (values.max() ?? 0) + 8
+        GravityPanel {
+            VStack(alignment: .leading, spacing: GravitySpacing.small) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text("Puls")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(GravityColor.textPrimary)
+                    Spacer()
+                    if let average {
+                        Text("Ø \(Int(average.rounded())) bpm")
+                            .font(.subheadline)
+                            .monospacedDigit()
+                            .foregroundStyle(GravityColor.textSecondary)
+                    }
+                }
+                Chart(samples, id: \.date) { sample in
+                    AreaMark(
+                        x: .value("Zeit", sample.date),
+                        yStart: .value("Basis", lower),
+                        yEnd: .value("Puls", sample.value)
+                    )
+                    .foregroundStyle(LinearGradient(colors: [color.opacity(0.35), color.opacity(0)], startPoint: .top, endPoint: .bottom))
+                    .interpolationMethod(.catmullRom)
+                    LineMark(x: .value("Zeit", sample.date), y: .value("Puls", sample.value))
+                        .foregroundStyle(color)
+                        .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+                        .interpolationMethod(.catmullRom)
+                }
+                .chartYScale(domain: lower...upper)
+                .chartXAxis {
+                    AxisMarks(values: .automatic(desiredCount: 4)) { _ in
+                        AxisValueLabel(format: .dateTime.hour().minute())
+                    }
+                }
+                .chartYAxis {
+                    AxisMarks(position: .trailing, values: .automatic(desiredCount: 3)) { _ in
+                        AxisGridLine().foregroundStyle(GravityColor.hairline)
+                        AxisValueLabel()
+                    }
+                }
+                .frame(height: 140)
+                .accessibilityLabel("Pulsverlauf")
             }
         }
     }

@@ -24,6 +24,8 @@ struct DayBuilderView: View {
     @State private var isRenaming = false
     @State private var newName = ""
     @State private var isConfirmingDelete = false
+    /// Aufgeklappte Übungskarten; neu hinzugefügte Übungen starten aufgeklappt.
+    @State private var expanded: Set<UUID> = []
 
     var body: some View {
         let entries = day.orderedExercises
@@ -120,25 +122,53 @@ struct DayBuilderView: View {
         .id(revision)
     }
 
+    /// Karten in Blöcken: Supersätze teilen sich eine Fläche (Variante 13A, 09.12.2026), zwischen zwei Blöcken
+    /// verbindet ein kleines „+“ sie zum Supersatz. Gelöst wird über das Menü der Karte.
     private func cards(_ entries: [PlanExercise]) -> some View {
-        VStack(spacing: GravitySpacing.xSmall) {
-            ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
-                if index > 0 {
-                    SupersetLink(isLinked: isLinked(entries[index - 1], entry)) {
-                        run { try repository.toggleSuperset(entries[index - 1]) }
+        let blocks = SupersetBlock.blocks(entries)
+        return VStack(spacing: GravitySpacing.xSmall) {
+            ForEach(Array(blocks.enumerated()), id: \.element.id) { blockIndex, block in
+                if blockIndex > 0, let previous = blocks[blockIndex - 1].entries.last {
+                    SupersetLink {
+                        run { try repository.toggleSuperset(previous) }
                     }
                 }
-                PlanExerciseCard(
-                    entry: entry,
-                    index: index,
-                    count: entries.count,
-                    revision: revision,
-                    repository: repository,
-                    onAction: handle,
-                    mutate: run
-                )
+                if block.isSuperset {
+                    SupersetCardBlock {
+                        ForEach(Array(block.entries.enumerated()), id: \.element.id) { offset, entry in
+                            if offset > 0 {
+                                Rectangle()
+                                    .fill(GravityColor.hairline)
+                                    .frame(height: 1)
+                            }
+                            card(entry, in: entries, isEmbedded: true)
+                        }
+                    }
+                } else if let entry = block.entries.first {
+                    card(entry, in: entries, isEmbedded: false)
+                }
             }
         }
+    }
+
+    private func card(_ entry: PlanExercise, in entries: [PlanExercise], isEmbedded: Bool) -> some View {
+        let index = entries.firstIndex { $0.id == entry.id } ?? 0
+        return PlanExerciseCard(
+            entry: entry,
+            index: index,
+            count: entries.count,
+            revision: revision,
+            repository: repository,
+            isEmbedded: isEmbedded,
+            isLinkedWithNext: index + 1 < entries.count ? isLinked(entry, entries[index + 1]) : nil,
+            isExpanded: Binding {
+                expanded.contains(entry.id)
+            } set: { isOpen in
+                if isOpen { expanded.insert(entry.id) } else { expanded.remove(entry.id) }
+            },
+            onAction: handle,
+            mutate: run
+        )
     }
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
@@ -163,7 +193,8 @@ struct DayBuilderView: View {
     private func add(_ exercises: [Exercise]) {
         run {
             for exercise in exercises {
-                try repository.addExercise(exercise, variant: exercise.activeVariants.first, to: day)
+                let entry = try repository.addExercise(exercise, variant: exercise.activeVariants.first, to: day)
+                expanded.insert(entry.id)
             }
         }
         if exercises.count == 1 {
@@ -257,38 +288,44 @@ struct NoteDraft {
     }
 }
 
-/// Verbindungsknopf zwischen zwei Karten: verbindet sie zum Supersatz oder löst ihn (PL-05).
-/// Mit Beschriftung statt nur Kettenglied, damit klar ist, was der Knopf tut.
+/// Kleiner „+“-Knopf zwischen zwei Karten: verbindet sie zum Supersatz (PL-05).
 struct SupersetLink: View {
-    let isLinked: Bool
     let action: () -> Void
 
     var body: some View {
-        HStack(spacing: GravitySpacing.small) {
-            line
-            Button(action: action) {
-                Label(isLinked ? "Supersatz" : "Supersatz bilden", systemImage: isLinked ? "link" : "plus")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(isLinked ? AnyShapeStyle(GravityColor.Data.strength) : AnyShapeStyle(GravityColor.textSecondary))
-                    .lineLimit(1)
-                    .padding(.horizontal, GravitySpacing.small)
-                    .frame(minHeight: 34)
-                    .background(
-                        isLinked ? AnyShapeStyle(GravityColor.Data.strength.opacity(0.18)) : AnyShapeStyle(GravityColor.surface),
-                        in: .capsule
-                    )
-                    .contentShape(.capsule)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(isLinked ? "Supersatz lösen" : "Mit der nächsten Übung zum Supersatz verbinden")
-            line
+        Button(action: action) {
+            Image(systemName: "plus")
+                .font(.caption.weight(.bold))
+                .foregroundStyle(GravityColor.textTertiary)
+                .frame(width: 28, height: 22)
+                .contentShape(.rect)
         }
-        .padding(.vertical, 2)
+        .buttonStyle(.plain)
+        .frame(maxWidth: .infinity)
+        .accessibilityLabel("Mit der nächsten Übung zum Supersatz verbinden")
     }
+}
 
-    private var line: some View {
-        Rectangle()
-            .fill(isLinked ? GravityColor.Data.strength.opacity(0.5) : GravityColor.hairline)
-            .frame(height: 1)
+/// Gemeinsame Fläche eines Supersatzes im Builder: Überschrift, Akzentstreifen links, Karten durch Linien getrennt.
+struct SupersetCardBlock<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: GravitySpacing.small) {
+            Text("Supersatz · im Wechsel, Pause erst danach")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(GravityColor.Data.strength)
+            content
+        }
+        .padding(GravitySpacing.medium)
+        .panelSurface()
+        .overlay(alignment: .leading) {
+            Capsule()
+                .fill(GravityColor.Data.strength)
+                .frame(width: 3)
+                .padding(.vertical, GravitySpacing.medium)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Supersatz")
     }
 }

@@ -9,17 +9,20 @@ import ProgressionEngine
 import SwiftData
 import SwiftUI
 
-/// Home-Tab: Schnellzugriff oben, Deload-Hinweis und darunter das Kachel-Dashboard
+/// Home-Tab: Wochenkopf, Heute-Karte, Schnellzugriff und Auslastung oben, Deload-Hinweis und darunter das Kachel-Dashboard
 /// (requirements.md, Abschnitt 2.2; AN-01, AN-13).
 public struct HomeView: View {
     private let onAction: @MainActor (HomeAction) -> Void
     private let loadFitness: @MainActor ([Workout]) async -> FitnessHealthData?
     private let notifications: (any NotificationScheduling)?
+    private let hasActiveWorkout: Bool
 
     @Query(GravityQueries.finishedWorkouts) private var workouts: [Workout]
     @Query(GravityQueries.bodyMeasurements) private var measurements: [BodyMeasurement]
     @Query(GravityQueries.activePlans) private var plans: [Plan]
+    @Query(GravityQueries.skillExercises) private var skillExercises: [Exercise]
     @AppStorage(AnalyticsSettings.weeklyTargetKey) private var weeklyTarget = AnalyticsSettings.defaultWeeklyTarget
+    @AppStorage(PlannedRestDays.storageKey) private var restDaysStorage = ""
     @AppStorage("dashboard.deloadDismissedUntil") private var deloadDismissedUntil: Double = 0
     @AppStorage(GymSettings.isOccupancyEnabledKey) private var showsOccupancy = true
     @AppStorage(WeekStorySettings.isReminderEnabledKey) private var isWeekStoryReminderOn = true
@@ -32,14 +35,17 @@ public struct HomeView: View {
     /// - Parameter loadFitness: Werte aus Apple Health für „Herz & Fitness“ zu den übergebenen Trainings
     ///   (Energie, Puls) sowie VO₂max und Ruhepuls; `nil` ohne Health-Abgleich.
     /// - Parameter notifications: plant die Sonntags-Mitteilung zum Wochen-Rückblick; `nil` in Previews.
+    /// - Parameter hasActiveWorkout: Die Karte „Heute“ bietet dann „Fortsetzen“ statt eines neuen Starts.
     public init(
         occupancy: any GymOccupancyProviding,
         notifications: (any NotificationScheduling)? = nil,
+        hasActiveWorkout: Bool = false,
         loadFitness: @escaping @MainActor ([Workout]) async -> FitnessHealthData? = { _ in nil },
         onAction: @escaping @MainActor (HomeAction) -> Void
     ) {
         _occupancy = State(initialValue: GymOccupancyModel(provider: occupancy))
         self.notifications = notifications
+        self.hasActiveWorkout = hasActiveWorkout
         self.loadFitness = loadFitness
         self.onAction = onAction
     }
@@ -79,21 +85,27 @@ public struct HomeView: View {
             analytics: WorkoutAnalytics.cached(workouts),
             bodyWeights: measurements.filter { $0.kind == .bodyWeight }.map { DatedValue(date: $0.date, value: $0.value) },
             weeklyTarget: weeklyTarget,
+            restDays: PlannedRestDays(storage: restDaysStorage),
             fitness: fitness,
+            milestones: MilestoneReport.cached(workouts, exercises: skillExercises, weeklyTarget: weeklyTarget),
             now: .now
         )
         GravityScreen("Home") {
             HomeWeekHeader(data: data)
+            if let upNext = UpNextPlanDay.find(in: plans, now: data.now) {
+                UpNextCard(upNext: upNext, hasActiveWorkout: hasActiveWorkout, onAction: onAction)
+            }
             quickAccess
             if showsOccupancy {
                 NavigationLink(value: HomeRoute.gymOccupancy) {
-                    GymOccupancyStrip(model: occupancy)
+                    GymOccupancyCard(model: occupancy)
                 }
                 .buttonStyle(.plain)
             }
         } content: {
             weekStoryTeaser(data)
             deloadHint(data)
+            HomeGoalsSection(workoutCount: workouts.count, onAction: onAction)
             if workouts.isEmpty {
                 Label("Die Kacheln füllen sich, sobald du Trainings loggst.", systemImage: "info.circle")
                     .font(.footnote)
@@ -122,12 +134,20 @@ public struct HomeView: View {
 
     // MARK: - Abschnitte
 
+    /// Runde Schnellzugriffe, alle ohne Wischen sichtbar.
     private var quickAccess: some View {
-        ActionChipRow {
-            ActionChip("Freies Training", systemImage: "bolt.fill", color: GravityColor.Data.strength) { onAction(.startFreeWorkout) }
-            ActionChip("Pläne", systemImage: "list.bullet.rectangle.fill", color: GravityColor.strength) { onAction(.openPlans) }
-            ActionChip("Gewicht", systemImage: "scalemass.fill", color: GravityColor.body) { onAction(.logBodyWeight) }
-            ActionChip("Cardio", systemImage: "figure.run", color: GravityColor.cardio) { onAction(.startCardio) }
+        ActionCircleRow {
+            ActionCircle(
+                "Frei",
+                accessibilityTitle: String(localized: "Freies Training"),
+                systemImage: "bolt.fill",
+                color: GravityColor.Data.strength
+            ) {
+                onAction(.startFreeWorkout)
+            }
+            ActionCircle("Pläne", systemImage: "list.bullet.rectangle.fill", color: GravityColor.Data.strength) { onAction(.openPlans) }
+            ActionCircle("Gewicht", systemImage: "scalemass.fill", color: GravityColor.Data.body) { onAction(.logBodyWeight) }
+            ActionCircle("Cardio", systemImage: "figure.run", color: GravityColor.Data.cardio) { onAction(.startCardio) }
         }
     }
 
@@ -163,37 +183,13 @@ public struct HomeView: View {
         }
     }
 
-    /// Deload-Hinweis (AN-13). Ausblenden gilt eine Woche.
+    /// Deload-Hinweis (AN-13) als eine Zeile. Ausblenden gilt eine Woche.
     @ViewBuilder
     private func deloadHint(_ data: DashboardData) -> some View {
         if data.now.timeIntervalSince1970 > deloadDismissedUntil,
            let reason = data.analytics.deloadReasons(plans: plans, now: data.now).first {
-            HStack(alignment: .top, spacing: GravitySpacing.small) {
-                Image(systemName: "battery.50percent")
-                    .font(.title3)
-                    .foregroundStyle(GravityColor.warning)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Zeit für einen Deload?")
-                        .font(.subheadline.weight(.semibold))
-                    Text(reason.message)
-                        .font(.footnote)
-                        .foregroundStyle(GravityColor.textSecondary)
-                    Text("Eine Woche mit etwa halbem Volumen hilft bei der Erholung. Nur ein Vorschlag.")
-                        .font(.caption)
-                        .foregroundStyle(GravityColor.textTertiary)
-                }
-                Spacer(minLength: 0)
-                Button("Ausblenden", systemImage: "xmark") {
-                    deloadDismissedUntil = data.now.addingTimeInterval(7 * 86_400).timeIntervalSince1970
-                }
-                .labelStyle(.iconOnly)
-                .foregroundStyle(GravityColor.textSecondary)
-            }
-            .padding(GravitySpacing.medium)
-            .background(GravityColor.warning.opacity(0.08), in: .rect(cornerRadius: GravityRadius.tile, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: GravityRadius.tile, style: .continuous)
-                    .strokeBorder(GravityColor.warning.opacity(0.25), lineWidth: 1)
+            DeloadHintRow(reason: reason) {
+                deloadDismissedUntil = data.now.addingTimeInterval(7 * 86_400).timeIntervalSince1970
             }
         }
     }
@@ -207,6 +203,7 @@ public struct HomeView: View {
         case .muscleVolume: MuscleVolumeView()
         case .comparison: ComparisonView()
         case .gymOccupancy: GymOccupancyView(model: occupancy)
+        case .milestones: MilestonesView()
         }
     }
 }

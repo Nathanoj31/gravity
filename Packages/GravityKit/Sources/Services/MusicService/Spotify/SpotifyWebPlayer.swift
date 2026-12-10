@@ -136,10 +136,17 @@ public struct SpotifyWebPlayer: Sendable {
         let track = body.item.map { item in
             MusicTrack(
                 title: item.name,
-                artist: item.artists?.map(\.name).joined(separator: ", ") ?? item.show?.name ?? ""
+                artist: item.artists?.map(\.name).joined(separator: ", ") ?? item.show?.name ?? "",
+                artworkURL: Self.artwork(in: item.album?.images ?? item.images ?? item.show?.images ?? [])
             )
         }
         return SpotifyPlayback(track: track, isPlaying: body.isPlaying ?? false)
+    }
+
+    /// Kleinstes Cover ab 64 px; Spotify liefert meist 640, 300 und 64 px.
+    static func artwork(in images: [PlaybackBody.Image]) -> URL? {
+        let usable = images.filter { ($0.width ?? 0) >= 64 }.min { ($0.width ?? 0) < ($1.width ?? 0) }
+        return (usable ?? images.first).flatMap { URL(string: $0.url) }
     }
 
     static func decodeDevices(_ data: Data) throws -> [SpotifyDevice] {
@@ -165,16 +172,24 @@ public struct SpotifyWebPlayer: Sendable {
 
 // MARK: - JSON
 
-private struct PlaybackBody: Decodable {
-    struct Named: Decodable {
-        let name: String
+struct PlaybackBody: Decodable {
+    struct Image: Decodable {
+        let url: String
+        let width: Int?
     }
 
-    /// Song (`artists`) oder Podcast-Folge (`show`).
+    struct Named: Decodable {
+        let name: String
+        let images: [Image]?
+    }
+
+    /// Song (`artists`, Cover am `album`) oder Podcast-Folge (`show`, Cover an der Folge).
     struct Item: Decodable {
         let name: String
         let artists: [Named]?
+        let album: Named?
         let show: Named?
+        let images: [Image]?
     }
 
     let isPlaying: Bool?

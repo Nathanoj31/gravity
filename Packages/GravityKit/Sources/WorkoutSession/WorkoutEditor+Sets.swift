@@ -156,9 +156,31 @@ public extension WorkoutEditor {
         return lastPerformance(for: entry).values(at: index, side: set.side) ?? plannedValues(at: index, in: entry)
     }
 
-    /// Tagesziel aus dem Overload-Vorschlag als Satzwerte.
+    /// Werte desselben Satzes beim letzten Mal (WO-31), z. B. für „Letztes Mal 80 kg × 8“. Nur Arbeitssätze von Jonathan.
+    func lastValues(for group: SetGroup, in entry: WorkoutExercise) -> SetValues? {
+        guard group.type != .warmup, let set = group.userSets.first, let kind = entry.exercise?.kind,
+              let index = entry.setGroups.firstIndex(where: { $0.order == group.order }),
+              let values = lastPerformance(for: entry).values(at: index, side: set.side),
+              !values.isEmpty(for: kind) else { return nil }
+        return values
+    }
+
+    /// Unterschied des Satzes zum selben Satz beim letzten Mal (WO-31), z. B. „+2,5 kg“.
+    /// Vergleicht, was gerade im Satz steht: eingetragene Werte, sonst den Platzhalter. Nur Arbeitssätze von Jonathan.
+    func comparison(for group: SetGroup, in entry: WorkoutExercise) -> SetComparison? {
+        guard group.type != .warmup, let set = group.userSets.first, let kind = entry.exercise?.kind,
+              let index = entry.setGroups.firstIndex(where: { $0.order == group.order }) else { return nil }
+        let shown = set.values.isEmpty(for: kind) ? placeholder(for: set, in: entry) : set.values
+        guard let shown else { return nil }
+        return SetComparison.make(current: shown, last: lastPerformance(for: entry).values(at: index, side: set.side), kind: kind)
+    }
+
+    /// Tagesziel aus dem Overload-Vorschlag als Satzwerte, aber nur bei gleichem Gewicht (eine Wdh. mehr, halten).
+    ///
+    /// Ein anderes Gewicht trägt Gravity nicht selbst ein: Das bietet `progressionOffer(for:)` am Satz an,
+    /// und Jonathan entscheidet, ob er es übernimmt.
     func targetValues(for entry: WorkoutExercise) -> SetValues? {
-        guard mode == .live, let suggestion = overloadSuggestion(for: entry) else { return nil }
+        guard mode == .live, let suggestion = overloadSuggestion(for: entry), !suggestion.changesWeight else { return nil }
         return SetValues(weight: suggestion.weight, reps: suggestion.reps)
     }
 

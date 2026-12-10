@@ -19,17 +19,27 @@ public enum SkeletonLayout: Sendable {
         case .dashboard, .list: false
         }
     }
+
+    /// Wie auf der fertigen Seite: Tab-Startseiten auf dem Sternenhimmel (`GravityScreen`), der Rest einfarbig.
+    var backdrop: ScreenBackdrop {
+        usesInlineTitle ? .plain : .overview
+    }
 }
 
 /// Ganze Seite aus Platzhaltern mit Schimmer. Nutzt dieselben Ränder wie `GravityScreen` und `DetailScreen`.
 public struct SkeletonScreen: View {
     private let layout: SkeletonLayout
     private let title: String?
+    private let backdrop: ScreenBackdrop
+    @Environment(\.showsStarField) private var showsStarField
 
-    /// - Parameter title: Titel der Navigationsleiste wie auf der fertigen Seite, damit er nicht nachspringt.
-    public init(_ layout: SkeletonLayout, title: String? = nil) {
+    /// - Parameters:
+    ///   - title: Titel der Navigationsleiste wie auf der fertigen Seite, damit er nicht nachspringt.
+    ///   - backdrop: Hintergrund wie auf der fertigen Seite; ohne Angabe der übliche der Grundform.
+    public init(_ layout: SkeletonLayout, title: String? = nil, backdrop: ScreenBackdrop? = nil) {
         self.layout = layout
         self.title = title
+        self.backdrop = backdrop ?? layout.backdrop
     }
 
     public var body: some View {
@@ -41,7 +51,10 @@ public struct SkeletonScreen: View {
                         .padding(.top, GravitySpacing.xSmall)
                         .padding(.bottom, GravitySpacing.xLarge)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background { HeroBackground() }
+                        .background {
+                            // Detailseiten haben keine Kopf-Fläche mehr, ihr Skeleton auch nicht.
+                            if layout != .detail, !backdrop.showsStars(setting: showsStarField) { HeroBackground() }
+                        }
                 }
                 VStack(alignment: .leading, spacing: GravitySpacing.large) {
                     content
@@ -55,7 +68,8 @@ public struct SkeletonScreen: View {
         }
         .scrollIndicators(.hidden)
         .scrollDisabled(true)
-        .background(GravityColor.background)
+        .starFieldLook(backdrop == .starField)
+        .screenBackground(backdrop)
         .modifier(SkeletonTitle(title: title, isInline: layout.usesInlineTitle))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("Wird geladen"))
@@ -67,10 +81,11 @@ public struct SkeletonScreen: View {
         switch layout {
         case .dashboard:
             VStack(alignment: .leading, spacing: GravitySpacing.medium) {
-                SkeletonBlock(width: 140, height: 14)
-                SkeletonBlock(width: 220, height: 34, radius: 8)
-                SkeletonWeekDots()
-                SkeletonChipRow()
+                SkeletonBlock(width: 90, height: 14)
+                SkeletonBlock(width: 200, height: 30, radius: 8)
+                SkeletonBlock(height: 10, radius: 5)
+                SkeletonBlock(height: 88, radius: GravityRadius.tile)
+                SkeletonActionCircles()
             }
         case .list:
             VStack(alignment: .leading, spacing: GravitySpacing.medium) {
@@ -226,11 +241,16 @@ struct SkeletonChipRow: View {
 }
 
 /// Sieben Tagespunkte wie `WeekDots`.
-struct SkeletonWeekDots: View {
+/// Platzhalter für die runden Schnellzugriffe auf Home (`ActionCircleRow`).
+struct SkeletonActionCircles: View {
     var body: some View {
-        HStack(spacing: GravitySpacing.small) {
-            ForEach(0..<7, id: \.self) { _ in
-                SkeletonCircle(size: 26)
+        HStack {
+            ForEach(0..<4, id: \.self) { _ in
+                VStack(spacing: 7) {
+                    SkeletonCircle(size: 54)
+                    SkeletonBlock(width: 40, height: 10)
+                }
+                .frame(maxWidth: .infinity)
             }
         }
     }

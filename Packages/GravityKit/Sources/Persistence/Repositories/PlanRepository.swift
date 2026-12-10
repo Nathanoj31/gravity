@@ -195,13 +195,7 @@ extension SwiftDataPlanRepository {
     }
 
     public func nextDay(of plan: Plan) -> PlanDay? {
-        let days = plan.orderedDays
-        guard !days.isEmpty else { return nil }
-        let latest = days
-            .flatMap { day in (day.workouts ?? []).filter { $0.endedAt != nil }.map { (day, $0.startedAt) } }
-            .max { $0.1 < $1.1 }
-        guard let latest, let index = days.firstIndex(where: { $0.id == latest.0.id }) else { return days.first }
-        return days[(index + 1) % days.count]
+        plan.nextDay
     }
 
     private func renumber(_ days: [PlanDay]) {

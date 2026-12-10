@@ -40,13 +40,11 @@ public struct ExerciseLibraryView: View {
 
     public var body: some View {
         NavigationStack {
-            List {
+            // Gleicher Look wie Übungen und Skills: Sternenhimmel, Abschnitte als Panels mit Symbol-Titeln.
+            GravityList(backdrop: .overview) {
                 filterBar
                 content
             }
-            .listStyle(.plain)
-            .scrollContentBackground(.hidden)
-            .background(GravityColor.background)
             .navigationTitle("Bibliothek")
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Suchen")
@@ -75,17 +73,23 @@ public struct ExerciseLibraryView: View {
         let custom = matches.filter { !$0.isBuiltIn }
 
         if !isFiltering, !favorites.isEmpty {
-            Section("Favoriten") {
+            Section {
                 ForEach(favorites) { row($0) }
+            } header: {
+                SectionTitle(String(localized: "Favoriten"))
             }
         }
-        Section("Eigene Übungen") {
+        Section {
             createRow
             ForEach(custom) { row($0) }
+        } header: {
+            SectionTitle(String(localized: "Eigene Übungen"))
         }
         ForEach(LibraryLetterGroup.make(matches.filter(\.isBuiltIn))) { group in
-            Section(group.letter) {
+            Section {
                 ForEach(group.exercises) { row($0) }
+            } header: {
+                SectionTitle(group.letter)
             }
         }
         if matches.isEmpty, isFiltering {
@@ -133,14 +137,7 @@ public struct ExerciseLibraryView: View {
             }
         }
         .scrollIndicators(.hidden)
-        .listRowInsets(EdgeInsets(
-            top: GravitySpacing.xSmall,
-            leading: GravitySpacing.screenHorizontal,
-            bottom: GravitySpacing.xSmall,
-            trailing: 0
-        ))
-        .listRowBackground(Color.clear)
-        .listRowSeparator(.hidden)
+        .listHeaderRow()
     }
 
     private var createRow: some View {
@@ -160,7 +157,6 @@ public struct ExerciseLibraryView: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .listRowBackground(Color.clear)
     }
 
     private func row(_ exercise: Exercise) -> some View {
@@ -171,7 +167,6 @@ public struct ExerciseLibraryView: View {
             onInfo: { detail = exercise },
             onSelect: { select(exercise) }
         )
-        .listRowBackground(Color.clear)
     }
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
@@ -296,12 +291,10 @@ struct LibraryRow: View {
         .accessibilityElement(children: .contain)
     }
 
+    /// Gerät und letzter Wert statt Muskeln (Variante 14A, 09.12.2026): die Muskeln zeigt schon das Bild.
     private var subtitle: String {
-        let muscles = exercise.muscles(.primary)
-            .sorted { $0.displayName < $1.displayName }
-            .prefix(2)
-            .map(\.displayName)
-        return ([exercise.equipment.displayName] + muscles).joined(separator: " · ")
+        guard let last = exercise.lastTopSetText else { return exercise.equipment.displayName }
+        return String(localized: "\(exercise.equipment.displayName) · zuletzt \(last)")
     }
 }
 
@@ -323,5 +316,26 @@ private struct FilterLabel: View {
         .padding(.horizontal, GravitySpacing.small)
         .frame(height: 38)
         .background(GravityColor.surfaceElevated, in: .capsule)
+    }
+}
+
+extension Exercise {
+    /// Bester Arbeitssatz im letzten abgeschlossenen Training, z. B. „80 kg × 6“ oder „10 Wdh.“; `nil` ohne Verlauf.
+    /// Bester = höchste Last, bei gleicher Last die meisten Wdh. bzw. die längste Zeit.
+    var lastTopSetText: String? {
+        let last = (workoutExercises ?? [])
+            .filter { $0.workout?.endedAt != nil }
+            .sorted { ($0.workout?.startedAt ?? .distantPast) > ($1.workout?.startedAt ?? .distantPast) }
+            .lazy
+            .map { $0.loggedSets.filter { $0.type != .warmup && $0.participant == .user } }
+            .first { !$0.isEmpty }
+        guard let top = last?.max(by: { Self.rank($0.values) < Self.rank($1.values) }) else { return nil }
+        return SetValuesFormat.describe(top.values, kind: kind, includesRIR: false)
+    }
+
+    private static func rank(_ values: SetValues) -> (Double, Double) {
+        let load = (values.weight ?? 0) + (values.addedWeight ?? 0) - (values.assistWeight ?? 0)
+        let amount = Double(values.reps ?? 0) + (values.durationSeconds ?? 0) + (values.distanceMeters ?? 0)
+        return (load, amount)
     }
 }

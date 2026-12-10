@@ -94,7 +94,9 @@ public struct HistoryView: View {
         } content: {
             // Wrapped nur dort, wo ein Jahresrückblick Sinn ergibt: im Dezember und Januar.
             if let year = WrappedYear.seasonalYear(available: analytics.reviewYears) {
-                WrappedTeaser(year: year) { wrappedYear = WrappedYear(year: year) }
+                WrappedTeaser(year: year, summary: WrappedTeaser.summary(year: year, digests: analytics.digests)) {
+                    wrappedYear = WrappedYear(year: year)
+                }
             }
             if !index.emptyWorkoutIDs.isEmpty || index.shortSessionCount > 0 {
                 HistoryCleanupPanel(

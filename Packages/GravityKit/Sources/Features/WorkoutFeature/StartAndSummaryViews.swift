@@ -1,6 +1,7 @@
 import Analytics
 import DesignSystem
 import Domain
+import InsightsEngine
 import MusicService
 import Persistence
 import SwiftData
@@ -116,6 +117,7 @@ struct WorkoutSummaryView: View {
     let onDone: @MainActor () -> Void
     @State private var didAppear = false
     @Query(GravityQueries.finishedWorkouts) private var workouts: [Workout]
+    @Query(GravityQueries.skillExercises) private var skillExercises: [Exercise]
     @AppStorage(AnalyticsSettings.weeklyTargetKey) private var weeklyTarget = AnalyticsSettings.defaultWeeklyTarget
 
     var body: some View {
@@ -132,6 +134,9 @@ struct WorkoutSummaryView: View {
         let isShort = digest?.isShortSession ?? false
         let records = isShort ? 0 : digest?.personalRecords ?? 0
         let items = statItems(records: records)
+        let newMilestones = isShort ? [] : MilestoneReport
+            .cached(workouts, exercises: skillExercises, weeklyTarget: weeklyTarget)
+            .achieved(since: summary.startedAt)
         ScrollView {
             VStack(spacing: GravitySpacing.large) {
                 SummaryHero(summary: summary)
@@ -146,6 +151,9 @@ struct WorkoutSummaryView: View {
                     }
                     if !items.isEmpty {
                         StatGrid(items)
+                    }
+                    if !newMilestones.isEmpty {
+                        SummaryMilestones(milestones: newMilestones)
                     }
                 }
             }
@@ -275,6 +283,42 @@ private struct SummaryScoreCard: View {
         case 60..<80: String(localized: "Solide Einheit, von 100 Punkten")
         default: String(localized: "Lockere Einheit, von 100 Punkten")
         }
+    }
+}
+
+/// Neue Abzeichen aus diesem Training (AN-16): ruhig als Liste, ohne Feier-Animation.
+private struct SummaryMilestones: View {
+    let milestones: [Milestone]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: GravitySpacing.small) {
+            Text(milestones.count == 1 ? "Neues Abzeichen" : "Neue Abzeichen")
+                .font(.headline)
+                .foregroundStyle(GravityColor.textPrimary)
+            ForEach(milestones) { milestone in
+                HStack(spacing: GravitySpacing.small) {
+                    BadgeMedal(
+                        systemImage: milestone.definition.systemImage,
+                        color: milestone.definition.category.color,
+                        isAchieved: true,
+                        size: 40
+                    )
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(milestone.definition.title)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(GravityColor.textPrimary)
+                        Text(milestone.definition.detail)
+                            .font(.caption)
+                            .foregroundStyle(GravityColor.textSecondary)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .padding(GravitySpacing.medium)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .panelSurface()
     }
 }
 
