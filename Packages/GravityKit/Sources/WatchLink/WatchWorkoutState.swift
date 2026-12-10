@@ -107,6 +107,10 @@ public enum WatchCommand: Codable, Equatable, Sendable {
     case heartRate(beatsPerMinute: Int, date: Date)
     /// Die Watch ist gerade gestartet und will den aktuellen Stand.
     case requestState
+    /// GtG: ein Satz mit den eingestellten Wdh., zum Zeitpunkt des Tipps (auch wenn er später ankommt).
+    case logGtGSet(date: Date)
+    /// GtG: letzten Satz des Tages zurücknehmen.
+    case undoGtGSet(date: Date)
 }
 
 /// Verpackung für WatchConnectivity: Nachrichten sind Wörterbücher mit Property-List-Werten.

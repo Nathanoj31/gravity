@@ -25,6 +25,10 @@ final class WatchWorkoutModel {
     private(set) var heartRate: Int?
     /// Zählt Haken für die Bestätigungs-Animation.
     private(set) var completedCount = 0
+    /// GtG-Stand vom iPhone; `nil`, bis das iPhone ihn einmal geschickt hat.
+    private(set) var gtg: WatchGtGState?
+    /// Eigene Tipps, die das iPhone noch nicht bestätigt hat (z. B. weil es gerade nicht erreichbar ist).
+    private var gtgPendingDelta = 0
 
     @ObservationIgnored private let connector = WatchConnector()
     @ObservationIgnored private let heartRateSession = HeartRateSession()
@@ -33,6 +37,10 @@ final class WatchWorkoutModel {
     private init() {
         connector.onState = { [weak self] state in
             self?.apply(state)
+        }
+        connector.onGtGState = { [weak self] gtg in
+            self?.gtg = gtg
+            self?.gtgPendingDelta = 0
         }
         heartRateSession.onReading = { [weak self] beatsPerMinute, date in
             self?.heartRate = beatsPerMinute
@@ -91,6 +99,26 @@ final class WatchWorkoutModel {
 
     func extendRest() {
         connector.send(.extendRest)
+    }
+
+    // MARK: GtG
+
+    /// Heute gezählte GtG-Sätze, mit eigenen Tipps, die noch unterwegs sind.
+    var gtgDone: Int {
+        max(0, (gtg?.done(at: .now) ?? 0) + gtgPendingDelta)
+    }
+
+    func logGtGSet() {
+        connector.send(.logGtGSet(date: .now))
+        gtgPendingDelta += 1
+        WKInterfaceDevice.current().play(gtgDone >= (gtg?.target ?? .max) ? .success : .click)
+    }
+
+    func undoGtGSet() {
+        guard gtgDone > 0 else { return }
+        connector.send(.undoGtGSet(date: .now))
+        gtgPendingDelta -= 1
+        WKInterfaceDevice.current().play(.directionDown)
     }
 
     func startHeartRate() {

@@ -159,6 +159,9 @@ final class AppRouter {
             openWorkout()
         case .openGoals:
             push(.goals, on: .home)
+        case .logGtGSet, .undoGtGSet:
+            // Zählt der App-Container (`AppContainer.gtg`), ohne Navigation.
+            break
         }
     }
 

@@ -212,6 +212,7 @@ Jonathan trainiert Gym und Calisthenics gemischt (Entscheidung 08.12.2026).
 | CA-08 | **Wdh.-Qualität:** Satz als „mit Schwung/Kipping“ markieren (Langdruck auf den Haken). Zählt ins Volumen, aber nie als Bestleistung oder für eine Skill-Stufe | P1 |
 | CA-09 | **Max-Test-Tage:** Erinnerung alle paar Wochen an einen Test (max. Wdh., längster Hold) mit Verlauf | P1 |
 | CA-10 | **EMOM/AMRAP-Timer** für Zirkel im Training | P1 |
+| CA-11 | **GtG mit einem Tipp:** „+1 Satz“ über Homescreen-Widget, Live Activity, Watch und Home-Kachel; Tageszähler „3/5 Sätze“ mit einstellbarer Übung, Satzzahl und Wdh. (Einstellungen › GtG). Jeder Tipp ist ein echter Satz; alle Sätze eines Tages bilden ein GtG-Training (`TrainingKind.gtg`). Design: Variante D „Großer Zähler“ (Wahl 10.12.2026), Widgets in allen vier Varianten zur Auswahl | P1 |
 
 ---
 
