@@ -5,29 +5,30 @@ import Foundation
 import InsightsEngine
 import SwiftUI
 
-/// Kopfbereich des Home-Tabs: Trainingstage gegen das Wochenziel, Serie als Kapsel und Mo–So als Balken.
+/// Kopfbereich des Home-Tabs: Einheiten gegen das zusammengesetzte Wochenziel, Serie als Kapsel und
+/// je Baustein (Gym, Samstag, Handstand, GtG) eine Zeile mit Segment-Balken (Jonathans Wahl 1B, 10.12.2026).
 ///
-/// Zahl, Wochenleiste und Kachel „Trainingstage“ lesen alle `WorkoutAnalytics.weeklyGoal`.
+/// Zahl, Zeilen und Serie lesen `DashboardData.goal` und `DashboardData.streaks`; Tippen öffnet das Wochenziel.
 struct HomeWeekHeader: View {
     let data: DashboardData
 
     var body: some View {
+        let goal = data.goal
         let streak = data.streaks.current
-        let progress = data.weeklyGoal
         VStack(alignment: .leading, spacing: GravitySpacing.small) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(caption(progress))
+                    Text(caption(goal))
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(GravityColor.textSecondary)
                         .lineLimit(1)
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Text(verbatim: "\(progress.days) / \(progress.target)")
+                        Text(verbatim: "\(goal.unitsDone) / \(goal.unitsTarget)")
                             .font(.system(size: 34, weight: .semibold))
                             .monospacedDigit()
                             .contentTransition(.numericText())
                             .foregroundStyle(GravityColor.textPrimary)
-                        Text(WeeklyGoalText.days(progress.days))
+                        Text(unit(goal))
                             .font(.headline)
                             .foregroundStyle(GravityColor.textSecondary)
                     }
@@ -35,26 +36,41 @@ struct HomeWeekHeader: View {
                     .minimumScaleFactor(0.7)
                 }
                 Spacer(minLength: GravitySpacing.xSmall)
-                badge(streak: streak, progress: progress)
+                badge(streak: streak, goal: goal)
             }
             .accessibilityElement(children: .combine)
-            WeekBars(days: weekDays)
-                .padding(.top, GravitySpacing.xxSmall)
+            VStack(spacing: 11) {
+                ForEach(goal.parts) { part in
+                    GoalPartRow(part: part)
+                }
+            }
+            .padding(.top, GravitySpacing.xxSmall)
         }
+        .contentShape(.rect)
     }
 
-    /// „Diese Woche · KW 50“, bei übertroffenem Ziel z. B. „KW 50 · 1 Tag über dem Ziel“.
-    private func caption(_ progress: WeeklyGoalProgress) -> String {
+    /// „Diese Woche · KW 50“; mit Hinweis, wenn nur noch Zuhause-Einheiten für die Serie fehlen.
+    private func caption(_ goal: CompositeGoalProgress) -> String {
         let week = data.analytics.calendar.component(.weekOfYear, from: data.now)
-        if progress.surplus > 0 {
-            return String(localized: "KW \(week) · \(WeeklyGoalText.status(progress))")
+        if goal.isRestWeek { return String(localized: "KW \(week) · Ruhewoche") }
+        if goal.isGymReached, !goal.isReached, goal.homeMissingForStreak > 0 {
+            let missing = goal.homeMissingForStreak
+            return missing == 1
+                ? String(localized: "KW \(week) · Noch 1 Einheit zuhause")
+                : String(localized: "KW \(week) · Noch \(missing) Einheiten zuhause")
         }
         return String(localized: "Diese Woche · KW \(week)")
     }
 
+    /// Nur Gym im Ziel: wie bisher „Trainingstage“, sonst „Einheiten“.
+    private func unit(_ goal: CompositeGoalProgress) -> String {
+        if goal.homeParts.isEmpty { return WeeklyGoalText.days(goal.unitsDone) }
+        return goal.unitsDone == 1 ? String(localized: "Einheit") : String(localized: "Einheiten")
+    }
+
     /// Serie als Flammen-Kapsel; ohne Serie, aber mit erreichtem Ziel ein grüner Haken.
     @ViewBuilder
-    private func badge(streak: Int, progress: WeeklyGoalProgress) -> some View {
+    private func badge(streak: Int, goal: CompositeGoalProgress) -> some View {
         if streak > 0 {
             Label(String(localized: "\(streak) Wo."), systemImage: "flame.fill")
                 .font(.subheadline.weight(.semibold))
@@ -64,30 +80,44 @@ struct HomeWeekHeader: View {
                 .padding(.vertical, 6)
                 .background(GravityColor.surface, in: .capsule)
                 .accessibilityLabel(String(localized: "\(streak) Wochen Serie"))
-        } else if progress.isReached {
+        } else if goal.isReached {
             StatusChip(title: String(localized: "Ziel erreicht"), systemImage: "checkmark", isActive: true)
         }
     }
+}
 
-    /// Montag bis Sonntag der laufenden Woche, trainierte Tage markiert.
-    private var weekDays: [WeekDots.Day] {
-        let calendar = data.analytics.calendar
-        let week = data.thisWeek
-        let trained = Set(
-            data.analytics.digests
-                .filter { week.contains($0.startedAt) }
-                .map { calendar.startOfDay(for: $0.startedAt) }
-        )
-        let labels = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
-        return labels.enumerated().map { index, label in
-            let day = calendar.date(byAdding: .day, value: index, to: week.start) ?? week.start
-            return WeekDots.Day(
-                label: label,
-                isDone: trained.contains(calendar.startOfDay(for: day)),
-                isToday: calendar.isDate(day, inSameDayAs: data.now),
-                isRestDay: data.restDays.contains(day, calendar: calendar)
-            )
+/// Eine Zeile je Baustein: Name, Stand („2 / 3“, „Sa offen“, „erledigt“) und Segment-Balken.
+struct GoalPartRow: View {
+    let part: WeeklyGoalPart
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            HStack {
+                Text(part.activity.name)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(GravityColor.textPrimary)
+                Spacer(minLength: GravitySpacing.xSmall)
+                Text(value)
+                    .font(.subheadline)
+                    .monospacedDigit()
+                    .foregroundStyle(part.isReached ? GravityColor.Status.success : GravityColor.textSecondary)
+            }
+            SegmentBar(total: part.target, filled: part.cappedDone, color: part.activity.color)
         }
+        .accessibilityElement(children: .combine)
+    }
+
+    private static let weekdayShort = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
+
+    private var value: String {
+        if part.target == 1 {
+            if part.isReached { return String(localized: "erledigt") }
+            if part.plannedWeekdays.count == 1, let weekday = part.plannedWeekdays.first {
+                return String(localized: "\(Self.weekdayShort[weekday]) offen")
+            }
+            return String(localized: "offen")
+        }
+        return "\(part.done) / \(part.target)"
     }
 }
 

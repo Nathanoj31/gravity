@@ -16,6 +16,9 @@ struct WorkoutRecord: Codable, Sendable, Equatable {
     var healthKitID: String?
     /// Angelegte Weste/Gürtel, seit Schema V4; fehlt in älteren Backups.
     var wornLoad: String?
+    /// Trainingsart und Zuhause-Vorlage, seit Schema V5; fehlen in älteren Backups.
+    var trainingKind: String?
+    var routineID: String?
 
     init(_ model: Workout) {
         id = model.id
@@ -29,6 +32,8 @@ struct WorkoutRecord: Codable, Sendable, Equatable {
         partnerName = model.partnerName
         healthKitID = model.healthKitID
         wornLoad = model.wornLoadRaw
+        trainingKind = model.trainingKindRaw
+        routineID = model.routineID
     }
 
     func makeModel() -> Workout {
@@ -42,6 +47,8 @@ struct WorkoutRecord: Codable, Sendable, Equatable {
         model.partnerName = partnerName
         model.healthKitID = healthKitID
         model.wornLoadRaw = wornLoad
+        model.trainingKindRaw = trainingKind
+        model.routineID = routineID
         return model
     }
 }

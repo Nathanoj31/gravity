@@ -1,10 +1,12 @@
 import Analytics
 import DesignSystem
+import Domain
 import SwiftUI
 import WorkoutSession
 
 /// Ablauf im Training: Wochenziel, Wochen-Rückblick, Spindnummer, Aufwärmsätze, Display, Haptik.
 struct WorkoutPreferencesSection: View {
+    @AppStorage(WeeklyGoalPlan.storageKey) private var goalStorage = ""
     @AppStorage(AnalyticsSettings.weeklyTargetKey) private var weeklyTarget = AnalyticsSettings.defaultWeeklyTarget
     @AppStorage(WeekStorySettings.isReminderEnabledKey) private var isWeekStoryReminderOn = true
     @AppStorage(WorkoutPreferences.asksForLockerKey) private var asksForLocker = true
@@ -37,14 +39,14 @@ struct WorkoutPreferencesSection: View {
                     Text(style.title).tag(style)
                 }
             }
-            PanelStepperRow(
+            PanelLinkRow(
                 title: "Wochenziel",
+                subtitle: WeeklyGoalPlan(storage: goalStorage, legacyGymTarget: weeklyTarget).summary,
                 systemImage: "target",
-                tint: GravityColor.Data.strength,
-                value: $weeklyTarget,
-                range: 1...7,
-                step: 1
-            ) { $0 == 1 ? "1 Trainingstag pro Woche" : "\($0) Trainingstage pro Woche" }
+                tint: GravityColor.Data.strength
+            ) {
+                WeeklyGoalEditorScreen()
+            }
             PanelToggleRow(
                 title: "Wochen-Rückblick am Sonntag",
                 subtitle: "Mitteilung um \(WeekStorySettings.reminderHour) Uhr mit deiner Woche als Story",

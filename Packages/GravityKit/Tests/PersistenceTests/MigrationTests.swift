@@ -125,4 +125,30 @@ struct MigrationTests {
         #expect(set.addedWeight == 10)
         #expect(set.technique == .standard)
     }
+
+    @Test func migratesV4StoreToV5() throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "gravity-migration-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appending(path: "Gravity.store")
+
+        do {
+            let schema = Schema(versionedSchema: SchemaV4.self)
+            let configuration = ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)
+            let container = try ModelContainer(for: schema, configurations: [configuration])
+            let workout = SchemaV4.Workout(startedAt: .now)
+            workout.wornLoadRaw = "vest:10"
+            container.mainContext.insert(workout)
+            try container.mainContext.save()
+        }
+
+        let schema = Schema(versionedSchema: CurrentSchema.self)
+        let configuration = ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)
+        let container = try ModelContainer(for: schema, migrationPlan: GravityMigrationPlan.self, configurations: [configuration])
+        let workout = try #require(try container.mainContext.fetch(FetchDescriptor<Workout>()).first)
+        #expect(workout.wornLoadRaw == "vest:10")
+        #expect(workout.trainingKindRaw == nil)
+        #expect(workout.trainingKind == .gym)
+        #expect(workout.routineID == nil)
+    }
 }

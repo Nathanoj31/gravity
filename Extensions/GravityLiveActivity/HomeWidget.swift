@@ -33,6 +33,8 @@ enum WidgetColor {
     static let streak = Color(red: 242 / 255, green: 168 / 255, blue: 66 / 255)
     /// `GravityColor.Status.success`
     static let success = Color(red: 123 / 255, green: 194 / 255, blue: 144 / 255)
+    /// `GravityColor.Data.home` (Zuhause-Einheiten)
+    static let home = Color(red: 167 / 255, green: 139 / 255, blue: 250 / 255)
     /// `GravityColor.Data.occupancy`
     static let occupancy = Color(red: 160 / 255, green: 140 / 255, blue: 240 / 255)
     /// `GravityColor.accentDefault` (Start-Taste im Widget „Heute“)
@@ -202,7 +204,7 @@ private struct SmallLayout: View {
             if let occupancy {
                 OccupancyLabel(occupancy: occupancy, compact: true)
             } else {
-                WeekDots(trained: status.trainedWeekdays)
+                WeekDots(trained: status.trainedWeekdays, home: status.homeWeekdays)
             }
         }
     }
@@ -228,7 +230,7 @@ private struct GoalColumn: View {
             }
             Spacer(minLength: 0)
             StreakLabel(weeks: status.streakWeeks)
-            WeekDots(trained: status.trainedWeekdays)
+            WeekDots(trained: status.trainedWeekdays, home: status.homeWeekdays)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -317,9 +319,10 @@ struct GoalRing: View {
     }
 }
 
-/// Montag bis Sonntag als Punkte; Trainingstage gefüllt.
+/// Montag bis Sonntag als Punkte; Gym-Tage gefüllt, Tage nur mit Zuhause-Einheit als violetter Ring.
 struct WeekDots: View {
     let trained: [Bool]
+    var home: [Bool] = []
     private let letters = ["M", "D", "M", "D", "F", "S", "S"]
 
     var body: some View {
@@ -328,6 +331,11 @@ struct WeekDots: View {
                 VStack(spacing: 2) {
                     Circle()
                         .fill(isTrained ? WidgetColor.strength : WidgetColor.surface)
+                        .overlay {
+                            if !isTrained, home.indices.contains(index), home[index] {
+                                Circle().strokeBorder(WidgetColor.home, lineWidth: 1.5)
+                            }
+                        }
                         .frame(width: 9, height: 9)
                     Text(letters[index % letters.count])
                         .font(.system(size: 8, weight: .medium))
