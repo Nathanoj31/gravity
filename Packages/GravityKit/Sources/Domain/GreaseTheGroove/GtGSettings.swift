@@ -43,7 +43,7 @@ public struct GtGSettings: Hashable, Codable, Sendable {
     }
 
     /// Ältere gespeicherte Stände ohne `showsLiveActivity` bleiben lesbar (dann aus).
-    public init(from decoder: Decoder) throws {
+    public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         self.init(
             isEnabled: try container.decode(Bool.self, forKey: .isEnabled),
