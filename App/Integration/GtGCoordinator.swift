@@ -46,6 +46,8 @@ final class GtGCoordinator {
     /// Befehl aus Widget, Live Activity oder Watch. Wartet, bis die Live Activity den neuen Stand hat,
     /// damit iOS die App im Hintergrund nicht vorher anhält.
     func handle(_ command: GtGCommand) async {
+        // Auswertungen erst nach den Tipps neu rechnen, nicht bei jedem einzelnen.
+        WorkoutHistoryRevision.shared.holdChanges()
         switch command {
         case .logSet(let date):
             guard (try? logger.logSet(at: date)) != nil else { break }
@@ -70,6 +72,7 @@ final class GtGCoordinator {
     func importPendingTaps() async {
         let taps = shared.takePending()
         guard !taps.isEmpty else { return }
+        WorkoutHistoryRevision.shared.holdChanges()
         for tap in taps.sorted(by: { $0.date < $1.date }) {
             if tap.delta > 0 {
                 if (try? logger.logSet(at: tap.date)) != nil { onSetLogged?(tap.date) }

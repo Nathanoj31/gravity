@@ -73,6 +73,17 @@ struct ReminderPlannerTests {
         #expect(planner(log: log).today(now: now).filter { $0.kind == .gtg }.map(\.isDone) == [true, false, false, false])
     }
 
+    @Test func realGtGSetsWinOverStaleLog() {
+        var log = ReminderLog()
+        for hour in [8, 9, 9, 9, 9, 9] { log.record(.gtg, at: wednesday(hour)) }
+        let now = wednesday(11)
+        var context = ReminderContext(gtgDailyTarget: 5)
+        #expect(planner(log: log, context: context).today(now: now).filter { $0.kind == .gtg }.allSatisfy(\.isDone))
+        // Zähler steht auf 0: kein Punkt abgehakt, obwohl das Log noch Einträge hat.
+        context.gtgSets = GtGDaySets(day: Self.calendar.startOfDay(for: now), times: [])
+        #expect(planner(log: log, context: context).today(now: now).filter { $0.kind == .gtg }.allSatisfy { !$0.isDone })
+    }
+
     @Test func gtgDailyTargetCancelsAllRemaining() {
         var log = ReminderLog()
         for hour in [8, 9, 10] { log.record(.gtg, at: wednesday(hour)) }

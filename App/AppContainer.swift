@@ -120,6 +120,8 @@ final class AppContainer {
             return ProteinStatus(grams: grams, goal: NutritionGoals.proteinGoal())
         }
         reminders.completedToday = { Self.remindersCompletedToday(workouts: workouts) }
+        let gtgLogger = gtg.logger
+        reminders.gtgSetTimes = { gtgLogger.progress(on: $0).setTimes }
         gtg.onSetLogged = { reminders.activityLogged(.gtg, at: $0) }
         gtg.onSetUndone = { reminders.activityUndone(.gtg, on: $0) }
         gtg.plannedTimes = { reminders.times(of: .gtg, on: $0) }

@@ -28,12 +28,26 @@ public struct ReminderContext: Hashable, Sendable {
     public var maxTestDue: Date?
     /// Heute schon in den Daten erledigt, z. B. eine gespeicherte Samstagseinheit (zusätzlich zum `ReminderLog`).
     public var completedToday: Set<ReminderKind>
+    /// Die echten GtG-Sätze eines Tages aus der Datenbank. Gesetzt, zählen für diesen Tag nur sie statt der
+    /// Einträge im `ReminderLog` (der kann nach „−1“ aus älteren Versionen zu viele haben).
+    public var gtgSets: GtGDaySets?
 
     public init(gtgDailyTarget: Int = 5, protein: ProteinStatus? = nil, maxTestDue: Date? = nil, completedToday: Set<ReminderKind> = []) {
         self.gtgDailyTarget = max(gtgDailyTarget, 1)
         self.protein = protein
         self.maxTestDue = maxTestDue
         self.completedToday = completedToday
+    }
+}
+
+/// Zeitpunkte der GtG-Sätze an einem Tag.
+public struct GtGDaySets: Hashable, Sendable {
+    public let day: Date
+    public let times: [Date]
+
+    public init(day: Date, times: [Date]) {
+        self.day = day
+        self.times = times.sorted()
     }
 }
 
@@ -162,10 +176,18 @@ public struct ReminderPlanner: Sendable {
         }
     }
 
+    /// GtG-Sätze des Tages: aus der Datenbank, wenn bekannt, sonst aus dem Log.
+    private func gtgSetTimes(on day: Date) -> [Date] {
+        if let sets = context.gtgSets, calendar.isDate(sets.day, inSameDayAs: day) {
+            return sets.times
+        }
+        return log.entries(.gtg, on: day, calendar: calendar)
+    }
+
     /// Ein Satz streicht den nächsten Termin nach ihm; ist das Tagesziel erreicht, sind alle erledigt.
     private func gtgSlots(_ setting: ReminderSetting, on day: Date) -> [Slot] {
         guard setting.isScheduled(on: day, calendar: calendar) else { return [] }
-        let sets = log.entries(.gtg, on: day, calendar: calendar)
+        let sets = gtgSetTimes(on: day)
         let isComplete = sets.count >= context.gtgDailyTarget
         let times = setting.times.compactMap { $0.date(on: day, calendar: calendar) }
         return times.enumerated().map { index, time in
@@ -200,7 +222,7 @@ public struct ReminderPlanner: Sendable {
             let title = streak >= 2 ? String(localized: "Handstand · Serie \(streak) Tage") : kind.title
             return (title, String(localized: "Heute fehlt noch. Ein paar Sekunden an der Wand reichen."))
         case .gtg:
-            let done = isToday ? log.entries(.gtg, on: day, calendar: calendar).count : 0
+            let done = isToday ? gtgSetTimes(on: day).count : 0
             return (kind.title, String(localized: "Zeit für einen Satz. Heute \(done) von \(context.gtgDailyTarget)."))
         case .creatine:
             return (kind.title, String(localized: "Schon genommen? Hak es direkt hier ab."))
@@ -227,7 +249,7 @@ public struct ReminderPlanner: Sendable {
     private func detail(for kind: ReminderKind, on day: Date) -> String? {
         switch kind {
         case .gtg:
-            let done = log.entries(.gtg, on: day, calendar: calendar).count
+            let done = gtgSetTimes(on: day).count
             return String(localized: "\(done) von \(context.gtgDailyTarget) Sätzen")
         case .protein:
             return context.protein.map { String(localized: "\(Int($0.grams)) von \(Int($0.goal)) g") }

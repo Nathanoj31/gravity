@@ -18,6 +18,9 @@ public final class ReminderCenter: ReminderActivityLogging {
 
     /// GtG-Sätze pro Tag (GtG-Einstellungen).
     @ObservationIgnored public var gtgDailyTarget: @MainActor () -> Int = { 5 }
+    /// Echte GtG-Sätze eines Tages (GtG-Training in der Datenbank). Sie entscheiden, welche GtG-Punkte heute
+    /// erledigt sind, damit „Dein Tag“ immer zum GtG-Zähler passt.
+    @ObservationIgnored public var gtgSetTimes: @MainActor (Date) -> [Date]? = { _ in nil }
     /// Heutiger Protein-Stand aus Apple Health; `nil` ohne Health.
     @ObservationIgnored public var proteinToday: @MainActor () async -> ProteinStatus? = { nil }
     /// Fälliger Max-Test; `nil` ohne bisherigen Test.
@@ -162,6 +165,11 @@ public final class ReminderCenter: ReminderActivityLogging {
     }
 
     private var planner: ReminderPlanner {
-        ReminderPlanner(settings: settings, log: log, context: context, calendar: calendar)
+        var context = context
+        let today = now()
+        if let times = gtgSetTimes(today) {
+            context.gtgSets = GtGDaySets(day: calendar.startOfDay(for: today), times: times)
+        }
+        return ReminderPlanner(settings: settings, log: log, context: context, calendar: calendar)
     }
 }
