@@ -78,7 +78,8 @@ struct ReminderPlannerTests {
         for hour in [8, 9, 9, 9, 9, 9] { log.record(.gtg, at: wednesday(hour)) }
         let now = wednesday(11)
         var context = ReminderContext(gtgDailyTarget: 5)
-        #expect(planner(log: log, context: context).today(now: now).filter { $0.kind == .gtg }.allSatisfy(\.isDone))
+        let fromLog = planner(log: log, context: context).today(now: now).filter { $0.kind == .gtg }.map(\.isDone)
+        #expect(fromLog == [true, true, true, true])
         // Zähler steht auf 0: kein Punkt abgehakt, obwohl das Log noch Einträge hat.
         context.gtgSets = GtGDaySets(day: Self.calendar.startOfDay(for: now), times: [])
         let openNow = planner(log: log, context: context).today(now: now).filter { $0.kind == .gtg }.map(\.isDone)
