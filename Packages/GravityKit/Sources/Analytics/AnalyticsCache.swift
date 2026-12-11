@@ -25,6 +25,8 @@ public final class AnalyticsCache {
         let revision: Int
         let count: Int
         let hash: Int
+        /// Nur die IDs der Trainings: dieselbe Liste, auch wenn sich Zeiten geändert haben.
+        let identity: Int
     }
 
     private let revision: WorkoutHistoryRevision
@@ -46,6 +48,13 @@ public final class AnalyticsCache {
         if let hit = entries[key]?.first(where: { $0.fingerprint == fingerprint }), let value = hit.value as? Value {
             return value
         }
+        // Kurze Pause nach schnellen Änderungen (GtG-Tipps): letzter Stand derselben Trainingsliste reicht,
+        // neu gerechnet wird einmal am Ende der Pause.
+        if revision.isHolding,
+           let recent = entries[key]?.first(where: { $0.fingerprint.identity == fingerprint.identity }),
+           let value = recent.value as? Value {
+            return value
+        }
         let value = make(workouts)
         var list = entries[key, default: []]
         list.insert(Entry(fingerprint: fingerprint, value: value), at: 0)
@@ -61,12 +70,14 @@ public final class AnalyticsCache {
     /// Billig: liest nur ID, Start und Ende jedes Trainings, keine Übungen oder Sätze.
     private static func fingerprint(of workouts: [Workout], revision: Int) -> Fingerprint {
         var hasher = Hasher()
+        var identity = Hasher()
         for workout in workouts {
             hasher.combine(workout.persistentModelID)
             hasher.combine(workout.startedAt)
             hasher.combine(workout.endedAt)
+            identity.combine(workout.persistentModelID)
         }
-        return Fingerprint(revision: revision, count: workouts.count, hash: hasher.finalize())
+        return Fingerprint(revision: revision, count: workouts.count, hash: hasher.finalize(), identity: identity.finalize())
     }
 }
 

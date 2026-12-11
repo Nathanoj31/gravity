@@ -20,6 +20,9 @@ public final class WorkoutHistoryRevision {
     /// Steigt bei jeder Änderung, die Auswertungen betreffen kann.
     public private(set) var value = 0
 
+    /// Solange an, zählen Speichervorgänge nicht sofort (siehe `holdChanges(for:)`).
+    @ObservationIgnored public private(set) var isHolding = false
+    @ObservationIgnored private var holdTask: Task<Void, Never>?
     @ObservationIgnored private var context: ModelContext?
     @ObservationIgnored private var observer: (any NSObjectProtocol)?
 
@@ -47,6 +50,25 @@ public final class WorkoutHistoryRevision {
         }
     }
 
+    /// Fasst schnelle Änderungen zu einer zusammen, z. B. mehrere GtG-Tipps hintereinander. Bis `duration` nach
+    /// dem letzten Aufruf liefern Auswertungen ihren letzten Stand (`AnalyticsCache`), danach wird einmal neu
+    /// gerechnet. Sonst rechnet jeder Tipp alle Auswertungen aller Tabs neu durch und die App ruckelt.
+    public func holdChanges(for duration: Duration = .seconds(2)) {
+        isHolding = true
+        holdTask?.cancel()
+        holdTask = Task { [weak self] in
+            try? await Task.sleep(for: duration)
+            guard !Task.isCancelled else { return }
+            self?.releaseHold()
+        }
+    }
+
+    private func releaseHold() {
+        holdTask = nil
+        isHolding = false
+        value += 1
+    }
+
     /// Erzwingt neue Auswertungen, z. B. nach einem Import über einen anderen Kontext.
     public func invalidate() {
         value += 1
@@ -54,6 +76,8 @@ public final class WorkoutHistoryRevision {
 
     private func handleSave(changed: [PersistentIdentifier], deleted: [PersistentIdentifier], invalidatedAll: Bool) {
         guard invalidatedAll || !deleted.isEmpty || !changed.allSatisfy(belongsToRunningWorkout) else { return }
+        // Während `holdChanges` zählt das Ende der Pause.
+        guard !isHolding else { return }
         // Gelöschte Objekte lassen sich nicht mehr nachschlagen: im Zweifel neu rechnen.
         value += 1
     }

@@ -68,4 +68,31 @@ struct AnalyticsCacheTests {
         #expect(cache.value("b", for: workouts) { _ in "B" } == "B")
         #expect(cache.value("a", for: workouts) { _ in "neu" } == "A")
     }
+
+    @Test func holdKeepsLastResultUntilReleased() async throws {
+        let workout = try finishedWorkout(startedAt: .now.addingTimeInterval(-3_600))
+        var computations = 0
+        let make: ([Workout]) -> Int = { list in
+            computations += 1
+            return list.count
+        }
+        _ = cache.value("test", for: [workout], make: make)
+
+        // GtG-Tipp: Ende verschoben, aber in der Pause gilt der letzte Stand.
+        revision.holdChanges(for: .milliseconds(50))
+        workout.endedAt = .now
+        _ = cache.value("test", for: [workout], make: make)
+        #expect(computations == 1)
+
+        // Neue Trainingsliste wird auch in der Pause gerechnet.
+        let other = try finishedWorkout(startedAt: .now.addingTimeInterval(-7_200))
+        _ = cache.value("test", for: [workout, other], make: make)
+        #expect(computations == 2)
+
+        // Nach der Pause einmal neu.
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(!revision.isHolding)
+        _ = cache.value("test", for: [workout], make: make)
+        #expect(computations == 3)
+    }
 }
