@@ -78,9 +78,9 @@ public struct UndoGtGSetIntent: LiveActivityIntent {
 @MainActor
 public final class GtGActivityController {
     /// So lange bleibt die Live Activity nach einem Tipp sichtbar.
-    public nonisolated static let visibleDuration: TimeInterval = 15 * 60
+    nonisolated public static let visibleDuration: TimeInterval = 15 * 60
     /// Nach geschafftem Tagesziel kürzer.
-    public nonisolated static let completedDuration: TimeInterval = 5 * 60
+    nonisolated public static let completedDuration: TimeInterval = 5 * 60
 
     public init() {}
 
