@@ -44,6 +44,16 @@ struct GtGSettingsStorageTests {
         #expect(GtGSettings(data: settings.data) == settings)
     }
 
+    @Test func liveActivityIsOffByDefaultAndForOlderData() throws {
+        #expect(GtGSettings.standard.showsLiveActivity == false)
+        let old = Data(#"{"isEnabled":true,"exerciseName":"Dips","setsPerDay":4,"repsPerSet":8}"#.utf8)
+        let settings = GtGSettings(data: old)
+        #expect(settings.exerciseName == "Dips")
+        #expect(settings.showsLiveActivity == false)
+        let enabled = GtGSettings(showsLiveActivity: true)
+        #expect(GtGSettings(data: enabled.data).showsLiveActivity)
+    }
+
     @Test func brokenDataFallsBackToStandard() {
         #expect(GtGSettings(data: Data("kaputt".utf8)) == .standard)
     }

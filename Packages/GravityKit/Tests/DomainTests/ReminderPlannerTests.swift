@@ -63,6 +63,16 @@ struct ReminderPlannerTests {
         #expect(gtg.map { Self.calendar.component(.hour, from: $0.fireDate) } == [16, 19])
     }
 
+    @Test func undoneGtGSetReopensItsSlot() {
+        var log = ReminderLog()
+        log.record(.gtg, at: wednesday(9))
+        log.record(.gtg, at: wednesday(11))
+        let now = wednesday(11, 5)
+        #expect(planner(log: log).today(now: now).filter { $0.kind == .gtg }.map(\.isDone) == [true, true, false, false])
+        log.removeLast(.gtg, on: now, calendar: Self.calendar)
+        #expect(planner(log: log).today(now: now).filter { $0.kind == .gtg }.map(\.isDone) == [true, false, false, false])
+    }
+
     @Test func gtgDailyTargetCancelsAllRemaining() {
         var log = ReminderLog()
         for hour in [8, 9, 10] { log.record(.gtg, at: wednesday(hour)) }

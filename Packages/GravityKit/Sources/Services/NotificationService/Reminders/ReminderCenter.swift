@@ -92,6 +92,14 @@ public final class ReminderCenter: ReminderActivityLogging {
         scheduleRefresh()
     }
 
+    /// Ein Eintrag wurde zurückgenommen (GtG „−1“): Der zugehörige Termin ist wieder offen.
+    public func activityUndone(_ kind: ReminderKind, on date: Date) {
+        guard log.isLogged(kind, on: date, calendar: calendar) else { return }
+        log.removeLast(kind, on: date, calendar: calendar)
+        store.save(log)
+        scheduleRefresh()
+    }
+
     /// Hakt Creatin bzw. „Handy weg“ für heute ab oder nimmt das Abhaken zurück.
     public func toggleCheck(_ kind: ReminderKind) {
         if log.isLogged(kind, on: now(), calendar: calendar) {

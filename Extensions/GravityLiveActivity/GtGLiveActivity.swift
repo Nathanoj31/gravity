@@ -3,8 +3,8 @@ import LiveActivityService
 import SwiftUI
 import WidgetKit
 
-/// GtG-Live-Activity (Variante D „Großer Zähler“): läuft ab dem ersten Satz des Tages, bis das Tagesziel
-/// geschafft ist. Sperrbildschirm: Kopfzeile mit Übung und Wdh.-Summe, groß „3/5“, darunter −1 und „+1 Satz“.
+/// GtG-Live-Activity (Variante D „Großer Zähler“): erscheint nur kurz nach einem „+1“ und nur mit Schalter in den
+/// GtG-Einstellungen (`GtGActivityController`). Sperrbildschirm: Kopfzeile mit Übung und Wdh.-Summe, groß „3/5“, darunter −1 und „+1 Satz“.
 /// Dynamic Island: „GtG“ links, „3/5“ rechts. Bewusst ohne leuchtenden Rand.
 struct GtGLiveActivity: Widget {
     var body: some WidgetConfiguration {
@@ -56,7 +56,7 @@ private struct GtGLockScreenView: View {
     let state: GtGDayState
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text("GtG · \(state.exerciseName)")
                     .font(.subheadline.weight(.semibold))
@@ -72,8 +72,9 @@ private struct GtGLockScreenView: View {
                 GtGActivityButtons(state: state, height: 40)
             }
         }
-        .padding(.horizontal, 4)
-        .padding(.vertical, 2)
+        // Der Sperrbildschirm gibt keinen eigenen Innenabstand vor: wie bei Apples Live Activities rundum 16 pt,
+        // damit Text und Knöpfe nicht am abgerundeten Rand kleben.
+        .padding(16)
     }
 }
 

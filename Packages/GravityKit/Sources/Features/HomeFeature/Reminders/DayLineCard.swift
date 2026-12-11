@@ -5,11 +5,14 @@ import SwiftUI
 
 /// Karte „Dein Tag“ auf Home (Variante 4E vom 10.12.2026): der Tag als Linie bis Mitternacht,
 /// jede Erinnerung als Punkt an ihrer Uhrzeit, der Strich zeigt jetzt. Punkte antippen hakt ab
-/// (Creatin, Handy weg) bzw. startet die Sache. Darunter immer nur das Nächste mit einem Knopf.
+/// (Creatin, Handy weg) bzw. startet die Sache. Ein erledigter GtG-Punkt nimmt beim Antippen den Satz zurück,
+/// wie das Abhaken bei den anderen umschaltbar. Darunter immer nur das Nächste mit einem Knopf.
 struct DayLineCard: View {
     let reminders: ReminderCenter
     let canStart: @MainActor (ReminderKind) -> Bool
     let onStart: @MainActor (ReminderKind) -> Void
+    /// Erledigten GtG-Punkt erneut angetippt: letzten GtG-Satz zurücknehmen.
+    let onUndoGtG: @MainActor () -> Void
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 60)) { timeline in
@@ -84,6 +87,8 @@ struct DayLineCard: View {
     private func tap(_ item: ReminderDayItem) {
         if item.kind.isCheckable {
             withAnimation(.snappy) { reminders.toggleCheck(item.kind) }
+        } else if item.kind == .gtg, item.isDone {
+            withAnimation(.snappy) { onUndoGtG() }
         } else if canStart(item.kind) {
             onStart(item.kind)
         }

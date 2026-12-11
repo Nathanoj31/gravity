@@ -24,6 +24,12 @@ public struct ReminderLog: Codable, Hashable, Sendable {
         entries[kind]?.removeAll { calendar.isDate($0, inSameDayAs: day) }
     }
 
+    /// Nimmt den letzten Eintrag eines Tages zurück, z. B. wenn ein GtG-Satz wieder gelöscht wird.
+    public mutating func removeLast(_ kind: ReminderKind, on day: Date, calendar: Calendar) {
+        guard let index = entries[kind]?.lastIndex(where: { calendar.isDate($0, inSameDayAs: day) }) else { return }
+        entries[kind]?.remove(at: index)
+    }
+
     public func entries(_ kind: ReminderKind, on day: Date, calendar: Calendar) -> [Date] {
         (entries[kind] ?? []).filter { calendar.isDate($0, inSameDayAs: day) }
     }

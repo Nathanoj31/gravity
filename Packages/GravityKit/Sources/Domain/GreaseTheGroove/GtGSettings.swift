@@ -18,19 +18,41 @@ public struct GtGSettings: Hashable, Codable, Sendable {
     public var setsPerDay: Int
     /// Wiederholungen je Satz, mindestens 1.
     public var repsPerSet: Int
+    /// Live Activity nach einem „+1“ kurz auf dem Sperrbildschirm zeigen. Standard aus: Jonathan will sie nicht
+    /// dauerhaft sehen; GtG läuft dann nur über Home, Widgets und Watch.
+    public var showsLiveActivity: Bool
 
     public init(
         isEnabled: Bool = true,
         exerciseID: UUID? = nil,
         exerciseName: String = String(localized: "Klimmzüge"),
         setsPerDay: Int = 5,
-        repsPerSet: Int = 5
+        repsPerSet: Int = 5,
+        showsLiveActivity: Bool = false
     ) {
         self.isEnabled = isEnabled
         self.exerciseID = exerciseID
         self.exerciseName = exerciseName
         self.setsPerDay = max(1, setsPerDay)
         self.repsPerSet = max(1, repsPerSet)
+        self.showsLiveActivity = showsLiveActivity
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case isEnabled, exerciseID, exerciseName, setsPerDay, repsPerSet, showsLiveActivity
+    }
+
+    /// Ältere gespeicherte Stände ohne `showsLiveActivity` bleiben lesbar (dann aus).
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            isEnabled: try container.decode(Bool.self, forKey: .isEnabled),
+            exerciseID: try container.decodeIfPresent(UUID.self, forKey: .exerciseID),
+            exerciseName: try container.decode(String.self, forKey: .exerciseName),
+            setsPerDay: try container.decode(Int.self, forKey: .setsPerDay),
+            repsPerSet: try container.decode(Int.self, forKey: .repsPerSet),
+            showsLiveActivity: try container.decodeIfPresent(Bool.self, forKey: .showsLiveActivity) ?? false
+        )
     }
 
     /// Erlaubter Bereich für das Tagesziel.

@@ -116,7 +116,12 @@ public struct HomeView: View {
             }
             gtgCard(now: data.now)
             if let reminders {
-                DayLineCard(reminders: reminders, canStart: canStartReminder) { onAction(.startReminder($0)) }
+                DayLineCard(
+                    reminders: reminders,
+                    canStart: canStartReminder,
+                    onStart: { onAction(.startReminder($0)) },
+                    onUndoGtG: { onAction(.undoGtGSet) }
+                )
             }
             quickAccess
             if showsOccupancy {
