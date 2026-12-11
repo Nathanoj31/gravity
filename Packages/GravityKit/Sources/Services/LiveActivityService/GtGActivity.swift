@@ -2,7 +2,7 @@ import ActivityKit
 import AppIntents
 import Foundation
 
-/// Live Activity für GtG: läuft ab dem ersten Satz des Tages, bis das Tagesziel geschafft ist.
+/// Live Activity für GtG: erscheint kurz nach jedem Tipp (siehe `GtGActivityController`).
 public struct GtGActivityAttributes: ActivityAttributes {
     public typealias ContentState = GtGDayState
 
@@ -69,42 +69,67 @@ public struct UndoGtGSetIntent: LiveActivityIntent {
     }
 }
 
-/// Startet, aktualisiert und beendet die GtG-Live-Activity.
+/// Startet und beendet die GtG-Live-Activity.
+///
+/// Sie läuft nicht den ganzen Tag: Nach jedem „+1“ (oder „−1“) erscheint sie mit dem neuen Stand auf dem
+/// Sperrbildschirm und verschwindet nach `visibleDuration` von selbst. Dafür wird sie gleich nach dem Start wieder
+/// beendet, mit `dismissalPolicy: .after(…)`; so räumt iOS sie auch ab, wenn die App nicht mehr läuft.
+/// Nur wenn `GtGSettings.showsLiveActivity` an ist (Standard aus).
 @MainActor
 public final class GtGActivityController {
+    /// So lange bleibt die Live Activity nach einem Tipp sichtbar.
+    nonisolated public static let visibleDuration: TimeInterval = 15 * 60
+    /// Nach geschafftem Tagesziel kürzer.
+    nonisolated public static let completedDuration: TimeInterval = 5 * 60
+
     public init() {}
 
-    /// Zeigt den Stand. Gestartet wird nur, wenn heute schon ein Satz gezählt ist und das Ziel noch offen ist;
-    /// ist es geschafft, wird die Live Activity grün und verschwindet nach ein paar Minuten.
-    public func sync(_ state: GtGDayState?, allowsStart: Bool) async {
-        await Self.apply(state, allowsStart: allowsStart)
+    /// - Parameters:
+    ///   - state: Tagesstand; `nil` oder ausgeschaltet beendet alles.
+    ///   - showsActivity: Schalter aus den GtG-Einstellungen.
+    ///   - didTap: Der Stand kommt von einem Tipp („+1“/„−1“). Nur dann erscheint die Live Activity neu.
+    public func sync(_ state: GtGDayState?, showsActivity: Bool, didTap: Bool) async {
+        await Self.apply(state, showsActivity: showsActivity, didTap: didTap)
     }
 
-    nonisolated private static func apply(_ state: GtGDayState?, allowsStart: Bool) async {
-        let activities = Activity<GtGActivityAttributes>.activities
+    nonisolated private static func apply(_ state: GtGDayState?, showsActivity: Bool, didTap: Bool) async {
         let calendar = Calendar.current
-        guard let state, state.isEnabled else {
-            for activity in activities { await activity.end(nil, dismissalPolicy: .immediate) }
+        let now = Date.now
+        guard let state, state.isEnabled, showsActivity else {
+            await endAll(Activity<GtGActivityAttributes>.activities)
             return
         }
-        let today = calendar.startOfDay(for: .now)
-        // Live Activities von gestern beenden.
-        for activity in activities where !calendar.isDate(activity.attributes.day, inSameDayAs: today) {
-            await activity.end(nil, dismissalPolicy: .immediate)
-        }
-        let current = state.current(at: .now, calendar: calendar)
-        let endOfDay = calendar.date(byAdding: .day, value: 1, to: today) ?? .now
-        let content = ActivityContent(state: current, staleDate: endOfDay)
-        let running = Activity<GtGActivityAttributes>.activities.first { calendar.isDate($0.attributes.day, inSameDayAs: today) }
-        if current.isComplete {
-            await running?.end(content, dismissalPolicy: .after(.now.addingTimeInterval(10 * 60)))
+        let today = calendar.startOfDay(for: now)
+        let current = state.current(at: now, calendar: calendar)
+        let duration = current.isComplete ? completedDuration : visibleDuration
+        let content = ActivityContent(state: current, staleDate: now.addingTimeInterval(duration))
+
+        guard didTap else {
+            // Ohne Tipp nichts Neues zeigen. Läuft noch eine dauerhafte Live Activity (ältere App-Version oder
+            // von gestern), wird sie jetzt befristet bzw. beendet.
+            for activity in Activity<GtGActivityAttributes>.activities where activity.activityState == .active {
+                if calendar.isDate(activity.attributes.day, inSameDayAs: today) {
+                    await activity.end(content, dismissalPolicy: .after(now.addingTimeInterval(duration)))
+                } else {
+                    await activity.end(nil, dismissalPolicy: .immediate)
+                }
+            }
             return
         }
-        if let running {
-            await running.update(content)
-            return
-        }
-        guard allowsStart, current.done > 0, ActivityAuthorizationInfo().areActivitiesEnabled else { return }
-        _ = try? Activity.request(attributes: GtGActivityAttributes(day: today), content: content, pushType: nil)
+
+        // Alte Anzeige weg, neue mit dem frischen Stand zeigen.
+        await endAll(Activity<GtGActivityAttributes>.activities)
+        guard current.done > 0, ActivityAuthorizationInfo().areActivitiesEnabled,
+              let activity = try? Activity.request(
+                  attributes: GtGActivityAttributes(day: today),
+                  content: content,
+                  pushType: nil
+              )
+        else { return }
+        await activity.end(content, dismissalPolicy: .after(now.addingTimeInterval(duration)))
+    }
+
+    nonisolated private static func endAll(_ activities: [Activity<GtGActivityAttributes>]) async {
+        for activity in activities { await activity.end(nil, dismissalPolicy: .immediate) }
     }
 }

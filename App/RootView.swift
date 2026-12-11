@@ -174,12 +174,15 @@ struct RootView: View {
                         Button {
                             router.navigate(to: .settings)
                         } label: {
-                            // Initiale im Kreis (Variante 22A vom 09.12.2026).
-                            ProfileAvatar(size: 32)
+                            // Nur das weiße Symbol, ohne Fläche (Jonathan 11.12.2026).
+                            ProfileAvatar(size: 30, style: .plain)
                         }
+                        .buttonStyle(.plain)
                         .tint(GravityColor.textPrimary)
                         .accessibilityLabel("Profil und Einstellungen")
                     }
+                    // iOS 26 legt sonst eine Glas-Kapsel (die „Box“) um den Knopf.
+                    .sharedBackgroundVisibility(.hidden)
                 }
         }
     }

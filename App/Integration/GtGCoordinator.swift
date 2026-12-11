@@ -18,6 +18,8 @@ final class GtGCoordinator {
     /// Wird nach jedem gezählten Satz aufgerufen, z. B. damit die Erinnerungen die heutige GtG-Erinnerung streichen
     /// (`ReminderActivityLogging.activityLogged(.gtg, at:)`).
     var onSetLogged: (@MainActor (Date) -> Void)?
+    /// Wird nach jedem zurückgenommenen Satz aufgerufen, damit der GtG-Termin in „Dein Tag“ wieder offen ist.
+    var onSetUndone: (@MainActor (Date) -> Void)?
     /// Geplante GtG-Zeiten eines Tages für die Tageslinie. Liefern die Erinnerungen; bis dahin Jonathans
     /// Standard 10, 13, 16 und 19 Uhr.
     var plannedTimes: @MainActor (Date) -> [Date] = { day in
@@ -49,7 +51,7 @@ final class GtGCoordinator {
             guard (try? logger.logSet(at: date)) != nil else { break }
             onSetLogged?(date)
         case .undoLastSet(let date):
-            _ = try? logger.undoLastSet(on: date)
+            undo(on: date)
         }
         await refresh(allowsStart: true)
     }
@@ -72,16 +74,24 @@ final class GtGCoordinator {
             if tap.delta > 0 {
                 if (try? logger.logSet(at: tap.date)) != nil { onSetLogged?(tap.date) }
             } else {
-                _ = try? logger.undoLastSet(on: tap.date)
+                undo(on: tap.date)
             }
         }
         await refresh(allowsStart: false)
     }
 
+    /// Nimmt den letzten Satz des Tages zurück und meldet es nur, wenn es wirklich einen gab.
+    private func undo(on date: Date) {
+        let before = logger.progress(on: date).done
+        guard before > 0, let after = try? logger.undoLastSet(on: date), after.done < before else { return }
+        onSetUndone?(date)
+    }
+
     // MARK: Anzeigen
 
-    /// Schreibt den Tagesstand für Widgets, Watch und Live Activity. Eine neue Live Activity startet nur nach einem
-    /// Tipp (`allowsStart`) und nicht während eines Gym-Trainings, das schon seine eigene zeigt.
+    /// Schreibt den Tagesstand für Widgets, Watch und Live Activity. Die Live Activity erscheint nur kurz nach einem
+    /// Tipp (`allowsStart`), nur mit Schalter in den GtG-Einstellungen und nicht während eines Gym-Trainings,
+    /// das schon seine eigene zeigt.
     func refresh(allowsStart: Bool = false) async {
         let state = dayState()
         shared.save(state)
@@ -93,7 +103,11 @@ final class GtGCoordinator {
             day: state.day,
             done: state.done
         ))
-        await activity.sync(state, allowsStart: allowsStart && !isWorkoutActive())
+        await activity.sync(
+            state,
+            showsActivity: logger.settings.showsLiveActivity,
+            didTap: allowsStart && !isWorkoutActive()
+        )
     }
 
     private func dayState(now: Date = .now) -> GtGDayState {

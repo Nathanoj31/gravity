@@ -14,7 +14,8 @@ struct GtGSection: View {
 
     private static let footer = String(localized: """
         Jeder Tipp auf „+1“ trägt einen fertigen Satz ein. Er zählt für Bestleistungen und Volumen, \
-        alle Sätze eines Tages landen in einem GtG-Training.
+        alle Sätze eines Tages landen in einem GtG-Training. Die Live Activity zeigt den Stand nach jedem \
+        „+1“ für 15 Minuten auf dem Sperrbildschirm.
         """)
 
     var body: some View {
@@ -55,6 +56,12 @@ struct GtGSection: View {
                 range: GtGSettings.repsRange,
                 step: 1
             ) { "\($0)" }
+            PanelToggleRow(
+                title: "Live Activity nach „+1“",
+                systemImage: "platter.filled.bottom.iphone",
+                tint: GravityColor.Data.strength,
+                isOn: binding(\.showsLiveActivity)
+            )
         }
     }
 

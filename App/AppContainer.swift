@@ -121,6 +121,7 @@ final class AppContainer {
         }
         reminders.completedToday = { Self.remindersCompletedToday(workouts: workouts) }
         gtg.onSetLogged = { reminders.activityLogged(.gtg, at: $0) }
+        gtg.onSetUndone = { reminders.activityUndone(.gtg, on: $0) }
         gtg.plannedTimes = { reminders.times(of: .gtg, on: $0) }
         ReminderResponses.handler = { actionIdentifier, kind in
             if await reminders.handleAction(actionIdentifier, kind: kind) {
