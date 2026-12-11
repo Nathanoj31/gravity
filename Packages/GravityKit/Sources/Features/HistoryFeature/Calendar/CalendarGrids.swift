@@ -25,9 +25,10 @@ private let weekdaySymbols = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
 
 // MARK: - Woche
 
-/// Sieben schmale Säulen: Höhe nach Trainingszeit, darüber die Minuten. Leere Tage sind eine flache Spur.
+/// Schlanke Säulen auf einer Grundlinie (Variante A, 11.12.): keine Spur mehr, Höhe nach Trainingszeit,
+/// Minuten über der Säule und eine gestrichelte Ø-Linie der Trainingstage dieser Woche.
 ///
-/// Spur und Füllung haben denselben festen Eckenradius, damit der Balken sauber in der Spur sitzt.
+/// Nur zuhause trainiert: kurze violette Säule ohne Minuten. Leere Tage: kleiner grauer Stummel.
 struct WeekStrip: View {
     let days: [Date]
     let trainingDays: [Date: TrainingDay]
@@ -37,61 +38,67 @@ struct WeekStrip: View {
     @Binding var selection: Date?
 
     /// Ab dieser Trainingszeit ist die Säule voll.
-    private let fullDuration: TimeInterval = 120 * 60
-    private let barHeight: CGFloat = 64
-    private let cornerRadius: CGFloat = 7
+    private let fullDuration: TimeInterval = 90 * 60
+    private let barHeight: CGFloat = 96
+    private let barWidth: CGFloat = 14
+    private let stubHeight: CGFloat = 4
+    private let labelHeight: CGFloat = 16
 
     var body: some View {
-        HStack(alignment: .bottom, spacing: GravitySpacing.xSmall) {
-            ForEach(days, id: \.self) { day in
-                column(for: day)
+        VStack(spacing: GravitySpacing.xSmall) {
+            ZStack(alignment: .bottom) {
+                averageLine
+                HStack(alignment: .bottom, spacing: 0) {
+                    ForEach(days, id: \.self) { day in
+                        bar(for: day)
+                    }
+                }
+                Rectangle()
+                    .fill(GravityColor.textPrimary.opacity(0.1))
+                    .frame(height: 1)
+            }
+            .frame(height: barHeight + labelHeight + GravitySpacing.xxSmall)
+
+            HStack(spacing: 0) {
+                ForEach(days, id: \.self) { day in
+                    dateLabel(for: day)
+                }
             }
         }
     }
 
-    private func column(for day: Date) -> some View {
-        let trainingDay = trainingDays[day].flatMap { $0.sessions > 0 ? $0 : nil }
+    // MARK: Säule
+
+    private func bar(for day: Date) -> some View {
+        let trainingDay = gymDay(day)
+        let isHomeOnly = trainingDay == nil && homeDays.contains(day)
         let isSelected = selection == day
-        let isToday = calendar.calendar.isDate(day, inSameDayAs: now)
         let isFuture = day > now
-        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         return Button {
             selection = isSelected ? nil : day
         } label: {
             VStack(spacing: GravitySpacing.xxSmall) {
-                Text(trainingDay.map { Self.minutes($0.duration) } ?? " ")
-                    .font(.caption2.weight(.semibold))
-                    .monospacedDigit()
-                    .foregroundStyle(GravityColor.textSecondary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-
-                ZStack(alignment: .bottom) {
-                    shape.fill(GravityColor.surfaceElevated.opacity(isFuture ? 0.4 : 1))
-                    if let trainingDay {
-                        shape
-                            .fill(HeatmapColor.color(level: trainingDay.level))
-                            .frame(height: max(barHeight * min(trainingDay.duration / fullDuration, 1), cornerRadius * 2))
-                    }
-                }
-                .frame(height: barHeight)
-                .overlay { outline(shape, isHomeOnly: trainingDay == nil && homeDays.contains(day), isSelected: isSelected) }
-
-                VStack(spacing: 1) {
-                    Text(weekdaySymbols[calendar.weekdayIndex(of: day)])
-                        .font(.caption2.weight(.medium))
-                        .foregroundStyle(GravityColor.textTertiary)
-                    Text("\(calendar.calendar.component(.day, from: day))")
-                        .font(.footnote.weight(isToday ? .bold : .medium))
+                if let trainingDay {
+                    Text(Self.minuteValue(trainingDay.duration))
+                        .font(.caption2.weight(.semibold))
                         .monospacedDigit()
-                        .foregroundStyle(isFuture ? GravityColor.textTertiary : GravityColor.textPrimary)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 1)
-                        // Heute: helle Kapsel statt roter Zahl.
-                        .background(isToday ? GravityColor.textPrimary.opacity(0.16) : .clear, in: .capsule)
+                        .foregroundStyle(isSelected ? GravityColor.textPrimary : GravityColor.textSecondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .frame(height: labelHeight)
                 }
+                Capsule(style: .continuous)
+                    .fill(fill(trainingDay: trainingDay, isHomeOnly: isHomeOnly, isFuture: isFuture))
+                    .frame(width: barWidth, height: height(trainingDay: trainingDay, isHomeOnly: isHomeOnly))
+                    .padding(3)
+                    .overlay {
+                        if isSelected {
+                            Capsule(style: .continuous).stroke(GravityColor.textPrimary, lineWidth: 1.5)
+                        }
+                    }
+                    .padding(.bottom, -3)
             }
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
@@ -99,20 +106,90 @@ struct WeekStrip: View {
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
-    /// Nur zuhause trainiert: violetter Rand statt Füllung (Variante 5C); ausgewählt: weißer Rand.
+    private func height(trainingDay: TrainingDay?, isHomeOnly: Bool) -> CGFloat {
+        if let trainingDay { return barHeight(for: trainingDay.duration) }
+        return isHomeOnly ? barWidth : stubHeight
+    }
+
+    private func fill(trainingDay: TrainingDay?, isHomeOnly: Bool, isFuture: Bool) -> Color {
+        if trainingDay != nil { return GravityColor.Data.strength }
+        if isHomeOnly { return GravityColor.Data.home }
+        return GravityColor.textPrimary.opacity(isFuture ? 0.06 : 0.12)
+    }
+
+    private func barHeight(for duration: TimeInterval) -> CGFloat {
+        max(barHeight * min(duration / fullDuration, 1), barWidth)
+    }
+
+    // MARK: Ø-Linie
+
+    /// Ø-Trainingszeit der Gym-Tage dieser Woche; ohne Training keine Linie.
+    private var average: TimeInterval? {
+        let durations = days.compactMap { gymDay($0)?.duration }.filter { $0 > 0 }
+        guard !durations.isEmpty else { return nil }
+        return durations.reduce(0, +) / Double(durations.count)
+    }
+
     @ViewBuilder
-    private func outline(_ shape: RoundedRectangle, isHomeOnly: Bool, isSelected: Bool) -> some View {
-        if isSelected {
-            shape.stroke(GravityColor.textPrimary, lineWidth: 2)
-        } else if isHomeOnly {
-            shape.strokeBorder(GravityColor.Data.home, lineWidth: 2)
+    private var averageLine: some View {
+        if let average {
+            let offset = barHeight(for: average)
+            ZStack(alignment: .bottomTrailing) {
+                DashedBaseline()
+                    .stroke(GravityColor.textPrimary.opacity(0.22), style: StrokeStyle(lineWidth: 1.5, dash: [4, 4]))
+                    .frame(height: 1)
+                Text("Ø \(Self.minuteValue(average))")
+                    .font(.caption2.weight(.medium))
+                    .monospacedDigit()
+                    .foregroundStyle(GravityColor.textTertiary)
+                    .padding(.bottom, GravitySpacing.xxSmall)
+            }
+            .frame(maxHeight: .infinity, alignment: .bottom)
+            .padding(.bottom, offset)
+            .accessibilityHidden(true)
         }
     }
 
-    /// Kurz für die Beschriftung über der Säule, z. B. „45 min“ oder „1:20 h“.
-    static func minutes(_ duration: TimeInterval) -> String {
+    // MARK: Datum
+
+    private func dateLabel(for day: Date) -> some View {
+        let isToday = calendar.calendar.isDate(day, inSameDayAs: now)
+        let isFuture = day > now
+        return VStack(spacing: 1) {
+            Text(weekdaySymbols[calendar.weekdayIndex(of: day)])
+                .font(.caption2.weight(.medium))
+                .foregroundStyle(GravityColor.textTertiary)
+            Text("\(calendar.calendar.component(.day, from: day))")
+                .font(.footnote.weight(isToday ? .bold : .medium))
+                .monospacedDigit()
+                .foregroundStyle(isFuture ? GravityColor.textTertiary : GravityColor.textPrimary)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 1)
+                // Heute: helle Kapsel statt roter Zahl.
+                .background(isToday ? GravityColor.textPrimary.opacity(0.16) : .clear, in: .capsule)
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityHidden(true)
+    }
+
+    private func gymDay(_ day: Date) -> TrainingDay? {
+        trainingDays[day].flatMap { $0.sessions > 0 ? $0 : nil }
+    }
+
+    /// Nur die Zahl für die Säule, z. B. „45“ oder „1:20“.
+    static func minuteValue(_ duration: TimeInterval) -> String {
         let total = max(Int((duration / 60).rounded()), 1)
-        return total < 60 ? "\(total) min" : String(format: "%d:%02d h", total / 60, total % 60)
+        return total < 60 ? "\(total)" : String(format: "%d:%02d", total / 60, total % 60)
+    }
+}
+
+/// Waagrechte Linie über die ganze Breite (für gestrichelte Ø-Linien).
+private struct DashedBaseline: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(to: CGPoint(x: rect.minX, y: rect.midY))
+        path.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
+        return path
     }
 }
 
