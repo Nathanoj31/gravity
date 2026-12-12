@@ -43,7 +43,7 @@ struct GymBagChecklist: View {
         } label: {
             HStack(spacing: GravitySpacing.xSmall) {
                 Text("Gym-Tasche")
-                    .font(.footnote.weight(.semibold))
+                    .font(.gravity(.footnote).weight(.semibold))
                     .foregroundStyle(GravityColor.textPrimary)
                 HStack(spacing: 4) {
                     ForEach(items) { item in
@@ -56,12 +56,12 @@ struct GymBagChecklist: View {
                 }
                 Spacer(minLength: GravitySpacing.xSmall)
                 Text(missing.isEmpty ? String(localized: "Alles gepackt") : String(localized: "Noch: \(missing.joined(separator: ", "))"))
-                    .font(.footnote)
+                    .font(.gravity(.footnote))
                     .foregroundStyle(missing.isEmpty ? GravityColor.Status.success : GravityColor.textSecondary)
                     .lineLimit(1)
                     .truncationMode(.tail)
                 Image(systemName: "chevron.right")
-                    .font(.caption.weight(.semibold))
+                    .font(.gravity(.caption).weight(.semibold))
                     .foregroundStyle(GravityColor.textTertiary)
                     .rotationEffect(.degrees(isExpanded ? 90 : 0))
             }
@@ -81,7 +81,7 @@ struct GymBagChecklist: View {
             }
         } label: {
             Label(item.name, systemImage: isPacked ? "checkmark.circle.fill" : "circle")
-                .font(.footnote.weight(.semibold))
+                .font(.gravity(.footnote).weight(.semibold))
                 .foregroundStyle(isPacked ? GravityColor.Status.success : GravityColor.textPrimary)
                 .lineLimit(1)
                 .padding(.horizontal, GravitySpacing.small)

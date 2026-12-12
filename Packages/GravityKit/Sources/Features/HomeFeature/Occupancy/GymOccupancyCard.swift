@@ -14,33 +14,33 @@ struct GymOccupancyCard: View {
         VStack(alignment: .leading, spacing: GravitySpacing.xSmall) {
             HStack(spacing: GravitySpacing.xSmall) {
                 Image(systemName: "person.3.fill")
-                    .font(.footnote.weight(.semibold))
+                    .font(.gravity(.footnote).weight(.semibold))
                     .foregroundStyle(GravityColor.Data.occupancy)
                     .accessibilityHidden(true)
                 Text("Gym jetzt")
-                    .font(.subheadline.weight(.semibold))
+                    .font(.gravity(.subheadline).weight(.semibold))
                     .foregroundStyle(GravityColor.textSecondary)
                 Spacer(minLength: 0)
                 Image(systemName: "arrow.right")
-                    .font(.subheadline.weight(.medium))
+                    .font(.gravity(.subheadline).weight(.medium))
                     .foregroundStyle(GravityColor.textTertiary)
                     .accessibilityHidden(true)
             }
             HStack(alignment: .firstTextBaseline, spacing: GravitySpacing.xSmall) {
                 Text(valueText)
-                    .font(.title2.weight(.semibold))
+                    .font(.gravity(.title2).weight(.semibold))
                     .monospacedDigit()
                     .foregroundStyle(GravityColor.textPrimary)
                     .skeleton(isLoading)
                 if let current = model.week?.current {
                     Text(current.levelText)
-                        .font(.headline)
+                        .font(.gravity(.headline))
                         .foregroundStyle(OccupancyStyle.color(for: current.percentage))
                 }
                 Spacer(minLength: GravitySpacing.xSmall)
                 if let note = trailingNote {
                     Text(note)
-                        .font(.footnote)
+                        .font(.gravity(.footnote))
                         .foregroundStyle(GravityColor.textSecondary)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
@@ -72,7 +72,7 @@ struct GymOccupancyCard: View {
                 Spacer()
                 Text(verbatim: "\(last.hour)")
             }
-            .font(.caption2.weight(.medium))
+            .font(.gravity(.caption2).weight(.medium))
             .monospacedDigit()
             .foregroundStyle(GravityColor.textTertiary)
             .accessibilityHidden(true)

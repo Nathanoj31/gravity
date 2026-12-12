@@ -176,9 +176,9 @@ public struct StoryFactRow: View {
                 .opacity(0.75)
             Spacer(minLength: GravitySpacing.small)
             VStack(alignment: .trailing, spacing: 2) {
-                Text(value).font(.title3.weight(.heavy))
+                Text(value).font(.gravity(.title3).weight(.heavy))
                 if let detail {
-                    Text(detail).font(.footnote.weight(.semibold)).opacity(0.7)
+                    Text(detail).font(.gravity(.footnote).weight(.semibold)).opacity(0.7)
                 }
             }
             .multilineTextAlignment(.trailing)
@@ -216,7 +216,7 @@ public struct StoryColumns: View {
                 VStack(spacing: 6) {
                     if index == highlight {
                         Text("\(values[index])")
-                            .font(.caption.weight(.heavy))
+                            .font(.gravity(.caption).weight(.heavy))
                             .opacity(isActive ? 1 : 0)
                             .animation(.easeOut.delay(1.2), value: isActive)
                     }
@@ -225,7 +225,7 @@ public struct StoryColumns: View {
                         .frame(height: max(height * CGFloat(values[index]) / CGFloat(maximum) * (isActive ? 1 : 0), 4))
                         .animation(.spring(duration: 0.8, bounce: 0.3).delay(0.4 + Double(index) * 0.05), value: isActive)
                     Text(labels.indices.contains(index) ? labels[index] : "")
-                        .font(.caption2.weight(.bold))
+                        .font(.gravity(.caption2).weight(.bold))
                         .opacity(0.7)
                 }
                 .frame(maxWidth: .infinity)
@@ -263,7 +263,7 @@ public struct StoryShareBar: View {
                 Text(title).font(StoryFont.body)
                 Spacer()
                 Text(share.formatted(.percent.precision(.fractionLength(0)).locale(GravityFormat.locale)))
-                    .font(.subheadline.weight(.heavy))
+                    .font(.gravity(.subheadline).weight(.heavy))
                     .monospacedDigit()
             }
             GeometryReader { proxy in

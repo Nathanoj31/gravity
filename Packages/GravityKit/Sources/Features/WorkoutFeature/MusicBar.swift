@@ -31,10 +31,10 @@ struct MusicBar: View {
     private func trackText(_ title: String, _ subtitle: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title)
-                .font(.subheadline.weight(.semibold))
+                .font(.gravity(.subheadline).weight(.semibold))
                 .foregroundStyle(GravityColor.textPrimary)
             Text(subtitle)
-                .font(.footnote)
+                .font(.gravity(.footnote))
                 .foregroundStyle(GravityColor.textSecondary)
         }
         .lineLimit(1)
@@ -51,7 +51,7 @@ struct MusicBar: View {
                 music.connect()
             } label: {
                 Text("Verbinden")
-                    .font(.subheadline.weight(.semibold))
+                    .font(.gravity(.subheadline).weight(.semibold))
                     .foregroundStyle(GravityColor.textPrimary)
                     .padding(.horizontal, GravitySpacing.small)
                     .frame(height: 36)
@@ -71,7 +71,7 @@ struct MusicBar: View {
                 .frame(width: 36, height: 44)
         }
         .labelStyle(.iconOnly)
-        .font(.title3)
+        .font(.gravity(.title3))
         .buttonStyle(.plain)
         .foregroundStyle(GravityColor.textPrimary)
     }
@@ -85,7 +85,7 @@ private struct PlayPauseButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: isPlaying ? "pause.fill" : "play.fill")
-                .font(.body.weight(.bold))
+                .font(.gravity(.body).weight(.bold))
                 .foregroundStyle(GravityColor.background)
                 .contentTransition(.symbolEffect(.replace))
                 .frame(width: 40, height: 40)
@@ -109,7 +109,7 @@ private struct MusicArtwork: View {
                 image.resizable().scaledToFill()
             } else {
                 Image(systemName: "music.note")
-                    .font(.title3)
+                    .font(.gravity(.title3))
                     .foregroundStyle(GravityColor.textSecondary)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(GravityColor.surfaceElevated)

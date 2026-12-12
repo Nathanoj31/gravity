@@ -21,7 +21,7 @@ public struct GravitySplash: View {
                 // Der Name hängt unter dem Logo, ohne es aus der Mitte zu schieben.
                 .overlay(alignment: .bottom) {
                     Text(verbatim: "Gravity")
-                        .font(.system(size: 30, weight: .bold, design: .rounded))
+                        .font(.gravity(size: 30, weight: .bold, design: .rounded))
                         .foregroundStyle(GravityColor.textPrimary)
                         .fixedSize()
                         .opacity(showsName ? 1 : 0)

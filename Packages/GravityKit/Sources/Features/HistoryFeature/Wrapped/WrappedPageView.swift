@@ -68,7 +68,7 @@ struct WrappedIntroPage: View {
                     .symbolEffect(.pulse, options: .repeating, isActive: context.isActive)
                 Text("Nach oben wischen")
             }
-            .font(.subheadline.weight(.bold))
+            .font(.gravity(.subheadline).weight(.bold))
             .opacity(0.8)
             .frame(maxWidth: .infinity)
             .storyReveal(context.isActive, delay: 0.9)
@@ -216,7 +216,7 @@ struct WrappedStreakPage: View {
         VStack(alignment: .leading, spacing: GravitySpacing.small) {
             Spacer()
             Image(systemName: "flame.fill")
-                .font(.system(size: 96, weight: .bold))
+                .font(.gravity(size: 96, weight: .bold))
                 .symbolEffect(.breathe, options: .repeating, isActive: context.isActive)
                 .storyReveal(context.isActive)
             StoryEyebrow(text: "Längste Serie", isActive: context.isActive)
@@ -243,7 +243,7 @@ struct WrappedCardioPage: View {
         VStack(alignment: .leading, spacing: GravitySpacing.small) {
             Spacer()
             Image(systemName: "figure.run")
-                .font(.system(size: 80, weight: .bold))
+                .font(.gravity(size: 80, weight: .bold))
                 .storyReveal(context.isActive)
             StoryEyebrow(text: "Cardio", isActive: context.isActive)
             StoryNumber(value: meters / unit.meters, fractionDigits: 1, isActive: context.isActive)

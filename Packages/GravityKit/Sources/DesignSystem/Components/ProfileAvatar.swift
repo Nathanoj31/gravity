@@ -45,15 +45,15 @@ public struct ProfileAvatar: View {
             }
             if let initial {
                 Text(initial)
-                    .font(.system(size: size * 0.45, weight: .bold))
+                    .font(.gravity(size: size * 0.45, weight: .bold))
                     .foregroundStyle(GravityColor.textPrimary)
             } else if style == .plain {
                 Image(systemName: "person.crop.circle")
-                    .font(.system(size: size * 0.9, weight: .regular))
+                    .font(.gravity(size: size * 0.9, weight: .regular))
                     .foregroundStyle(GravityColor.textPrimary)
             } else {
                 Image(systemName: "person.fill")
-                    .font(.system(size: size * 0.42, weight: .semibold))
+                    .font(.gravity(size: size * 0.42, weight: .semibold))
                     .foregroundStyle(GravityColor.textPrimary)
             }
         }

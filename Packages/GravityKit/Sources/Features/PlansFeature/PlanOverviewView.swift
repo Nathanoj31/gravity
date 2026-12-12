@@ -52,7 +52,7 @@ struct PlanOverviewView: View {
                     isAddingDay = true
                 } label: {
                     Label("Trainingstag hinzufügen", systemImage: "plus")
-                        .font(.headline)
+                        .font(.gravity(.headline))
                         .frame(maxWidth: .infinity, minHeight: 56)
                         .foregroundStyle(GravityColor.textSecondary)
                         .overlay(
@@ -63,7 +63,7 @@ struct PlanOverviewView: View {
                 }
                 .buttonStyle(.plain)
                 Text("Gravity schlägt immer den Tag nach dem zuletzt trainierten vor. Halte eine Karte gedrückt zum Sortieren.")
-                    .font(.footnote)
+                    .font(.gravity(.footnote))
                     .foregroundStyle(GravityColor.textTertiary)
                     .padding(.horizontal, GravitySpacing.xxSmall)
             }
@@ -192,24 +192,24 @@ struct PlanDayCard: View {
                     VStack(alignment: .leading, spacing: 2) {
                         if isNext {
                             Text("Als Nächstes")
-                                .font(.caption.weight(.semibold))
+                                .font(.gravity(.caption).weight(.semibold))
                                 .foregroundStyle(.tint)
                         }
                         Text(day.name)
-                            .font(.title3.bold())
+                            .font(.gravity(.title3).bold())
                             .foregroundStyle(GravityColor.textPrimary)
                     }
                     Spacer()
                     Text("\(GravityFormat.count(entries.count, "Übung", "Übungen")) · \(GravityFormat.count(sets, "Satz", "Sätze"))")
-                        .font(.subheadline)
+                        .font(.gravity(.subheadline))
                         .foregroundStyle(GravityColor.textSecondary)
                     Image(systemName: "chevron.right")
-                        .font(.footnote.weight(.semibold))
+                        .font(.gravity(.footnote).weight(.semibold))
                         .foregroundStyle(GravityColor.textTertiary)
                 }
                 if entries.isEmpty {
                     Text("Noch leer – tippen, um Übungen hinzuzufügen")
-                        .font(.subheadline)
+                        .font(.gravity(.subheadline))
                         .foregroundStyle(GravityColor.textTertiary)
                 } else {
                     VStack(spacing: GravitySpacing.xxSmall) {
@@ -223,7 +223,7 @@ struct PlanDayCard: View {
                     }
                     if entries.count > 6 {
                         Text("+ \(entries.count - 6) weitere")
-                            .font(.footnote)
+                            .font(.gravity(.footnote))
                             .foregroundStyle(GravityColor.textTertiary)
                     }
                 }
@@ -245,11 +245,11 @@ struct ExercisePreviewRow: View {
         HStack(spacing: GravitySpacing.small) {
             ExerciseThumbnail(entry: entry, size: 34)
             Text(entry.exercise?.name ?? String(localized: "Gelöschte Übung"))
-                .font(.subheadline.weight(.medium))
+                .font(.gravity(.subheadline).weight(.medium))
                 .foregroundStyle(GravityColor.textPrimary)
             Spacer(minLength: GravitySpacing.xSmall)
             Text(summary)
-                .font(.subheadline)
+                .font(.gravity(.subheadline))
                 .monospacedDigit()
                 .foregroundStyle(GravityColor.textSecondary)
         }

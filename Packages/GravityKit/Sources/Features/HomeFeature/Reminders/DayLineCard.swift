@@ -28,11 +28,11 @@ struct DayLineCard: View {
         return VStack(alignment: .leading, spacing: GravitySpacing.small) {
             HStack(alignment: .firstTextBaseline) {
                 Text("Dein Tag")
-                    .font(.headline)
+                    .font(.gravity(.headline))
                     .foregroundStyle(GravityColor.textPrimary)
                 Spacer()
                 Text(open.isEmpty ? String(localized: "Alles erledigt") : String(localized: "noch \(open.count) offen"))
-                    .font(.footnote)
+                    .font(.gravity(.footnote))
                     .foregroundStyle(open.isEmpty ? GravityColor.Status.success : GravityColor.textSecondary)
             }
             DayLine(items: items, now: now, onTap: tap)
@@ -57,18 +57,18 @@ struct DayLineCard: View {
                 .panelIconStyle(.filled)
             VStack(alignment: .leading, spacing: 2) {
                 Text(String(localized: "Als Nächstes: \(item.kind.title)"))
-                    .font(.subheadline.weight(.semibold))
+                    .font(.gravity(.subheadline).weight(.semibold))
                     .foregroundStyle(GravityColor.textPrimary)
                     .lineLimit(1)
                 Text([item.time.formatted(date: .omitted, time: .shortened), item.detail].compactMap(\.self).joined(separator: " · "))
-                    .font(.caption)
+                    .font(.gravity(.caption))
                     .foregroundStyle(GravityColor.textSecondary)
                     .lineLimit(1)
             }
             Spacer(minLength: GravitySpacing.xSmall)
             if let title = buttonTitle(for: item.kind) {
                 Button(title) { tap(item) }
-                    .font(.subheadline.weight(.semibold))
+                    .font(.gravity(.subheadline).weight(.semibold))
                     .foregroundStyle(GravityColor.textPrimary)
                     .padding(.horizontal, GravitySpacing.small)
                     .frame(minHeight: 34)
@@ -127,7 +127,7 @@ private struct DayLine: View {
                 }
                 ForEach(labels(in: range), id: \.self) { hour in
                     Text("\(hour % 24)")
-                        .font(.caption2)
+                        .font(.gravity(.caption2))
                         .monospacedDigit()
                         .foregroundStyle(GravityColor.textTertiary)
                         .fixedSize()
@@ -148,7 +148,7 @@ private struct DayLine: View {
                 Circle()
                     .strokeBorder(item.isDone ? .clear : item.kind.tint, lineWidth: 2)
                 Image(systemName: item.isDone ? "checkmark" : item.kind.symbolName)
-                    .font(.system(size: size * 0.42, weight: .bold))
+                    .font(.gravity(size: size * 0.42, weight: .bold))
                     .foregroundStyle(item.isDone ? GravityColor.background : item.kind.tint)
             }
             .frame(width: size, height: size)

@@ -60,7 +60,7 @@ struct GymOccupancyView: View {
                     .frame(height: 220)
                 legend(phases: phases, average: OccupancyDaySummary(slots: slots).average)
                 Text(dataNote(week, slots: slots))
-                    .font(.caption)
+                    .font(.gravity(.caption))
                     .foregroundStyle(GravityColor.textTertiary)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -115,7 +115,7 @@ struct GymOccupancyView: View {
                 legendItem("Ø \(average) %", color: GravityColor.textSecondary, isLine: true)
             }
         }
-        .font(.caption)
+        .font(.gravity(.caption))
         .foregroundStyle(GravityColor.textSecondary)
     }
 
@@ -308,7 +308,7 @@ private struct WeekdayBar: View {
                     withAnimation(.snappy) { selection = weekday }
                 } label: {
                     Text(weekday.shortName)
-                        .font(.subheadline.weight(isSelected ? .bold : .medium))
+                        .font(.gravity(.subheadline).weight(isSelected ? .bold : .medium))
                         .foregroundStyle(isSelected ? GravityColor.textPrimary : (isToday ? GravityColor.Data.occupancy : GravityColor.textSecondary))
                         .frame(maxWidth: .infinity, minHeight: 34)
                         .background {
@@ -339,7 +339,7 @@ private struct WeekOverviewRow: View {
         Button(action: onSelect) {
             HStack(spacing: GravitySpacing.small) {
                 Text(weekday.shortName)
-                    .font(.subheadline.weight(.semibold))
+                    .font(.gravity(.subheadline).weight(.semibold))
                     .foregroundStyle(isSelected ? GravityColor.Data.occupancy : GravityColor.textPrimary)
                     .frame(width: 28, alignment: .leading)
                 HStack(alignment: .bottom, spacing: 1.5) {
@@ -352,7 +352,7 @@ private struct WeekOverviewRow: View {
                 }
                 .frame(height: 26, alignment: .bottom)
                 Text(average.map { "Ø \($0) %" } ?? "–")
-                    .font(.subheadline.weight(.semibold))
+                    .font(.gravity(.subheadline).weight(.semibold))
                     .monospacedDigit()
                     .foregroundStyle(GravityColor.textSecondary)
                     .frame(width: 60, alignment: .trailing)

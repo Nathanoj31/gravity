@@ -25,7 +25,7 @@ public struct ChartLegendItem: View {
             .stroke(color, style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: isDashed ? [2, 4] : []))
             .frame(width: 16, height: 2)
             Text(title)
-                .font(.caption.weight(.semibold))
+                .font(.gravity(.caption).weight(.semibold))
                 .monospacedDigit()
                 .foregroundStyle(GravityColor.textSecondary)
                 .lineLimit(1)

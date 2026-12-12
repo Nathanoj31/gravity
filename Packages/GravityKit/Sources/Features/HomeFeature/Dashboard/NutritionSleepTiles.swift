@@ -164,7 +164,7 @@ struct NutritionTileView: View {
                     .foregroundStyle(GravityColor.textPrimary)
                 Spacer()
                 Image(systemName: "arrow.right")
-                    .font(.subheadline.weight(.medium))
+                    .font(.gravity(.subheadline).weight(.medium))
                     .foregroundStyle(GravityColor.textTertiary)
                     .accessibilityHidden(true)
             }
@@ -197,7 +197,7 @@ struct NutritionTileView: View {
                     .foregroundStyle(GravityColor.textPrimary)
                     .monospacedDigit()
             }
-            .font(.subheadline)
+            .font(.gravity(.subheadline))
         }
         .padding(GravitySpacing.medium)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -230,20 +230,20 @@ struct NutritionGauge: View {
     var body: some View {
         VStack(alignment: .leading, spacing: GravitySpacing.xxSmall) {
             Text(title)
-                .font(.subheadline.weight(.medium))
+                .font(.gravity(.subheadline).weight(.medium))
                 .foregroundStyle(GravityColor.textSecondary)
             HStack(alignment: .firstTextBaseline, spacing: 3) {
                 Text(GravityFormat.number(value.rounded(), maxFractionDigits: 0))
                     .font(GravityFont.tileValue)
                     .monospacedDigit()
                 Text(unit)
-                    .font(.subheadline.weight(.medium))
+                    .font(.gravity(.subheadline).weight(.medium))
                     .foregroundStyle(GravityColor.textSecondary)
             }
             .lineLimit(1)
             .minimumScaleFactor(0.7)
             Text("von \(GravityFormat.number(goal, maxFractionDigits: 0))")
-                .font(.caption)
+                .font(.gravity(.caption))
                 .foregroundStyle(GravityColor.textSecondary)
             GoalBar(share: goal > 0 ? value / goal : 0, color: color, marker: marker)
                 .padding(.top, GravitySpacing.xxSmall)

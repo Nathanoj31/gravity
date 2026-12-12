@@ -34,22 +34,22 @@ public struct GoalCard: View {
         VStack(alignment: .leading, spacing: GravitySpacing.small) {
             HStack(alignment: .firstTextBaseline) {
                 Text(exerciseName ?? goal.exerciseName)
-                    .font(.headline)
+                    .font(.gravity(.headline))
                     .foregroundStyle(GravityColor.textPrimary)
                     .lineLimit(1)
                 Spacer(minLength: GravitySpacing.small)
                 Label(GoalFormat.target(goal, kind: kind), systemImage: isReached ? "checkmark.circle.fill" : "flag.checkered")
-                    .font(.subheadline.weight(.semibold).monospacedDigit())
+                    .font(.gravity(.subheadline).weight(.semibold).monospacedDigit())
                     .foregroundStyle(tint)
                     .lineLimit(1)
             }
             HStack(alignment: .firstTextBaseline, spacing: GravitySpacing.xSmall) {
                 Text(bestText)
-                    .font(.title2.weight(.semibold).monospacedDigit())
+                    .font(.gravity(.title2).weight(.semibold).monospacedDigit())
                     .foregroundStyle(progress.best == nil ? GravityColor.textTertiary : GravityColor.textPrimary)
                 if let remaining = remainingText {
                     Text(remaining)
-                        .font(.subheadline)
+                        .font(.gravity(.subheadline))
                         .foregroundStyle(GravityColor.textSecondary)
                 }
             }
@@ -83,7 +83,7 @@ public struct GoalCard: View {
                     .foregroundStyle(GravityColor.textTertiary)
             }
         }
-        .font(.footnote.weight(.medium))
+        .font(.gravity(.footnote).weight(.medium))
         .lineLimit(2)
     }
 

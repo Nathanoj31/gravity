@@ -56,15 +56,15 @@ public struct SkeletonEmptyState: View {
             }
             VStack(spacing: GravitySpacing.small) {
                 Text(title)
-                    .font(.title3.bold())
+                    .font(.gravity(.title3).bold())
                     .foregroundStyle(GravityColor.textPrimary)
                 Text(message)
-                    .font(.subheadline)
+                    .font(.gravity(.subheadline))
                     .foregroundStyle(GravityColor.textSecondary)
                     .multilineTextAlignment(.center)
                 Button(action: action) {
                     Label(buttonTitle, systemImage: "plus")
-                        .font(.headline)
+                        .font(.gravity(.headline))
                         .padding(.horizontal, GravitySpacing.medium)
                         .frame(minHeight: 44)
                 }

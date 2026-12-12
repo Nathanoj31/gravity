@@ -65,7 +65,7 @@ struct IntervalTimerView: View {
                 }
                 .pickerStyle(.segmented)
                 Text(mode.explanation)
-                    .font(.subheadline)
+                    .font(.gravity(.subheadline))
                     .foregroundStyle(GravityColor.textSecondary)
                 optionRow(String(localized: "Dauer"), options: Self.minuteOptions, selection: $minutes) { "\($0) min" }
                 if mode == .emom {
@@ -92,7 +92,7 @@ struct IntervalTimerView: View {
     ) -> some View {
         VStack(alignment: .leading, spacing: GravitySpacing.xSmall) {
             Text(title)
-                .font(.headline)
+                .font(.gravity(.headline))
                 .foregroundStyle(GravityColor.textPrimary)
             ScrollView(.horizontal) {
                 HStack(spacing: GravitySpacing.xSmall) {
@@ -102,7 +102,7 @@ struct IntervalTimerView: View {
                             selection.wrappedValue = option
                         } label: {
                             Text(label(option))
-                                .font(.subheadline.weight(.semibold).monospacedDigit())
+                                .font(.gravity(.subheadline).weight(.semibold).monospacedDigit())
                                 .foregroundStyle(isSelected ? GravityColor.background : GravityColor.textPrimary)
                                 .padding(.horizontal, GravitySpacing.small)
                                 .frame(height: 40)
@@ -129,7 +129,7 @@ struct IntervalTimerView: View {
                 } else {
                     Spacer(minLength: 0)
                     Text(headline(status))
-                        .font(.title3.weight(.semibold))
+                        .font(.gravity(.title3).weight(.semibold))
                         .foregroundStyle(GravityColor.textSecondary)
                         .monospacedDigit()
                     ring(status)
@@ -172,7 +172,7 @@ struct IntervalTimerView: View {
                 .rotationEffect(.degrees(-90))
                 .animation(.linear(duration: 0.25), value: fraction)
             Text(GravityFormat.clock(remaining.rounded(.up)))
-                .font(.system(size: 72, weight: .bold, design: .rounded))
+                .font(.gravity(size: 72, weight: .bold, design: .rounded))
                 .monospacedDigit()
                 .foregroundStyle(GravityColor.textPrimary)
         }
@@ -183,10 +183,10 @@ struct IntervalTimerView: View {
     private func amrapClock(_ status: IntervalTimerStatus) -> some View {
         VStack(spacing: GravitySpacing.xxSmall) {
             Text(status.isFinished ? String(localized: "Zeit um!") : String(localized: "AMRAP · noch"))
-                .font(.headline)
+                .font(.gravity(.headline))
                 .foregroundStyle(GravityColor.textSecondary)
             Text(GravityFormat.clock(status.remainingTotal.rounded(.up)))
-                .font(.system(size: 64, weight: .bold, design: .rounded))
+                .font(.gravity(size: 64, weight: .bold, design: .rounded))
                 .monospacedDigit()
                 .foregroundStyle(status.isFinished ? GravityColor.Status.success : GravityColor.textPrimary)
         }
@@ -201,11 +201,11 @@ struct IntervalTimerView: View {
         } label: {
             VStack(spacing: GravitySpacing.xxSmall) {
                 Text("\(rounds)")
-                    .font(.system(size: 96, weight: .heavy, design: .rounded))
+                    .font(.gravity(size: 96, weight: .heavy, design: .rounded))
                     .monospacedDigit()
                     .contentTransition(.numericText())
                 Text("Tippen = +1 Runde")
-                    .font(.headline)
+                    .font(.gravity(.headline))
             }
             .foregroundStyle(GravityColor.background)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -219,7 +219,7 @@ struct IntervalTimerView: View {
                 rounds = max(rounds - 1, 0)
             } label: {
                 Text("−1")
-                    .font(.headline.monospacedDigit())
+                    .font(.gravity(.headline).monospacedDigit())
                     .foregroundStyle(GravityColor.background)
                     .frame(width: 52, height: 40)
                     .background(GravityColor.background.opacity(0.1), in: .capsule)

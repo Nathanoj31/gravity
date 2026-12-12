@@ -78,7 +78,7 @@ public struct MuscleBodyView: View {
             .accessibilityHint(isInteractive ? "Seitlich wischen zum Drehen, Muskel antippen für Details" : "")
         case .failure:
             Image(systemName: "figure.stand")
-                .font(.system(size: 64))
+                .font(.gravity(size: 64))
                 .foregroundStyle(GravityColor.textTertiary)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }

@@ -43,12 +43,12 @@ struct HistoryDaySection: View {
             VStack(alignment: .leading, spacing: GravitySpacing.xSmall) {
                 HStack(alignment: .firstTextBaseline) {
                     Text(day.day.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated).locale(GravityFormat.locale)))
-                        .font(.subheadline.weight(.semibold))
+                        .font(.gravity(.subheadline).weight(.semibold))
                         .foregroundStyle(GravityColor.textSecondary)
                     Spacer(minLength: GravitySpacing.xSmall)
                     if day.entries.count > 1 {
                         Text(GravityFormat.count(day.entries.count, "Einheit", "Einheiten"))
-                            .font(.footnote)
+                            .font(.gravity(.footnote))
                             .foregroundStyle(GravityColor.textTertiary)
                     }
                 }
@@ -62,7 +62,7 @@ struct HistoryDaySection: View {
                                 WorkoutRow(entry: entry)
                                 Spacer(minLength: 0)
                                 Image(systemName: "chevron.right")
-                                    .font(.footnote.weight(.semibold))
+                                    .font(.gravity(.footnote).weight(.semibold))
                                     .foregroundStyle(GravityColor.textTertiary)
                             }
                             .contentShape(.rect)
@@ -104,7 +104,7 @@ struct WorkoutBadge: View {
     var body: some View {
         let color = isCardio ? GravityColor.Data.cardio : GravityColor.Data.strength
         Image(systemName: isCardio ? "figure.walk" : "dumbbell.fill")
-            .font(.subheadline.weight(.bold))
+            .font(.gravity(.subheadline).weight(.bold))
             .foregroundStyle(color)
             .frame(width: 38, height: 38)
             .background(color.opacity(0.15), in: .rect(cornerRadius: GravityRadius.icon, style: .continuous))
@@ -123,7 +123,7 @@ struct WorkoutRow: View {
         VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: GravitySpacing.xSmall) {
                 Text(entry.title)
-                    .font(.body.weight(.semibold))
+                    .font(.gravity(.body).weight(.semibold))
                     .foregroundStyle(GravityColor.textPrimary)
                     .lineLimit(2)
                 if let tag = entry.tag {
@@ -131,7 +131,7 @@ struct WorkoutRow: View {
                 }
             }
             Text(entry.details)
-                .font(.footnote)
+                .font(.gravity(.footnote))
                 .monospacedDigit()
                 .foregroundStyle(GravityColor.textSecondary)
         }
@@ -163,7 +163,7 @@ struct WorkoutTag: View {
 
     var body: some View {
         Text(title)
-            .font(.caption2.weight(.semibold))
+            .font(.gravity(.caption2).weight(.semibold))
             .foregroundStyle(GravityColor.textSecondary)
             .padding(.horizontal, 7)
             .padding(.vertical, 2)
@@ -207,15 +207,15 @@ struct HistoryCleanupPanel: View {
         HStack(spacing: GravitySpacing.small) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.subheadline.weight(.semibold))
+                    .font(.gravity(.subheadline).weight(.semibold))
                     .foregroundStyle(GravityColor.textPrimary)
                 Text(detail)
-                    .font(.footnote)
+                    .font(.gravity(.footnote))
                     .foregroundStyle(GravityColor.textSecondary)
             }
             Spacer(minLength: GravitySpacing.small)
             Button(action, action: perform)
-                .font(.subheadline.weight(.semibold))
+                .font(.gravity(.subheadline).weight(.semibold))
                 .buttonStyle(.plain)
                 .foregroundStyle(GravityColor.Action.secondary)
                 .padding(.horizontal, GravitySpacing.small)
@@ -269,7 +269,7 @@ struct HistoryMonthSection: View {
                     .foregroundStyle(GravityColor.textPrimary)
                 Spacer()
                 Text(month.summary)
-                    .font(.footnote.weight(.medium))
+                    .font(.gravity(.footnote).weight(.medium))
                     .monospacedDigit()
                     .foregroundStyle(GravityColor.textTertiary)
             }

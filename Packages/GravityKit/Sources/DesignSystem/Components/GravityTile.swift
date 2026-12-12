@@ -102,7 +102,7 @@ public struct GravityTile<Chart: View>: View {
                 Spacer(minLength: GravitySpacing.xxSmall)
                 if showsDisclosure {
                     Image(systemName: "arrow.right")
-                        .font(.subheadline.weight(.medium))
+                        .font(.gravity(.subheadline).weight(.medium))
                         .foregroundStyle(GravityColor.textTertiary)
                         .accessibilityHidden(true)
                 }

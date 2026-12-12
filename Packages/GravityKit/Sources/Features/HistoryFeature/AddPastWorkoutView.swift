@@ -95,7 +95,7 @@ public struct AddPastWorkoutView: View {
             }
             // Eigene Eingabe direkt sichtbar, für jeden Tag und jede Uhrzeit.
             DatePicker("Datum und Uhrzeit", selection: $start, in: ...Date.now)
-                .font(.subheadline.weight(.medium))
+                .font(.gravity(.subheadline).weight(.medium))
                 .foregroundStyle(GravityColor.textPrimary)
                 .padding(.horizontal, GravitySpacing.medium)
                 .padding(.vertical, GravitySpacing.xSmall)
@@ -149,7 +149,7 @@ public struct AddPastWorkoutView: View {
             if showsCustomDuration {
                 Stepper(value: $durationMinutes, in: 5...600, step: 5) {
                     Text(GravityFormat.duration(TimeInterval(durationMinutes * 60)))
-                        .font(.subheadline.weight(.semibold))
+                        .font(.gravity(.subheadline).weight(.semibold))
                         .monospacedDigit()
                         .foregroundStyle(GravityColor.textPrimary)
                 }
@@ -176,13 +176,13 @@ public struct AddPastWorkoutView: View {
         Button(action: action) {
             HStack {
                 Text(title)
-                    .font(.subheadline.weight(.semibold))
+                    .font(.gravity(.subheadline).weight(.semibold))
                     .foregroundStyle(isMuted ? GravityColor.textSecondary : GravityColor.textPrimary)
                     .lineLimit(1)
                 Spacer(minLength: GravitySpacing.xSmall)
                 if isSelected {
                     Image(systemName: "checkmark")
-                        .font(.footnote.weight(.bold))
+                        .font(.gravity(.footnote).weight(.bold))
                         .foregroundStyle(GravityColor.textPrimary)
                 }
             }
@@ -203,7 +203,7 @@ public struct AddPastWorkoutView: View {
 
     private func caption(_ text: LocalizedStringKey) -> some View {
         Text(text)
-            .font(.subheadline.weight(.semibold))
+            .font(.gravity(.subheadline).weight(.semibold))
             .foregroundStyle(GravityColor.textSecondary)
     }
 
@@ -227,7 +227,7 @@ private struct PastChip: View {
     var body: some View {
         Button(action: action) {
             Text(title)
-                .font(.subheadline.weight(.semibold))
+                .font(.gravity(.subheadline).weight(.semibold))
                 .foregroundStyle(isSelected ? GravityColor.background : GravityColor.textPrimary)
                 .lineLimit(1)
                 .padding(.horizontal, GravitySpacing.small)

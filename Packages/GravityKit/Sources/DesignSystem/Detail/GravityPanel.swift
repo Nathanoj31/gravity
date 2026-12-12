@@ -38,7 +38,7 @@ public struct GravityPanel<Content: View>: View {
 
             if let footer {
                 Text(footer)
-                    .font(.footnote)
+                    .font(.gravity(.footnote))
                     .foregroundStyle(GravityColor.textTertiary)
                     .padding(.horizontal, GravitySpacing.xxSmall)
             }
@@ -90,13 +90,13 @@ public struct PanelRow: View {
                     .foregroundStyle(GravityColor.textPrimary)
                 if let detail {
                     Text(detail)
-                        .font(.caption)
+                        .font(.gravity(.caption))
                         .foregroundStyle(GravityColor.textTertiary)
                 }
             }
             Spacer(minLength: GravitySpacing.xSmall)
             Text(value)
-                .font(.body.weight(.semibold))
+                .font(.gravity(.body).weight(.semibold))
                 .monospacedDigit()
                 .foregroundStyle(GravityColor.textPrimary)
                 .lineLimit(1)
@@ -169,7 +169,7 @@ public struct StatGrid: View {
                 TrendBadge(trend)
             } else if let detail = item.detail {
                 Text(detail)
-                    .font(.footnote)
+                    .font(.gravity(.footnote))
                     .foregroundStyle(GravityColor.textTertiary)
                     .lineLimit(2)
             }

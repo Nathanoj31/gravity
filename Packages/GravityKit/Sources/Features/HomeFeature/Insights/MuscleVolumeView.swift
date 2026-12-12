@@ -127,7 +127,7 @@ struct MuscleVolumeView: View {
                 Spacer()
                 Text(balance.second)
             }
-            .font(.subheadline.weight(.semibold))
+            .font(.gravity(.subheadline).weight(.semibold))
             .foregroundStyle(GravityColor.textPrimary)
             GeometryReader { proxy in
                 let half = proxy.size.width / 2
@@ -145,7 +145,7 @@ struct MuscleVolumeView: View {
             }
             .frame(height: 10)
             Text(balanceText(balance, ratio: ratio))
-                .font(.caption)
+                .font(.gravity(.caption))
                 .foregroundStyle(ratio == nil ? GravityColor.textTertiary : (isBalanced ? GravityColor.textSecondary : color))
                 .frame(maxWidth: .infinity)
         }
@@ -190,7 +190,7 @@ private struct MuscleRadar: View {
                     .stroke(GravityColor.Data.strength, style: StrokeStyle(lineWidth: 2.5, lineJoin: .round))
                 ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
                     Text(row.muscle.displayName)
-                        .font(.caption2.weight(.medium))
+                        .font(.gravity(.caption2).weight(.medium))
                         .foregroundStyle(GravityColor.textSecondary)
                         .fixedSize()
                         .position(point(index, value: 1, center: center, radius: radius + 18))

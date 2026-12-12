@@ -35,7 +35,7 @@ public struct RoundIconLabel: View {
 
     public var body: some View {
         Image(systemName: systemImage)
-            .font(.body.weight(.semibold))
+            .font(.gravity(.body).weight(.semibold))
             .foregroundStyle(isActive ? AnyShapeStyle(TintShapeStyle.tint) : AnyShapeStyle(GravityColor.textPrimary))
             .frame(width: 40, height: 40)
             .background(GravityColor.surfaceElevated, in: .circle)
@@ -60,7 +60,7 @@ public struct ChipButton: View {
     public var body: some View {
         Button(action: action) {
             Label(title, systemImage: systemImage)
-                .font(.subheadline.weight(.semibold))
+                .font(.gravity(.subheadline).weight(.semibold))
                 .foregroundStyle(color)
                 .lineLimit(2)
                 .multilineTextAlignment(.leading)
@@ -109,7 +109,7 @@ public struct BottomActionBar: View {
             .buttonStyle(.glassProminent)
             .disabled(!isPrimaryEnabled)
         }
-        .font(.headline)
+        .font(.gravity(.headline))
         .lineLimit(1)
         .minimumScaleFactor(0.8)
         .buttonBorderShape(.capsule)

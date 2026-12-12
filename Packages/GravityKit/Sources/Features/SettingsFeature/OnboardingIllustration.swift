@@ -34,21 +34,21 @@ struct OnboardingIllustration: View {
     private var logging: some View {
         VStack(alignment: .leading, spacing: GravitySpacing.small) {
             Text("Bankdrücken · Satz 2 von 4")
-                .font(.subheadline)
+                .font(.gravity(.subheadline))
                 .foregroundStyle(GravityColor.textSecondary)
             HStack {
                 Text("100 kg × 5")
-                    .font(.system(size: 30, weight: .bold))
+                    .font(.gravity(size: 30, weight: .bold))
                     .monospacedDigit()
                 Spacer()
                 Image(systemName: "checkmark")
-                    .font(.headline.weight(.bold))
+                    .font(.gravity(.headline).weight(.bold))
                     .foregroundStyle(.white)
                     .frame(width: 44, height: 44)
                     .background(GravityColor.Status.success, in: .circle)
             }
             Text("Ein Tipp pro Satz, die Pause startet von allein.")
-                .font(.footnote)
+                .font(.gravity(.footnote))
                 .foregroundStyle(GravityColor.textTertiary)
         }
     }
@@ -65,14 +65,14 @@ struct OnboardingIllustration: View {
     private func metric(systemImage: String, color: Color, value: String, unit: String, caption: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Label(caption, systemImage: systemImage)
-                .font(.caption.weight(.semibold))
+                .font(.gravity(.caption).weight(.semibold))
                 .foregroundStyle(color)
             HStack(alignment: .firstTextBaseline, spacing: 3) {
                 Text(value)
-                    .font(.title2.weight(.bold))
+                    .font(.gravity(.title2).weight(.bold))
                     .monospacedDigit()
                 Text(unit)
-                    .font(.footnote)
+                    .font(.gravity(.footnote))
                     .foregroundStyle(GravityColor.textSecondary)
             }
         }
@@ -86,14 +86,14 @@ struct OnboardingIllustration: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack {
                     Text("Pause vorbei")
-                        .font(.subheadline.weight(.semibold))
+                        .font(.gravity(.subheadline).weight(.semibold))
                     Spacer()
                     Text("jetzt")
-                        .font(.caption)
+                        .font(.gravity(.caption))
                         .foregroundStyle(GravityColor.textTertiary)
                 }
                 Text("Nächster Satz: Bankdrücken, 100 kg × 5")
-                    .font(.footnote)
+                    .font(.gravity(.footnote))
                     .foregroundStyle(GravityColor.textSecondary)
             }
         }
@@ -103,7 +103,7 @@ struct OnboardingIllustration: View {
     private var ready: some View {
         VStack(alignment: .leading, spacing: GravitySpacing.small) {
             Text("Deine Woche")
-                .font(.subheadline)
+                .font(.gravity(.subheadline))
                 .foregroundStyle(GravityColor.textSecondary)
             HStack(spacing: GravitySpacing.xSmall) {
                 ForEach(Array(["M", "D", "M", "D", "F", "S", "S"].enumerated()), id: \.offset) { index, day in
@@ -112,7 +112,7 @@ struct OnboardingIllustration: View {
                             .fill([0, 2, 4].contains(index) ? GravityColor.Data.strength : GravityColor.surfaceElevated)
                             .frame(width: 26, height: 26)
                         Text(day)
-                            .font(.caption2)
+                            .font(.gravity(.caption2))
                             .foregroundStyle(GravityColor.textTertiary)
                     }
                     .frame(maxWidth: .infinity)

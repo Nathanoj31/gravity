@@ -228,17 +228,17 @@ private struct GoalTargetField: View {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 if let prefix {
                     Text(prefix)
-                        .font(.title3.weight(.bold))
+                        .font(.gravity(.title3).weight(.bold))
                         .foregroundStyle(GravityColor.textSecondary)
                 }
                 TextField("0", text: $text)
                     .keyboardType(.decimalPad)
                     .multilineTextAlignment(.center)
-                    .font(.system(.title, design: .rounded).weight(.semibold).monospacedDigit())
+                    .font(.gravity(.title, design: .rounded).weight(.semibold).monospacedDigit())
                     .fixedSize()
                     .focused($isFocused)
                 Text(unit)
-                    .font(.headline)
+                    .font(.gravity(.headline))
                     .foregroundStyle(GravityColor.textSecondary)
             }
             .frame(maxWidth: .infinity)
@@ -262,7 +262,7 @@ private struct GoalTargetField: View {
             value = max(increase ? current + step : current - step, 0)
         } label: {
             Image(systemName: increase ? "plus" : "minus")
-                .font(.headline)
+                .font(.gravity(.headline))
                 .foregroundStyle(GravityColor.textPrimary)
                 .frame(width: 44, height: 44)
                 .background(GravityColor.surfaceElevated, in: .circle)

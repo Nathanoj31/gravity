@@ -49,10 +49,10 @@ struct MusicSection: View {
         HStack(spacing: GravitySpacing.medium) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(track.title)
-                    .font(.subheadline.weight(.semibold))
+                    .font(.gravity(.subheadline).weight(.semibold))
                     .lineLimit(1)
                 Text(track.artist)
-                    .font(.caption)
+                    .font(.gravity(.caption))
                     .foregroundStyle(GravityColor.textSecondary)
                     .lineLimit(1)
             }
@@ -65,7 +65,7 @@ struct MusicSection: View {
                 ) {
                     music.togglePlayPause()
                 }
-                .font(.title2)
+                .font(.gravity(.title2))
                 Button("Weiter", systemImage: "forward.fill") { music.skipToNext() }
             }
             .labelStyle(.iconOnly)

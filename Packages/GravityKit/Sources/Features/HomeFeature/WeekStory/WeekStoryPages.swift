@@ -64,7 +64,7 @@ struct WeekIntroPage: View {
                     .symbolEffect(.pulse, options: .repeating, isActive: context.isActive)
                 Text("Nach oben wischen")
             }
-            .font(.subheadline.weight(.bold))
+            .font(.gravity(.subheadline).weight(.bold))
             .opacity(0.8)
             .frame(maxWidth: .infinity)
             .storyReveal(context.isActive, delay: 0.9)
@@ -185,7 +185,7 @@ struct WeekRecordsPage: View {
     @ViewBuilder
     private func records(_ records: [WeekInReview.Record]) -> some View {
         Image(systemName: "trophy.fill")
-            .font(.system(size: 64, weight: .bold))
+            .font(.gravity(size: 64, weight: .bold))
             .symbolEffect(.bounce, value: context.isActive)
             .storyReveal(context.isActive)
         StoryEyebrow(text: "Neue Bestleistungen", isActive: context.isActive)
@@ -358,7 +358,7 @@ struct WeekCardioPage: View {
         VStack(alignment: .leading, spacing: GravitySpacing.small) {
             Spacer()
             Image(systemName: "figure.run")
-                .font(.system(size: 80, weight: .bold))
+                .font(.gravity(size: 80, weight: .bold))
                 .storyReveal(context.isActive)
             StoryEyebrow(text: "Cardio", isActive: context.isActive)
             StoryNumber(value: review.cardioMeters / unit.meters, fractionDigits: 1, isActive: context.isActive)
@@ -386,7 +386,7 @@ struct WeekStreakPage: View {
         VStack(alignment: .leading, spacing: GravitySpacing.small) {
             Spacer()
             Image(systemName: "flame.fill")
-                .font(.system(size: 96, weight: .bold))
+                .font(.gravity(size: 96, weight: .bold))
                 .symbolEffect(.breathe, options: .repeating, isActive: context.isActive)
                 .storyReveal(context.isActive)
             StoryEyebrow(text: "Deine Serie", isActive: context.isActive)

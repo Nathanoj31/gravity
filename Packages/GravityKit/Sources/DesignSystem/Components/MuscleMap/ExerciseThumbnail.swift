@@ -38,7 +38,7 @@ public struct ExerciseThumbnail: View {
     private var content: some View {
         if isCardio {
             Image(systemName: "figure.run")
-                .font(.system(size: size * 0.42, weight: .semibold))
+                .font(.gravity(size: size * 0.42, weight: .semibold))
                 .foregroundStyle(GravityColor.Data.cardio)
         } else {
             figure

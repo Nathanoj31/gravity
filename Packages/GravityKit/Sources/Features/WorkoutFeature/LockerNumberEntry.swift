@@ -25,10 +25,10 @@ struct LockerNumberDisplay: View {
     var body: some View {
         VStack(spacing: GravitySpacing.xSmall) {
             Label(caption, systemImage: "lock.fill")
-                .font(.headline)
+                .font(.gravity(.headline))
                 .foregroundStyle(GravityColor.textSecondary)
             Text(number.isEmpty ? "–" : number)
-                .font(.system(size: 96, weight: .bold, design: .rounded))
+                .font(.gravity(size: 96, weight: .bold, design: .rounded))
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
@@ -102,7 +102,7 @@ struct LockerNumberPad: View {
     ) -> some View {
         Button(action: action) {
             label
-                .font(.system(size: 30, weight: .semibold, design: .rounded))
+                .font(.gravity(size: 30, weight: .semibold, design: .rounded))
                 .foregroundStyle(isSecondary ? GravityColor.textSecondary : GravityColor.textPrimary)
                 .frame(maxWidth: .infinity, minHeight: 64)
                 .background(

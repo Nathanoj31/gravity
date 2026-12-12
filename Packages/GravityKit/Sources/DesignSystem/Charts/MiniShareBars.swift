@@ -29,7 +29,7 @@ public struct MiniShareBars: View {
             ForEach(shares) { share in
                 HStack(spacing: GravitySpacing.xxSmall) {
                     Text(share.title)
-                        .font(.caption2.weight(.medium))
+                        .font(.gravity(.caption2).weight(.medium))
                         .foregroundStyle(GravityColor.textSecondary)
                         .frame(width: 38, alignment: .leading)
                         .lineLimit(1)

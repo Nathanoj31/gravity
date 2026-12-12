@@ -173,7 +173,7 @@ private struct FinishWorkoutButton: View {
     var body: some View {
         Button(action: action) {
             Label("Fertigstellen", systemImage: "flag.checkered")
-                .font(.headline)
+                .font(.gravity(.headline))
                 .foregroundStyle(GravityColor.Action.primary)
                 .frame(maxWidth: .infinity, minHeight: 52)
                 .background(GravityColor.Action.primary.opacity(0.16), in: .capsule)
@@ -196,7 +196,7 @@ private struct UndoBar: View {
             if let pending = editor.pendingUndo {
                 HStack(spacing: GravitySpacing.small) {
                     Text(pending.message)
-                        .font(.subheadline.weight(.semibold))
+                        .font(.gravity(.subheadline).weight(.semibold))
                         .foregroundStyle(GravityColor.textPrimary)
                         .lineLimit(1)
                     Spacer(minLength: GravitySpacing.xSmall)
@@ -204,7 +204,7 @@ private struct UndoBar: View {
                         withAnimation(.snappy) { editor.undo() }
                     } label: {
                         Label("Rückgängig", systemImage: "arrow.uturn.backward")
-                            .font(.subheadline.weight(.bold))
+                            .font(.gravity(.subheadline).weight(.bold))
                             .foregroundStyle(GravityColor.textPrimary)
                             .padding(.horizontal, GravitySpacing.small)
                             .frame(minHeight: 36)

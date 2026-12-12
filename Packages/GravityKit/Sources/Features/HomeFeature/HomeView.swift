@@ -136,7 +136,7 @@ public struct HomeView: View {
             HomeGoalsSection(workoutCount: workouts.count, onAction: onAction)
             if workouts.isEmpty {
                 Label("Die Kacheln füllen sich, sobald du Trainings loggst.", systemImage: "info.circle")
-                    .font(.footnote)
+                    .font(.gravity(.footnote))
                     .foregroundStyle(GravityColor.textSecondary)
             }
             ForEach(layout.orderedSections.filter { !layout.hiddenSections.contains($0) }) { section in
@@ -161,7 +161,7 @@ public struct HomeView: View {
                 }
             }
             Button("Dashboard anpassen", systemImage: "slider.horizontal.3") { isEditing = true }
-                .font(.subheadline.weight(.medium))
+                .font(.gravity(.subheadline).weight(.medium))
                 .foregroundStyle(GravityColor.Action.secondary)
                 .frame(maxWidth: .infinity)
         }

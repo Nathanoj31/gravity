@@ -105,16 +105,16 @@ struct BackupSection: View {
         return VStack(alignment: .leading, spacing: GravitySpacing.medium) {
             HStack(alignment: .top, spacing: GravitySpacing.small) {
                 Image(systemName: last == nil ? "exclamationmark.circle.fill" : "checkmark.circle.fill")
-                    .font(.title2)
+                    .font(.gravity(.title2))
                     .foregroundStyle(last == nil ? GravityColor.Status.warning : GravityColor.Status.success)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(last.map { String(localized: "Gesichert \($0.formatted(.relative(presentation: .named)))") }
                         ?? String(localized: "Noch keine automatische Sicherung"))
-                        .font(.headline)
+                        .font(.gravity(.headline))
                         .foregroundStyle(GravityColor.textPrimary)
                     Text(statusDetail(last))
-                        .font(.subheadline)
+                        .font(.gravity(.subheadline))
                         .foregroundStyle(GravityColor.textSecondary)
                 }
                 Spacer(minLength: 0)

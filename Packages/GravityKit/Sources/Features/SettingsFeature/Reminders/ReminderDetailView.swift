@@ -75,7 +75,7 @@ struct ReminderDetailView: View {
                     editedTime = EditedTime(index: index, time: time)
                 } label: {
                     Text(time.text)
-                        .font(.headline)
+                        .font(.gravity(.headline))
                         .monospacedDigit()
                         .foregroundStyle(GravityColor.textPrimary)
                         .padding(.horizontal, GravitySpacing.small)
@@ -92,7 +92,7 @@ struct ReminderDetailView: View {
                     editedTime = EditedTime(index: nil, time: ReminderTime(min(last.hour + 3, 23), last.minute))
                 } label: {
                     Image(systemName: "plus")
-                        .font(.headline)
+                        .font(.gravity(.headline))
                         .foregroundStyle(GravityColor.textPrimary)
                         .frame(width: 40, height: 40)
                         .background(GravityColor.surfaceElevated, in: .circle)
@@ -148,7 +148,7 @@ private struct ReminderTimeSheet: View {
                         onDelete()
                         dismiss()
                     }
-                    .font(.subheadline.weight(.semibold))
+                    .font(.gravity(.subheadline).weight(.semibold))
                 }
             }
             .frame(maxHeight: .infinity, alignment: .top)

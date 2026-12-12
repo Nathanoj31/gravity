@@ -125,7 +125,7 @@ struct GoalChart: View {
             Text(progress.points.isEmpty
                 ? String(localized: "Sobald du die Übung trainierst, siehst du hier deinen Verlauf.")
                 : String(localized: "Ab dem zweiten Training erscheint hier dein Verlauf."))
-                .font(.footnote)
+                .font(.gravity(.footnote))
                 .foregroundStyle(GravityColor.textSecondary)
                 .frame(maxWidth: .infinity, minHeight: 80, alignment: .leading)
         } else {

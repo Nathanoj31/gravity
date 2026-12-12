@@ -20,7 +20,7 @@ struct SetStepPicker: View {
     var body: some View {
         VStack(alignment: .leading, spacing: GravitySpacing.xSmall) {
             Text(field == .load ? "Gewicht (\(unit)), nur Stufen am Gerät" : "Wiederholungen")
-                .font(.caption.weight(.semibold))
+                .font(.gravity(.caption).weight(.semibold))
                 .foregroundStyle(GravityColor.textTertiary)
             switch field {
             case .load: weightStages
@@ -71,7 +71,7 @@ struct SetStepPicker: View {
         let isFilled = isSelected && !isPlaceholder
         return Button(action: action) {
             Text(title)
-                .font(.system(.title3, design: .rounded).weight(.semibold).monospacedDigit())
+                .font(.gravity(.title3, design: .rounded).weight(.semibold).monospacedDigit())
                 .foregroundStyle(isFilled ? GravityColor.background : GravityColor.textPrimary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
@@ -117,7 +117,7 @@ struct SetStepActions: View {
         HStack(spacing: GravitySpacing.xSmall) {
             Button(action: onDigits) {
                 Text("Andere Zahl …")
-                    .font(.headline)
+                    .font(.gravity(.headline))
                     .foregroundStyle(GravityColor.textPrimary)
                     .frame(maxWidth: .infinity, minHeight: 52)
                     .background(GravityColor.surfaceElevated, in: .capsule)
@@ -126,7 +126,7 @@ struct SetStepActions: View {
             .buttonStyle(.plain)
             Button(action: onComplete) {
                 Label("Abhaken", systemImage: "checkmark")
-                    .font(.headline)
+                    .font(.gravity(.headline))
                     .foregroundStyle(Color.white)
                     .frame(maxWidth: .infinity, minHeight: 52)
                     .background(GravityColor.Status.success, in: .capsule)

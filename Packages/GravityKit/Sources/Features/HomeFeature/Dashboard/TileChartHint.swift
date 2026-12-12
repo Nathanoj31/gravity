@@ -12,7 +12,7 @@ struct TileChartHint: View {
 
     var body: some View {
         Text(text)
-            .font(.caption)
+            .font(.gravity(.caption))
             .foregroundStyle(GravityColor.textTertiary)
             .lineLimit(2)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)

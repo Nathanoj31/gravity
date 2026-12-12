@@ -25,7 +25,7 @@ public struct SetTableHeader: View {
                     .frame(maxWidth: .infinity)
             }
         }
-        .font(.caption.weight(.semibold))
+        .font(.gravity(.caption).weight(.semibold))
         .foregroundStyle(GravityColor.textTertiary)
         .accessibilityHidden(true)
     }
@@ -43,7 +43,7 @@ public struct SetNumberBadge: View {
 
     public var body: some View {
         Text(label)
-            .font(.body.weight(.semibold))
+            .font(.gravity(.body).weight(.semibold))
             .monospacedDigit()
             .foregroundStyle(color)
             .frame(width: SetTableLayout.numberWidth, height: SetTableLayout.numberWidth)
@@ -73,11 +73,11 @@ public struct SetValueField: View {
                 .focused($isFocused)
                 .keyboardType(keyboard)
                 .multilineTextAlignment(.trailing)
-                .font(.title3.weight(.semibold))
+                .font(.gravity(.title3).weight(.semibold))
                 .monospacedDigit()
                 .fixedSize()
             Text(unit)
-                .font(.title3)
+                .font(.gravity(.title3))
                 .foregroundStyle(GravityColor.textTertiary)
         }
         .lineLimit(1)

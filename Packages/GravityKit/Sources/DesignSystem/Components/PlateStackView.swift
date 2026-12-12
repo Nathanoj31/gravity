@@ -34,7 +34,7 @@ public struct PlateStackView: View {
                     .fontWeight(.bold)
                     .monospacedDigit()
             }
-            .font(.footnote.weight(.semibold))
+            .font(.gravity(.footnote).weight(.semibold))
             .lineLimit(1)
             .minimumScaleFactor(0.8)
         }
@@ -149,7 +149,7 @@ private struct PlateSide: View {
             }
             .overlay {
                 Text(GravityFormat.number(weight))
-                    .font(.system(size: min(10, style.thickness * 0.62) * scale, weight: .heavy, design: .rounded))
+                    .font(.gravity(size: min(10, style.thickness * 0.62) * scale, weight: .heavy, design: .rounded))
                     .monospacedDigit()
                     .foregroundStyle(style.isLight ? Color.black.opacity(0.85) : .white)
                     .lineLimit(1)

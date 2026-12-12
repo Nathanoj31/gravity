@@ -157,13 +157,13 @@ private struct WorkoutDetailHeader: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
                 Text(caption)
-                    .font(.headline)
+                    .font(.gravity(.headline))
                     .foregroundStyle(GravityColor.textSecondary)
                     .lineLimit(2)
                 if let score, !workout.isShortSession {
                     let color = SessionScoreStyle.color(for: score)
                     Text("Score \(score) · \(SessionScoreStyle.rating(for: score))")
-                        .font(.subheadline.weight(.semibold))
+                        .font(.gravity(.subheadline).weight(.semibold))
                         .foregroundStyle(color)
                         .padding(.horizontal, GravitySpacing.small)
                         .padding(.vertical, 5)
@@ -209,7 +209,7 @@ private struct CardioDetailHeader: View {
         let active = totals.cardioSeconds > 0 ? totals.cardioSeconds : workout.duration()
         VStack(alignment: .leading, spacing: GravitySpacing.small) {
             Text(caption(active: active))
-                .font(.headline)
+                .font(.gravity(.headline))
                 .foregroundStyle(GravityColor.textSecondary)
                 .lineLimit(2)
             HStack(alignment: .firstTextBaseline) {
@@ -235,11 +235,11 @@ private struct CardioDetailHeader: View {
     private func column(value: String, unit: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 4) {
             Text(value)
-                .font(.system(size: 34, weight: .bold))
+                .font(.gravity(size: 34, weight: .bold))
                 .monospacedDigit()
                 .foregroundStyle(GravityColor.Data.cardio)
             Text(unit)
-                .font(.headline)
+                .font(.gravity(.headline))
                 .foregroundStyle(GravityColor.textSecondary)
         }
         .lineLimit(1)
@@ -269,7 +269,7 @@ private struct WorkoutStatsGrid: View {
             StatGrid(strengthItems(totals: totals), accent: GravityColor.Data.strength)
             if let previous {
                 Text("Verglichen mit dem Training vom \(GravityFormat.day(previous.startedAt)).")
-                    .font(.footnote)
+                    .font(.gravity(.footnote))
                     .foregroundStyle(GravityColor.textTertiary)
                     .padding(.horizontal, GravitySpacing.xxSmall)
             }
@@ -324,7 +324,7 @@ struct SetSummaryRow: View {
     var body: some View {
         HStack {
             Text(label)
-                .font(.footnote.weight(.semibold))
+                .font(.gravity(.footnote).weight(.semibold))
                 .foregroundStyle(set.type == .working ? GravityColor.textSecondary : GravityColor.warning)
                 .frame(width: 90, alignment: .leading)
             Text(SetValuesFormat.describe(set.values, kind: kind))
@@ -334,14 +334,14 @@ struct SetSummaryRow: View {
             let technique = SetTechniqueFormat.describe(set.technique)
             if !technique.isEmpty {
                 Text(technique)
-                    .font(.caption)
+                    .font(.gravity(.caption))
                     .foregroundStyle(GravityColor.textTertiary)
                     .lineLimit(1)
             }
             Spacer()
             if !set.isCompleted {
                 Text("offen")
-                    .font(.caption)
+                    .font(.gravity(.caption))
                     .foregroundStyle(GravityColor.textTertiary)
             }
         }

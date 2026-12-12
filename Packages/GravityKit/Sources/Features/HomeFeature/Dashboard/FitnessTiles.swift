@@ -204,7 +204,7 @@ struct RatingScale: View {
                     }
                 }
                 Image(systemName: "arrowtriangle.up.fill")
-                    .font(.system(size: 8, weight: .bold))
+                    .font(.gravity(size: 8, weight: .bold))
                     .foregroundStyle(GravityColor.textPrimary)
                     .offset(x: position * (proxy.size.width) - 4)
             }

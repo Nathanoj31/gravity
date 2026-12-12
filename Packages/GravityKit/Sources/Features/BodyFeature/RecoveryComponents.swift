@@ -53,11 +53,11 @@ struct MuscleRow: View {
         VStack(alignment: .leading, spacing: GravitySpacing.xSmall) {
             HStack(alignment: .firstTextBaseline) {
                 Text(muscle.displayName)
-                    .font(.subheadline.weight(.semibold))
+                    .font(.gravity(.subheadline).weight(.semibold))
                     .foregroundStyle(isSelected ? GravityColor.Action.primary : GravityColor.textPrimary)
                 Spacer()
                 Text(value)
-                    .font(.subheadline.weight(.semibold))
+                    .font(.gravity(.subheadline).weight(.semibold))
                     .monospacedDigit()
                     .foregroundStyle(GravityColor.textPrimary)
             }
@@ -77,7 +77,7 @@ struct MuscleRow: View {
                             .layoutPriority(1)
                     }
                 }
-                .font(.caption)
+                .font(.gravity(.caption))
             }
         }
         .accessibilityElement(children: .combine)
@@ -131,11 +131,11 @@ struct MuscleDetailCard: View {
         VStack(alignment: .leading, spacing: GravitySpacing.small) {
             HStack(alignment: .firstTextBaseline) {
                 Text(muscle.displayName)
-                    .font(.headline)
+                    .font(.gravity(.headline))
                 Spacer()
                 Button("Schließen", systemImage: "xmark", action: onClose)
                     .labelStyle(.iconOnly)
-                    .font(.footnote.weight(.semibold))
+                    .font(.gravity(.footnote).weight(.semibold))
                     .foregroundStyle(GravityColor.textSecondary)
                     .frame(width: 28, height: 28)
                     .background(GravityColor.surfaceElevated, in: .circle)
@@ -162,15 +162,15 @@ struct MuscleDetailCard: View {
             let level = RecoveryLevel(percent: status.percent)
             HStack(alignment: .firstTextBaseline, spacing: GravitySpacing.xSmall) {
                 Text("\(Int(status.percent.rounded())) %")
-                    .font(.title2.weight(.bold))
+                    .font(.gravity(.title2).weight(.bold))
                     .monospacedDigit()
                 Text(level.title)
-                    .font(.subheadline.weight(.semibold))
+                    .font(.gravity(.subheadline).weight(.semibold))
                     .foregroundStyle(GravityColor.recovery(percent: status.percent))
                 Spacer()
                 if let forecast = RecoveryText.forecast(status) {
                     Text(forecast)
-                        .font(.caption)
+                        .font(.gravity(.caption))
                         .foregroundStyle(GravityColor.textSecondary)
                 }
             }
@@ -178,10 +178,10 @@ struct MuscleDetailCard: View {
         case .load:
             HStack(alignment: .firstTextBaseline, spacing: GravitySpacing.xSmall) {
                 Text(GravityFormat.number(snapshot.sets(muscle), maxFractionDigits: 1))
-                    .font(.title2.weight(.bold))
+                    .font(.gravity(.title2).weight(.bold))
                     .monospacedDigit()
                 Text("gewichtete Sätze")
-                    .font(.subheadline)
+                    .font(.gravity(.subheadline))
                     .foregroundStyle(GravityColor.textSecondary)
             }
         }
@@ -191,15 +191,15 @@ struct MuscleDetailCard: View {
         if let session = snapshot.lastSessions[muscle] {
             VStack(alignment: .leading, spacing: GravitySpacing.xSmall) {
                 Text("Zuletzt belastet")
-                    .font(.caption.weight(.semibold))
+                    .font(.gravity(.caption).weight(.semibold))
                     .foregroundStyle(GravityColor.textTertiary)
                 HStack(alignment: .firstTextBaseline) {
                     Text(session.workoutTitle)
-                        .font(.subheadline.weight(.semibold))
+                        .font(.gravity(.subheadline).weight(.semibold))
                         .lineLimit(1)
                     Spacer()
                     Text("\(GravityFormat.day(session.date)), \(GravityFormat.time(session.date))")
-                        .font(.caption)
+                        .font(.gravity(.caption))
                         .foregroundStyle(GravityColor.textSecondary)
                 }
                 ForEach(Array(session.exercises.enumerated()), id: \.offset) { _, exercise in
@@ -215,12 +215,12 @@ struct MuscleDetailCard: View {
                             .monospacedDigit()
                             .foregroundStyle(GravityColor.textSecondary)
                     }
-                    .font(.footnote)
+                    .font(.gravity(.footnote))
                 }
             }
         } else {
             Text("In den letzten 30 Tagen nicht trainiert.")
-                .font(.footnote)
+                .font(.gravity(.footnote))
                 .foregroundStyle(GravityColor.textSecondary)
         }
     }
@@ -236,7 +236,7 @@ struct RecoveryLegend: View {
             item(.recovering, percent: 60)
             item(.recovered, percent: 100)
         }
-        .font(.caption)
+        .font(.gravity(.caption))
         .foregroundStyle(GravityColor.textSecondary)
     }
 
@@ -268,7 +268,7 @@ struct LoadLegend: View {
                 .frame(width: 96, height: 6)
             Text("Viele Sätze")
         }
-        .font(.caption)
+        .font(.gravity(.caption))
         .foregroundStyle(GravityColor.textSecondary)
         .accessibilityElement(children: .combine)
     }
@@ -278,7 +278,7 @@ struct LoadLegend: View {
 struct BodyTapHint: View {
     var body: some View {
         Label("Muskel antippen", systemImage: "hand.tap.fill")
-            .font(.caption.weight(.semibold))
+            .font(.gravity(.caption).weight(.semibold))
             .foregroundStyle(GravityColor.textSecondary)
             .padding(.horizontal, GravitySpacing.small)
             .padding(.vertical, 6)

@@ -8,6 +8,7 @@ struct PreferencesSection: View {
     @AppStorage(AccentChoice.storageKey) private var accent = AccentChoice.red
     @AppStorage(ScreenBackdrop.starFieldSettingKey) private var showsStarField = true
     @AppStorage(SurfaceStyle.storageKey) private var surfaceStyle = SurfaceStyle.boxes
+    @AppStorage(FontChoice.storageKey) private var fontChoice = FontChoice.system
 
     var body: some View {
         // Vorschau, Farbkreise, darunter Look und Einheiten (Variante 15A vom 09.12.2026).
@@ -17,7 +18,7 @@ struct PreferencesSection: View {
         }
         GravityPanel(
             footer: "Sternenhimmel an: Übersichten wie Home und Übungen liegen auf dem Sternenhimmel der Skills. Aus: grauer Kopf wie vorher. "
-                + "Flächen: Boxen wie bisher oder ein Raster ohne Boxen (A Linien, B Farbstrich, C Eckmarken)."
+                + "Flächen: Boxen wie bisher oder ein Raster ohne Boxen (A Linien, B Farbstrich, C Eckmarken). Schrift: SF Pro oder Space Grotesk."
         ) {
             PanelToggleRow(
                 title: String(localized: "Sternenhimmel"),
@@ -32,6 +33,14 @@ struct PreferencesSection: View {
                 selection: $surfaceStyle.animation()
             ) {
                 ForEach(SurfaceStyle.allCases) { Text($0.title).tag($0) }
+            }
+            PanelPickerRow(
+                title: String(localized: "Schrift"),
+                systemImage: "textformat",
+                tint: GravityColor.cardio,
+                selection: $fontChoice
+            ) {
+                ForEach(FontChoice.allCases) { Text($0.title).tag($0) }
             }
             PanelLinkRow(
                 title: String(localized: "Einheiten"),
@@ -72,10 +81,10 @@ struct PreferencesSection: View {
     private var accentPreview: some View {
         VStack(alignment: .leading, spacing: GravitySpacing.small) {
             Text("Vorschau")
-                .font(.caption.weight(.semibold))
+                .font(.gravity(.caption).weight(.semibold))
                 .foregroundStyle(GravityColor.textTertiary)
             Label("Training starten", systemImage: "play.fill")
-                .font(.headline)
+                .font(.gravity(.headline))
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity, minHeight: 48)
                 .background(accent.color, in: .capsule)

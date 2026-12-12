@@ -61,7 +61,7 @@ struct CalendarSummary: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
             Text(value)
-                .font(.system(.headline, design: .rounded).weight(.bold))
+                .font(.gravity(.headline, design: .rounded).weight(.bold))
                 .foregroundStyle(GravityColor.textPrimary)
                 .monospacedDigit()
                 .lineLimit(1)
@@ -70,7 +70,7 @@ struct CalendarSummary: View {
                 CompactTrend(trend: trend)
             } else {
                 Text("– \(previousLabel)")
-                    .font(.caption2)
+                    .font(.gravity(.caption2))
                     .foregroundStyle(GravityColor.textTertiary)
                     .lineLimit(1)
             }
@@ -87,11 +87,11 @@ private struct CompactTrend: View {
     var body: some View {
         HStack(spacing: 3) {
             Image(systemName: icon)
-                .font(.system(size: 8, weight: .bold))
+                .font(.gravity(size: 8, weight: .bold))
             Text(trend.text.trimmingCharacters(in: CharacterSet(charactersIn: "+−±")))
                 .monospacedDigit()
         }
-        .font(.caption.weight(.semibold))
+        .font(.gravity(.caption).weight(.semibold))
         .foregroundStyle(trend.color)
         .lineLimit(1)
         .minimumScaleFactor(0.8)
@@ -114,11 +114,11 @@ struct CalendarDayList: View {
     var body: some View {
         VStack(alignment: .leading, spacing: GravitySpacing.xSmall) {
             Text(title)
-                .font(.subheadline.weight(.semibold))
+                .font(.gravity(.subheadline).weight(.semibold))
                 .foregroundStyle(GravityColor.textSecondary)
             if workouts.isEmpty {
                 Text("Kein Gym-Training")
-                    .font(.subheadline)
+                    .font(.gravity(.subheadline))
                     .foregroundStyle(GravityColor.textTertiary)
                     .padding(.vertical, GravitySpacing.xxSmall)
             } else {
@@ -152,7 +152,7 @@ private struct CalendarWorkoutRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: GravitySpacing.xSmall) {
                     Text(workout.displayTitle)
-                        .font(.subheadline.weight(.semibold))
+                        .font(.gravity(.subheadline).weight(.semibold))
                         .foregroundStyle(GravityColor.textPrimary)
                         .lineLimit(1)
                     if workout.isShortSession {
@@ -160,13 +160,13 @@ private struct CalendarWorkoutRow: View {
                     }
                 }
                 Text(WorkoutRowText.details(for: workout))
-                    .font(.caption)
+                    .font(.gravity(.caption))
                     .monospacedDigit()
                     .foregroundStyle(GravityColor.textSecondary)
             }
             Spacer(minLength: 0)
             Image(systemName: "chevron.right")
-                .font(.footnote.weight(.semibold))
+                .font(.gravity(.footnote).weight(.semibold))
                 .foregroundStyle(GravityColor.textTertiary)
         }
         .contentShape(.rect)

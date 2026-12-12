@@ -66,7 +66,7 @@ struct ExerciseCard: View {
             // Der Name ist der Griff: lange halten und auf eine andere Übung ziehen.
             VStack(alignment: .leading, spacing: 2) {
                 Text(entry.exercise?.name ?? String(localized: "Gelöschte Übung"))
-                    .font(.title3.weight(.semibold))
+                    .font(.gravity(.title3).weight(.semibold))
                     .foregroundStyle(GravityColor.textPrimary)
                     .lineLimit(2)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -117,7 +117,7 @@ struct ExerciseCard: View {
                 onAction(.editNote(entry))
             } label: {
                 Label(note.text, systemImage: "note.text")
-                    .font(.footnote)
+                    .font(.gravity(.footnote))
                     .foregroundStyle(GravityColor.warning)
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -139,7 +139,7 @@ struct ExerciseCard: View {
                 // Aufwärmsätze unter einer kleinen Überschrift, durch eine Linie von den Arbeitssätzen getrennt (9A).
                 if group.id == firstWarmup {
                     Text("Aufwärmen")
-                        .font(.caption.weight(.semibold))
+                        .font(.gravity(.caption).weight(.semibold))
                         .foregroundStyle(GravityColor.textTertiary)
                         .padding(.leading, 44)
                 }
@@ -175,7 +175,7 @@ struct ExerciseCard: View {
                 editor.addSet(to: entry)
             } label: {
                 Label("Satz hinzufügen", systemImage: "plus")
-                    .font(.subheadline.weight(.semibold))
+                    .font(.gravity(.subheadline).weight(.semibold))
                     .foregroundStyle(GravityColor.textSecondary)
                     .frame(maxWidth: .infinity, minHeight: 44)
                     .contentShape(.rect)
@@ -194,16 +194,16 @@ struct PinnedNoteRow: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: GravitySpacing.xSmall) {
             Image(systemName: "pin.fill")
-                .font(.caption.weight(.bold))
+                .font(.gravity(.caption).weight(.bold))
                 .foregroundStyle(GravityColor.warning)
                 .accessibilityHidden(true)
             Text(text)
-                .font(.subheadline.weight(.medium))
+                .font(.gravity(.subheadline).weight(.medium))
                 .foregroundStyle(GravityColor.textSecondary)
                 .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Button("Erledigt", action: onResolve)
-                .font(.footnote.weight(.semibold))
+                .font(.gravity(.footnote).weight(.semibold))
                 .foregroundStyle(GravityColor.textTertiary)
                 .buttonStyle(.plain)
                 .padding(.vertical, GravitySpacing.xSmall)
@@ -223,7 +223,7 @@ struct InfoLine<Content: View>: View {
             row(vertical: false)
             row(vertical: true)
         }
-        .font(.subheadline.weight(.medium))
+        .font(.gravity(.subheadline).weight(.medium))
         .foregroundStyle(GravityColor.textTertiary)
     }
 
@@ -391,7 +391,7 @@ struct BodyweightPrompt: View {
             isEntering = true
         } label: {
             Label("Körpergewicht eintragen, damit es ins Volumen zählt", systemImage: "scalemass")
-                .font(.footnote.weight(.medium))
+                .font(.gravity(.footnote).weight(.medium))
         }
         .alert("Körpergewicht", isPresented: $isEntering) {
             TextField(GravityUnits.weight.symbol, text: $text)

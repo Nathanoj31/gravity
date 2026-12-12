@@ -28,10 +28,10 @@ struct QuickSetButtons: View {
                     } label: {
                         VStack(spacing: 2) {
                             Text(option.title)
-                                .font(.headline)
+                                .font(.gravity(.headline))
                                 .foregroundStyle(GravityColor.textPrimary)
                             Text(option.detail)
-                                .font(.caption.weight(.medium).monospacedDigit())
+                                .font(.gravity(.caption).weight(.medium).monospacedDigit())
                                 .foregroundStyle(GravityColor.textSecondary)
                         }
                         .lineLimit(1)

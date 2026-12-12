@@ -133,7 +133,7 @@ public struct PanelValueText: View {
                 .lineLimit(1)
                 .monospacedDigit()
         }
-        .font(.subheadline)
+        .font(.gravity(.subheadline))
         .foregroundStyle(color ?? GravityColor.textSecondary)
     }
 }
@@ -222,7 +222,7 @@ public struct PanelTextField: View {
 
     public var body: some View {
         TextField(title, text: $text, axis: axis)
-            .font(.body)
+            .font(.gravity(.body))
             .foregroundStyle(GravityColor.textPrimary)
             .frame(minHeight: PanelMetrics.rowMinHeight)
     }
@@ -242,11 +242,11 @@ public struct PanelAddRow: View {
         Button(action: action) {
             HStack(spacing: GravitySpacing.small) {
                 Image(systemName: "plus")
-                    .font(.subheadline.weight(.bold))
+                    .font(.gravity(.subheadline).weight(.bold))
                     .frame(width: PanelMetrics.iconSize, height: PanelMetrics.iconSize)
                     .background(GravityColor.surfaceElevated, in: .rect(cornerRadius: GravityRadius.icon, style: .continuous))
                 Text(title)
-                    .font(.body.weight(.medium))
+                    .font(.gravity(.body).weight(.medium))
                 Spacer(minLength: 0)
             }
             .foregroundStyle(GravityColor.Action.secondary)

@@ -20,7 +20,7 @@ public struct WeekBars: View {
                     bar(for: day)
                         .frame(height: 10)
                     Text(day.label)
-                        .font(.caption.weight(day.isToday ? .bold : .medium))
+                        .font(.gravity(.caption).weight(day.isToday ? .bold : .medium))
                         .foregroundStyle(day.isToday ? GravityColor.textPrimary : GravityColor.textTertiary)
                 }
                 .frame(maxWidth: .infinity)

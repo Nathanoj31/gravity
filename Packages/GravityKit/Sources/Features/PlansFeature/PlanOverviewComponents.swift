@@ -17,7 +17,7 @@ struct PlanStats: View {
             GravityFormat.count(entries.count, "Übung", "Übungen"),
             GravityFormat.count(sets, "Satz", "Sätze"),
         ].joined(separator: " · "))
-            .font(.subheadline)
+            .font(.gravity(.subheadline))
             .foregroundStyle(GravityColor.textSecondary)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -39,10 +39,10 @@ struct MesocycleWeekCard: View {
             HStack(alignment: .center, spacing: GravitySpacing.xSmall) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Mesozyklus")
-                        .font(.caption.weight(.semibold))
+                        .font(.gravity(.caption).weight(.semibold))
                         .foregroundStyle(GravityColor.textSecondary)
                     Text(MesocycleProgress.label(weeks: weeks, index: currentIndex))
-                        .font(.title3.bold())
+                        .font(.gravity(.title3).bold())
                         .foregroundStyle(GravityColor.textPrimary)
                 }
                 Spacer(minLength: 0)
@@ -63,7 +63,7 @@ struct MesocycleWeekCard: View {
             }
             MesocycleProgress(mesocycle: mesocycle, currentIndex: currentIndex, showsLabel: false)
             Text(detail(weeks: weeks))
-                .font(.footnote)
+                .font(.gravity(.footnote))
                 .foregroundStyle(GravityColor.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -121,7 +121,7 @@ struct SupersetBlockView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Label("Supersatz · im Wechsel, Pause erst danach", systemImage: "arrow.triangle.2.circlepath")
-                .font(.caption.weight(.semibold))
+                .font(.gravity(.caption).weight(.semibold))
                 .foregroundStyle(GravityColor.Data.strength)
                 .padding(.leading, GravitySpacing.small)
             HStack(spacing: GravitySpacing.xSmall) {
