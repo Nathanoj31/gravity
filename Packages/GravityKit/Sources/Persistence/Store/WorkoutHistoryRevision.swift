@@ -56,8 +56,10 @@ public final class WorkoutHistoryRevision {
     public func holdChanges(for duration: Duration = .seconds(2)) {
         isHolding = true
         holdTask?.cancel()
+        // Frist ab jetzt, nicht ab Start der Task: Die startet erst, wenn der Main Actor frei ist.
+        let deadline = ContinuousClock.now + duration
         holdTask = Task { [weak self] in
-            try? await Task.sleep(for: duration)
+            try? await Task.sleep(until: deadline, clock: .continuous)
             guard !Task.isCancelled else { return }
             self?.releaseHold()
         }

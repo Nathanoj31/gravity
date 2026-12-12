@@ -89,8 +89,12 @@ struct AnalyticsCacheTests {
         _ = cache.value("test", for: [workout, other], make: make)
         #expect(computations == 2)
 
-        // Nach der Pause einmal neu.
-        try await Task.sleep(for: .milliseconds(200))
+        // Nach der Pause einmal neu. Auf das Ende warten statt fest zu schlafen: Die Tests teilen sich den
+        // Main Actor, unter Last startet die Pause-Task erst spät und ein fester Schlaf endet vor ihr.
+        let deadline = ContinuousClock.now + .seconds(10)
+        while revision.isHolding, ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(10))
+        }
         #expect(!revision.isHolding)
         _ = cache.value("test", for: [workout], make: make)
         #expect(computations == 3)
