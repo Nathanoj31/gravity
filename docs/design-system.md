@@ -132,6 +132,10 @@ eine Fläche ohne Trennlinien und ohne sichtbar leere Zelle.
 Alle Panels und Karten haben dieselbe Fläche (`.panelSurface()`: `surface`, Radius `GravityRadius.tile`, feiner Rand).
 Keine selbst gebauten `.background(GravityColor.surface, in: …)` für Panels oder Karten.
 
+### Flächen-Stil zum Ausprobieren (`SurfaceStyle`, 12.12.2026)
+
+Einstellungen › Darstellung › Flächen schaltet um, wie Panels, Karten und Kacheln abgesetzt werden: `boxes` (bisher, eigene Fläche), `hairline` (A: keine Fläche, Linien nur zwischen den Kacheln), `accentStroke` (B: nur Abstand und Farbstrich über jeder Kachel), `cornerMarks` (C: zwei Eckmarken). Umgesetzt zentral in `panelSurface()`, `TileGrid`, `GravityTile`, `GravityPanel`, `GravityForm`/`GravityList`. Neue Flächen deshalb immer über diese Bausteine bauen, nie mit eigener `background(GravityColor.surface)`. Sobald Jonathan entschieden hat, bleibt nur der gewählte Stil übrig.
+
 ### Kacheln im Bevel-Stil (`GravityTile`, `TileGrid`)
 
 Vorbild ist Bevels Fitness-Übersicht. Nachgebaut wird nur der Stil; keine Bevel-Logos, -Namen oder -Grafiken.

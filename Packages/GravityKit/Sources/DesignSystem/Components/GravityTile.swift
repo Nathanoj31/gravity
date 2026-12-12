@@ -14,6 +14,8 @@ public struct GravityTile<Chart: View>: View {
     private let showsDisclosure: Bool
     private let change: MetricTrend?
     private let chart: Chart
+    @Environment(\.surfaceStyle) private var surfaceStyle
+    @Environment(\.tileGridColumn) private var column
 
     /// - Parameters:
     ///   - accent: Datenkategorie der Kachel (`GravityColor.Data`, z. B. `.strength`), nie Status oder Aktionsfarbe.
@@ -44,21 +46,49 @@ public struct GravityTile<Chart: View>: View {
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 0) {
+            if surfaceStyle == .accentStroke {
+                Capsule()
+                    .fill(accent)
+                    .frame(width: 22, height: 3)
+                    .padding(.bottom, GravitySpacing.small)
+                    .accessibilityHidden(true)
+            }
+
             header
 
             Spacer(minLength: GravitySpacing.small)
 
             chart
                 .frame(height: GravityTileMetrics.chartHeight)
-                .environment(\.tileContentInset, GravitySpacing.medium)
+                // Ohne Fläche gibt es keinen Rand, bis zu dem die Linie laufen könnte.
+                .environment(\.tileContentInset, surfaceStyle.showsFill ? GravitySpacing.medium : 0)
                 .accessibilityHidden(true)
         }
-        .padding(GravitySpacing.medium)
+        .padding(contentInsets)
         .frame(maxWidth: .infinity, minHeight: GravityTileMetrics.minHeight, alignment: .topLeading)
         .panelSurface()
         .clipShape(.rect(cornerRadius: GravityRadius.tile, style: .continuous))
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
+    }
+
+    /// Mit Fläche oder Eckmarken rundum gleich. Ohne Rahmen (Linien, Farbstrich) läuft die Kachel
+    /// außen bündig mit den Abschnittstiteln; nur zur Nachbarspalte bleibt Abstand.
+    private var contentInsets: EdgeInsets {
+        let inset = GravitySpacing.medium
+        switch surfaceStyle {
+        case .boxes, .cornerMarks:
+            return EdgeInsets(top: inset, leading: inset, bottom: inset, trailing: inset)
+        case .hairline:
+            return EdgeInsets(
+                top: inset,
+                leading: column == .trailing ? inset : 0,
+                bottom: inset,
+                trailing: column == .leading ? inset : 0
+            )
+        case .accentStroke:
+            return EdgeInsets(top: 0, leading: 0, bottom: GravitySpacing.xSmall, trailing: 0)
+        }
     }
 
     private var header: some View {

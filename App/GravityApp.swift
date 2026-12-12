@@ -9,6 +9,7 @@ struct GravityApp: App {
     @State private var router = AppRouter()
     @AppStorage(AccentChoice.storageKey) private var accent = AccentChoice.red
     @AppStorage(ScreenBackdrop.starFieldSettingKey) private var showsStarField = true
+    @AppStorage(SurfaceStyle.storageKey) private var surfaceStyle = SurfaceStyle.boxes
 
     var body: some Scene {
         WindowGroup {
@@ -17,6 +18,7 @@ struct GravityApp: App {
                 .launchSplash()
                 .gravityTheme(accent: accent.color)
                 .environment(\.showsStarField, showsStarField)
+                .environment(\.surfaceStyle, surfaceStyle)
                 .modelContainer(container.modelContainer)
         }
     }

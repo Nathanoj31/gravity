@@ -7,6 +7,7 @@ struct PreferencesSection: View {
     @AppStorage(GravityUnits.distanceKey) private var distanceUnit = DistanceUnit.kilometers
     @AppStorage(AccentChoice.storageKey) private var accent = AccentChoice.red
     @AppStorage(ScreenBackdrop.starFieldSettingKey) private var showsStarField = true
+    @AppStorage(SurfaceStyle.storageKey) private var surfaceStyle = SurfaceStyle.boxes
 
     var body: some View {
         // Vorschau, Farbkreise, darunter Look und Einheiten (Variante 15A vom 09.12.2026).
@@ -15,7 +16,8 @@ struct PreferencesSection: View {
             accentRow
         }
         GravityPanel(
-            footer: "Sternenhimmel an: Übersichten wie Home und Übungen liegen auf dem Sternenhimmel der Skills. Aus: grauer Kopf wie vorher."
+            footer: "Sternenhimmel an: Übersichten wie Home und Übungen liegen auf dem Sternenhimmel der Skills. Aus: grauer Kopf wie vorher. "
+                + "Flächen: Boxen wie bisher oder ein Raster ohne Boxen (A Linien, B Farbstrich, C Eckmarken)."
         ) {
             PanelToggleRow(
                 title: String(localized: "Sternenhimmel"),
@@ -23,6 +25,14 @@ struct PreferencesSection: View {
                 tint: GravityColor.highlight,
                 isOn: $showsStarField.animation()
             )
+            PanelPickerRow(
+                title: String(localized: "Flächen"),
+                systemImage: "square.grid.2x2",
+                tint: GravityColor.body,
+                selection: $surfaceStyle.animation()
+            ) {
+                ForEach(SurfaceStyle.allCases) { Text($0.title).tag($0) }
+            }
             PanelLinkRow(
                 title: String(localized: "Einheiten"),
                 value: "\(weightUnit.symbol) · \(distanceUnit.symbol)",
