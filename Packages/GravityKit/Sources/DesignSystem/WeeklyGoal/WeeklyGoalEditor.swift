@@ -86,7 +86,7 @@ struct WeeklyGoalGrid: View {
                 Color.clear.frame(width: 1, height: 1)
                 ForEach(WeeklyGoalPlan.weekdays, id: \.self) { weekday in
                     Text(labels[weekday])
-                        .font(.gravity(.caption).weight(.semibold))
+                        .font(.gravity(.caption, weight: .semibold))
                         .foregroundStyle(GravityColor.textTertiary)
                         .frame(maxWidth: .infinity)
                 }
@@ -95,7 +95,7 @@ struct WeeklyGoalGrid: View {
                 GridRow {
                     VStack(alignment: .leading, spacing: 1) {
                         Text(activity.shortName)
-                            .font(.gravity(.subheadline).weight(.semibold))
+                            .font(.gravity(.subheadline, weight: .semibold))
                             .foregroundStyle(GravityColor.textPrimary)
                         Text(targetText(activity))
                             .font(.gravity(.caption))

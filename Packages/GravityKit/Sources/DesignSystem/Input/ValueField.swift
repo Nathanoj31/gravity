@@ -58,17 +58,17 @@ public struct ValueField: View {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 if let prefix {
                     Text(prefix)
-                        .font(.gravity(.subheadline).weight(.bold))
+                        .font(.gravity(.subheadline, weight: .bold))
                         .foregroundStyle(GravityColor.textSecondary)
                 }
                 Text(valueText)
-                    .font(.gravity(.title3, design: .rounded).weight(.semibold))
+                    .font(.gravity(.title3, weight: .semibold, design: .rounded))
                     .monospacedDigit()
                     .foregroundStyle(valueColor)
                     .contentTransition(.numericText())
                 if !kind.unit.isEmpty {
                     Text(kind.unit)
-                        .font(.gravity(.subheadline).weight(.medium))
+                        .font(.gravity(.subheadline, weight: .medium))
                         .foregroundStyle(unitColor)
                 }
             }

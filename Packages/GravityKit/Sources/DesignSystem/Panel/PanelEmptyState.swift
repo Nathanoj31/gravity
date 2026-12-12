@@ -41,7 +41,7 @@ public struct PanelEmptyState: View {
     private var content: some View {
         VStack(spacing: GravitySpacing.small) {
             Image(systemName: systemImage)
-                .font(.gravity(.title2).weight(.semibold))
+                .font(.gravity(.title2, weight: .semibold))
                 .foregroundStyle(tint)
                 .frame(width: 56, height: 56)
                 .background(tint.opacity(0.16), in: .circle)
@@ -61,7 +61,7 @@ public struct PanelEmptyState: View {
             if let buttonTitle, let action {
                 Button(action: action) {
                     Text(buttonTitle)
-                        .font(.gravity(.subheadline).weight(.semibold))
+                        .font(.gravity(.subheadline, weight: .semibold))
                         .padding(.horizontal, GravitySpacing.small)
                         .frame(minHeight: 36)
                 }

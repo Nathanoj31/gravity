@@ -43,12 +43,12 @@ struct GtGCard: View {
                 Spacer()
                 if progress.isComplete {
                     Text("Geschafft")
-                        .font(.gravity(.footnote).weight(.semibold))
+                        .font(.gravity(.footnote, weight: .semibold))
                         .foregroundStyle(GravityColor.Status.success)
                 }
                 if settings.exerciseID != nil {
                     Image(systemName: "chevron.right")
-                        .font(.gravity(.footnote).weight(.semibold))
+                        .font(.gravity(.footnote, weight: .semibold))
                         .foregroundStyle(GravityColor.textTertiary)
                 }
             }
@@ -60,7 +60,7 @@ struct GtGCard: View {
     private var count: some View {
         let done = Text("\(progress.done)")
             .foregroundStyle(progress.isComplete ? GravityColor.Status.success : GravityColor.textPrimary)
-        let target = Text("/\(progress.target)").font(.gravity(.title2).weight(.semibold)).foregroundStyle(GravityColor.textTertiary)
+        let target = Text("/\(progress.target)").font(.gravity(.title2, weight: .semibold)).foregroundStyle(GravityColor.textTertiary)
         return Text("\(done)\(target)")
             .font(.gravity(size: 34, weight: .bold))
             .monospacedDigit()
@@ -75,7 +75,7 @@ struct GtGCard: View {
                     onAction(.undoGtGSet)
                 } label: {
                     Image(systemName: "minus")
-                        .font(.gravity(.body).weight(.bold))
+                        .font(.gravity(.body, weight: .bold))
                         .foregroundStyle(GravityColor.textPrimary)
                         .frame(width: 40, height: 40)
                         .background(GravityColor.surfaceElevated, in: .circle)

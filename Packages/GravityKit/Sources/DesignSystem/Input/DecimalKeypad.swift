@@ -132,7 +132,7 @@ public struct BigValueDisplay: View {
                     .contentTransition(.numericText())
                     .animation(.snappy, value: text)
                 Text(unit)
-                    .font(.gravity(.title2).weight(.semibold))
+                    .font(.gravity(.title2, weight: .semibold))
                     .foregroundStyle(GravityColor.textSecondary)
             }
             .lineLimit(1)

@@ -107,7 +107,7 @@ private struct ExerciseDragPreview: View {
         HStack(spacing: GravitySpacing.small) {
             ExerciseThumbnail(entry: entry, size: 32)
             Text(entry.exercise?.name ?? String(localized: "Übung"))
-                .font(.gravity(.subheadline).weight(.semibold))
+                .font(.gravity(.subheadline, weight: .semibold))
                 .foregroundStyle(GravityColor.textPrimary)
                 .lineLimit(1)
         }
@@ -126,7 +126,7 @@ struct SupersetDropOverlay: View {
             .background(GravityColor.strength.opacity(0.08), in: .rect(cornerRadius: GravityRadius.tile, style: .continuous))
             .overlay(alignment: .top) {
                 Label("Als Supersatz verbinden", systemImage: "link")
-                    .font(.gravity(.footnote).weight(.semibold))
+                    .font(.gravity(.footnote, weight: .semibold))
                     .foregroundStyle(GravityColor.textPrimary)
                     .padding(.horizontal, GravitySpacing.small)
                     .padding(.vertical, 6)

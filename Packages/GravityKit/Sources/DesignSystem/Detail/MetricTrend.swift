@@ -85,7 +85,7 @@ public struct TrendBadge: View {
             Image(systemName: trend.systemImage)
         }
         .labelStyle(.titleAndIcon)
-        .font(.gravity(.subheadline).weight(.semibold))
+        .font(.gravity(.subheadline, weight: .semibold))
         .foregroundStyle(trend.color)
         .lineLimit(1)
     }

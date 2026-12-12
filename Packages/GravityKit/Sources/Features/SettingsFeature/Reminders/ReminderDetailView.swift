@@ -148,7 +148,7 @@ private struct ReminderTimeSheet: View {
                         onDelete()
                         dismiss()
                     }
-                    .font(.gravity(.subheadline).weight(.semibold))
+                    .font(.gravity(.subheadline, weight: .semibold))
                 }
             }
             .frame(maxHeight: .infinity, alignment: .top)

@@ -29,13 +29,13 @@ public struct ActionCircle: View {
         Button(action: action) {
             VStack(spacing: 7) {
                 Image(systemName: systemImage)
-                    .font(.gravity(.title3).weight(.semibold))
+                    .font(.gravity(.title3, weight: .semibold))
                     .foregroundStyle(color)
                     .frame(width: 54, height: 54)
                     .background(GravityColor.surface, in: .circle)
                     .overlay(Circle().strokeBorder(GravityColor.panelBorder, lineWidth: 1))
                 Text(title)
-                    .font(.gravity(.footnote).weight(.semibold))
+                    .font(.gravity(.footnote, weight: .semibold))
                     .foregroundStyle(GravityColor.textSecondary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)

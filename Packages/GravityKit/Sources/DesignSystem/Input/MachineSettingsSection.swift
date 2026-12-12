@@ -21,7 +21,7 @@ public struct MachineSettingsSection: View {
                         .foregroundStyle(GravityColor.textSecondary)
                     TextField("Wert", text: $item.value)
                         .multilineTextAlignment(.trailing)
-                        .font(.gravity(.body).weight(.semibold).monospacedDigit())
+                        .font(.gravity(.body, weight: .semibold).monospacedDigit())
                         .focused($focusedID, equals: item.id)
                         .frame(maxWidth: 120)
                 }

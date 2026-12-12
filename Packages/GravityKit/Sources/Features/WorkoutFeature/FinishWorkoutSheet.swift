@@ -46,13 +46,13 @@ struct FinishWorkoutSheet: View {
     private var heading: some View {
         VStack(spacing: GravitySpacing.small) {
             Image(systemName: "flag.checkered")
-                .font(.gravity(.title2).weight(.semibold))
+                .font(.gravity(.title2, weight: .semibold))
                 .foregroundStyle(GravityColor.textPrimary)
                 .frame(width: 56, height: 56)
                 .background(GravityColor.surfaceElevated, in: .circle)
                 .accessibilityHidden(true)
             Text("Training fertigstellen?")
-                .font(.gravity(.title2).weight(.bold))
+                .font(.gravity(.title2, weight: .bold))
                 .foregroundStyle(GravityColor.textPrimary)
             if isEmpty {
                 Text("Noch kein Satz abgehakt. Ein leeres Training zählt nicht und wird nicht gesichert.")
@@ -89,13 +89,13 @@ struct FinishWorkoutSheet: View {
     private func stat(title: LocalizedStringKey, value: () -> Text) -> some View {
         VStack(spacing: 2) {
             value()
-                .font(.gravity(.title3, design: .rounded).weight(.semibold))
+                .font(.gravity(.title3, weight: .semibold, design: .rounded))
                 .monospacedDigit()
                 .foregroundStyle(GravityColor.textPrimary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
             Text(title)
-                .font(.gravity(.caption).weight(.medium))
+                .font(.gravity(.caption, weight: .medium))
                 .foregroundStyle(GravityColor.textSecondary)
         }
         .frame(maxWidth: .infinity)
@@ -127,7 +127,7 @@ struct FinishWorkoutSheet: View {
             Button(isEmpty ? "Training verwerfen" : "Training verwerfen…") {
                 isConfirmingDiscard = true
             }
-            .font(.gravity(.subheadline).weight(.semibold))
+            .font(.gravity(.subheadline, weight: .semibold))
             .foregroundStyle(GravityColor.Action.destructive)
             .frame(maxWidth: .infinity, minHeight: 44)
             .contentShape(.rect)

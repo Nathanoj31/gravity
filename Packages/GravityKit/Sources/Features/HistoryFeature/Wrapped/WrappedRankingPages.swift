@@ -43,10 +43,10 @@ struct WrappedTopExercisesPage: View {
                 .frame(width: 44, alignment: .leading)
             VStack(alignment: .leading, spacing: 2) {
                 Text(exercise.name)
-                    .font(.gravity(.title3).weight(.heavy))
+                    .font(.gravity(.title3, weight: .heavy))
                     .lineLimit(1)
                 Text(detail(exercise))
-                    .font(.gravity(.footnote).weight(.semibold))
+                    .font(.gravity(.footnote, weight: .semibold))
                     .opacity(0.7)
             }
             Spacer(minLength: 0)

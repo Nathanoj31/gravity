@@ -64,7 +64,7 @@ struct SetKeypadSheet: View {
             }
             if let current, current.field == .load, let hint = typedUnavailableWeight(current) {
                 Text(hint)
-                    .font(.gravity(.footnote).weight(.semibold))
+                    .font(.gravity(.footnote, weight: .semibold))
                     .foregroundStyle(GravityColor.warning)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -101,7 +101,7 @@ struct SetKeypadSheet: View {
                     .foregroundStyle(GravityColor.textPrimary)
                     .lineLimit(1)
                 Text(editor.setPosition(in: entry).label)
-                    .font(.gravity(.subheadline).weight(.medium))
+                    .font(.gravity(.subheadline, weight: .medium))
                     .foregroundStyle(GravityColor.textTertiary)
             }
             Spacer()
@@ -111,7 +111,7 @@ struct SetKeypadSheet: View {
                 withAnimation(.snappy) { style = style.toggled }
             } label: {
                 Label(style.toggled.title, systemImage: style == .steps ? "number" : "square.grid.3x3")
-                    .font(.gravity(.footnote).weight(.semibold))
+                    .font(.gravity(.footnote, weight: .semibold))
                     .foregroundStyle(GravityColor.textSecondary)
                     .padding(.horizontal, GravitySpacing.small)
                     .padding(.vertical, 7)
@@ -134,10 +134,10 @@ struct SetKeypadSheet: View {
         return Button(action: onSelect) {
             VStack(spacing: 2) {
                 Text(caption(for: field))
-                    .font(.gravity(.caption).weight(.semibold))
+                    .font(.gravity(.caption, weight: .semibold))
                     .foregroundStyle(GravityColor.textTertiary)
                 Text(shown)
-                    .font(.gravity(.title, design: .rounded).weight(.semibold))
+                    .font(.gravity(.title, weight: .semibold, design: .rounded))
                     .monospacedDigit()
                     .foregroundStyle(isPlaceholder ? GravityColor.textTertiary : GravityColor.textPrimary)
                     .lineLimit(1)
@@ -167,7 +167,7 @@ struct SetKeypadSheet: View {
                             Text(key)
                         }
                     }
-                    .font(.gravity(.title2, design: .rounded).weight(.medium))
+                    .font(.gravity(.title2, weight: .medium, design: .rounded))
                     .foregroundStyle(key.isEmpty ? .clear : GravityColor.textPrimary)
                     .frame(maxWidth: .infinity, minHeight: 50)
                     .background(key.isEmpty ? Color.clear : GravityColor.surface, in: .rect(cornerRadius: 12, style: .continuous))
@@ -369,7 +369,7 @@ struct UnavailableWeightHint: View {
                 String(localized: "\(GravityFormat.weight(unavailable.entered)) gibt es an diesem Gerät nicht"),
                 systemImage: "exclamationmark.triangle.fill"
             )
-            .font(.gravity(.footnote).weight(.semibold))
+            .font(.gravity(.footnote, weight: .semibold))
             .foregroundStyle(GravityColor.warning)
             HStack(spacing: GravitySpacing.xSmall) {
                 ForEach([unavailable.below, unavailable.above].compactMap { $0 }, id: \.self) { weight in

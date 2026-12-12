@@ -88,7 +88,7 @@ struct WrappedView: View {
             } label: {
                 HStack(spacing: 4) {
                     title
-                    Image(systemName: "chevron.down").font(.gravity(.caption).weight(.heavy))
+                    Image(systemName: "chevron.down").font(.gravity(.caption, weight: .heavy))
                 }
                 .contentShape(.rect)
             }

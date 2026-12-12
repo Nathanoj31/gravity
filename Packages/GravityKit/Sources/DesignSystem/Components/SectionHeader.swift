@@ -32,7 +32,7 @@ public struct SectionHeader: View {
                 if let systemImage {
                     Button(actionTitle, systemImage: systemImage, action: action)
                         .labelStyle(.iconOnly)
-                        .font(.gravity(.body).weight(.semibold))
+                        .font(.gravity(.body, weight: .semibold))
                         .foregroundStyle(GravityColor.textPrimary)
                         .buttonStyle(.glass)
                         .buttonBorderShape(.circle)

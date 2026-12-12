@@ -40,7 +40,7 @@ struct MaxTestPanel: View {
             }
             Button(action: onStart) {
                 Text(canStart ? String(localized: "Max-Test starten") : String(localized: "Erst das laufende Training beenden"))
-                    .font(.gravity(.subheadline).weight(.semibold))
+                    .font(.gravity(.subheadline, weight: .semibold))
                     .foregroundStyle(GravityColor.textPrimary)
                     .frame(maxWidth: .infinity, minHeight: 40)
                     .overlay(Capsule().strokeBorder(GravityColor.textPrimary.opacity(0.14), lineWidth: 1.5))
@@ -88,7 +88,7 @@ struct MaxTestPanel: View {
             }
         } label: {
             Text(dueText)
-                .font(.gravity(.footnote).weight(.semibold))
+                .font(.gravity(.footnote, weight: .semibold))
                 .foregroundStyle(isDue ? GravityColor.Status.warning : GravityColor.textSecondary)
                 .contentShape(.rect)
         }

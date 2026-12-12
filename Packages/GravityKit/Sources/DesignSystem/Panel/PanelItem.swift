@@ -113,7 +113,7 @@ public struct PanelChevron: View {
 
     public var body: some View {
         Image(systemName: "chevron.right")
-            .font(.gravity(.footnote).weight(.semibold))
+            .font(.gravity(.footnote, weight: .semibold))
             .foregroundStyle(GravityColor.textTertiary)
             .accessibilityHidden(true)
     }
@@ -161,7 +161,7 @@ public struct StatusChip: View {
 
     public var body: some View {
         Label(title, systemImage: systemImage)
-            .font(.gravity(.caption).weight(.semibold))
+            .font(.gravity(.caption, weight: .semibold))
             .lineLimit(1)
             .foregroundStyle(isActive ? color : GravityColor.textSecondary)
             .padding(.horizontal, 10)

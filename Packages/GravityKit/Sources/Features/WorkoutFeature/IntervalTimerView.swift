@@ -102,7 +102,7 @@ struct IntervalTimerView: View {
                             selection.wrappedValue = option
                         } label: {
                             Text(label(option))
-                                .font(.gravity(.subheadline).weight(.semibold).monospacedDigit())
+                                .font(.gravity(.subheadline, weight: .semibold).monospacedDigit())
                                 .foregroundStyle(isSelected ? GravityColor.background : GravityColor.textPrimary)
                                 .padding(.horizontal, GravitySpacing.small)
                                 .frame(height: 40)
@@ -129,7 +129,7 @@ struct IntervalTimerView: View {
                 } else {
                     Spacer(minLength: 0)
                     Text(headline(status))
-                        .font(.gravity(.title3).weight(.semibold))
+                        .font(.gravity(.title3, weight: .semibold))
                         .foregroundStyle(GravityColor.textSecondary)
                         .monospacedDigit()
                     ring(status)

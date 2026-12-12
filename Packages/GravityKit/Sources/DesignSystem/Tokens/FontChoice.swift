@@ -4,7 +4,7 @@ import SwiftUI
 /// Schriftart der App (Einstellungen › Darstellung › Schrift).
 ///
 /// Testphase vom 12.12.2026: Jonathan vergleicht SF Pro (System) mit Space Grotesk.
-/// Alle Texte holen ihre Schrift über `Font.gravity(_:)` bzw. `Font.gravity(size:weight:)`;
+/// Alle Texte holen ihre Schrift über `Font.gravity(_:weight:)` bzw. `Font.gravity(size:weight:)`;
 /// die App baut ihre Ansichten neu auf, wenn sich die Wahl ändert (`.id` in `GravityApp`).
 public enum FontChoice: String, CaseIterable, Identifiable, Sendable {
     /// SF Pro, die Systemschrift.
@@ -32,41 +32,63 @@ public enum FontChoice: String, CaseIterable, Identifiable, Sendable {
 }
 
 /// Lädt die mitgelieferten Schriftdateien einmal in den Prozess.
-enum GravityFontRegistry {
-    /// Familienname aller Space-Grotesk-Schnitte.
-    static let spaceGroteskFamily = "Space Grotesk"
-
+public enum GravityFontRegistry {
     /// Space Grotesk läuft etwas breiter als SF Pro; leicht kleiner wirkt es gleich groß und schneidet nicht ab.
     static let spaceGroteskScale: CGFloat = 0.95
 
-    /// Registriert beim ersten Zugriff alle .ttf aus Resources/Fonts.
+    /// Ob Space Grotesk geladen ist und benutzt werden kann (wird in den Einstellungen angezeigt).
+    public static var isSpaceGroteskAvailable: Bool { isRegistered }
+
+    /// Registriert beim ersten Zugriff alle .ttf aus Resources/Fonts und prüft danach, ob iOS die Schrift
+    /// unter ihrem PostScript-Namen findet.
     static let isRegistered: Bool = {
-        guard let folder = Bundle.module.url(forResource: "Fonts", withExtension: nil),
-              let files = try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
-        else { return false }
-        let fonts = files.filter { $0.pathExtension == "ttf" }
-        for url in fonts {
+        let bundle = Bundle.module
+        let urls = (bundle.urls(forResourcesWithExtension: "ttf", subdirectory: "Fonts") ?? [])
+            + (bundle.urls(forResourcesWithExtension: "ttf", subdirectory: nil) ?? [])
+        for url in urls {
+            // Schlägt fehl, wenn die Datei schon registriert ist; das ist in Ordnung.
             CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
         }
-        return !fonts.isEmpty
+        // Fehlt die Schrift, liefert CoreText eine Ersatzschrift mit anderem Namen.
+        let name = SpaceGroteskFace.regular.rawValue
+        let font = CTFontCreateWithName(name as CFString, 12, nil)
+        return (CTFontCopyPostScriptName(font) as String) == name
     }()
 }
 
-public extension Font {
-    /// Textstil in der gewählten Schrift, z. B. `.font(.gravity(.headline))` statt `.font(.headline)`.
-    /// Skaliert wie der Systemstil mit Dynamic Type (NF-10).
-    /// `design: .rounded` gilt nur für SF Pro; Space Grotesk ersetzt es (Zahlen sollen gerade in der eigenen Schrift stehen).
-    static func gravity(_ style: Font.TextStyle, design: Font.Design? = nil) -> Font {
-        guard usesSpaceGrotesk(design: design) else {
-            return .system(style, design: design)
+/// Schnitte von Space Grotesk mit ihrem PostScript-Namen. Die Schnitte werden direkt angesprochen,
+/// weil `.weight(_:)` bei eigenen Schriften nicht zuverlässig den passenden Schnitt wählt.
+enum SpaceGroteskFace: String {
+    case light = "SpaceGrotesk-Light"
+    case regular = "SpaceGrotesk-Regular"
+    case medium = "SpaceGrotesk-Medium"
+    case semibold = "SpaceGrotesk-SemiBold"
+    case bold = "SpaceGrotesk-Bold"
+
+    init(_ weight: Font.Weight) {
+        switch weight {
+        case .ultraLight, .thin, .light: self = .light
+        case .medium: self = .medium
+        case .semibold: self = .semibold
+        case .bold, .heavy, .black: self = .bold
+        default: self = .regular
         }
-        let font = Font.custom(
-            GravityFontRegistry.spaceGroteskFamily,
-            size: style.defaultPointSize * GravityFontRegistry.spaceGroteskScale,
-            relativeTo: style
-        )
+    }
+}
+
+public extension Font {
+    /// Textstil in der gewählten Schrift, z. B. `.font(.gravity(.headline, weight: .semibold))`
+    /// statt `.font(.headline.weight(.semibold))`. Skaliert wie der Systemstil mit Dynamic Type (NF-10).
+    /// Gewicht immer hier übergeben, nicht mit `.weight(_:)` anhängen, sonst bleibt Space Grotesk normal.
+    /// `design: .rounded` gilt nur für SF Pro; Space Grotesk ersetzt es (Zahlen sollen gerade in der eigenen Schrift stehen).
+    static func gravity(_ style: Font.TextStyle, weight: Font.Weight? = nil, design: Font.Design? = nil) -> Font {
+        guard usesSpaceGrotesk(design: design) else {
+            let font = Font.system(style, design: design)
+            return weight.map { font.weight($0) } ?? font
+        }
         // `.headline` ist im System halbfett; die eigene Schrift braucht das ausdrücklich.
-        return style == .headline ? font.weight(.semibold) : font
+        let face = SpaceGroteskFace(weight ?? (style == .headline ? .semibold : .regular))
+        return Font.custom(face.rawValue, size: style.defaultPointSize * GravityFontRegistry.spaceGroteskScale, relativeTo: style)
     }
 
     /// Feste Größe in der gewählten Schrift, z. B. große Werte oder der Timer.
@@ -75,8 +97,7 @@ public extension Font {
         guard usesSpaceGrotesk(design: design) else {
             return .system(size: size, weight: weight, design: design)
         }
-        return Font.custom(GravityFontRegistry.spaceGroteskFamily, fixedSize: size * GravityFontRegistry.spaceGroteskScale)
-            .weight(weight)
+        return Font.custom(SpaceGroteskFace(weight).rawValue, fixedSize: size * GravityFontRegistry.spaceGroteskScale)
     }
 
     private static func usesSpaceGrotesk(design: Font.Design?) -> Bool {
@@ -114,8 +135,8 @@ public extension FontChoice {
     func applyToNavigationBars() {
         let appearance = UINavigationBar.appearance()
         guard self == .spaceGrotesk, GravityFontRegistry.isRegistered,
-              let large = UIFont(name: "SpaceGrotesk-Bold", size: 34 * GravityFontRegistry.spaceGroteskScale),
-              let inline = UIFont(name: "SpaceGrotesk-SemiBold", size: 17 * GravityFontRegistry.spaceGroteskScale)
+              let large = UIFont(name: SpaceGroteskFace.bold.rawValue, size: 34 * GravityFontRegistry.spaceGroteskScale),
+              let inline = UIFont(name: SpaceGroteskFace.semibold.rawValue, size: 17 * GravityFontRegistry.spaceGroteskScale)
         else {
             appearance.largeTitleTextAttributes = nil
             appearance.titleTextAttributes = nil

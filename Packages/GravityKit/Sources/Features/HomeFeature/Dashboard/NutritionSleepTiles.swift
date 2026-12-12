@@ -164,7 +164,7 @@ struct NutritionTileView: View {
                     .foregroundStyle(GravityColor.textPrimary)
                 Spacer()
                 Image(systemName: "arrow.right")
-                    .font(.gravity(.subheadline).weight(.medium))
+                    .font(.gravity(.subheadline, weight: .medium))
                     .foregroundStyle(GravityColor.textTertiary)
                     .accessibilityHidden(true)
             }
@@ -230,14 +230,14 @@ struct NutritionGauge: View {
     var body: some View {
         VStack(alignment: .leading, spacing: GravitySpacing.xxSmall) {
             Text(title)
-                .font(.gravity(.subheadline).weight(.medium))
+                .font(.gravity(.subheadline, weight: .medium))
                 .foregroundStyle(GravityColor.textSecondary)
             HStack(alignment: .firstTextBaseline, spacing: 3) {
                 Text(GravityFormat.number(value.rounded(), maxFractionDigits: 0))
                     .font(GravityFont.tileValue)
                     .monospacedDigit()
                 Text(unit)
-                    .font(.gravity(.subheadline).weight(.medium))
+                    .font(.gravity(.subheadline, weight: .medium))
                     .foregroundStyle(GravityColor.textSecondary)
             }
             .lineLimit(1)

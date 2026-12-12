@@ -146,11 +146,11 @@ public struct ExerciseLibraryView: View {
         } label: {
             HStack(spacing: GravitySpacing.small) {
                 Image(systemName: "plus")
-                    .font(.gravity(.title3).weight(.semibold))
+                    .font(.gravity(.title3, weight: .semibold))
                     .frame(width: 48, height: 48)
                     .background(GravityColor.surfaceElevated, in: .rect(cornerRadius: 13, style: .continuous))
                 Text(query.isEmpty ? String(localized: "Eigene Übung anlegen") : String(localized: "„\(query)“ anlegen"))
-                    .font(.gravity(.body).weight(.medium))
+                    .font(.gravity(.body, weight: .medium))
                 Spacer(minLength: 0)
             }
             .foregroundStyle(GravityColor.textPrimary)
@@ -248,7 +248,7 @@ struct LibraryRow: View {
                     )
                     VStack(alignment: .leading, spacing: 2) {
                         Text(exercise.name)
-                            .font(.gravity(.body).weight(.medium))
+                            .font(.gravity(.body, weight: .medium))
                             .foregroundStyle(GravityColor.textPrimary)
                         Text(subtitle)
                             .font(.gravity(.subheadline))
@@ -270,7 +270,7 @@ struct LibraryRow: View {
             if mode == .multiple {
                 Button(action: onSelect) {
                     Image(systemName: isSelected ? "checkmark" : "plus")
-                        .font(.gravity(.body).weight(.bold))
+                        .font(.gravity(.body, weight: .bold))
                         .foregroundStyle(isSelected ? AnyShapeStyle(Color.white) : AnyShapeStyle(GravityColor.textPrimary))
                         .frame(width: 40, height: 40)
                         .background {
@@ -308,10 +308,10 @@ private struct FilterLabel: View {
             Image(systemName: "line.3.horizontal.decrease")
             Text(title)
             Image(systemName: "chevron.down")
-                .font(.gravity(.caption).weight(.bold))
+                .font(.gravity(.caption, weight: .bold))
                 .foregroundStyle(GravityColor.textTertiary)
         }
-        .font(.gravity(.subheadline).weight(.semibold))
+        .font(.gravity(.subheadline, weight: .semibold))
         .foregroundStyle(isActive ? AnyShapeStyle(TintShapeStyle.tint) : AnyShapeStyle(GravityColor.textPrimary))
         .padding(.horizontal, GravitySpacing.small)
         .frame(height: 38)

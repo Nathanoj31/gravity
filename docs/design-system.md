@@ -134,11 +134,11 @@ Keine selbst gebauten `.background(GravityColor.surface, in: …)` für Panels o
 
 ### Flächen-Stil zum Ausprobieren (`SurfaceStyle`, 12.12.2026)
 
-Einstellungen › Darstellung › Flächen schaltet um, wie Panels, Karten und Kacheln abgesetzt werden: `boxes` (bisher, eigene Fläche), `hairline` (A: keine Fläche, Linien nur zwischen den Kacheln), `accentStroke` (B: nur Abstand und Farbstrich über jeder Kachel), `cornerMarks` (C: zwei Eckmarken). Umgesetzt zentral in `panelSurface()`, `TileGrid`, `GravityTile`, `GravityPanel`, `GravityForm`/`GravityList`. Neue Flächen deshalb immer über diese Bausteine bauen, nie mit eigener `background(GravityColor.surface)`. Sobald Jonathan entschieden hat, bleibt nur der gewählte Stil übrig.
+Einstellungen › Darstellung › Flächen schaltet um, wie Panels, Karten und Kacheln abgesetzt werden: `boxes` (bisher, eigene Fläche), `hairline` (A: keine Fläche, Linien nur zwischen den Kacheln), `accentStroke` (B: nur Abstand), `cornerMarks` (C: zwei Eckmarken). Umgesetzt zentral in `panelSurface()`, `TileGrid`, `GravityTile`, `GravityPanel`, `GravityForm`/`GravityList`. Neue Flächen deshalb immer über diese Bausteine bauen, nie mit eigener `background(GravityColor.surface)`. Sobald Jonathan entschieden hat, bleibt nur der gewählte Stil übrig.
 
 ### Schrift zum Ausprobieren (`FontChoice`, 12.12.2026)
 
-Einstellungen › Darstellung › Schrift: SF Pro (System) oder Space Grotesk (SIL OFL 1.1, Dateien und Lizenz in DesignSystem/Resources/Fonts). Texte immer mit `.font(.gravity(.headline))` bzw. `.font(.gravity(size:weight:))` setzen, nie `.font(.headline)` oder `.system(...)`, sonst bleibt der Text in SF Pro. `design: .rounded` wird bei Space Grotesk ersetzt, `.monospaced` bleibt. Stories behalten bewusst ihre eigene Typografie (`StoryFont`). Die App baut beim Umschalten neu auf (`.id` in `GravityApp`).
+Einstellungen › Darstellung › Schrift: SF Pro (System) oder Space Grotesk (SIL OFL 1.1, Dateien und Lizenz in DesignSystem/Resources/Fonts). Texte immer mit `.font(.gravity(.headline, weight: .semibold))` bzw. `.font(.gravity(size:weight:))` setzen, nie `.font(.headline)`, `.system(...)` oder ein angehängtes `.weight(_:)`/`.bold()`: sonst bleibt der Text in SF Pro bzw. im normalen Schnitt (Schnitte werden per PostScript-Name gewählt). `design: .rounded` wird bei Space Grotesk ersetzt, `.monospaced` bleibt. Stories behalten bewusst ihre eigene Typografie (`StoryFont`). Die App baut beim Umschalten neu auf (`.id` in `GravityApp`).
 
 ### Kacheln im Bevel-Stil (`GravityTile`, `TileGrid`)
 

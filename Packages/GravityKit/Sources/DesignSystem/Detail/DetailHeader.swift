@@ -40,7 +40,7 @@ public struct DetailHeader: View {
         VStack(alignment: .leading, spacing: GravitySpacing.xxSmall) {
             if let title {
                 Text(title)
-                    .font(.gravity(.title2).bold())
+                    .font(.gravity(.title2, weight: .bold))
                     .foregroundStyle(GravityColor.textPrimary)
             }
             HStack(alignment: .firstTextBaseline, spacing: 6) {
@@ -83,7 +83,7 @@ public struct DetailHeader: View {
                     Spacer(minLength: GravitySpacing.xSmall)
                     if let rating {
                         Text(rating)
-                            .font(.gravity(.title3).weight(.semibold))
+                            .font(.gravity(.title3, weight: .semibold))
                             .foregroundStyle(ratingColor)
                             .lineLimit(1)
                             .fixedSize()

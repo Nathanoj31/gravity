@@ -43,7 +43,7 @@ struct GymBagChecklist: View {
         } label: {
             HStack(spacing: GravitySpacing.xSmall) {
                 Text("Gym-Tasche")
-                    .font(.gravity(.footnote).weight(.semibold))
+                    .font(.gravity(.footnote, weight: .semibold))
                     .foregroundStyle(GravityColor.textPrimary)
                 HStack(spacing: 4) {
                     ForEach(items) { item in
@@ -61,7 +61,7 @@ struct GymBagChecklist: View {
                     .lineLimit(1)
                     .truncationMode(.tail)
                 Image(systemName: "chevron.right")
-                    .font(.gravity(.caption).weight(.semibold))
+                    .font(.gravity(.caption, weight: .semibold))
                     .foregroundStyle(GravityColor.textTertiary)
                     .rotationEffect(.degrees(isExpanded ? 90 : 0))
             }
@@ -81,7 +81,7 @@ struct GymBagChecklist: View {
             }
         } label: {
             Label(item.name, systemImage: isPacked ? "checkmark.circle.fill" : "circle")
-                .font(.gravity(.footnote).weight(.semibold))
+                .font(.gravity(.footnote, weight: .semibold))
                 .foregroundStyle(isPacked ? GravityColor.Status.success : GravityColor.textPrimary)
                 .lineLimit(1)
                 .padding(.horizontal, GravitySpacing.small)

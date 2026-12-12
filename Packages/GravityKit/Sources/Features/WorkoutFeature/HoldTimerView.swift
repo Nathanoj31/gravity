@@ -47,7 +47,7 @@ struct HoldTimerView: View {
         VStack(spacing: GravitySpacing.medium) {
             Spacer(minLength: 0)
             Text(title)
-                .font(.gravity(.title3).weight(.semibold))
+                .font(.gravity(.title3, weight: .semibold))
                 .foregroundStyle(targetReached ? Self.reachedText : GravityColor.textSecondary)
                 .multilineTextAlignment(.center)
                 .lineLimit(2)
@@ -60,12 +60,12 @@ struct HoldTimerView: View {
                 .contentTransition(.numericText(countsDown: holdStartedAt == nil))
                 .animation(.snappy, value: holdStartedAt == nil ? countdown : Int(elapsed))
             Text(status)
-                .font(.gravity(.title3).weight(.bold).monospacedDigit())
+                .font(.gravity(.title3, weight: .bold).monospacedDigit())
                 .foregroundStyle(targetReached ? GravityColor.Status.success : GravityColor.textTertiary)
                 .multilineTextAlignment(.center)
             Spacer(minLength: 0)
             Text(hint)
-                .font(.gravity(.subheadline).weight(.semibold))
+                .font(.gravity(.subheadline, weight: .semibold))
                 .foregroundStyle(targetReached ? Self.reachedText : GravityColor.textTertiary)
         }
         .padding(GravitySpacing.large)
@@ -86,7 +86,7 @@ struct HoldTimerView: View {
             dismiss()
         } label: {
             Image(systemName: "xmark")
-                .font(.gravity(.body).weight(.semibold))
+                .font(.gravity(.body, weight: .semibold))
                 .foregroundStyle(GravityColor.textPrimary)
                 .frame(width: 44, height: 44)
                 .background(GravityColor.surfaceElevated, in: .circle)

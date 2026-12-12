@@ -42,7 +42,7 @@ public struct LabeledBarList: View {
                             .lineLimit(2)
                         Spacer(minLength: GravitySpacing.xSmall)
                         Text(row.value)
-                            .font(.gravity(.subheadline).weight(.semibold))
+                            .font(.gravity(.subheadline, weight: .semibold))
                             .monospacedDigit()
                             .foregroundStyle(GravityColor.textSecondary)
                             .fixedSize()

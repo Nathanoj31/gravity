@@ -61,7 +61,7 @@ struct CalendarSummary: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
             Text(value)
-                .font(.gravity(.headline, design: .rounded).weight(.bold))
+                .font(.gravity(.headline, weight: .bold, design: .rounded))
                 .foregroundStyle(GravityColor.textPrimary)
                 .monospacedDigit()
                 .lineLimit(1)
@@ -91,7 +91,7 @@ private struct CompactTrend: View {
             Text(trend.text.trimmingCharacters(in: CharacterSet(charactersIn: "+−±")))
                 .monospacedDigit()
         }
-        .font(.gravity(.caption).weight(.semibold))
+        .font(.gravity(.caption, weight: .semibold))
         .foregroundStyle(trend.color)
         .lineLimit(1)
         .minimumScaleFactor(0.8)
@@ -114,7 +114,7 @@ struct CalendarDayList: View {
     var body: some View {
         VStack(alignment: .leading, spacing: GravitySpacing.xSmall) {
             Text(title)
-                .font(.gravity(.subheadline).weight(.semibold))
+                .font(.gravity(.subheadline, weight: .semibold))
                 .foregroundStyle(GravityColor.textSecondary)
             if workouts.isEmpty {
                 Text("Kein Gym-Training")
@@ -152,7 +152,7 @@ private struct CalendarWorkoutRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: GravitySpacing.xSmall) {
                     Text(workout.displayTitle)
-                        .font(.gravity(.subheadline).weight(.semibold))
+                        .font(.gravity(.subheadline, weight: .semibold))
                         .foregroundStyle(GravityColor.textPrimary)
                         .lineLimit(1)
                     if workout.isShortSession {
@@ -166,7 +166,7 @@ private struct CalendarWorkoutRow: View {
             }
             Spacer(minLength: 0)
             Image(systemName: "chevron.right")
-                .font(.gravity(.footnote).weight(.semibold))
+                .font(.gravity(.footnote, weight: .semibold))
                 .foregroundStyle(GravityColor.textTertiary)
         }
         .contentShape(.rect)

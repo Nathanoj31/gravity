@@ -107,7 +107,7 @@ public struct OnboardingView: View {
             HStack {
                 TextField("Gewicht", value: $bodyWeight, format: .number.locale(GravityFormat.locale))
                     .keyboardType(.decimalPad)
-                    .font(.gravity(.title).weight(.semibold))
+                    .font(.gravity(.title, weight: .semibold))
                     .monospacedDigit()
                 Text(weightUnit.symbol).foregroundStyle(GravityColor.textSecondary)
             }
@@ -190,7 +190,7 @@ public struct OnboardingView: View {
                 .padding(.bottom, GravitySpacing.xSmall)
                 .accessibilityHidden(true)
             Text(title)
-                .font(.gravity(.largeTitle).bold())
+                .font(.gravity(.largeTitle, weight: .bold))
                 .foregroundStyle(GravityColor.textPrimary)
             Text(text)
                 .font(.gravity(.body))

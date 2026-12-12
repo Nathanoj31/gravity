@@ -56,12 +56,12 @@ private struct LibraryTile: View {
             VStack(alignment: .leading, spacing: GravitySpacing.xxSmall) {
                 HStack(spacing: GravitySpacing.xxSmall) {
                     Text(title)
-                        .font(.gravity(.subheadline).weight(.semibold))
+                        .font(.gravity(.subheadline, weight: .semibold))
                         .foregroundStyle(GravityColor.textPrimary)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
                     Image(systemName: "arrow.right")
-                        .font(.gravity(.caption).weight(.medium))
+                        .font(.gravity(.caption, weight: .medium))
                         .foregroundStyle(GravityColor.textTertiary)
                 }
                 HStack(alignment: .firstTextBaseline, spacing: 1) {
@@ -71,7 +71,7 @@ private struct LibraryTile: View {
                         .foregroundStyle(GravityColor.textPrimary)
                     if let unit {
                         Text(unit)
-                            .font(.gravity(.subheadline).weight(.semibold))
+                            .font(.gravity(.subheadline, weight: .semibold))
                             .monospacedDigit()
                             .foregroundStyle(GravityColor.textSecondary)
                     }

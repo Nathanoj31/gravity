@@ -27,7 +27,7 @@ struct PanelSurface: ViewModifier {
             content
                 .background(highlight ?? .clear, in: shape)
                 .overlay {
-                    CornerMarks()
+                    CornerMarks(lineWidth: 1.5)
                         .stroke(GravityColor.gridLine, style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
                         .allowsHitTesting(false)
                 }

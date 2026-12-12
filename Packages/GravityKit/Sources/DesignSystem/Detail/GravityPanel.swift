@@ -96,7 +96,7 @@ public struct PanelRow: View {
             }
             Spacer(minLength: GravitySpacing.xSmall)
             Text(value)
-                .font(.gravity(.body).weight(.semibold))
+                .font(.gravity(.body, weight: .semibold))
                 .monospacedDigit()
                 .foregroundStyle(GravityColor.textPrimary)
                 .lineLimit(1)

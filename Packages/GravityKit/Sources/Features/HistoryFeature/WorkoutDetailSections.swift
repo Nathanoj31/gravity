@@ -80,14 +80,14 @@ struct SessionScorePanel: View {
                     .font(GravityFont.metricLabel)
                     .foregroundStyle(GravityColor.textSecondary)
                 Text(SessionScoreStyle.rating(for: score))
-                    .font(.gravity(.title3).bold())
+                    .font(.gravity(.title3, weight: .bold))
                     .foregroundStyle(color)
                 if records > 0 {
                     Label(
                         records == 1 ? String(localized: "1 neue Bestleistung") : String(localized: "\(records) neue Bestleistungen"),
                         systemImage: "trophy.fill"
                     )
-                    .font(.gravity(.subheadline).weight(.semibold))
+                    .font(.gravity(.subheadline, weight: .semibold))
                     .foregroundStyle(GravityColor.highlight)
                 } else {
                     Text("Aus Volumen, Plan, Rekorden und Regelmäßigkeit.")
@@ -166,7 +166,7 @@ struct HeartRateCurvePanel: View {
             VStack(alignment: .leading, spacing: GravitySpacing.small) {
                 HStack(alignment: .firstTextBaseline) {
                     Text("Puls")
-                        .font(.gravity(.subheadline).weight(.semibold))
+                        .font(.gravity(.subheadline, weight: .semibold))
                         .foregroundStyle(GravityColor.textPrimary)
                     Spacer()
                     if let average {
@@ -221,7 +221,7 @@ struct ExerciseSetsPanel: View {
         GravityPanel {
             HStack(spacing: GravitySpacing.small) {
                 Image(systemName: isCardio ? "figure.walk" : "dumbbell.fill")
-                    .font(.gravity(.subheadline).weight(.semibold))
+                    .font(.gravity(.subheadline, weight: .semibold))
                     .foregroundStyle(color)
                     .frame(width: 32, height: 32)
                     .background(color.opacity(0.16), in: .rect(cornerRadius: GravityRadius.icon, style: .continuous))
@@ -232,7 +232,7 @@ struct ExerciseSetsPanel: View {
                         .foregroundStyle(GravityColor.textPrimary)
                     if let subtitle = subtitle(isCardio: isCardio) {
                         Text(subtitle)
-                            .font(.gravity(.caption).weight(.medium))
+                            .font(.gravity(.caption, weight: .medium))
                             .foregroundStyle(GravityColor.textTertiary)
                     }
                 }
@@ -287,7 +287,7 @@ struct CardioSetRow: View {
         VStack(alignment: .leading, spacing: GravitySpacing.xSmall) {
             if let title {
                 Text(title)
-                    .font(.gravity(.footnote).weight(.semibold))
+                    .font(.gravity(.footnote, weight: .semibold))
                     .foregroundStyle(GravityColor.textSecondary)
             }
             HStack(alignment: .top, spacing: GravitySpacing.large) {
@@ -313,7 +313,7 @@ struct CardioSetRow: View {
                 .font(.gravity(.caption))
                 .foregroundStyle(GravityColor.textTertiary)
             Text(value)
-                .font(.gravity(.body).weight(.semibold))
+                .font(.gravity(.body, weight: .semibold))
                 .monospacedDigit()
                 .foregroundStyle(GravityColor.textPrimary)
         }

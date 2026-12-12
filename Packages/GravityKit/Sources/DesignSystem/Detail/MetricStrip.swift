@@ -54,12 +54,12 @@ public struct MetricStrip: View {
                     Spacer(minLength: 0)
                     if let trend = item.trend {
                         Text(trend.text)
-                            .font(.gravity(.caption).weight(.semibold))
+                            .font(.gravity(.caption, weight: .semibold))
                             .monospacedDigit()
                             .foregroundStyle(trend.color)
                     } else if let note = item.note {
                         Text(note)
-                            .font(.gravity(.caption).weight(.semibold))
+                            .font(.gravity(.caption, weight: .semibold))
                             .foregroundStyle(GravityColor.textTertiary)
                     }
                 }

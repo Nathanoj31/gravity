@@ -6,7 +6,7 @@ import SwiftUI
 /// Je nach `\.surfaceStyle`:
 /// - `boxes`: jede Kachel mit eigener Fläche, `GravitySpacing.tileGap` Abstand.
 /// - `hairline`: kein Abstand, feine Linien nur zwischen den Kacheln (wie ein Kreuz, ohne Außenrand).
-/// - `accentStroke`: kein Rahmen, etwas mehr Abstand; jede Kachel trägt oben einen Farbstrich.
+/// - `accentStroke`: kein Rahmen und keine Linien, nur mehr Abstand.
 /// - `cornerMarks`: wie `boxes`, aber die Kacheln zeigen nur Eckmarken.
 public struct TileGrid<Content: View>: View {
     private let content: Content

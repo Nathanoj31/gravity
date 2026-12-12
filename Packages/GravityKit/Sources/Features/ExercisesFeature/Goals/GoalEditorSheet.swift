@@ -228,13 +228,13 @@ private struct GoalTargetField: View {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 if let prefix {
                     Text(prefix)
-                        .font(.gravity(.title3).weight(.bold))
+                        .font(.gravity(.title3, weight: .bold))
                         .foregroundStyle(GravityColor.textSecondary)
                 }
                 TextField("0", text: $text)
                     .keyboardType(.decimalPad)
                     .multilineTextAlignment(.center)
-                    .font(.gravity(.title, design: .rounded).weight(.semibold).monospacedDigit())
+                    .font(.gravity(.title, weight: .semibold, design: .rounded).monospacedDigit())
                     .fixedSize()
                     .focused($isFocused)
                 Text(unit)

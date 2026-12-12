@@ -39,13 +39,13 @@ public struct GoalCard: View {
                     .lineLimit(1)
                 Spacer(minLength: GravitySpacing.small)
                 Label(GoalFormat.target(goal, kind: kind), systemImage: isReached ? "checkmark.circle.fill" : "flag.checkered")
-                    .font(.gravity(.subheadline).weight(.semibold).monospacedDigit())
+                    .font(.gravity(.subheadline, weight: .semibold).monospacedDigit())
                     .foregroundStyle(tint)
                     .lineLimit(1)
             }
             HStack(alignment: .firstTextBaseline, spacing: GravitySpacing.xSmall) {
                 Text(bestText)
-                    .font(.gravity(.title2).weight(.semibold).monospacedDigit())
+                    .font(.gravity(.title2, weight: .semibold).monospacedDigit())
                     .foregroundStyle(progress.best == nil ? GravityColor.textTertiary : GravityColor.textPrimary)
                 if let remaining = remainingText {
                     Text(remaining)
@@ -83,7 +83,7 @@ public struct GoalCard: View {
                     .foregroundStyle(GravityColor.textTertiary)
             }
         }
-        .font(.gravity(.footnote).weight(.medium))
+        .font(.gravity(.footnote, weight: .medium))
         .lineLimit(2)
     }
 

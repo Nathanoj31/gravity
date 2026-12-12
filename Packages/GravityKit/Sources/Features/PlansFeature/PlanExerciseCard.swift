@@ -48,7 +48,7 @@ struct PlanExerciseCard: View {
                     mutate { try repository.addSet(to: entry) }
                 } label: {
                     Label("Satz hinzufügen", systemImage: "plus")
-                        .font(.gravity(.subheadline).weight(.semibold))
+                        .font(.gravity(.subheadline, weight: .semibold))
                         .frame(maxWidth: .infinity, minHeight: 40)
                         .contentShape(.rect)
                 }
@@ -80,7 +80,7 @@ struct PlanExerciseCard: View {
                     Spacer(minLength: GravitySpacing.xSmall)
                     if !isExpanded {
                         Image(systemName: "chevron.down")
-                            .font(.gravity(.footnote).weight(.semibold))
+                            .font(.gravity(.footnote, weight: .semibold))
                             .foregroundStyle(GravityColor.textTertiary)
                     }
                 }

@@ -42,7 +42,7 @@ struct OnboardingIllustration: View {
                     .monospacedDigit()
                 Spacer()
                 Image(systemName: "checkmark")
-                    .font(.gravity(.headline).weight(.bold))
+                    .font(.gravity(.headline, weight: .bold))
                     .foregroundStyle(.white)
                     .frame(width: 44, height: 44)
                     .background(GravityColor.Status.success, in: .circle)
@@ -65,11 +65,11 @@ struct OnboardingIllustration: View {
     private func metric(systemImage: String, color: Color, value: String, unit: String, caption: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Label(caption, systemImage: systemImage)
-                .font(.gravity(.caption).weight(.semibold))
+                .font(.gravity(.caption, weight: .semibold))
                 .foregroundStyle(color)
             HStack(alignment: .firstTextBaseline, spacing: 3) {
                 Text(value)
-                    .font(.gravity(.title2).weight(.bold))
+                    .font(.gravity(.title2, weight: .bold))
                     .monospacedDigit()
                 Text(unit)
                     .font(.gravity(.footnote))
@@ -86,7 +86,7 @@ struct OnboardingIllustration: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack {
                     Text("Pause vorbei")
-                        .font(.gravity(.subheadline).weight(.semibold))
+                        .font(.gravity(.subheadline, weight: .semibold))
                     Spacer()
                     Text("jetzt")
                         .font(.gravity(.caption))

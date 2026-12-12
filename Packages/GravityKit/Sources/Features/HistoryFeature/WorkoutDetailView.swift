@@ -163,7 +163,7 @@ private struct WorkoutDetailHeader: View {
                 if let score, !workout.isShortSession {
                     let color = SessionScoreStyle.color(for: score)
                     Text("Score \(score) · \(SessionScoreStyle.rating(for: score))")
-                        .font(.gravity(.subheadline).weight(.semibold))
+                        .font(.gravity(.subheadline, weight: .semibold))
                         .foregroundStyle(color)
                         .padding(.horizontal, GravitySpacing.small)
                         .padding(.vertical, 5)
@@ -324,7 +324,7 @@ struct SetSummaryRow: View {
     var body: some View {
         HStack {
             Text(label)
-                .font(.gravity(.footnote).weight(.semibold))
+                .font(.gravity(.footnote, weight: .semibold))
                 .foregroundStyle(set.type == .working ? GravityColor.textSecondary : GravityColor.warning)
                 .frame(width: 90, alignment: .leading)
             Text(SetValuesFormat.describe(set.values, kind: kind))

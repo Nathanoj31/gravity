@@ -55,7 +55,7 @@ public struct TimeRangeBar: View {
             withAnimation(.snappy) { selection.range = range }
         } label: {
             Text(range.shortTitle)
-                .font(.gravity(.subheadline).weight(isSelected ? .bold : .medium))
+                .font(.gravity(.subheadline, weight: isSelected ? .bold : .medium))
                 .foregroundStyle(isSelected ? GravityColor.textPrimary : GravityColor.textSecondary)
                 .lineLimit(1)
                 .fixedSize()

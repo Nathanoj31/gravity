@@ -101,7 +101,7 @@ public struct DetailChart: View {
             .overlay {
                 if points.isEmpty {
                     Text("Keine Daten in diesem Zeitraum")
-                        .font(.gravity(.subheadline).weight(.medium))
+                        .font(.gravity(.subheadline, weight: .medium))
                         .foregroundStyle(GravityColor.textTertiary)
                 }
             }
@@ -181,7 +181,7 @@ public struct DetailChart: View {
     private func selectionLabel(_ point: DetailChartPoint) -> some View {
         VStack(spacing: 2) {
             Text(format(point.value))
-                .font(.gravity(.subheadline).bold())
+                .font(.gravity(.subheadline, weight: .bold))
                 .monospacedDigit()
                 .foregroundStyle(GravityColor.textPrimary)
             Text(point.date, format: axisFormat)

@@ -74,7 +74,7 @@ private struct ReminderTile: View {
             }
             HStack(alignment: .firstTextBaseline, spacing: GravitySpacing.xxSmall) {
                 Text(value)
-                    .font(.gravity(.title).weight(.semibold))
+                    .font(.gravity(.title, weight: .semibold))
                     .monospacedDigit()
                     .strikethrough(isDoneToday, color: GravityColor.textTertiary)
                     .foregroundStyle(isDoneToday ? GravityColor.textTertiary : GravityColor.textPrimary)
@@ -82,7 +82,7 @@ private struct ReminderTile: View {
                     .minimumScaleFactor(0.6)
                 if isDoneToday {
                     Image(systemName: "checkmark")
-                        .font(.gravity(.footnote).weight(.bold))
+                        .font(.gravity(.footnote, weight: .bold))
                         .foregroundStyle(GravityColor.Status.success)
                         .accessibilityLabel(Text("Heute erledigt"))
                 }

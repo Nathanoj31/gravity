@@ -80,7 +80,7 @@ struct WeekStrip: View {
             VStack(spacing: GravitySpacing.xxSmall) {
                 if let trainingDay {
                     Text(Self.minuteValue(trainingDay.duration))
-                        .font(.gravity(.caption2).weight(.semibold))
+                        .font(.gravity(.caption2, weight: .semibold))
                         .monospacedDigit()
                         .foregroundStyle(isSelected ? GravityColor.textPrimary : GravityColor.textSecondary)
                         .lineLimit(1)
@@ -139,7 +139,7 @@ struct WeekStrip: View {
                     .stroke(GravityColor.textPrimary.opacity(0.22), style: StrokeStyle(lineWidth: 1.5, dash: [4, 4]))
                     .frame(height: 1)
                 Text("Ø \(Self.minuteValue(average))")
-                    .font(.gravity(.caption2).weight(.medium))
+                    .font(.gravity(.caption2, weight: .medium))
                     .monospacedDigit()
                     .foregroundStyle(GravityColor.textTertiary)
                     .padding(.bottom, GravitySpacing.xxSmall)
@@ -157,10 +157,10 @@ struct WeekStrip: View {
         let isFuture = day > now
         return VStack(spacing: 1) {
             Text(weekdaySymbols[calendar.weekdayIndex(of: day)])
-                .font(.gravity(.caption2).weight(.medium))
+                .font(.gravity(.caption2, weight: .medium))
                 .foregroundStyle(GravityColor.textTertiary)
             Text("\(calendar.calendar.component(.day, from: day))")
-                .font(.gravity(.footnote).weight(isToday ? .bold : .medium))
+                .font(.gravity(.footnote, weight: isToday ? .bold : .medium))
                 .monospacedDigit()
                 .foregroundStyle(isFuture ? GravityColor.textTertiary : GravityColor.textPrimary)
                 .padding(.horizontal, 6)
@@ -211,7 +211,7 @@ struct MonthGrid: View {
             HStack(spacing: spacing) {
                 ForEach(weekdaySymbols, id: \.self) { symbol in
                     Text(symbol)
-                        .font(.gravity(.caption2).weight(.medium))
+                        .font(.gravity(.caption2, weight: .medium))
                         .foregroundStyle(GravityColor.textTertiary)
                         .frame(maxWidth: .infinity)
                 }
@@ -241,7 +241,7 @@ struct MonthGrid: View {
         } label: {
             // Kreise statt Kacheln: nur Trainingstage sind gefüllt, heute hat einen weißen Ring.
             Text("\(calendar.calendar.component(.day, from: day))")
-                .font(.gravity(.footnote).weight(level > 0 ? .bold : .regular))
+                .font(.gravity(.footnote, weight: level > 0 ? .bold : .regular))
                 .monospacedDigit()
                 .foregroundStyle(level > 0 ? GravityColor.textPrimary : (isFuture ? GravityColor.textTertiary : GravityColor.textSecondary))
                 .frame(width: 34, height: 34)
@@ -296,7 +296,7 @@ struct YearHeatmap: View {
         let weeks = calendar.monthWeeks(containing: start)
         return VStack(alignment: .leading, spacing: GravitySpacing.xxSmall) {
             Text(start.formatted(.dateTime.month(.abbreviated).locale(GravityFormat.locale)))
-                .font(.gravity(.caption2).weight(.semibold))
+                .font(.gravity(.caption2, weight: .semibold))
                 .foregroundStyle(GravityColor.textSecondary)
             VStack(spacing: dotSpacing) {
                 ForEach(Array(weeks.enumerated()), id: \.offset) { _, week in

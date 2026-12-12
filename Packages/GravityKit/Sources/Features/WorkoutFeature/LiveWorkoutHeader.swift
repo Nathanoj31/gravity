@@ -147,7 +147,7 @@ struct LiveWorkoutHeader: View {
                             .accessibilityLabel(Text("Volumen \(GravityFormat.volume(volume))"))
                     }
                 }
-                .font(.gravity(.subheadline).weight(.semibold))
+                .font(.gravity(.subheadline, weight: .semibold))
                 .monospacedDigit()
                 .lineLimit(1)
                 if !groups.isEmpty {
@@ -220,7 +220,7 @@ struct CircleIconLabel: View {
 
     var body: some View {
         Image(systemName: systemImage)
-            .font(.gravity(.body).weight(.semibold))
+            .font(.gravity(.body, weight: .semibold))
             .foregroundStyle(GravityColor.textPrimary)
             .frame(width: size, height: size)
             .background(GravityColor.surfaceElevated, in: .circle)

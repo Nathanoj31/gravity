@@ -37,7 +37,7 @@ public struct HeroCount: View {
             if let caption {
                 if let captionImage {
                     Label(caption, systemImage: captionImage)
-                        .font(.gravity(.subheadline).weight(.semibold))
+                        .font(.gravity(.subheadline, weight: .semibold))
                         .foregroundStyle(GravityColor.highlight)
                 } else {
                     Text(caption)

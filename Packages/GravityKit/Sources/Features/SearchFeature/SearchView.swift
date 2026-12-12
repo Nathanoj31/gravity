@@ -131,7 +131,7 @@ public struct SearchView: View {
                 withAnimation(.snappy) { updateRecent { $0.remove(term) } }
             }
             .labelStyle(.iconOnly)
-            .font(.gravity(.footnote).weight(.semibold))
+            .font(.gravity(.footnote, weight: .semibold))
             .foregroundStyle(GravityColor.textTertiary)
             .buttonStyle(.plain)
         }
@@ -222,10 +222,10 @@ public struct SearchView: View {
                 thumbnail()
                 VStack(alignment: .leading, spacing: 2) {
                     Text(kind)
-                        .font(.gravity(.caption).weight(.semibold))
+                        .font(.gravity(.caption, weight: .semibold))
                         .foregroundStyle(GravityColor.textTertiary)
                     Text(title)
-                        .font(.gravity(.title3).weight(.semibold))
+                        .font(.gravity(.title3, weight: .semibold))
                         .foregroundStyle(GravityColor.textPrimary)
                     Text(subtitle)
                         .font(.gravity(.footnote))
@@ -234,7 +234,7 @@ public struct SearchView: View {
                 .lineLimit(1)
                 Spacer(minLength: GravitySpacing.xSmall)
                 Text(Self.actionTitle(for: result))
-                    .font(.gravity(.subheadline).weight(.semibold))
+                    .font(.gravity(.subheadline, weight: .semibold))
                     .foregroundStyle(Color.black)
                     .padding(.horizontal, GravitySpacing.small)
                     .frame(minHeight: 32)
@@ -331,7 +331,7 @@ public struct SearchView: View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.gravity(.body).weight(.medium))
+                    .font(.gravity(.body, weight: .medium))
                     .foregroundStyle(GravityColor.textPrimary)
                 Text(subtitle)
                     .font(.gravity(.footnote))

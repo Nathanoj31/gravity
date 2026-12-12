@@ -220,7 +220,7 @@ public struct BodyView: View {
                 ) {
                     HStack {
                         Label("Eintragen", systemImage: "plus")
-                            .font(.gravity(.subheadline).weight(.semibold))
+                            .font(.gravity(.subheadline, weight: .semibold))
                             .foregroundStyle(GravityColor.Data.body)
                             .padding(.horizontal, GravitySpacing.small)
                             .frame(minHeight: 32)

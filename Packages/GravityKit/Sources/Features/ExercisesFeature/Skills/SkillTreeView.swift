@@ -102,7 +102,7 @@ private struct SkillCard: View {
                     .foregroundStyle(GravityColor.textPrimary)
                 Spacer()
                 Text(stepText)
-                    .font(.gravity(.subheadline).weight(.semibold).monospacedDigit())
+                    .font(.gravity(.subheadline, weight: .semibold).monospacedDigit())
                     .foregroundStyle(progress.isComplete ? GravityColor.highlight : GravityColor.textSecondary)
                 PanelChevron()
             }
@@ -111,7 +111,7 @@ private struct SkillCard: View {
                 let current = progress.stages[index]
                 VStack(alignment: .leading, spacing: 2) {
                     Text(current.stage.name)
-                        .font(.gravity(.subheadline).weight(.semibold))
+                        .font(.gravity(.subheadline, weight: .semibold))
                         .foregroundStyle(GravityColor.textPrimary)
                     Text(detail(for: current))
                         .font(.gravity(.footnote))

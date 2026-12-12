@@ -34,7 +34,7 @@ public struct PlateStackView: View {
                     .fontWeight(.bold)
                     .monospacedDigit()
             }
-            .font(.gravity(.footnote).weight(.semibold))
+            .font(.gravity(.footnote, weight: .semibold))
             .lineLimit(1)
             .minimumScaleFactor(0.8)
         }

@@ -230,7 +230,7 @@ struct SleepDetailView: View {
         let top = max(rested, short, 1)
         return VStack(alignment: .leading, spacing: GravitySpacing.xSmall) {
             Text(title)
-                .font(.gravity(.subheadline).weight(.medium))
+                .font(.gravity(.subheadline, weight: .medium))
                 .foregroundStyle(GravityColor.textSecondary)
             comparisonBar("≥ 7 h", value: rested, share: rested / top, opacity: 1, format: format)
             comparisonBar("< 7 h", value: short, share: short / top, opacity: 0.55, format: format)
@@ -251,7 +251,7 @@ struct SleepDetailView: View {
                 .frame(width: 40, alignment: .leading)
             GoalBar(share: share, color: GravityColor.Data.strength.opacity(opacity))
             Text(format(value))
-                .font(.gravity(.subheadline).weight(.semibold).monospacedDigit())
+                .font(.gravity(.subheadline, weight: .semibold).monospacedDigit())
                 .frame(width: 76, alignment: .trailing)
         }
     }

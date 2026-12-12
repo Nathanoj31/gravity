@@ -10,7 +10,7 @@ public struct GravityToast: View {
 
     public var body: some View {
         Label(message, systemImage: "checkmark")
-            .font(.gravity(.subheadline).weight(.semibold))
+            .font(.gravity(.subheadline, weight: .semibold))
             .labelStyle(ToastLabelStyle())
             .padding(.horizontal, GravitySpacing.medium)
             .padding(.vertical, GravitySpacing.small)
