@@ -90,11 +90,11 @@ private struct MonthHeatmap: View {
     var body: some View {
         VStack(alignment: .leading, spacing: GravitySpacing.xSmall) {
             Text(GravityFormat.month(month))
-                .font(.headline)
+                .font(.gravity(.headline))
             LazyVGrid(columns: columns, spacing: 6) {
                 ForEach(weekdaySymbols, id: \.self) { symbol in
                     Text(symbol)
-                        .font(.caption2)
+                        .font(.gravity(.caption2))
                         .foregroundStyle(GravityColor.textTertiary)
                 }
                 ForEach(Array(cells.enumerated()), id: \.offset) { _, day in
@@ -133,7 +133,7 @@ private struct MonthHeatmap: View {
             let isHomeOnly = count == 0 && homeDays.contains(calendar.startOfDay(for: day))
             let isToday = calendar.isDateInToday(day)
             Text("\(calendar.component(.day, from: day))")
-                .font(.caption.weight(count > 0 ? .bold : .regular))
+                .font(.gravity(.caption).weight(count > 0 ? .bold : .regular))
                 .monospacedDigit()
                 .frame(maxWidth: .infinity, minHeight: 30)
                 .foregroundStyle(count > 0 ? GravityColor.textPrimary : GravityColor.textSecondary)

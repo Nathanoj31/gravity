@@ -42,7 +42,7 @@ public struct PrimaryActionButton: View {
                 }
                 Text(title)
             }
-            .font(.headline)
+            .font(.gravity(.headline))
             .lineLimit(1)
             .minimumScaleFactor(0.8)
             .frame(maxWidth: .infinity, minHeight: 52)

@@ -35,7 +35,7 @@ public struct WeekdayCircles: View {
                     toggle(weekday)
                 } label: {
                     Text(Self.letter(weekday))
-                        .font(.subheadline.weight(.bold))
+                        .font(.gravity(.subheadline).weight(.bold))
                         .foregroundStyle(isOn ? GravityColor.background : GravityColor.textTertiary)
                         .frame(width: 38, height: 38)
                         .background(isOn ? GravityColor.textPrimary : GravityColor.surfaceElevated, in: .circle)

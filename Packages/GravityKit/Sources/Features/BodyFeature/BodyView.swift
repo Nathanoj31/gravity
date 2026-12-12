@@ -135,7 +135,7 @@ public struct BodyView: View {
             }
         }
         .labelStyle(LegendLabelStyle())
-        .font(.caption)
+        .font(.gravity(.caption))
         .foregroundStyle(GravityColor.textTertiary)
         .lineLimit(1)
         .minimumScaleFactor(0.8)
@@ -157,7 +157,7 @@ public struct BodyView: View {
             }
         } label: {
             Label("Eintragen", systemImage: "plus")
-                .font(.headline)
+                .font(.gravity(.headline))
                 .foregroundStyle(GravityColor.textPrimary)
                 .frame(maxWidth: .infinity, minHeight: 48)
                 .background(GravityColor.Data.body, in: .capsule)
@@ -220,7 +220,7 @@ public struct BodyView: View {
                 ) {
                     HStack {
                         Label("Eintragen", systemImage: "plus")
-                            .font(.subheadline.weight(.semibold))
+                            .font(.gravity(.subheadline).weight(.semibold))
                             .foregroundStyle(GravityColor.Data.body)
                             .padding(.horizontal, GravitySpacing.small)
                             .frame(minHeight: 32)

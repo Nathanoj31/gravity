@@ -99,13 +99,13 @@ struct PainNoteRow: View {
                 .foregroundStyle(note.isActive ? GravityColor.warning : GravityColor.textTertiary)
             VStack(alignment: .leading, spacing: 4) {
                 Text(note.locationName)
-                    .font(.subheadline.weight(.semibold))
+                    .font(.gravity(.subheadline).weight(.semibold))
                 Text("Stärke \(note.severity)/5 · seit \(GravityFormat.day(note.date))")
-                    .font(.caption)
+                    .font(.gravity(.caption))
                     .foregroundStyle(GravityColor.textSecondary)
                 if !note.text.isEmpty {
                     Text(note.text)
-                        .font(.footnote)
+                        .font(.gravity(.footnote))
                         .foregroundStyle(GravityColor.textSecondary)
                 }
             }

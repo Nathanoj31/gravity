@@ -99,7 +99,7 @@ struct DayBuilderView: View {
         return VStack(alignment: .leading, spacing: GravitySpacing.xxSmall) {
             if let planName = day.plan?.name {
                 Text(planName.uppercased())
-                    .font(.caption.weight(.semibold))
+                    .font(.gravity(.caption).weight(.semibold))
                     .foregroundStyle(GravityColor.textTertiary)
             }
             Button {
@@ -107,14 +107,14 @@ struct DayBuilderView: View {
                 isRenaming = true
             } label: {
                 Text(day.name)
-                    .font(.largeTitle.bold())
+                    .font(.gravity(.largeTitle).bold())
                     .foregroundStyle(GravityColor.textPrimary)
                     .multilineTextAlignment(.leading)
             }
             .buttonStyle(.plain)
             .accessibilityHint("Umbenennen")
             Text("\(GravityFormat.count(entries.count, "Übung", "Übungen")) · \(GravityFormat.count(sets, "Satz", "Sätze"))")
-                .font(.headline)
+                .font(.gravity(.headline))
                 .foregroundStyle(GravityColor.textSecondary)
                 .contentTransition(.numericText())
         }
@@ -295,7 +295,7 @@ struct SupersetLink: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: "plus")
-                .font(.caption.weight(.bold))
+                .font(.gravity(.caption).weight(.bold))
                 .foregroundStyle(GravityColor.textTertiary)
                 .frame(width: 28, height: 22)
                 .contentShape(.rect)
@@ -313,7 +313,7 @@ struct SupersetCardBlock<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: GravitySpacing.small) {
             Text("Supersatz · im Wechsel, Pause erst danach")
-                .font(.caption.weight(.semibold))
+                .font(.gravity(.caption).weight(.semibold))
                 .foregroundStyle(GravityColor.Data.strength)
             content
         }

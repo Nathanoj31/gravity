@@ -42,7 +42,7 @@ struct GymBagSection: View {
                             add(name)
                         } label: {
                             Label(name, systemImage: "plus")
-                                .font(.subheadline.weight(.semibold))
+                                .font(.gravity(.subheadline).weight(.semibold))
                                 .foregroundStyle(GravityColor.textPrimary)
                                 .padding(.horizontal, GravitySpacing.small)
                                 .frame(minHeight: 36)

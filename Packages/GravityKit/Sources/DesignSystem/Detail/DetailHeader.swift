@@ -40,7 +40,7 @@ public struct DetailHeader: View {
         VStack(alignment: .leading, spacing: GravitySpacing.xxSmall) {
             if let title {
                 Text(title)
-                    .font(.title2.bold())
+                    .font(.gravity(.title2).bold())
                     .foregroundStyle(GravityColor.textPrimary)
             }
             HStack(alignment: .firstTextBaseline, spacing: 6) {
@@ -63,7 +63,7 @@ public struct DetailHeader: View {
                     ChangePill(trend: change)
                     if let changeCaption {
                         Text(changeCaption)
-                            .font(.subheadline)
+                            .font(.gravity(.subheadline))
                             .foregroundStyle(GravityColor.textSecondary)
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
@@ -76,14 +76,14 @@ public struct DetailHeader: View {
                 HStack(alignment: .firstTextBaseline) {
                     if let caption {
                         Text(caption)
-                            .font(.headline)
+                            .font(.gravity(.headline))
                             .foregroundStyle(GravityColor.textSecondary)
                             .lineLimit(2)
                     }
                     Spacer(minLength: GravitySpacing.xSmall)
                     if let rating {
                         Text(rating)
-                            .font(.title3.weight(.semibold))
+                            .font(.gravity(.title3).weight(.semibold))
                             .foregroundStyle(ratingColor)
                             .lineLimit(1)
                             .fixedSize()
@@ -110,7 +110,7 @@ public struct ChangePill: View {
     public var body: some View {
         HStack(spacing: 4) {
             Image(systemName: icon)
-                .font(.system(size: isCompact ? 7 : 9, weight: .bold))
+                .font(.gravity(size: isCompact ? 7 : 9, weight: .bold))
             Text(trend.text.trimmingCharacters(in: CharacterSet(charactersIn: "+−-±")))
                 .monospacedDigit()
         }

@@ -59,19 +59,19 @@ struct MeasurementBatchSheet: View {
         VStack(alignment: .leading, spacing: GravitySpacing.xSmall) {
             HStack(alignment: .firstTextBaseline) {
                 Text(current.title)
-                    .font(.title3.weight(.semibold))
+                    .font(.gravity(.title3).weight(.semibold))
                     .foregroundStyle(GravityColor.textPrimary)
                     .contentTransition(.opacity)
                 Spacer()
                 Text("\(index + 1) von \(series.count)")
-                    .font(.subheadline)
+                    .font(.gravity(.subheadline))
                     .monospacedDigit()
                     .foregroundStyle(GravityColor.textSecondary)
             }
             MiniProgressBar(fraction: Double(index + 1) / Double(max(series.count, 1)), color: GravityColor.Data.body, height: 6)
             DatePicker("Datum", selection: $date, in: ...Date.now)
                 .datePickerStyle(.compact)
-                .font(.subheadline)
+                .font(.gravity(.subheadline))
                 .foregroundStyle(GravityColor.textSecondary)
         }
         .padding(.top, GravitySpacing.small)

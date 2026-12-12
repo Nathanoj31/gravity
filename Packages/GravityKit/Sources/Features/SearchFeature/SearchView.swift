@@ -118,7 +118,7 @@ public struct SearchView: View {
                         .foregroundStyle(GravityColor.textTertiary)
                         .frame(width: 24)
                     Text(term)
-                        .font(.body)
+                        .font(.gravity(.body))
                         .foregroundStyle(GravityColor.textPrimary)
                         .lineLimit(1)
                     Spacer(minLength: 0)
@@ -131,7 +131,7 @@ public struct SearchView: View {
                 withAnimation(.snappy) { updateRecent { $0.remove(term) } }
             }
             .labelStyle(.iconOnly)
-            .font(.footnote.weight(.semibold))
+            .font(.gravity(.footnote).weight(.semibold))
             .foregroundStyle(GravityColor.textTertiary)
             .buttonStyle(.plain)
         }
@@ -222,19 +222,19 @@ public struct SearchView: View {
                 thumbnail()
                 VStack(alignment: .leading, spacing: 2) {
                     Text(kind)
-                        .font(.caption.weight(.semibold))
+                        .font(.gravity(.caption).weight(.semibold))
                         .foregroundStyle(GravityColor.textTertiary)
                     Text(title)
-                        .font(.title3.weight(.semibold))
+                        .font(.gravity(.title3).weight(.semibold))
                         .foregroundStyle(GravityColor.textPrimary)
                     Text(subtitle)
-                        .font(.footnote)
+                        .font(.gravity(.footnote))
                         .foregroundStyle(GravityColor.textSecondary)
                 }
                 .lineLimit(1)
                 Spacer(minLength: GravitySpacing.xSmall)
                 Text(Self.actionTitle(for: result))
-                    .font(.subheadline.weight(.semibold))
+                    .font(.gravity(.subheadline).weight(.semibold))
                     .foregroundStyle(Color.black)
                     .padding(.horizontal, GravitySpacing.small)
                     .frame(minHeight: 32)
@@ -331,10 +331,10 @@ public struct SearchView: View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.body.weight(.medium))
+                    .font(.gravity(.body).weight(.medium))
                     .foregroundStyle(GravityColor.textPrimary)
                 Text(subtitle)
-                    .font(.footnote)
+                    .font(.gravity(.footnote))
                     .foregroundStyle(GravityColor.textSecondary)
             }
             .lineLimit(1)

@@ -19,17 +19,17 @@ struct HomeWeekHeader: View {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(caption(goal))
-                        .font(.subheadline.weight(.semibold))
+                        .font(.gravity(.subheadline).weight(.semibold))
                         .foregroundStyle(GravityColor.textSecondary)
                         .lineLimit(1)
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
                         Text(verbatim: "\(goal.unitsDone) / \(goal.unitsTarget)")
-                            .font(.system(size: 34, weight: .semibold))
+                            .font(.gravity(size: 34, weight: .semibold))
                             .monospacedDigit()
                             .contentTransition(.numericText())
                             .foregroundStyle(GravityColor.textPrimary)
                         Text(unit(goal))
-                            .font(.headline)
+                            .font(.gravity(.headline))
                             .foregroundStyle(GravityColor.textSecondary)
                     }
                     .lineLimit(1)
@@ -73,7 +73,7 @@ struct HomeWeekHeader: View {
     private func badge(streak: Int, goal: CompositeGoalProgress) -> some View {
         if streak > 0 {
             Label(String(localized: "\(streak) Wo."), systemImage: "flame.fill")
-                .font(.subheadline.weight(.semibold))
+                .font(.gravity(.subheadline).weight(.semibold))
                 .foregroundStyle(GravityColor.textPrimary)
                 .labelStyle(FlameLabelStyle())
                 .padding(.horizontal, 11)
@@ -94,11 +94,11 @@ struct GoalPartRow: View {
         VStack(alignment: .leading, spacing: 5) {
             HStack {
                 Text(part.activity.name)
-                    .font(.subheadline.weight(.semibold))
+                    .font(.gravity(.subheadline).weight(.semibold))
                     .foregroundStyle(GravityColor.textPrimary)
                 Spacer(minLength: GravitySpacing.xSmall)
                 Text(value)
-                    .font(.subheadline)
+                    .font(.gravity(.subheadline))
                     .monospacedDigit()
                     .foregroundStyle(part.isReached ? GravityColor.Status.success : GravityColor.textSecondary)
             }

@@ -40,7 +40,7 @@ struct MaxTestPanel: View {
             }
             Button(action: onStart) {
                 Text(canStart ? String(localized: "Max-Test starten") : String(localized: "Erst das laufende Training beenden"))
-                    .font(.subheadline.weight(.semibold))
+                    .font(.gravity(.subheadline).weight(.semibold))
                     .foregroundStyle(GravityColor.textPrimary)
                     .frame(maxWidth: .infinity, minHeight: 40)
                     .overlay(Capsule().strokeBorder(GravityColor.textPrimary.opacity(0.14), lineWidth: 1.5))
@@ -55,18 +55,18 @@ struct MaxTestPanel: View {
     private func tile(_ entry: MaxTestReport.Entry) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(entry.name)
-                .font(.caption)
+                .font(.gravity(.caption))
                 .foregroundStyle(GravityColor.textSecondary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
             Text(value(entry.latest?.value, kind: entry.kind))
-                .font(.headline)
+                .font(.gravity(.headline))
                 .monospacedDigit()
                 .foregroundStyle(GravityColor.textPrimary)
                 .lineLimit(1)
             if let history = history(entry) {
                 Text(history)
-                    .font(.caption2)
+                    .font(.gravity(.caption2))
                     .monospacedDigit()
                     .foregroundStyle(GravityColor.textTertiary)
                     .lineLimit(1)
@@ -88,7 +88,7 @@ struct MaxTestPanel: View {
             }
         } label: {
             Text(dueText)
-                .font(.footnote.weight(.semibold))
+                .font(.gravity(.footnote).weight(.semibold))
                 .foregroundStyle(isDue ? GravityColor.Status.warning : GravityColor.textSecondary)
                 .contentShape(.rect)
         }

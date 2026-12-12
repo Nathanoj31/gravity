@@ -28,7 +28,7 @@ struct DashboardEditor: View {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(tile.title)
                                     Text(tile.summary)
-                                        .font(.caption)
+                                        .font(.gravity(.caption))
                                         .foregroundStyle(GravityColor.textSecondary)
                                 }
                             }

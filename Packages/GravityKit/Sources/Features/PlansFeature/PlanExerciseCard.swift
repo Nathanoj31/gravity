@@ -48,7 +48,7 @@ struct PlanExerciseCard: View {
                     mutate { try repository.addSet(to: entry) }
                 } label: {
                     Label("Satz hinzufügen", systemImage: "plus")
-                        .font(.subheadline.weight(.semibold))
+                        .font(.gravity(.subheadline).weight(.semibold))
                         .frame(maxWidth: .infinity, minHeight: 40)
                         .contentShape(.rect)
                 }
@@ -69,10 +69,10 @@ struct PlanExerciseCard: View {
                     ExerciseThumbnail(entry: entry, size: 46)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(entry.exercise?.name ?? String(localized: "Gelöschte Übung"))
-                            .font(.headline)
+                            .font(.gravity(.headline))
                             .foregroundStyle(GravityColor.textPrimary)
                         Text(subtitle)
-                            .font(.subheadline)
+                            .font(.gravity(.subheadline))
                             .monospacedDigit()
                             .foregroundStyle(GravityColor.textSecondary)
                     }
@@ -80,7 +80,7 @@ struct PlanExerciseCard: View {
                     Spacer(minLength: GravitySpacing.xSmall)
                     if !isExpanded {
                         Image(systemName: "chevron.down")
-                            .font(.footnote.weight(.semibold))
+                            .font(.gravity(.footnote).weight(.semibold))
                             .foregroundStyle(GravityColor.textTertiary)
                     }
                 }
@@ -341,7 +341,7 @@ struct PlannedSetRow: View {
             }
             if !columns.showsWeight, !columns.showsReps {
                 Text(set.type.displayName)
-                    .font(.subheadline)
+                    .font(.gravity(.subheadline))
                     .foregroundStyle(GravityColor.textSecondary)
                     .frame(maxWidth: .infinity, minHeight: SetTableLayout.rowHeight)
             }

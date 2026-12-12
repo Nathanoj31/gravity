@@ -22,7 +22,7 @@ public struct SuggestionChip: View {
                 Text(title)
                     .lineLimit(1)
             }
-            .font(.footnote.weight(.semibold))
+            .font(.gravity(.footnote).weight(.semibold))
             .padding(.horizontal, GravitySpacing.small)
             .padding(.vertical, 6)
             .background(GravityColor.surfaceElevated, in: .capsule)
@@ -51,7 +51,7 @@ public struct RIRPicker: View {
     public var body: some View {
         HStack(spacing: 6) {
             Text("RIR")
-                .font(.caption.weight(.semibold))
+                .font(.gravity(.caption).weight(.semibold))
                 .foregroundStyle(GravityColor.textTertiary)
                 .padding(.trailing, 2)
                 .accessibilityLabel("Wiederholungen in Reserve")
@@ -68,7 +68,7 @@ public struct RIRPicker: View {
             onSelect(isSelected ? nil : option)
         } label: {
             Text(option == 4 ? "4+" : "\(option)")
-                .font(.subheadline.weight(.bold).monospacedDigit())
+                .font(.gravity(.subheadline).weight(.bold).monospacedDigit())
                 .foregroundStyle(isSelected ? GravityColor.background : GravityColor.textSecondary)
                 .frame(width: 38, height: 32)
                 .background(isSelected ? GravityColor.textPrimary : GravityColor.surfaceElevated, in: .capsule)

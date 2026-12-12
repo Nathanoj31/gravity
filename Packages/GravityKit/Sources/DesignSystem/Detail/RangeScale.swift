@@ -49,14 +49,14 @@ public struct RangeScale: View {
                             .overlay(alignment: .top) {
                                 if index == activeIndex {
                                     Image(systemName: "arrowtriangle.down.fill")
-                                        .font(.caption)
+                                        .font(.gravity(.caption))
                                         .foregroundStyle(GravityColor.textPrimary)
                                         .offset(y: -10)
                                         .accessibilityHidden(true)
                                 }
                             }
                         Text(bands[index].label)
-                            .font(.caption.weight(.medium))
+                            .font(.gravity(.caption).weight(.medium))
                             .monospacedDigit()
                             .foregroundStyle(GravityColor.textTertiary)
                             .lineLimit(1)
@@ -65,12 +65,12 @@ public struct RangeScale: View {
             }
             if let activeIndex {
                 Text("\(headline) \(Text(bands[activeIndex].name).foregroundStyle(bands[activeIndex].color))")
-                    .font(.title3.bold())
+                    .font(.gravity(.title3).bold())
                     .foregroundStyle(GravityColor.textPrimary)
             }
             if let detail {
                 Text(detail)
-                    .font(.subheadline.weight(.medium))
+                    .font(.gravity(.subheadline).weight(.medium))
                     .foregroundStyle(GravityColor.textSecondary)
             }
         }

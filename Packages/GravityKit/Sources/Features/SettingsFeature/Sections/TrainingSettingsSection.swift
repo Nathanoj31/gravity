@@ -187,7 +187,7 @@ private struct PlateAvailabilityGrid: View {
                     VStack(spacing: GravitySpacing.xxSmall) {
                         PlateDisc(weight: plate.weight, isAvailable: plate.pairs > 0, size: 52)
                         Text(plate.pairs == 0 ? String(localized: "aus") : "\(plate.pairs)×")
-                            .font(.caption.weight(.semibold))
+                            .font(.gravity(.caption).weight(.semibold))
                             .monospacedDigit()
                             .foregroundStyle(plate.pairs == 0 ? GravityColor.textTertiary : GravityColor.textSecondary)
                     }

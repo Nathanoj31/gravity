@@ -86,9 +86,9 @@ struct WeeklyReviewView: View {
             Spacer()
             VStack(spacing: 2) {
                 Text("KW \(calendar.component(.weekOfYear, from: start))")
-                    .font(.headline)
+                    .font(.gravity(.headline))
                 Text("\(GravityFormat.day(start)) – \(GravityFormat.day(end))")
-                    .font(.caption)
+                    .font(.gravity(.caption))
                     .foregroundStyle(GravityColor.textSecondary)
             }
             Spacer()
@@ -96,7 +96,7 @@ struct WeeklyReviewView: View {
                 .labelStyle(.iconOnly)
                 .disabled(weekOffset >= 0)
         }
-        .font(.title3)
+        .font(.gravity(.title3))
     }
 
     private func difference(_ value: Int) -> String {

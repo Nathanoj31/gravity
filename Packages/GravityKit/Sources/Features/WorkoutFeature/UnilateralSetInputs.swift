@@ -110,7 +110,7 @@ struct SideDifferenceChip: View {
     var body: some View {
         if let weaker = difference.weakerSide {
             Label(text(weaker), systemImage: "arrow.left.and.right")
-                .font(.footnote.weight(.semibold).monospacedDigit())
+                .font(.gravity(.footnote).weight(.semibold).monospacedDigit())
                 .foregroundStyle(difference.isNotable ? GravityColor.warning : GravityColor.textSecondary)
                 .padding(.horizontal, GravitySpacing.small)
                 .padding(.vertical, 5)

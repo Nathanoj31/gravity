@@ -65,7 +65,7 @@ struct MilestonesView: View {
                     "Skill-Abzeichen wie „Erster Muscle-up“ erscheinen, sobald du einen Skill trainierst.",
                     systemImage: "info.circle"
                 )
-                .font(.footnote)
+                .font(.gravity(.footnote))
                 .foregroundStyle(GravityColor.textSecondary)
             }
         }
@@ -92,11 +92,11 @@ private struct MilestonesHero: View {
             VStack(alignment: .leading, spacing: GravitySpacing.xSmall) {
                 HStack {
                     Text("Als Nächstes: \(next.definition.title)")
-                        .font(.subheadline.weight(.semibold))
+                        .font(.gravity(.subheadline).weight(.semibold))
                         .foregroundStyle(GravityColor.textPrimary)
                     Spacer()
                     Text(MilestoneText.progress(next))
-                        .font(.subheadline)
+                        .font(.gravity(.subheadline))
                         .monospacedDigit()
                         .foregroundStyle(GravityColor.textSecondary)
                 }
@@ -119,13 +119,13 @@ private struct MilestoneCell: View {
                 progress: milestone.progress
             )
             Text(milestone.definition.title)
-                .font(.footnote.weight(.semibold))
+                .font(.gravity(.footnote).weight(.semibold))
                 .foregroundStyle(milestone.isAchieved ? GravityColor.textPrimary : GravityColor.textSecondary)
                 .multilineTextAlignment(.center)
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
             Text(MilestoneText.status(milestone))
-                .font(.caption)
+                .font(.gravity(.caption))
                 .monospacedDigit()
                 .foregroundStyle(GravityColor.textTertiary)
                 .lineLimit(1)
@@ -152,15 +152,15 @@ private struct MilestoneDetailSheet: View {
                     size: 88
                 )
                 Text(milestone.definition.title)
-                    .font(.title3.bold())
+                    .font(.gravity(.title3).bold())
                     .foregroundStyle(GravityColor.textPrimary)
                     .multilineTextAlignment(.center)
                 Text(milestone.definition.detail)
-                    .font(.subheadline)
+                    .font(.gravity(.subheadline))
                     .foregroundStyle(GravityColor.textSecondary)
                     .multilineTextAlignment(.center)
                 Text(milestone.isAchieved ? MilestoneText.status(milestone) : "Stand: \(MilestoneText.progress(milestone))")
-                    .font(.subheadline.weight(.semibold))
+                    .font(.gravity(.subheadline).weight(.semibold))
                     .monospacedDigit()
                     .foregroundStyle(milestone.isAchieved ? milestone.definition.category.color : GravityColor.textPrimary)
                     .padding(.top, GravitySpacing.xxSmall)

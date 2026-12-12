@@ -47,7 +47,7 @@ public struct BadgeMedal: View {
                 }
             }
             Image(systemName: systemImage)
-                .font(.system(size: size * 0.38, weight: .semibold))
+                .font(.gravity(size: size * 0.38, weight: .semibold))
                 .foregroundStyle(isAchieved ? GravityColor.background : GravityColor.textTertiary)
                 .symbolRenderingMode(.monochrome)
         }

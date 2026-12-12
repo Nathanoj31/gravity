@@ -94,7 +94,7 @@ struct ExerciseProgressHero: View {
         TimeRangeBar(selection: $range)
         if selected == .oneRepMax {
             Text("1RM nach Epley aus Sätzen bis 12 Wiederholungen, umgerechnet auf die Referenz-Variante.")
-                .font(.footnote)
+                .font(.gravity(.footnote))
                 .foregroundStyle(GravityColor.textTertiary)
         }
     }
@@ -111,10 +111,10 @@ struct ExerciseProgressHero: View {
                     Text(item.value)
                         .foregroundStyle(GravityColor.textPrimary)
                 }
-                .font(.subheadline.weight(.semibold))
+                .font(.gravity(.subheadline).weight(.semibold))
                 if let trend = item.trend, range.range != .all {
                     Text("\(trend.text) \(range.range.previousTitle)")
-                        .font(.subheadline.weight(.semibold))
+                        .font(.gravity(.subheadline).weight(.semibold))
                         .foregroundStyle(trend.color)
                 }
             }
@@ -132,7 +132,7 @@ struct ExerciseProgressHero: View {
                     withAnimation(.snappy) { metric = item.rawValue }
                 } label: {
                     Text(item.shortTitle)
-                        .font(.footnote.weight(.semibold))
+                        .font(.gravity(.footnote).weight(.semibold))
                         .foregroundStyle(item == selected ? GravityColor.textPrimary : GravityColor.textTertiary)
                         .contentShape(.rect)
                 }
@@ -222,10 +222,10 @@ struct ExerciseHistoryPanels: View {
             ForEach(history.recentEntries()) { entry in
                 VStack(alignment: .leading, spacing: 4) {
                     Text(entry.workout.map { GravityFormat.day($0.startedAt) } ?? "")
-                        .font(.subheadline.weight(.semibold))
+                        .font(.gravity(.subheadline).weight(.semibold))
                         .foregroundStyle(GravityColor.textPrimary)
                     Text(summary(of: entry))
-                        .font(.footnote)
+                        .font(.gravity(.footnote))
                         .foregroundStyle(GravityColor.textSecondary)
                 }
             }

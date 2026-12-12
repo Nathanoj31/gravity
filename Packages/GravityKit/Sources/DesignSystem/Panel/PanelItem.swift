@@ -85,11 +85,11 @@ public struct PanelItem<Trailing: View>: View {
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.body)
+                    .font(.gravity(.body))
                     .foregroundStyle(GravityColor.textPrimary)
                 if let subtitle {
                     Text(subtitle)
-                        .font(.caption)
+                        .font(.gravity(.caption))
                         .foregroundStyle(GravityColor.textSecondary)
                 }
             }
@@ -113,7 +113,7 @@ public struct PanelChevron: View {
 
     public var body: some View {
         Image(systemName: "chevron.right")
-            .font(.footnote.weight(.semibold))
+            .font(.gravity(.footnote).weight(.semibold))
             .foregroundStyle(GravityColor.textTertiary)
             .accessibilityHidden(true)
     }
@@ -140,7 +140,7 @@ public struct PanelNote: View {
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
-        .font(.footnote)
+        .font(.gravity(.footnote))
         .foregroundStyle(color)
     }
 }
@@ -161,7 +161,7 @@ public struct StatusChip: View {
 
     public var body: some View {
         Label(title, systemImage: systemImage)
-            .font(.caption.weight(.semibold))
+            .font(.gravity(.caption).weight(.semibold))
             .lineLimit(1)
             .foregroundStyle(isActive ? color : GravityColor.textSecondary)
             .padding(.horizontal, 10)

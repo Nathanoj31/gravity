@@ -39,14 +39,14 @@ struct WrappedTopExercisesPage: View {
     private func row(rank: Int, exercise: YearInReview.ExerciseHighlight) -> some View {
         HStack(spacing: GravitySpacing.medium) {
             Text("\(rank)")
-                .font(.system(size: 40, weight: .black).width(.condensed))
+                .font(.gravity(size: 40, weight: .black).width(.condensed))
                 .frame(width: 44, alignment: .leading)
             VStack(alignment: .leading, spacing: 2) {
                 Text(exercise.name)
-                    .font(.title3.weight(.heavy))
+                    .font(.gravity(.title3).weight(.heavy))
                     .lineLimit(1)
                 Text(detail(exercise))
-                    .font(.footnote.weight(.semibold))
+                    .font(.gravity(.footnote).weight(.semibold))
                     .opacity(0.7)
             }
             Spacer(minLength: 0)
@@ -223,7 +223,7 @@ struct WrappedPersonaPage: View {
             Spacer()
             StoryEyebrow(text: "Dein Gravity-Typ \(String(context.review.year))", isActive: context.isActive)
             Text(persona.emoji)
-                .font(.system(size: 120))
+                .font(.gravity(size: 120))
                 .scaleEffect(context.isActive ? 1 : 0.3)
                 .rotationEffect(.degrees(context.isActive ? 0 : -30))
                 .animation(.spring(duration: 0.9, bounce: 0.5).delay(0.2), value: context.isActive)

@@ -107,7 +107,7 @@ private struct ExerciseDragPreview: View {
         HStack(spacing: GravitySpacing.small) {
             ExerciseThumbnail(entry: entry, size: 32)
             Text(entry.exercise?.name ?? String(localized: "Übung"))
-                .font(.subheadline.weight(.semibold))
+                .font(.gravity(.subheadline).weight(.semibold))
                 .foregroundStyle(GravityColor.textPrimary)
                 .lineLimit(1)
         }
@@ -126,7 +126,7 @@ struct SupersetDropOverlay: View {
             .background(GravityColor.strength.opacity(0.08), in: .rect(cornerRadius: GravityRadius.tile, style: .continuous))
             .overlay(alignment: .top) {
                 Label("Als Supersatz verbinden", systemImage: "link")
-                    .font(.footnote.weight(.semibold))
+                    .font(.gravity(.footnote).weight(.semibold))
                     .foregroundStyle(GravityColor.textPrimary)
                     .padding(.horizontal, GravitySpacing.small)
                     .padding(.vertical, 6)
@@ -237,7 +237,7 @@ struct SwapExerciseSheet: View {
                 Section {
                     if replacements.isEmpty {
                         Text("Keine Ersatzübung gefunden. Hinterlege Alternativen in der Übung oder gib ihr primäre Muskeln.")
-                            .font(.footnote)
+                            .font(.gravity(.footnote))
                             .foregroundStyle(GravityColor.textSecondary)
                     }
                     ForEach(replacements) { exercise in
@@ -286,7 +286,7 @@ struct SwapExerciseSheet: View {
     private func row(title: String, subtitle: String, systemImage: String) -> some View {
         HStack(spacing: GravitySpacing.small) {
             Image(systemName: systemImage)
-                .font(.headline)
+                .font(.gravity(.headline))
                 .foregroundStyle(GravityColor.textPrimary)
                 .frame(width: 40, height: 40)
                 .background(GravityColor.surfaceElevated, in: .circle)
@@ -294,7 +294,7 @@ struct SwapExerciseSheet: View {
                 Text(title)
                     .foregroundStyle(GravityColor.textPrimary)
                 Text(subtitle)
-                    .font(.caption)
+                    .font(.gravity(.caption))
                     .foregroundStyle(GravityColor.textSecondary)
             }
             Spacer(minLength: 0)
@@ -309,7 +309,7 @@ struct SwapExerciseSheet: View {
                 Text(name)
                     .foregroundStyle(GravityColor.textPrimary)
                 Text(detail)
-                    .font(.caption)
+                    .font(.gravity(.caption))
                     .foregroundStyle(GravityColor.textSecondary)
             }
             Spacer(minLength: 0)

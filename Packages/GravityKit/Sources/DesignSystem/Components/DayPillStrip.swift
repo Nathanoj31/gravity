@@ -78,7 +78,7 @@ public struct DayPillStrip: View {
     private func cell(_ day: Day) -> some View {
         VStack(spacing: 6) {
             Text(day.weekday)
-                .font(.caption.weight(.semibold))
+                .font(.gravity(.caption).weight(.semibold))
                 .foregroundStyle(day.isToday ? GravityColor.textPrimary : GravityColor.textTertiary)
             circle(day)
         }
@@ -108,11 +108,11 @@ public struct DayPillStrip: View {
             }
             if day.isRestDay && day.workouts == 0 && !day.hasHomeActivity {
                 Image(systemName: "moon.fill")
-                    .font(.footnote.weight(.bold))
+                    .font(.gravity(.footnote).weight(.bold))
                     .foregroundStyle(GravityColor.textSecondary)
             } else {
                 Text("\(day.dayOfMonth)")
-                    .font(.headline)
+                    .font(.gravity(.headline))
                     .monospacedDigit()
                     .foregroundStyle(dateColor(day))
             }

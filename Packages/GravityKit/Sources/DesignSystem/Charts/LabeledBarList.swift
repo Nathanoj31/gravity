@@ -37,12 +37,12 @@ public struct LabeledBarList: View {
                 VStack(alignment: .leading, spacing: 6) {
                     HStack(alignment: .firstTextBaseline, spacing: GravitySpacing.xSmall) {
                         Text(row.label)
-                            .font(.subheadline)
+                            .font(.gravity(.subheadline))
                             .foregroundStyle(GravityColor.textPrimary)
                             .lineLimit(2)
                         Spacer(minLength: GravitySpacing.xSmall)
                         Text(row.value)
-                            .font(.subheadline.weight(.semibold))
+                            .font(.gravity(.subheadline).weight(.semibold))
                             .monospacedDigit()
                             .foregroundStyle(GravityColor.textSecondary)
                             .fixedSize()

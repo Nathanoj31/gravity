@@ -16,7 +16,7 @@ struct GtGCard: View {
             HStack(alignment: .lastTextBaseline, spacing: GravitySpacing.small) {
                 count
                 Text(detail)
-                    .font(.footnote)
+                    .font(.gravity(.footnote))
                     .foregroundStyle(GravityColor.textSecondary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
@@ -38,17 +38,17 @@ struct GtGCard: View {
         } label: {
             HStack {
                 Text("GtG heute")
-                    .font(.headline)
+                    .font(.gravity(.headline))
                     .foregroundStyle(GravityColor.textPrimary)
                 Spacer()
                 if progress.isComplete {
                     Text("Geschafft")
-                        .font(.footnote.weight(.semibold))
+                        .font(.gravity(.footnote).weight(.semibold))
                         .foregroundStyle(GravityColor.Status.success)
                 }
                 if settings.exerciseID != nil {
                     Image(systemName: "chevron.right")
-                        .font(.footnote.weight(.semibold))
+                        .font(.gravity(.footnote).weight(.semibold))
                         .foregroundStyle(GravityColor.textTertiary)
                 }
             }
@@ -60,9 +60,9 @@ struct GtGCard: View {
     private var count: some View {
         let done = Text("\(progress.done)")
             .foregroundStyle(progress.isComplete ? GravityColor.Status.success : GravityColor.textPrimary)
-        let target = Text("/\(progress.target)").font(.title2.weight(.semibold)).foregroundStyle(GravityColor.textTertiary)
+        let target = Text("/\(progress.target)").font(.gravity(.title2).weight(.semibold)).foregroundStyle(GravityColor.textTertiary)
         return Text("\(done)\(target)")
-            .font(.system(size: 34, weight: .bold))
+            .font(.gravity(size: 34, weight: .bold))
             .monospacedDigit()
             .contentTransition(.numericText())
             .accessibilityLabel(Text("\(progress.done) von \(progress.target) Sätzen"))
@@ -75,7 +75,7 @@ struct GtGCard: View {
                     onAction(.undoGtGSet)
                 } label: {
                     Image(systemName: "minus")
-                        .font(.body.weight(.bold))
+                        .font(.gravity(.body).weight(.bold))
                         .foregroundStyle(GravityColor.textPrimary)
                         .frame(width: 40, height: 40)
                         .background(GravityColor.surfaceElevated, in: .circle)
@@ -87,7 +87,7 @@ struct GtGCard: View {
                 onAction(.logGtGSet)
             } label: {
                 Text("+1")
-                    .font(.headline)
+                    .font(.gravity(.headline))
                     .foregroundStyle(GravityColor.textPrimary)
                     .frame(width: 64, height: 40)
                     .background(progress.isComplete ? GravityColor.surfaceElevated : GravityColor.Action.primary, in: .capsule)

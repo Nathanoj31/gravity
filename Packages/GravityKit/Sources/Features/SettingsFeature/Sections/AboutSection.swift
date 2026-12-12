@@ -21,10 +21,10 @@ struct SettingsHeader: View {
                 ProfileAvatar(size: 52)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(displayName)
-                        .font(.headline)
+                        .font(.gravity(.headline))
                         .foregroundStyle(GravityColor.textPrimary)
                     Text(summary)
-                        .font(.subheadline)
+                        .font(.gravity(.subheadline))
                         .foregroundStyle(GravityColor.textSecondary)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)

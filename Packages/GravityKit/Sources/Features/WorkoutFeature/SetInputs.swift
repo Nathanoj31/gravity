@@ -124,7 +124,7 @@ struct CardioInputs: View {
                 }
                 .padding(.top, GravitySpacing.xxSmall)
             }
-            .font(.footnote)
+            .font(.gravity(.footnote))
             .foregroundStyle(GravityColor.textSecondary)
         }
     }
@@ -132,7 +132,7 @@ struct CardioInputs: View {
     private func field(_ metric: MetricKind, _ keyPath: WritableKeyPath<SetValues, Double?>) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(metric.unit.isEmpty ? metric.title : "\(metric.title) (\(metric.unit))")
-                .font(.caption2)
+                .font(.gravity(.caption2))
                 .foregroundStyle(GravityColor.textTertiary)
             ValueField(
                 metric,
@@ -149,7 +149,7 @@ struct CardioInputs: View {
     private var levelField: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(MetricKind.level.title)
-                .font(.caption2)
+                .font(.gravity(.caption2))
                 .foregroundStyle(GravityColor.textTertiary)
             ValueField(
                 .level,
@@ -171,7 +171,7 @@ struct HoldTimerButton: View {
     var body: some View {
         Button(action: action) {
             Label("Halten", systemImage: "stopwatch")
-                .font(.subheadline.weight(.semibold))
+                .font(.gravity(.subheadline).weight(.semibold))
                 .foregroundStyle(GravityColor.textPrimary)
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .background(GravityColor.surfaceElevated, in: .rect(cornerRadius: GravityRadius.icon, style: .continuous))

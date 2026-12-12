@@ -17,7 +17,7 @@ struct SkillNode: View {
                     .fill(GravityColor.accent)
                     .shadow(color: GravityColor.accent.opacity(0.7), radius: size / 4)
                 Image(systemName: "star.fill")
-                    .font(.system(size: size * 0.42, weight: .bold))
+                    .font(.gravity(size: size * 0.42, weight: .bold))
                     .foregroundStyle(.white)
             case .current:
                 Circle()

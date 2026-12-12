@@ -41,11 +41,11 @@ public struct GravityCardStack<Content: View>: View {
 #Preview {
     GravityCardStack {
         GravityCard {
-            Text("Push").font(.headline)
+            Text("Push").font(.gravity(.headline))
             Text("6 Übungen · zuletzt vor 3 Tagen").foregroundStyle(GravityColor.textSecondary)
         }
         GravityCard {
-            Text("Pull").font(.headline)
+            Text("Pull").font(.gravity(.headline))
             Text("5 Übungen · zuletzt vor 5 Tagen").foregroundStyle(GravityColor.textSecondary)
         }
     }

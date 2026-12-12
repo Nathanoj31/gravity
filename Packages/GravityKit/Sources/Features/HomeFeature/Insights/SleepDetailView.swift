@@ -152,7 +152,7 @@ struct SleepDetailView: View {
                             )
                             .frame(width: 48, alignment: .trailing)
                     }
-                    .font(.caption.monospacedDigit())
+                    .font(.gravity(.caption).monospacedDigit())
                 }
                 hourAxis(domain)
             }
@@ -175,7 +175,7 @@ struct SleepDetailView: View {
             .frame(height: 12)
             Color.clear.frame(width: 48, height: 1)
         }
-        .font(.caption2)
+        .font(.gravity(.caption2))
         .foregroundStyle(GravityColor.textTertiary)
     }
 
@@ -208,14 +208,14 @@ struct SleepDetailView: View {
                     "\(GravityFormat.count(performance.rested.trainings, "Training", "Trainings")) nach ≥ 7 h, "
                         + "\(GravityFormat.count(performance.short.trainings, "Training", "Trainings")) nach < 7 h"
                 )
-                .font(.caption)
+                .font(.gravity(.caption))
                 .foregroundStyle(GravityColor.textTertiary)
             } else {
                 Text(
                     "Noch zu wenig Trainings für einen Vergleich: Es braucht je mindestens 2 nach gutem und nach kurzem Schlaf. "
                         + "Ein längerer Zeitraum hilft."
                 )
-                .font(.subheadline)
+                .font(.gravity(.subheadline))
                 .foregroundStyle(GravityColor.textSecondary)
             }
         }
@@ -230,7 +230,7 @@ struct SleepDetailView: View {
         let top = max(rested, short, 1)
         return VStack(alignment: .leading, spacing: GravitySpacing.xSmall) {
             Text(title)
-                .font(.subheadline.weight(.medium))
+                .font(.gravity(.subheadline).weight(.medium))
                 .foregroundStyle(GravityColor.textSecondary)
             comparisonBar("≥ 7 h", value: rested, share: rested / top, opacity: 1, format: format)
             comparisonBar("< 7 h", value: short, share: short / top, opacity: 0.55, format: format)
@@ -246,12 +246,12 @@ struct SleepDetailView: View {
     ) -> some View {
         HStack(spacing: GravitySpacing.xSmall) {
             Text(label)
-                .font(.caption)
+                .font(.gravity(.caption))
                 .foregroundStyle(GravityColor.textTertiary)
                 .frame(width: 40, alignment: .leading)
             GoalBar(share: share, color: GravityColor.Data.strength.opacity(opacity))
             Text(format(value))
-                .font(.subheadline.weight(.semibold).monospacedDigit())
+                .font(.gravity(.subheadline).weight(.semibold).monospacedDigit())
                 .frame(width: 76, alignment: .trailing)
         }
     }

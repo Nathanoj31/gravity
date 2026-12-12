@@ -217,26 +217,26 @@ private struct SummaryHero: View {
     var body: some View {
         VStack(spacing: GravitySpacing.xSmall) {
             Image(systemName: "hands.clap.fill")
-                .font(.system(size: 52))
+                .font(.gravity(size: 52))
                 .foregroundStyle(GravityColor.Data.strength)
                 .padding(.bottom, GravitySpacing.xxSmall)
                 .accessibilityHidden(true)
             Text(summary.title)
-                .font(.title.bold())
+                .font(.gravity(.title).bold())
                 .foregroundStyle(GravityColor.textPrimary)
                 .multilineTextAlignment(.center)
             Text("\(GravityFormat.day(summary.startedAt)) · \(GravityFormat.time(summary.startedAt))")
-                .font(.subheadline)
+                .font(.gravity(.subheadline))
                 .foregroundStyle(GravityColor.textSecondary)
             Text(GravityFormat.duration(summary.duration))
-                .font(.system(size: 52, weight: .bold, design: .rounded))
+                .font(.gravity(size: 52, weight: .bold, design: .rounded))
                 .monospacedDigit()
                 .foregroundStyle(GravityColor.textPrimary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
                 .padding(.top, GravitySpacing.xSmall)
             Label("Im Verlauf gesichert", systemImage: "checkmark.circle.fill")
-                .font(.footnote.weight(.semibold))
+                .font(.gravity(.footnote).weight(.semibold))
                 .foregroundStyle(GravityColor.textSecondary)
         }
         .frame(maxWidth: .infinity)
@@ -259,24 +259,24 @@ private struct SummaryScoreCard: View {
                     .stroke(GravityColor.Data.strength, style: StrokeStyle(lineWidth: 8, lineCap: .round))
                     .rotationEffect(.degrees(-90))
                 Text("\(score)")
-                    .font(.system(.title2, design: .rounded).weight(.bold))
+                    .font(.gravity(.title2, design: .rounded).weight(.bold))
                     .monospacedDigit()
                     .foregroundStyle(GravityColor.textPrimary)
             }
             .frame(width: 64, height: 64)
             VStack(alignment: .leading, spacing: 2) {
                 Text("Session-Score")
-                    .font(.headline)
+                    .font(.gravity(.headline))
                     .foregroundStyle(GravityColor.textPrimary)
                 Text(rating)
-                    .font(.subheadline)
+                    .font(.gravity(.subheadline))
                     .foregroundStyle(GravityColor.textSecondary)
                 if records > 0 {
                     Label(
                         records == 1 ? String(localized: "1 neue Bestleistung") : String(localized: "\(records) neue Bestleistungen"),
                         systemImage: "trophy.fill"
                     )
-                    .font(.subheadline.weight(.semibold))
+                    .font(.gravity(.subheadline).weight(.semibold))
                     .foregroundStyle(GravityColor.Data.records)
                     .padding(.top, 2)
                 }
@@ -304,7 +304,7 @@ private struct SummaryMilestones: View {
     var body: some View {
         VStack(alignment: .leading, spacing: GravitySpacing.small) {
             Text(milestones.count == 1 ? "Neues Abzeichen" : "Neue Abzeichen")
-                .font(.headline)
+                .font(.gravity(.headline))
                 .foregroundStyle(GravityColor.textPrimary)
             ForEach(milestones) { milestone in
                 HStack(spacing: GravitySpacing.small) {
@@ -316,10 +316,10 @@ private struct SummaryMilestones: View {
                     )
                     VStack(alignment: .leading, spacing: 2) {
                         Text(milestone.definition.title)
-                            .font(.subheadline.weight(.semibold))
+                            .font(.gravity(.subheadline).weight(.semibold))
                             .foregroundStyle(GravityColor.textPrimary)
                         Text(milestone.definition.detail)
-                            .font(.caption)
+                            .font(.gravity(.caption))
                             .foregroundStyle(GravityColor.textSecondary)
                     }
                     Spacer(minLength: 0)
@@ -338,19 +338,19 @@ private struct ShortSessionNote: View {
     var body: some View {
         HStack(alignment: .top, spacing: GravitySpacing.small) {
             Image(systemName: "stopwatch")
-                .font(.title3)
+                .font(.gravity(.title3))
                 .foregroundStyle(GravityColor.textSecondary)
                 .frame(width: 28)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text("Kurze Einheit")
-                    .font(.headline)
+                    .font(.gravity(.headline))
                     .foregroundStyle(GravityColor.textPrimary)
                 Text(
                     "Unter 5 Minuten gibt es keinen Session-Score und keine Bestleistungen-Feier. "
                         + "War es nur ein Test, kannst du das Training im Verlauf löschen."
                 )
-                    .font(.subheadline)
+                    .font(.gravity(.subheadline))
                     .foregroundStyle(GravityColor.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -387,17 +387,17 @@ struct LockerReminder: View {
     var body: some View {
         HStack(spacing: GravitySpacing.medium) {
             Image(systemName: "lock.open.fill")
-                .font(.system(size: 26, weight: .semibold))
+                .font(.gravity(size: 26, weight: .semibold))
                 .foregroundStyle(GravityColor.textPrimary)
                 .frame(width: 56, height: 56)
                 .background(GravityColor.surfaceElevated, in: .rect(cornerRadius: GravityRadius.quickAccess, style: .continuous))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 0) {
                 Text("Dein Spind")
-                    .font(.subheadline.weight(.semibold))
+                    .font(.gravity(.subheadline).weight(.semibold))
                     .foregroundStyle(GravityColor.textSecondary)
                 Text(number)
-                    .font(.system(size: 48, weight: .bold, design: .rounded))
+                    .font(.gravity(size: 48, weight: .bold, design: .rounded))
                     .monospacedDigit()
                     .foregroundStyle(GravityColor.textPrimary)
             }

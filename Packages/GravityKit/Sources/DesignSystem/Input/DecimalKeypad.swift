@@ -80,7 +80,7 @@ public struct DecimalKeypad: View {
     ) -> some View {
         Button(action: action) {
             label
-                .font(.system(size: 26, weight: .semibold, design: .rounded))
+                .font(.gravity(size: 26, weight: .semibold, design: .rounded))
                 .foregroundStyle(isSecondary ? GravityColor.textSecondary : GravityColor.textPrimary)
                 .frame(maxWidth: .infinity, minHeight: 56)
                 .background(
@@ -126,20 +126,20 @@ public struct BigValueDisplay: View {
         VStack(spacing: GravitySpacing.xSmall) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(text.isEmpty ? placeholder : text)
-                    .font(.system(size: 64, weight: .bold))
+                    .font(.gravity(size: 64, weight: .bold))
                     .monospacedDigit()
                     .foregroundStyle(text.isEmpty ? GravityColor.textTertiary : GravityColor.textPrimary)
                     .contentTransition(.numericText())
                     .animation(.snappy, value: text)
                 Text(unit)
-                    .font(.title2.weight(.semibold))
+                    .font(.gravity(.title2).weight(.semibold))
                     .foregroundStyle(GravityColor.textSecondary)
             }
             .lineLimit(1)
             .minimumScaleFactor(0.5)
             if let caption {
                 Text(caption)
-                    .font(.subheadline)
+                    .font(.gravity(.subheadline))
                     .foregroundStyle(GravityColor.textSecondary)
             }
         }

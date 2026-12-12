@@ -54,13 +54,13 @@ private struct StageRow: View {
             SkillNode(state: progress.state, progress: progress.progress, size: 26)
             VStack(alignment: .leading, spacing: 2) {
                 Text(progress.stage.name)
-                    .font(.body.weight(.semibold))
+                    .font(.gravity(.body).weight(.semibold))
                     .foregroundStyle(progress.state == .locked ? GravityColor.textSecondary : GravityColor.textPrimary)
                 Text(detail)
-                    .font(.footnote)
+                    .font(.gravity(.footnote))
                     .foregroundStyle(GravityColor.textSecondary)
                 Text(SkillText.state(progress.state))
-                    .font(.caption.weight(.semibold))
+                    .font(.gravity(.caption).weight(.semibold))
                     .foregroundStyle(progress.state.isAchieved ? GravityColor.highlight : GravityColor.textTertiary)
             }
             Spacer(minLength: GravitySpacing.xSmall)

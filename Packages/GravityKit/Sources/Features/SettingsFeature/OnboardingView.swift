@@ -48,7 +48,7 @@ public struct OnboardingView: View {
                 if isReplay {
                     Button("Schließen", systemImage: "xmark") { onFinish() }
                         .labelStyle(.iconOnly)
-                        .font(.headline)
+                        .font(.gravity(.headline))
                         .foregroundStyle(GravityColor.textSecondary)
                         .padding(GravitySpacing.xSmall)
                         .background(GravityColor.surface, in: .circle)
@@ -107,7 +107,7 @@ public struct OnboardingView: View {
             HStack {
                 TextField("Gewicht", value: $bodyWeight, format: .number.locale(GravityFormat.locale))
                     .keyboardType(.decimalPad)
-                    .font(.title.weight(.semibold))
+                    .font(.gravity(.title).weight(.semibold))
                     .monospacedDigit()
                 Text(weightUnit.symbol).foregroundStyle(GravityColor.textSecondary)
             }
@@ -183,17 +183,17 @@ public struct OnboardingView: View {
     private func page(_ title: String, systemImage: String, text: String) -> some View {
         VStack(alignment: .leading, spacing: GravitySpacing.small) {
             Image(systemName: systemImage)
-                .font(.system(size: 30, weight: .semibold))
+                .font(.gravity(size: 30, weight: .semibold))
                 .foregroundStyle(GravityColor.textPrimary)
                 .frame(width: 68, height: 68)
                 .background(GravityColor.accent.gradient, in: .rect(cornerRadius: 20, style: .continuous))
                 .padding(.bottom, GravitySpacing.xSmall)
                 .accessibilityHidden(true)
             Text(title)
-                .font(.largeTitle.bold())
+                .font(.gravity(.largeTitle).bold())
                 .foregroundStyle(GravityColor.textPrimary)
             Text(text)
-                .font(.body)
+                .font(.gravity(.body))
                 .foregroundStyle(GravityColor.textSecondary)
         }
     }

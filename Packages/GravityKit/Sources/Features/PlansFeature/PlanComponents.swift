@@ -20,7 +20,7 @@ struct PlanRow: View {
             HStack(spacing: GravitySpacing.small) {
                 Button(action: onOpen) {
                     Text(plan.name)
-                        .font(.headline)
+                        .font(.gravity(.headline))
                         .foregroundStyle(GravityColor.textPrimary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .contentShape(.rect)
@@ -40,7 +40,7 @@ struct PlanRow: View {
                         MesocycleProgress(mesocycle: mesocycle, currentIndex: index, showsLabel: false)
                     }
                     Text(footer)
-                        .font(.caption.weight(.semibold))
+                        .font(.gravity(.caption).weight(.semibold))
                         .foregroundStyle(GravityColor.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -58,7 +58,7 @@ struct PlanRow: View {
         let days = plan.orderedDays
         if days.isEmpty {
             Text("Noch keine Trainingstage")
-                .font(.footnote)
+                .font(.gravity(.footnote))
                 .foregroundStyle(GravityColor.textSecondary)
         } else {
             let lastDayID = plan.lastWorkout?.planDay?.id
@@ -101,12 +101,12 @@ struct PlanDayChip: View {
         HStack(spacing: 4) {
             if state == .done {
                 Image(systemName: "checkmark")
-                    .font(.caption2.weight(.bold))
+                    .font(.gravity(.caption2).weight(.bold))
             }
             Text(state == .next ? String(localized: "\(name) · als Nächstes") : name)
                 .lineLimit(1)
         }
-        .font(.footnote.weight(.semibold))
+        .font(.gravity(.footnote).weight(.semibold))
         .foregroundStyle(state == .next ? GravityColor.background : GravityColor.textSecondary)
         .padding(.horizontal, 11)
         .padding(.vertical, 6)
@@ -137,7 +137,7 @@ struct MesocycleProgress: View {
             }
             if showsLabel {
                 Text(Self.label(weeks: weeks, index: currentIndex))
-                    .font(.caption.weight(.semibold))
+                    .font(.gravity(.caption).weight(.semibold))
                     .foregroundStyle(GravityColor.textSecondary)
             }
         }
@@ -202,7 +202,7 @@ struct TemplateRow: View {
         HStack(spacing: GravitySpacing.small) {
             VStack(alignment: .leading, spacing: 6) {
                 Text(template.name)
-                    .font(.headline)
+                    .font(.gravity(.headline))
                     .foregroundStyle(GravityColor.textPrimary)
                 // Muskel-Icons statt Namensliste (Variante 7A, 09.12.2026).
                 HStack(spacing: 5) {
@@ -215,7 +215,7 @@ struct TemplateRow: View {
                         )
                     }
                     Text(GravityFormat.count(exercises.count, "Übung", "Übungen"))
-                        .font(.caption)
+                        .font(.gravity(.caption))
                         .foregroundStyle(GravityColor.textSecondary)
                         .padding(.leading, 2)
                 }
@@ -223,7 +223,7 @@ struct TemplateRow: View {
             Spacer(minLength: 0)
             Button(action: onStart) {
                 Text("Starten")
-                    .font(.subheadline.weight(.semibold))
+                    .font(.gravity(.subheadline).weight(.semibold))
                     .foregroundStyle(GravityColor.textPrimary)
                     .padding(.horizontal, GravitySpacing.small)
                     .frame(minHeight: 36)
@@ -351,7 +351,7 @@ struct MesocyclePanel: View {
                         )
                     }
                 }
-                .font(.body.weight(.semibold))
+                .font(.gravity(.body).weight(.semibold))
             }
         }
     }

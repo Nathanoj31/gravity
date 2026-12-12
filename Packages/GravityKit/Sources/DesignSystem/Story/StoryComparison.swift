@@ -46,7 +46,7 @@ public struct StoryEmojiPile: View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 8), alignment: .leading, spacing: 4) {
             ForEach(0..<shown, id: \.self) { index in
                 Text(emoji)
-                    .font(.system(size: 30))
+                    .font(.gravity(size: 30))
                     .scaleEffect(isActive ? 1 : 0.2)
                     .opacity(isActive ? 1 : 0)
                     .animation(.spring(duration: 0.5, bounce: 0.5).delay(0.7 + Double(index) * 0.04), value: isActive)

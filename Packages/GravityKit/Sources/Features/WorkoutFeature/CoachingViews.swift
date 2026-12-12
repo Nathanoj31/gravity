@@ -17,7 +17,7 @@ struct CoachingHints: View {
             }
             if entry.skippedBecauseBusy {
                 Label("Nach hinten geschoben, Gerät war belegt", systemImage: "clock.arrow.2.circlepath")
-                    .font(.footnote)
+                    .font(.gravity(.footnote))
                     .foregroundStyle(GravityColor.textSecondary)
             }
             if editor.needsCalibration(entry) {
@@ -37,10 +37,10 @@ struct CoachingHints: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
                 Text("Ziel heute: \(GravityFormat.weight(suggestion.weight)) × \(suggestion.reps)")
-                    .font(.subheadline.weight(.semibold))
+                    .font(.gravity(.subheadline).weight(.semibold))
                     .foregroundStyle(GravityColor.textPrimary)
                 Text(suggestion.explanation)
-                    .font(.caption)
+                    .font(.gravity(.caption))
                     .foregroundStyle(GravityColor.textSecondary)
             }
         }
@@ -52,15 +52,15 @@ struct CoachingHints: View {
         switch editor.calibrationStep(for: entry) {
         case .tryWeight(let weight):
             Label("Kalibrierung: nächster Test-Satz mit \(GravityFormat.weight(weight))", systemImage: "scope")
-                .font(.footnote.weight(.medium))
+                .font(.gravity(.footnote).weight(.medium))
                 .foregroundStyle(GravityColor.strength)
         case .done(let weight):
             Label("Startgewicht gefunden: \(GravityFormat.weight(weight))", systemImage: "checkmark.circle")
-                .font(.footnote.weight(.medium))
+                .font(.gravity(.footnote).weight(.medium))
                 .foregroundStyle(GravityColor.recovery)
         case nil:
             Label("Neu hier: leicht starten und nach jedem Satz den RIR angeben, dann schlägt Gravity das nächste Gewicht vor.", systemImage: "scope")
-                .font(.footnote)
+                .font(.gravity(.footnote))
                 .foregroundStyle(GravityColor.textSecondary)
         }
     }
@@ -111,10 +111,10 @@ private struct PainHint: View {
         Label {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Schmerz: \(note.locationName) (Stärke \(note.severity)/5)")
-                    .font(.footnote.weight(.semibold))
+                    .font(.gravity(.footnote).weight(.semibold))
                 if !note.text.isEmpty {
                     Text(note.text)
-                        .font(.caption)
+                        .font(.gravity(.caption))
                         .foregroundStyle(GravityColor.textSecondary)
                 }
             }
@@ -158,15 +158,15 @@ struct PlateSheet: View {
             VStack(spacing: GravitySpacing.large) {
                 VStack(spacing: GravitySpacing.xSmall) {
                     Text(GravityFormat.weight(load.total))
-                        .font(.system(size: 44, weight: .bold).monospacedDigit())
+                        .font(.gravity(size: 44, weight: .bold).monospacedDigit())
                     Text("Stange \(GravityFormat.weight(calculator.barWeight)) + je Seite \(sideText)")
-                        .font(.footnote)
+                        .font(.gravity(.footnote))
                         .foregroundStyle(GravityColor.textSecondary)
                 }
                 plateButtons
                 if !plates.isEmpty {
                     Button("Zurücksetzen", systemImage: "arrow.uturn.backward") { plates = [] }
-                        .font(.subheadline)
+                        .font(.gravity(.subheadline))
                 }
                 Spacer()
             }
@@ -201,9 +201,9 @@ struct PlateSheet: View {
                 } label: {
                     VStack(spacing: 2) {
                         Text(GravityFormat.number(stock.weight))
-                            .font(.headline.monospacedDigit())
+                            .font(.gravity(.headline).monospacedDigit())
                         Text(used > 0 ? "×\(used)" : " ")
-                            .font(.caption2)
+                            .font(.gravity(.caption2))
                     }
                     .frame(maxWidth: .infinity, minHeight: 56)
                 }

@@ -6,6 +6,7 @@ public struct GravityPanel<Content: View>: View {
     private let title: String?
     private let footer: String?
     private let content: Content
+    @Environment(\.surfaceStyle) private var surfaceStyle
 
     public init(_ title: String? = nil, footer: String? = nil, @ViewBuilder content: () -> Content) {
         self.title = title
@@ -26,7 +27,8 @@ public struct GravityPanel<Content: View>: View {
                             PanelDivider()
                         }
                         subview
-                            .padding(.horizontal, GravitySpacing.medium)
+                            // Ohne Rahmen laufen die Zeilen bündig mit dem Abschnittstitel.
+                            .padding(.horizontal, isFlush ? 0 : GravitySpacing.medium)
                             .padding(.vertical, GravitySpacing.small)
                     }
                 }
@@ -36,23 +38,29 @@ public struct GravityPanel<Content: View>: View {
 
             if let footer {
                 Text(footer)
-                    .font(.footnote)
+                    .font(.gravity(.footnote))
                     .foregroundStyle(GravityColor.textTertiary)
                     .padding(.horizontal, GravitySpacing.xxSmall)
             }
         }
     }
+
+    private var isFlush: Bool {
+        surfaceStyle == .hairline || surfaceStyle == .accentStroke
+    }
 }
 
-/// Feine Trennlinie innerhalb eines Panels, mit Einzug links.
+/// Feine Trennlinie innerhalb eines Panels, mit Einzug links (ohne Fläche ohne Einzug, etwas heller).
 public struct PanelDivider: View {
+    @Environment(\.surfaceStyle) private var surfaceStyle
+
     public init() {}
 
     public var body: some View {
         Rectangle()
-            .fill(GravityColor.hairline)
+            .fill(surfaceStyle.showsFill ? GravityColor.hairline : GravityColor.gridLine)
             .frame(height: 1)
-            .padding(.leading, GravitySpacing.medium)
+            .padding(.leading, surfaceStyle.showsFill || surfaceStyle == .cornerMarks ? GravitySpacing.medium : 0)
     }
 }
 
@@ -82,13 +90,13 @@ public struct PanelRow: View {
                     .foregroundStyle(GravityColor.textPrimary)
                 if let detail {
                     Text(detail)
-                        .font(.caption)
+                        .font(.gravity(.caption))
                         .foregroundStyle(GravityColor.textTertiary)
                 }
             }
             Spacer(minLength: GravitySpacing.xSmall)
             Text(value)
-                .font(.body.weight(.semibold))
+                .font(.gravity(.body).weight(.semibold))
                 .monospacedDigit()
                 .foregroundStyle(GravityColor.textPrimary)
                 .lineLimit(1)
@@ -161,7 +169,7 @@ public struct StatGrid: View {
                 TrendBadge(trend)
             } else if let detail = item.detail {
                 Text(detail)
-                    .font(.footnote)
+                    .font(.gravity(.footnote))
                     .foregroundStyle(GravityColor.textTertiary)
                     .lineLimit(2)
             }

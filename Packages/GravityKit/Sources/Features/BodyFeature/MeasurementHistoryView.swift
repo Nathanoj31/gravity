@@ -58,7 +58,7 @@ struct MeasurementHistoryView: View {
                 TimeRangeBar(selection: $range)
                 if range.range.isShiftable {
                     Text("Graue Linie: der Zeitraum davor")
-                        .font(.footnote)
+                        .font(.gravity(.footnote))
                         .foregroundStyle(GravityColor.textTertiary)
                 }
             }
@@ -152,7 +152,7 @@ struct MeasurementHistoryView: View {
                             .foregroundStyle(GravityColor.textPrimary)
                         if measurement.healthKitID != nil {
                             Image(systemName: "heart.fill")
-                                .font(.caption2)
+                                .font(.gravity(.caption2))
                                 .foregroundStyle(GravityColor.textSecondary)
                                 .accessibilityLabel("Mit Apple Health abgeglichen")
                         }

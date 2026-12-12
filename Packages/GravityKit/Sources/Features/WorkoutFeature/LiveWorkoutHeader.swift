@@ -26,7 +26,7 @@ struct LiveWorkoutHeader: View {
             HStack(alignment: .top, spacing: GravitySpacing.xSmall) {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(editor.workout.startedAt, style: .timer)
-                        .font(.system(size: 52, weight: .bold, design: .rounded))
+                        .font(.gravity(size: 52, weight: .bold, design: .rounded))
                         .monospacedDigit()
                         .foregroundStyle(GravityColor.textPrimary)
                         .lineLimit(1)
@@ -85,7 +85,7 @@ struct LiveWorkoutHeader: View {
                 .accessibilityHint(Text("Spindnummer ändern"))
             }
         }
-        .font(.headline)
+        .font(.gravity(.headline))
         .foregroundStyle(GravityColor.textSecondary)
     }
 
@@ -147,7 +147,7 @@ struct LiveWorkoutHeader: View {
                             .accessibilityLabel(Text("Volumen \(GravityFormat.volume(volume))"))
                     }
                 }
-                .font(.subheadline.weight(.semibold))
+                .font(.gravity(.subheadline).weight(.semibold))
                 .monospacedDigit()
                 .lineLimit(1)
                 if !groups.isEmpty {
@@ -220,7 +220,7 @@ struct CircleIconLabel: View {
 
     var body: some View {
         Image(systemName: systemImage)
-            .font(.body.weight(.semibold))
+            .font(.gravity(.body).weight(.semibold))
             .foregroundStyle(GravityColor.textPrimary)
             .frame(width: size, height: size)
             .background(GravityColor.surfaceElevated, in: .circle)

@@ -54,7 +54,7 @@ public struct PastWorkoutEditorView: View {
         let done = groups.count(where: \.isCompleted)
         return VStack(alignment: .leading, spacing: GravitySpacing.xxSmall) {
             Text(editor.workout.displayTitle)
-                .font(.largeTitle.bold())
+                .font(.gravity(.largeTitle).bold())
                 .foregroundStyle(GravityColor.textPrimary)
                 .lineLimit(2)
             Button {
@@ -64,10 +64,10 @@ public struct PastWorkoutEditorView: View {
                     Text(timeSummary)
                         .monospacedDigit()
                     Image(systemName: isEditingTime ? "chevron.up" : "pencil")
-                        .font(.footnote.weight(.semibold))
+                        .font(.gravity(.footnote).weight(.semibold))
                         .foregroundStyle(GravityColor.textTertiary)
                 }
-                .font(.headline)
+                .font(.gravity(.headline))
                 .foregroundStyle(GravityColor.textSecondary)
                 .contentShape(.rect)
             }
@@ -76,7 +76,7 @@ public struct PastWorkoutEditorView: View {
             if !exercises.isEmpty {
                 let exerciseText = GravityFormat.count(exercises.count, "Übung", "Übungen")
                 Text("\(exerciseText) · \(done) von \(GravityFormat.count(groups.count, "Satz", "Sätzen"))")
-                    .font(.subheadline)
+                    .font(.gravity(.subheadline))
                     .monospacedDigit()
                     .foregroundStyle(GravityColor.textSecondary)
             }

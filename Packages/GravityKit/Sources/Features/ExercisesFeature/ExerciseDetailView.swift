@@ -64,22 +64,22 @@ public struct ExerciseDetailView: View {
                 if !primary.isEmpty {
                     HStack(alignment: .firstTextBaseline, spacing: GravitySpacing.xxSmall) {
                         Text(MuscleSelectionView.summary(primary))
-                            .font(.subheadline.weight(.semibold))
+                            .font(.gravity(.subheadline).weight(.semibold))
                             .foregroundStyle(GravityColor.Data.strength)
                         if !secondary.isEmpty {
                             Text("· \(MuscleSelectionView.summary(secondary))")
-                                .font(.subheadline)
+                                .font(.gravity(.subheadline))
                                 .foregroundStyle(GravityColor.textSecondary)
                         }
                     }
                     .fixedSize(horizontal: false, vertical: true)
                 }
                 Text(facts)
-                    .font(.footnote)
+                    .font(.gravity(.footnote))
                     .foregroundStyle(GravityColor.textSecondary)
                 if let rest = exercise.defaultRestSeconds {
                     Text("Pause \(GravityFormat.clock(TimeInterval(rest)))")
-                        .font(.footnote)
+                        .font(.gravity(.footnote))
                         .monospacedDigit()
                         .foregroundStyle(GravityColor.textSecondary)
                 }

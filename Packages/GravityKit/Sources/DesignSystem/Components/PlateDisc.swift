@@ -24,7 +24,7 @@ public struct PlateDisc: View {
             }
             .overlay {
                 Text(GravityFormat.number(weight))
-                    .font(.system(size: size * 0.3, weight: .bold))
+                    .font(.gravity(size: size * 0.3, weight: .bold))
                     .monospacedDigit()
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
