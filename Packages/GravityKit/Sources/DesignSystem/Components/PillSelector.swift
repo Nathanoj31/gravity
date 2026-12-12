@@ -33,7 +33,7 @@ public struct PillSelector<Value: Hashable>: View {
             withAnimation(.snappy) { selection = option }
         } label: {
             Text(title(option))
-                .font(.gravity(.subheadline).weight(.semibold))
+                .font(.gravity(.subheadline, weight: .semibold))
                 .lineLimit(1)
                 .foregroundStyle(isSelected ? Color.black : GravityColor.textPrimary)
                 .padding(.horizontal, GravitySpacing.medium)

@@ -18,16 +18,16 @@ struct UpNextCard: View {
         HStack(spacing: GravitySpacing.medium) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(caption)
-                    .font(.gravity(.subheadline).weight(.semibold))
+                    .font(.gravity(.subheadline, weight: .semibold))
                     .foregroundStyle(GravityColor.textSecondary)
                     .lineLimit(1)
                 Text(title)
-                    .font(.gravity(.title2).bold())
+                    .font(.gravity(.title2, weight: .bold))
                     .foregroundStyle(GravityColor.textPrimary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                 Text(detail)
-                    .font(.gravity(.footnote).weight(isDoneToday ? .semibold : .regular))
+                    .font(.gravity(.footnote, weight: isDoneToday ? .semibold : .regular))
                     .foregroundStyle(isDoneToday ? GravityColor.Status.success : GravityColor.textSecondary)
                     .lineLimit(1)
             }
@@ -41,7 +41,7 @@ struct UpNextCard: View {
     private var startButton: some View {
         Button(action: start) {
             Image(systemName: "play.fill")
-                .font(.gravity(.title3).weight(.bold))
+                .font(.gravity(.title3, weight: .bold))
                 .foregroundStyle(GravityColor.textPrimary)
                 .frame(width: 56, height: 56)
                 .background(isProminent ? GravityColor.Action.primary : GravityColor.surfaceElevated, in: .circle)

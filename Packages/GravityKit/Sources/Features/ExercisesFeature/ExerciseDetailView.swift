@@ -64,7 +64,7 @@ public struct ExerciseDetailView: View {
                 if !primary.isEmpty {
                     HStack(alignment: .firstTextBaseline, spacing: GravitySpacing.xxSmall) {
                         Text(MuscleSelectionView.summary(primary))
-                            .font(.gravity(.subheadline).weight(.semibold))
+                            .font(.gravity(.subheadline, weight: .semibold))
                             .foregroundStyle(GravityColor.Data.strength)
                         if !secondary.isEmpty {
                             Text("· \(MuscleSelectionView.summary(secondary))")

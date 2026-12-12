@@ -46,14 +46,6 @@ public struct GravityTile<Chart: View>: View {
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if surfaceStyle == .accentStroke {
-                Capsule()
-                    .fill(accent)
-                    .frame(width: 22, height: 3)
-                    .padding(.bottom, GravitySpacing.small)
-                    .accessibilityHidden(true)
-            }
-
             header
 
             Spacer(minLength: GravitySpacing.small)
@@ -102,7 +94,7 @@ public struct GravityTile<Chart: View>: View {
                 Spacer(minLength: GravitySpacing.xxSmall)
                 if showsDisclosure {
                     Image(systemName: "arrow.right")
-                        .font(.gravity(.subheadline).weight(.medium))
+                        .font(.gravity(.subheadline, weight: .medium))
                         .foregroundStyle(GravityColor.textTertiary)
                         .accessibilityHidden(true)
                 }

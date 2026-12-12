@@ -16,11 +16,11 @@ struct DeloadHintRow: View {
         } label: {
             HStack(spacing: GravitySpacing.small) {
                 Image(systemName: "battery.50percent")
-                    .font(.gravity(.body).weight(.semibold))
+                    .font(.gravity(.body, weight: .semibold))
                     .foregroundStyle(GravityColor.Status.warning)
                     .accessibilityHidden(true)
                 Text("Zeit für einen Deload?")
-                    .font(.gravity(.subheadline).weight(.semibold))
+                    .font(.gravity(.subheadline, weight: .semibold))
                     .foregroundStyle(GravityColor.textPrimary)
                     .lineLimit(1)
                 Text(reason.shortText)
@@ -30,7 +30,7 @@ struct DeloadHintRow: View {
                     .minimumScaleFactor(0.8)
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.right")
-                    .font(.gravity(.footnote).weight(.semibold))
+                    .font(.gravity(.footnote, weight: .semibold))
                     .foregroundStyle(GravityColor.textTertiary)
                     .accessibilityHidden(true)
             }
@@ -62,12 +62,12 @@ private struct DeloadDetailSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: GravitySpacing.medium) {
                     Image(systemName: "battery.50percent")
-                        .font(.gravity(.title2).weight(.semibold))
+                        .font(.gravity(.title2, weight: .semibold))
                         .foregroundStyle(GravityColor.Status.warning)
                         .frame(width: 52, height: 52)
                         .background(GravityColor.Status.warning.opacity(0.16), in: .rect(cornerRadius: 14, style: .continuous))
                     Text("Zeit für einen Deload?")
-                        .font(.gravity(.title2).bold())
+                        .font(.gravity(.title2, weight: .bold))
                         .foregroundStyle(GravityColor.textPrimary)
                     Text(reason.message)
                         .font(.gravity(.body))

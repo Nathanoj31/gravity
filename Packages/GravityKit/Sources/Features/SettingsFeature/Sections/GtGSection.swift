@@ -114,7 +114,7 @@ private struct GtGExercisePicker: View {
                         PanelItem(exercise.name, systemImage: nil, tint: GravityColor.Data.strength) {
                             if exercise.id == selection {
                                 Image(systemName: "checkmark")
-                                    .font(.gravity(.subheadline).weight(.bold))
+                                    .font(.gravity(.subheadline, weight: .bold))
                                     .foregroundStyle(GravityColor.Status.success)
                             }
                         }

@@ -161,7 +161,7 @@ public struct HomeView: View {
                 }
             }
             Button("Dashboard anpassen", systemImage: "slider.horizontal.3") { isEditing = true }
-                .font(.gravity(.subheadline).weight(.medium))
+                .font(.gravity(.subheadline, weight: .medium))
                 .foregroundStyle(GravityColor.Action.secondary)
                 .frame(maxWidth: .infinity)
         }

@@ -126,7 +126,7 @@ public struct StoryHeader<Title: View>: View {
             }
             HStack {
                 title
-                    .font(.gravity(.subheadline).weight(.heavy))
+                    .font(.gravity(.subheadline, weight: .heavy))
                 Spacer()
                 Button(action: onClose) {
                     Image(systemName: "xmark")
@@ -160,7 +160,7 @@ public struct StoryCapsuleLabel: View {
 
     public var body: some View {
         Label(title, systemImage: systemImage)
-            .font(.gravity(.subheadline).weight(.bold))
+            .font(.gravity(.subheadline, weight: .bold))
             .lineLimit(1)
             .padding(.horizontal, GravitySpacing.medium)
             .frame(maxWidth: .infinity, minHeight: 48)

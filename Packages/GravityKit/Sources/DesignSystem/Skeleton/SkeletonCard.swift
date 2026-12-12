@@ -56,7 +56,7 @@ public struct SkeletonEmptyState: View {
             }
             VStack(spacing: GravitySpacing.small) {
                 Text(title)
-                    .font(.gravity(.title3).bold())
+                    .font(.gravity(.title3, weight: .bold))
                     .foregroundStyle(GravityColor.textPrimary)
                 Text(message)
                     .font(.gravity(.subheadline))

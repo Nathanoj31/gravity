@@ -110,13 +110,13 @@ struct SetGroupRow: View {
         HStack(spacing: GravitySpacing.xxSmall) {
             if set.participant == .partner {
                 Text(String((editor.partnerName ?? "P").prefix(1)).uppercased())
-                    .font(.gravity(.caption).weight(.bold))
+                    .font(.gravity(.caption, weight: .bold))
                     .foregroundStyle(GravityColor.body)
                     .frame(width: 14)
                     .accessibilityLabel(Text("Partner \(editor.partnerName ?? "")"))
             } else if set.side != .both {
                 Text(set.side == .left ? "L" : "R")
-                    .font(.gravity(.caption).weight(.bold))
+                    .font(.gravity(.caption, weight: .bold))
                     .foregroundStyle(GravityColor.textSecondary)
                     .frame(width: 14)
                     .accessibilityLabel(set.side.displayName)
@@ -198,7 +198,7 @@ struct SetGroupRow: View {
     private var checkLabel: some View {
         Group {
             Image(systemName: "checkmark")
-                .font(.gravity(.body).weight(.bold))
+                .font(.gravity(.body, weight: .bold))
                 .foregroundStyle(checkForeground)
                 .frame(width: 44, height: 44)
                 .background {
@@ -254,9 +254,9 @@ struct SetGroupRow: View {
                 HStack(spacing: 4) {
                     Text("+\(partialReps) Teil-Wdh.")
                     Image(systemName: "xmark")
-                        .font(.gravity(.caption2).weight(.bold))
+                        .font(.gravity(.caption2, weight: .bold))
                 }
-                    .font(.gravity(.footnote).weight(.semibold).monospacedDigit())
+                    .font(.gravity(.footnote, weight: .semibold).monospacedDigit())
                     .foregroundStyle(GravityColor.textSecondary)
                     .padding(.horizontal, GravitySpacing.small)
                     .padding(.vertical, 5)
@@ -349,18 +349,18 @@ struct CompactWarmupRow: View {
     var body: some View {
         HStack(spacing: GravitySpacing.xSmall) {
             Image(systemName: "flame.fill")
-                .font(.gravity(.caption).weight(.bold))
+                .font(.gravity(.caption, weight: .bold))
                 .foregroundStyle(SetType.warmup.tint)
                 .frame(width: 36)
                 .accessibilityHidden(true)
             Text(text)
-                .font(.gravity(.subheadline).weight(.semibold).monospacedDigit())
+                .font(.gravity(.subheadline, weight: .semibold).monospacedDigit())
                 .foregroundStyle(GravityColor.Status.success)
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Button(action: onReopen) {
                 Image(systemName: "checkmark")
-                    .font(.gravity(.caption).weight(.bold))
+                    .font(.gravity(.caption, weight: .bold))
                     .foregroundStyle(.white)
                     .frame(width: 28, height: 28)
                     .background(GravityColor.Status.success.opacity(0.8), in: .circle)
@@ -395,7 +395,7 @@ struct SetTypeBadge: View {
             Button("Satz löschen", systemImage: "trash", role: .destructive, action: onDelete)
         } label: {
             Text(type.badge ?? "\(number)")
-                .font(.gravity(.subheadline).weight(.bold).monospacedDigit())
+                .font(.gravity(.subheadline, weight: .bold).monospacedDigit())
                 .foregroundStyle(foreground)
                 .frame(width: 36, height: 44)
                 .background {
@@ -440,7 +440,7 @@ struct RIRChip: View {
             Button("RIR entfernen", systemImage: "xmark") { onSelect(nil) }
         } label: {
             Text("RIR \(value == 4 ? "4+" : "\(value)")")
-                .font(.gravity(.footnote).weight(.semibold).monospacedDigit())
+                .font(.gravity(.footnote, weight: .semibold).monospacedDigit())
                 .foregroundStyle(GravityColor.textSecondary)
                 .padding(.horizontal, GravitySpacing.small)
                 .padding(.vertical, 5)
@@ -468,7 +468,7 @@ struct SetComparisonLabel: View {
                     .foregroundStyle(comparison.isProgress ? GravityColor.Status.success : GravityColor.textSecondary)
             }
         }
-        .font(.gravity(.caption).weight(.medium).monospacedDigit())
+        .font(.gravity(.caption, weight: .medium).monospacedDigit())
         .lineLimit(1)
     }
 }

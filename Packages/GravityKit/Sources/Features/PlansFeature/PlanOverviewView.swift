@@ -192,11 +192,11 @@ struct PlanDayCard: View {
                     VStack(alignment: .leading, spacing: 2) {
                         if isNext {
                             Text("Als Nächstes")
-                                .font(.gravity(.caption).weight(.semibold))
+                                .font(.gravity(.caption, weight: .semibold))
                                 .foregroundStyle(.tint)
                         }
                         Text(day.name)
-                            .font(.gravity(.title3).bold())
+                            .font(.gravity(.title3, weight: .bold))
                             .foregroundStyle(GravityColor.textPrimary)
                     }
                     Spacer()
@@ -204,7 +204,7 @@ struct PlanDayCard: View {
                         .font(.gravity(.subheadline))
                         .foregroundStyle(GravityColor.textSecondary)
                     Image(systemName: "chevron.right")
-                        .font(.gravity(.footnote).weight(.semibold))
+                        .font(.gravity(.footnote, weight: .semibold))
                         .foregroundStyle(GravityColor.textTertiary)
                 }
                 if entries.isEmpty {
@@ -245,7 +245,7 @@ struct ExercisePreviewRow: View {
         HStack(spacing: GravitySpacing.small) {
             ExerciseThumbnail(entry: entry, size: 34)
             Text(entry.exercise?.name ?? String(localized: "Gelöschte Übung"))
-                .font(.gravity(.subheadline).weight(.medium))
+                .font(.gravity(.subheadline, weight: .medium))
                 .foregroundStyle(GravityColor.textPrimary)
             Spacer(minLength: GravitySpacing.xSmall)
             Text(summary)

@@ -10,7 +10,7 @@ public enum SurfaceStyle: String, CaseIterable, Identifiable, Sendable {
     case boxes
     /// A: keine Fläche, Kacheln nur durch feine Linien zwischen ihnen getrennt.
     case hairline
-    /// B: keine Fläche, keine Linien, nur Abstand und ein kurzer Farbstrich über jeder Kachel.
+    /// B: keine Fläche, keine Linien, nur Abstand (der Farbstrich über jeder Kachel ist seit 12.12. raus).
     case accentStroke
     /// C: keine Fläche, nur zwei Eckmarken (oben links, unten rechts) wie bei einem Sucher.
     case cornerMarks
@@ -25,7 +25,7 @@ public enum SurfaceStyle: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .boxes: String(localized: "Boxen (bisher)")
         case .hairline: String(localized: "A · Linien")
-        case .accentStroke: String(localized: "B · Farbstrich")
+        case .accentStroke: String(localized: "B · Nur Abstand")
         case .cornerMarks: String(localized: "C · Eckmarken")
         }
     }
@@ -54,7 +54,11 @@ struct CornerMarks: Shape {
     var length: CGFloat = 14
     var radius: CGFloat = 6
 
-    func path(in rect: CGRect) -> Path {
+    /// Strichstärke; die Marken liegen ganz innerhalb der Fläche, damit ein `clipShape` sie nicht anschneidet.
+    var lineWidth: CGFloat = 1.5
+
+    func path(in fullRect: CGRect) -> Path {
+        let rect = fullRect.insetBy(dx: lineWidth / 2, dy: lineWidth / 2)
         var path = Path()
         // Oben links
         path.move(to: CGPoint(x: rect.minX, y: rect.minY + length))

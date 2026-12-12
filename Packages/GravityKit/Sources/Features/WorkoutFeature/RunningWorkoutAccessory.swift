@@ -22,7 +22,7 @@ public struct RunningWorkoutAccessory: View {
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(session.editor?.currentExercise?.exercise?.name ?? String(localized: "Training läuft"))
-                        .font(.gravity(.subheadline).weight(.semibold))
+                        .font(.gravity(.subheadline, weight: .semibold))
                         .lineLimit(1)
                     if let locker = session.editor?.workout.lockerNumber {
                         Text("Spind \(locker)")
@@ -32,7 +32,7 @@ public struct RunningWorkoutAccessory: View {
                 }
                 Spacer(minLength: GravitySpacing.xSmall)
                 timerText
-                    .font(.gravity(.subheadline).weight(.bold).monospacedDigit())
+                    .font(.gravity(.subheadline, weight: .bold).monospacedDigit())
             }
             .padding(.horizontal, GravitySpacing.medium)
             .contentShape(.rect)

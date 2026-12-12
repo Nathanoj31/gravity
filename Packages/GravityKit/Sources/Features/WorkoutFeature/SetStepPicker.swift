@@ -20,7 +20,7 @@ struct SetStepPicker: View {
     var body: some View {
         VStack(alignment: .leading, spacing: GravitySpacing.xSmall) {
             Text(field == .load ? "Gewicht (\(unit)), nur Stufen am Gerät" : "Wiederholungen")
-                .font(.gravity(.caption).weight(.semibold))
+                .font(.gravity(.caption, weight: .semibold))
                 .foregroundStyle(GravityColor.textTertiary)
             switch field {
             case .load: weightStages
@@ -71,7 +71,7 @@ struct SetStepPicker: View {
         let isFilled = isSelected && !isPlaceholder
         return Button(action: action) {
             Text(title)
-                .font(.gravity(.title3, design: .rounded).weight(.semibold).monospacedDigit())
+                .font(.gravity(.title3, weight: .semibold, design: .rounded).monospacedDigit())
                 .foregroundStyle(isFilled ? GravityColor.background : GravityColor.textPrimary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)

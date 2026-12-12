@@ -57,7 +57,7 @@ struct DayLineCard: View {
                 .panelIconStyle(.filled)
             VStack(alignment: .leading, spacing: 2) {
                 Text(String(localized: "Als Nächstes: \(item.kind.title)"))
-                    .font(.gravity(.subheadline).weight(.semibold))
+                    .font(.gravity(.subheadline, weight: .semibold))
                     .foregroundStyle(GravityColor.textPrimary)
                     .lineLimit(1)
                 Text([item.time.formatted(date: .omitted, time: .shortened), item.detail].compactMap(\.self).joined(separator: " · "))
@@ -68,7 +68,7 @@ struct DayLineCard: View {
             Spacer(minLength: GravitySpacing.xSmall)
             if let title = buttonTitle(for: item.kind) {
                 Button(title) { tap(item) }
-                    .font(.gravity(.subheadline).weight(.semibold))
+                    .font(.gravity(.subheadline, weight: .semibold))
                     .foregroundStyle(GravityColor.textPrimary)
                     .padding(.horizontal, GravitySpacing.small)
                     .frame(minHeight: 34)

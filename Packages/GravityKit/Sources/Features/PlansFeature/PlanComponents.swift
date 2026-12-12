@@ -40,7 +40,7 @@ struct PlanRow: View {
                         MesocycleProgress(mesocycle: mesocycle, currentIndex: index, showsLabel: false)
                     }
                     Text(footer)
-                        .font(.gravity(.caption).weight(.semibold))
+                        .font(.gravity(.caption, weight: .semibold))
                         .foregroundStyle(GravityColor.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -101,12 +101,12 @@ struct PlanDayChip: View {
         HStack(spacing: 4) {
             if state == .done {
                 Image(systemName: "checkmark")
-                    .font(.gravity(.caption2).weight(.bold))
+                    .font(.gravity(.caption2, weight: .bold))
             }
             Text(state == .next ? String(localized: "\(name) · als Nächstes") : name)
                 .lineLimit(1)
         }
-        .font(.gravity(.footnote).weight(.semibold))
+        .font(.gravity(.footnote, weight: .semibold))
         .foregroundStyle(state == .next ? GravityColor.background : GravityColor.textSecondary)
         .padding(.horizontal, 11)
         .padding(.vertical, 6)
@@ -137,7 +137,7 @@ struct MesocycleProgress: View {
             }
             if showsLabel {
                 Text(Self.label(weeks: weeks, index: currentIndex))
-                    .font(.gravity(.caption).weight(.semibold))
+                    .font(.gravity(.caption, weight: .semibold))
                     .foregroundStyle(GravityColor.textSecondary)
             }
         }
@@ -223,7 +223,7 @@ struct TemplateRow: View {
             Spacer(minLength: 0)
             Button(action: onStart) {
                 Text("Starten")
-                    .font(.gravity(.subheadline).weight(.semibold))
+                    .font(.gravity(.subheadline, weight: .semibold))
                     .foregroundStyle(GravityColor.textPrimary)
                     .padding(.horizontal, GravitySpacing.small)
                     .frame(minHeight: 36)
@@ -351,7 +351,7 @@ struct MesocyclePanel: View {
                         )
                     }
                 }
-                .font(.gravity(.body).weight(.semibold))
+                .font(.gravity(.body, weight: .semibold))
             }
         }
     }

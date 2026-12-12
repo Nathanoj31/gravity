@@ -26,13 +26,13 @@ struct RecoveryPreviewPanel: View {
                     VStack(alignment: .leading, spacing: GravitySpacing.small) {
                         if strained.isEmpty {
                             Text("Alle Muskeln erholt")
-                                .font(.gravity(.subheadline).weight(.semibold))
+                                .font(.gravity(.subheadline, weight: .semibold))
                             Text("Bereit für jedes Training")
                                 .font(.gravity(.caption))
                                 .foregroundStyle(GravityColor.textSecondary)
                         } else {
                             Text("Am wenigsten erholt")
-                                .font(.gravity(.caption).weight(.semibold))
+                                .font(.gravity(.caption, weight: .semibold))
                                 .foregroundStyle(GravityColor.textTertiary)
                             ForEach(strained, id: \.self) { muscle in
                                 row(muscle, percent: status[muscle]?.percent ?? 100)
@@ -42,7 +42,7 @@ struct RecoveryPreviewPanel: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
 
                     Image(systemName: "chevron.right")
-                        .font(.gravity(.footnote).weight(.semibold))
+                        .font(.gravity(.footnote, weight: .semibold))
                         .foregroundStyle(GravityColor.textTertiary)
                 }
                 .contentShape(.rect)
@@ -53,7 +53,7 @@ struct RecoveryPreviewPanel: View {
                 HStack {
                     PanelRow("Belastung pro Muskel", value: "", systemImage: "flame.fill", color: GravityColor.Data.strength)
                     Image(systemName: "chevron.right")
-                        .font(.gravity(.footnote).weight(.semibold))
+                        .font(.gravity(.footnote, weight: .semibold))
                         .foregroundStyle(GravityColor.textTertiary)
                 }
                 .contentShape(.rect)
@@ -66,7 +66,7 @@ struct RecoveryPreviewPanel: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .firstTextBaseline) {
                 Text(muscle.displayName)
-                    .font(.gravity(.footnote).weight(.semibold))
+                    .font(.gravity(.footnote, weight: .semibold))
                     .lineLimit(1)
                 Spacer()
                 Text("\(Int(percent.rounded())) %")

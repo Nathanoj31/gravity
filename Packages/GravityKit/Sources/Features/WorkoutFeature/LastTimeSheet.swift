@@ -47,7 +47,7 @@ struct LastTimeSheet: View {
     private func row(number: Int, sides: [SetSide: SetValues]) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: GravitySpacing.small) {
             Text("\(number)")
-                .font(.gravity(.subheadline).weight(.bold).monospacedDigit())
+                .font(.gravity(.subheadline, weight: .bold).monospacedDigit())
                 .foregroundStyle(GravityColor.textSecondary)
                 .frame(width: 24, alignment: .leading)
             VStack(alignment: .leading, spacing: 2) {
@@ -55,7 +55,7 @@ struct LastTimeSheet: View {
                     let values = sides[side] ?? SetValues()
                     let prefix = side == .both ? "" : "\(side == .left ? "L" : "R")  "
                     Text(prefix + SetValuesFormat.describe(values, kind: kind))
-                        .font(.gravity(.body).weight(.semibold))
+                        .font(.gravity(.body, weight: .semibold))
                         .monospacedDigit()
                         .foregroundStyle(GravityColor.textPrimary)
                 }

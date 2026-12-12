@@ -123,9 +123,9 @@ struct SetTechniqueChips: View {
             HStack(spacing: 4) {
                 Text(title)
                 Image(systemName: "xmark")
-                    .font(.gravity(.caption2).weight(.bold))
+                    .font(.gravity(.caption2, weight: .bold))
             }
-            .font(.gravity(.footnote).weight(.semibold))
+            .font(.gravity(.footnote, weight: .semibold))
             .foregroundStyle(GravityColor.textSecondary)
             .padding(.horizontal, GravitySpacing.small)
             .padding(.vertical, 5)

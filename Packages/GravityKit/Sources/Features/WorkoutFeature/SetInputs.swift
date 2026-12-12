@@ -171,7 +171,7 @@ struct HoldTimerButton: View {
     var body: some View {
         Button(action: action) {
             Label("Halten", systemImage: "stopwatch")
-                .font(.gravity(.subheadline).weight(.semibold))
+                .font(.gravity(.subheadline, weight: .semibold))
                 .foregroundStyle(GravityColor.textPrimary)
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .background(GravityColor.surfaceElevated, in: .rect(cornerRadius: GravityRadius.icon, style: .continuous))

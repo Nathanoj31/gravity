@@ -37,7 +37,7 @@ struct CoachingHints: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
                 Text("Ziel heute: \(GravityFormat.weight(suggestion.weight)) × \(suggestion.reps)")
-                    .font(.gravity(.subheadline).weight(.semibold))
+                    .font(.gravity(.subheadline, weight: .semibold))
                     .foregroundStyle(GravityColor.textPrimary)
                 Text(suggestion.explanation)
                     .font(.gravity(.caption))
@@ -52,11 +52,11 @@ struct CoachingHints: View {
         switch editor.calibrationStep(for: entry) {
         case .tryWeight(let weight):
             Label("Kalibrierung: nächster Test-Satz mit \(GravityFormat.weight(weight))", systemImage: "scope")
-                .font(.gravity(.footnote).weight(.medium))
+                .font(.gravity(.footnote, weight: .medium))
                 .foregroundStyle(GravityColor.strength)
         case .done(let weight):
             Label("Startgewicht gefunden: \(GravityFormat.weight(weight))", systemImage: "checkmark.circle")
-                .font(.gravity(.footnote).weight(.medium))
+                .font(.gravity(.footnote, weight: .medium))
                 .foregroundStyle(GravityColor.recovery)
         case nil:
             Label("Neu hier: leicht starten und nach jedem Satz den RIR angeben, dann schlägt Gravity das nächste Gewicht vor.", systemImage: "scope")
@@ -111,7 +111,7 @@ private struct PainHint: View {
         Label {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Schmerz: \(note.locationName) (Stärke \(note.severity)/5)")
-                    .font(.gravity(.footnote).weight(.semibold))
+                    .font(.gravity(.footnote, weight: .semibold))
                 if !note.text.isEmpty {
                     Text(note.text)
                         .font(.gravity(.caption))

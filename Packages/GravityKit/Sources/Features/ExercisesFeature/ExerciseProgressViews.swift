@@ -111,10 +111,10 @@ struct ExerciseProgressHero: View {
                     Text(item.value)
                         .foregroundStyle(GravityColor.textPrimary)
                 }
-                .font(.gravity(.subheadline).weight(.semibold))
+                .font(.gravity(.subheadline, weight: .semibold))
                 if let trend = item.trend, range.range != .all {
                     Text("\(trend.text) \(range.range.previousTitle)")
-                        .font(.gravity(.subheadline).weight(.semibold))
+                        .font(.gravity(.subheadline, weight: .semibold))
                         .foregroundStyle(trend.color)
                 }
             }
@@ -132,7 +132,7 @@ struct ExerciseProgressHero: View {
                     withAnimation(.snappy) { metric = item.rawValue }
                 } label: {
                     Text(item.shortTitle)
-                        .font(.gravity(.footnote).weight(.semibold))
+                        .font(.gravity(.footnote, weight: .semibold))
                         .foregroundStyle(item == selected ? GravityColor.textPrimary : GravityColor.textTertiary)
                         .contentShape(.rect)
                 }
@@ -222,7 +222,7 @@ struct ExerciseHistoryPanels: View {
             ForEach(history.recentEntries()) { entry in
                 VStack(alignment: .leading, spacing: 4) {
                     Text(entry.workout.map { GravityFormat.day($0.startedAt) } ?? "")
-                        .font(.gravity(.subheadline).weight(.semibold))
+                        .font(.gravity(.subheadline, weight: .semibold))
                         .foregroundStyle(GravityColor.textPrimary)
                     Text(summary(of: entry))
                         .font(.gravity(.footnote))

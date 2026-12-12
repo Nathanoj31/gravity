@@ -59,7 +59,7 @@ struct MeasurementBatchSheet: View {
         VStack(alignment: .leading, spacing: GravitySpacing.xSmall) {
             HStack(alignment: .firstTextBaseline) {
                 Text(current.title)
-                    .font(.gravity(.title3).weight(.semibold))
+                    .font(.gravity(.title3, weight: .semibold))
                     .foregroundStyle(GravityColor.textPrimary)
                     .contentTransition(.opacity)
                 Spacer()

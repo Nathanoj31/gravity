@@ -82,7 +82,7 @@ struct ExerciseRow: View {
             )
             VStack(alignment: .leading, spacing: 2) {
                 Text(exercise.name)
-                    .font(.gravity(.body).weight(.medium))
+                    .font(.gravity(.body, weight: .medium))
                     .foregroundStyle(GravityColor.textPrimary)
                 Text(exercise.subtitle)
                     .font(.gravity(.footnote))

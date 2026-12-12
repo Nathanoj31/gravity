@@ -92,7 +92,7 @@ private struct MilestonesHero: View {
             VStack(alignment: .leading, spacing: GravitySpacing.xSmall) {
                 HStack {
                     Text("Als Nächstes: \(next.definition.title)")
-                        .font(.gravity(.subheadline).weight(.semibold))
+                        .font(.gravity(.subheadline, weight: .semibold))
                         .foregroundStyle(GravityColor.textPrimary)
                     Spacer()
                     Text(MilestoneText.progress(next))
@@ -119,7 +119,7 @@ private struct MilestoneCell: View {
                 progress: milestone.progress
             )
             Text(milestone.definition.title)
-                .font(.gravity(.footnote).weight(.semibold))
+                .font(.gravity(.footnote, weight: .semibold))
                 .foregroundStyle(milestone.isAchieved ? GravityColor.textPrimary : GravityColor.textSecondary)
                 .multilineTextAlignment(.center)
                 .lineLimit(2)
@@ -152,7 +152,7 @@ private struct MilestoneDetailSheet: View {
                     size: 88
                 )
                 Text(milestone.definition.title)
-                    .font(.gravity(.title3).bold())
+                    .font(.gravity(.title3, weight: .bold))
                     .foregroundStyle(GravityColor.textPrimary)
                     .multilineTextAlignment(.center)
                 Text(milestone.definition.detail)
@@ -160,7 +160,7 @@ private struct MilestoneDetailSheet: View {
                     .foregroundStyle(GravityColor.textSecondary)
                     .multilineTextAlignment(.center)
                 Text(milestone.isAchieved ? MilestoneText.status(milestone) : "Stand: \(MilestoneText.progress(milestone))")
-                    .font(.gravity(.subheadline).weight(.semibold))
+                    .font(.gravity(.subheadline, weight: .semibold))
                     .monospacedDigit()
                     .foregroundStyle(milestone.isAchieved ? milestone.definition.category.color : GravityColor.textPrimary)
                     .padding(.top, GravitySpacing.xxSmall)

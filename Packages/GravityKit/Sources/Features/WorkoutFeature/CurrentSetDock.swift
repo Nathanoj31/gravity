@@ -126,7 +126,7 @@ private struct DockButton: View {
 
     @ViewBuilder private var icon: some View {
         let image = Image(systemName: systemImage)
-            .font(.gravity(.title3).weight(.bold))
+            .font(.gravity(.title3, weight: .bold))
             .frame(width: Self.size, height: Self.size)
         if isProminent {
             image
@@ -157,13 +157,13 @@ private struct HeartRateBadge: View {
                         .foregroundStyle(Self.heartColor)
                         .symbolEffect(.pulse, options: .repeating)
                     Text("\(reading.beatsPerMinute)")
-                        .font(.gravity(.headline, design: .rounded).weight(.semibold))
+                        .font(.gravity(.headline, weight: .semibold, design: .rounded))
                         .monospacedDigit()
                         .foregroundStyle(GravityColor.textPrimary)
                         .contentTransition(.numericText())
                 }
                 Text("bpm")
-                    .font(.gravity(.caption2).weight(.semibold))
+                    .font(.gravity(.caption2, weight: .semibold))
                     .foregroundStyle(GravityColor.textSecondary)
             }
             .fixedSize()
@@ -188,10 +188,10 @@ private struct RestDockContent: View {
                 HStack(spacing: GravitySpacing.xSmall) {
                     VStack(alignment: .leading, spacing: 0) {
                         Text("Pause")
-                            .font(.gravity(.caption).weight(.semibold))
+                            .font(.gravity(.caption, weight: .semibold))
                             .foregroundStyle(GravityColor.textSecondary)
                         Text(timerInterval: Date.now...max(timer.endsAt, .now), countsDown: true)
-                            .font(.gravity(.title2, design: .rounded).weight(.bold))
+                            .font(.gravity(.title2, weight: .bold, design: .rounded))
                             .monospacedDigit()
                             .foregroundStyle(GravityColor.textPrimary)
                     }
@@ -223,7 +223,7 @@ private struct RestDockContent: View {
             session.adjustRest(by: seconds)
         } label: {
             Text(title)
-                .font(.gravity(.subheadline).weight(.bold).monospacedDigit())
+                .font(.gravity(.subheadline, weight: .bold).monospacedDigit())
                 .foregroundStyle(GravityColor.textPrimary)
                 .frame(width: 44, height: 44)
                 .background(GravityColor.surfaceElevated, in: .circle)
@@ -239,7 +239,7 @@ private struct RestDockContent: View {
             session.skipRest()
         } label: {
             Image(systemName: "forward.end.fill")
-                .font(.gravity(.subheadline).weight(.bold))
+                .font(.gravity(.subheadline, weight: .bold))
                 .foregroundStyle(GravityColor.background)
                 .frame(width: 44, height: 44)
                 .background(GravityColor.textPrimary, in: .circle)
@@ -258,13 +258,13 @@ private struct UpcomingSetInfo: View {
     var body: some View {
         VStack(alignment: .leading, spacing: GravitySpacing.xxSmall) {
             Text("Als Nächstes: \(title)")
-                .font(.gravity(.footnote).weight(.medium))
+                .font(.gravity(.footnote, weight: .medium))
                 .foregroundStyle(GravityColor.textSecondary)
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
             if let detail {
                 Text(detail)
-                    .font(.gravity(.footnote).weight(.semibold).monospacedDigit())
+                    .font(.gravity(.footnote, weight: .semibold).monospacedDigit())
                     .foregroundStyle(GravityColor.textPrimary)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)

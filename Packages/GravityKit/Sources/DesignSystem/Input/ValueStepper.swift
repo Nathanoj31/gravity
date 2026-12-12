@@ -23,7 +23,7 @@ public struct ValueStepper: View {
                 isEditing = true
             } label: {
                 Text(displayText)
-                    .font(.gravity(.body).weight(.semibold).monospacedDigit())
+                    .font(.gravity(.body, weight: .semibold).monospacedDigit())
                     .foregroundStyle(value == nil ? GravityColor.textTertiary : GravityColor.textPrimary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
@@ -56,7 +56,7 @@ public struct ValueStepper: View {
             onChange(kind.stepped(value ?? placeholder, increase: increase))
         } label: {
             Image(systemName: increase ? "plus" : "minus")
-                .font(.gravity(.footnote).weight(.bold))
+                .font(.gravity(.footnote, weight: .bold))
                 .frame(width: 32, height: 36)
                 .contentShape(.rect)
         }

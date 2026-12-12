@@ -133,7 +133,7 @@ private struct MonthHeatmap: View {
             let isHomeOnly = count == 0 && homeDays.contains(calendar.startOfDay(for: day))
             let isToday = calendar.isDateInToday(day)
             Text("\(calendar.component(.day, from: day))")
-                .font(.gravity(.caption).weight(count > 0 ? .bold : .regular))
+                .font(.gravity(.caption, weight: count > 0 ? .bold : .regular))
                 .monospacedDigit()
                 .frame(maxWidth: .infinity, minHeight: 30)
                 .foregroundStyle(count > 0 ? GravityColor.textPrimary : GravityColor.textSecondary)

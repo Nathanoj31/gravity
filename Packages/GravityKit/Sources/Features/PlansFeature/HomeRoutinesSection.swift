@@ -34,7 +34,7 @@ struct HomeRoutinesSection: View {
         } label: {
             VStack(alignment: .leading, spacing: GravitySpacing.xxSmall) {
                 Image(systemName: activity.systemImage)
-                    .font(.gravity(.title3).weight(.semibold))
+                    .font(.gravity(.title3, weight: .semibold))
                     .foregroundStyle(activity.color)
                 Text(routine.name)
                     .font(.gravity(.headline))
@@ -47,7 +47,7 @@ struct HomeRoutinesSection: View {
                     .foregroundStyle(GravityColor.textSecondary)
                     .lineLimit(1)
                 Text("Starten ›")
-                    .font(.gravity(.subheadline).weight(.semibold))
+                    .font(.gravity(.subheadline, weight: .semibold))
                     .foregroundStyle(isStartable ? activity.color : GravityColor.textTertiary)
                     .padding(.top, GravitySpacing.xSmall)
             }

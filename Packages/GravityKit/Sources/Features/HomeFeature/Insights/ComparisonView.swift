@@ -130,7 +130,7 @@ struct ComparisonView: View {
             Text(period.labels.current).frame(maxWidth: .infinity, alignment: .trailing)
             Text(period.labels.previous).frame(maxWidth: .infinity, alignment: .trailing)
         }
-        .font(.gravity(.caption).weight(.semibold))
+        .font(.gravity(.caption, weight: .semibold))
         .foregroundStyle(GravityColor.textSecondary)
         .padding(.vertical, GravitySpacing.small)
     }
@@ -140,7 +140,7 @@ struct ComparisonView: View {
             Divider().overlay(GravityColor.muted)
             HStack(alignment: .firstTextBaseline) {
                 Text(title)
-                    .font(.gravity(.subheadline).weight(.semibold))
+                    .font(.gravity(.subheadline, weight: .semibold))
                     .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .trailing, spacing: 2) {
                     Text(current).monospacedDigit()
@@ -178,7 +178,7 @@ struct MuscleSetsComparison: View {
                     ForEach(muscles, id: \.self) { muscle in
                         VStack(alignment: .leading, spacing: 4) {
                             HStack {
-                                Text(muscle.displayName).font(.gravity(.caption).weight(.semibold))
+                                Text(muscle.displayName).font(.gravity(.caption, weight: .semibold))
                                 Spacer()
                                 Text(
                                     "\(GravityFormat.number(current[muscle] ?? 0, maxFractionDigits: 1)) / "

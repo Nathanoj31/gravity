@@ -31,7 +31,7 @@ struct MusicBar: View {
     private func trackText(_ title: String, _ subtitle: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title)
-                .font(.gravity(.subheadline).weight(.semibold))
+                .font(.gravity(.subheadline, weight: .semibold))
                 .foregroundStyle(GravityColor.textPrimary)
             Text(subtitle)
                 .font(.gravity(.footnote))
@@ -51,7 +51,7 @@ struct MusicBar: View {
                 music.connect()
             } label: {
                 Text("Verbinden")
-                    .font(.gravity(.subheadline).weight(.semibold))
+                    .font(.gravity(.subheadline, weight: .semibold))
                     .foregroundStyle(GravityColor.textPrimary)
                     .padding(.horizontal, GravitySpacing.small)
                     .frame(height: 36)
@@ -85,7 +85,7 @@ private struct PlayPauseButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: isPlaying ? "pause.fill" : "play.fill")
-                .font(.gravity(.body).weight(.bold))
+                .font(.gravity(.body, weight: .bold))
                 .foregroundStyle(GravityColor.background)
                 .contentTransition(.symbolEffect(.replace))
                 .frame(width: 40, height: 40)

@@ -14,21 +14,21 @@ struct GymOccupancyCard: View {
         VStack(alignment: .leading, spacing: GravitySpacing.xSmall) {
             HStack(spacing: GravitySpacing.xSmall) {
                 Image(systemName: "person.3.fill")
-                    .font(.gravity(.footnote).weight(.semibold))
+                    .font(.gravity(.footnote, weight: .semibold))
                     .foregroundStyle(GravityColor.Data.occupancy)
                     .accessibilityHidden(true)
                 Text("Gym jetzt")
-                    .font(.gravity(.subheadline).weight(.semibold))
+                    .font(.gravity(.subheadline, weight: .semibold))
                     .foregroundStyle(GravityColor.textSecondary)
                 Spacer(minLength: 0)
                 Image(systemName: "arrow.right")
-                    .font(.gravity(.subheadline).weight(.medium))
+                    .font(.gravity(.subheadline, weight: .medium))
                     .foregroundStyle(GravityColor.textTertiary)
                     .accessibilityHidden(true)
             }
             HStack(alignment: .firstTextBaseline, spacing: GravitySpacing.xSmall) {
                 Text(valueText)
-                    .font(.gravity(.title2).weight(.semibold))
+                    .font(.gravity(.title2, weight: .semibold))
                     .monospacedDigit()
                     .foregroundStyle(GravityColor.textPrimary)
                     .skeleton(isLoading)
@@ -72,7 +72,7 @@ struct GymOccupancyCard: View {
                 Spacer()
                 Text(verbatim: "\(last.hour)")
             }
-            .font(.gravity(.caption2).weight(.medium))
+            .font(.gravity(.caption2, weight: .medium))
             .monospacedDigit()
             .foregroundStyle(GravityColor.textTertiary)
             .accessibilityHidden(true)

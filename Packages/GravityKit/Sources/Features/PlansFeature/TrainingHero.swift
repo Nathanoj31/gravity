@@ -69,11 +69,11 @@ struct NextWorkoutCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: GravitySpacing.small) {
             Text(caption)
-                .font(.gravity(.subheadline).weight(.semibold))
+                .font(.gravity(.subheadline, weight: .semibold))
                 .foregroundStyle(GravityColor.textSecondary)
                 .lineLimit(1)
             Text(title)
-                .font(.gravity(.title).bold())
+                .font(.gravity(.title, weight: .bold))
                 .foregroundStyle(GravityColor.textPrimary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
@@ -206,7 +206,7 @@ struct SecondaryActionButton: View {
     var body: some View {
         Button(action: action) {
             Text(title)
-                .font(.gravity(.subheadline).weight(.semibold))
+                .font(.gravity(.subheadline, weight: .semibold))
                 .foregroundStyle(GravityColor.textPrimary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)

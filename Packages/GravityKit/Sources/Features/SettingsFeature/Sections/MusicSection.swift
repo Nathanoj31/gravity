@@ -49,7 +49,7 @@ struct MusicSection: View {
         HStack(spacing: GravitySpacing.medium) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(track.title)
-                    .font(.gravity(.subheadline).weight(.semibold))
+                    .font(.gravity(.subheadline, weight: .semibold))
                     .lineLimit(1)
                 Text(track.artist)
                     .font(.gravity(.caption))

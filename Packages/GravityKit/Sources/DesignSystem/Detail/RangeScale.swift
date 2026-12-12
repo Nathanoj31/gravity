@@ -56,7 +56,7 @@ public struct RangeScale: View {
                                 }
                             }
                         Text(bands[index].label)
-                            .font(.gravity(.caption).weight(.medium))
+                            .font(.gravity(.caption, weight: .medium))
                             .monospacedDigit()
                             .foregroundStyle(GravityColor.textTertiary)
                             .lineLimit(1)
@@ -65,12 +65,12 @@ public struct RangeScale: View {
             }
             if let activeIndex {
                 Text("\(headline) \(Text(bands[activeIndex].name).foregroundStyle(bands[activeIndex].color))")
-                    .font(.gravity(.title3).bold())
+                    .font(.gravity(.title3, weight: .bold))
                     .foregroundStyle(GravityColor.textPrimary)
             }
             if let detail {
                 Text(detail)
-                    .font(.gravity(.subheadline).weight(.medium))
+                    .font(.gravity(.subheadline, weight: .medium))
                     .foregroundStyle(GravityColor.textSecondary)
             }
         }

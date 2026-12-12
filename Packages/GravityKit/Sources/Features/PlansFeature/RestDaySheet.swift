@@ -24,7 +24,7 @@ struct RestDaySheet: View {
         VStack(alignment: .leading, spacing: GravitySpacing.medium) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(day.id.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(GravityFormat.locale)))
-                    .font(.gravity(.title3).bold())
+                    .font(.gravity(.title3, weight: .bold))
                     .foregroundStyle(GravityColor.textPrimary)
                 Text(statusText)
                     .font(.gravity(.subheadline))
@@ -32,7 +32,7 @@ struct RestDaySheet: View {
             }
             if isPickingEnd {
                 DatePicker("Pause bis", selection: $endDate, in: day.id..., displayedComponents: .date)
-                    .font(.gravity(.body).weight(.medium))
+                    .font(.gravity(.body, weight: .medium))
                     .foregroundStyle(GravityColor.textPrimary)
                 PrimaryActionButton(pauseTitle, systemImage: "moon.fill", action: planPause)
             } else {

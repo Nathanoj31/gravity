@@ -242,11 +242,11 @@ public struct PanelAddRow: View {
         Button(action: action) {
             HStack(spacing: GravitySpacing.small) {
                 Image(systemName: "plus")
-                    .font(.gravity(.subheadline).weight(.bold))
+                    .font(.gravity(.subheadline, weight: .bold))
                     .frame(width: PanelMetrics.iconSize, height: PanelMetrics.iconSize)
                     .background(GravityColor.surfaceElevated, in: .rect(cornerRadius: GravityRadius.icon, style: .continuous))
                 Text(title)
-                    .font(.gravity(.body).weight(.medium))
+                    .font(.gravity(.body, weight: .medium))
                 Spacer(minLength: 0)
             }
             .foregroundStyle(GravityColor.Action.secondary)

@@ -22,11 +22,11 @@ public struct ActionChip: View {
         Button(action: action) {
             HStack(spacing: GravitySpacing.xSmall) {
                 Image(systemName: systemImage)
-                    .font(.gravity(.subheadline).weight(.bold))
+                    .font(.gravity(.subheadline, weight: .bold))
                     .foregroundStyle(color)
                     .accessibilityHidden(true)
                 Text(title)
-                    .font(.gravity(.subheadline).weight(.semibold))
+                    .font(.gravity(.subheadline, weight: .semibold))
                     .foregroundStyle(GravityColor.textPrimary)
                     .lineLimit(1)
             }
@@ -131,11 +131,11 @@ public struct WeekDots: View {
                             .fill(day.isDone ? color : GravityColor.surface)
                         if day.isDone {
                             Image(systemName: "checkmark")
-                                .font(.gravity(.caption).weight(.heavy))
+                                .font(.gravity(.caption, weight: .heavy))
                                 .foregroundStyle(GravityColor.textPrimary)
                         } else if day.isRestDay {
                             Image(systemName: "moon.zzz.fill")
-                                .font(.gravity(.caption2).weight(.bold))
+                                .font(.gravity(.caption2, weight: .bold))
                                 .foregroundStyle(GravityColor.textTertiary)
                         }
                     }
@@ -146,7 +146,7 @@ public struct WeekDots: View {
                     }
                     .frame(width: 32, height: 32)
                     Text(day.label)
-                        .font(.gravity(.caption).weight(day.isToday ? .bold : .medium))
+                        .font(.gravity(.caption, weight: day.isToday ? .bold : .medium))
                         .foregroundStyle(day.isToday ? GravityColor.textPrimary : GravityColor.textTertiary)
                 }
                 .frame(maxWidth: .infinity)

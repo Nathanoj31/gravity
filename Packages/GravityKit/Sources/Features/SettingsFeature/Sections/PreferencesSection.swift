@@ -18,7 +18,7 @@ struct PreferencesSection: View {
         }
         GravityPanel(
             footer: "Sternenhimmel an: Übersichten wie Home und Übungen liegen auf dem Sternenhimmel der Skills. Aus: grauer Kopf wie vorher. "
-                + "Flächen: Boxen wie bisher oder ein Raster ohne Boxen (A Linien, B Farbstrich, C Eckmarken). Schrift: SF Pro oder Space Grotesk."
+                + "Flächen: Boxen wie bisher oder ein Raster ohne Boxen (A Linien, B nur Abstand, C Eckmarken). Schrift: SF Pro oder Space Grotesk."
         ) {
             PanelToggleRow(
                 title: String(localized: "Sternenhimmel"),
@@ -41,6 +41,12 @@ struct PreferencesSection: View {
                 selection: $fontChoice
             ) {
                 ForEach(FontChoice.allCases) { Text($0.title).tag($0) }
+            }
+            if fontChoice == .spaceGrotesk {
+                // Sofort sichtbar, ob die Schrift wirklich geladen ist.
+                Text(GravityFontRegistry.isSpaceGroteskAvailable ? "Gravity · 12.450 kg · Bankdrücken" : "Space Grotesk konnte nicht geladen werden.")
+                    .font(.gravity(.title3, weight: .semibold))
+                    .foregroundStyle(GravityFontRegistry.isSpaceGroteskAvailable ? GravityColor.textPrimary : GravityColor.Status.alert)
             }
             PanelLinkRow(
                 title: String(localized: "Einheiten"),
@@ -81,7 +87,7 @@ struct PreferencesSection: View {
     private var accentPreview: some View {
         VStack(alignment: .leading, spacing: GravitySpacing.small) {
             Text("Vorschau")
-                .font(.gravity(.caption).weight(.semibold))
+                .font(.gravity(.caption, weight: .semibold))
                 .foregroundStyle(GravityColor.textTertiary)
             Label("Training starten", systemImage: "play.fill")
                 .font(.gravity(.headline))

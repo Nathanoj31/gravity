@@ -157,7 +157,7 @@ struct SupersetLink: View {
                 HStack(spacing: SupersetBracket<EmptyView>.spacing) {
                     SupersetBracket<EmptyView>.bar
                     Text("Supersatz · abwechselnd")
-                        .font(.gravity(.caption).weight(.semibold))
+                        .font(.gravity(.caption, weight: .semibold))
                         .foregroundStyle(GravityColor.strength)
                     Spacer()
                     linkButton(isLinked: true)
@@ -190,7 +190,7 @@ struct SupersetLink: View {
             if let previous { editor.toggleSuperset(previous) }
         } label: {
             Image(systemName: "link")
-                .font(.gravity(.footnote).weight(.bold))
+                .font(.gravity(.footnote, weight: .bold))
                 .foregroundStyle(isLinked ? GravityColor.strength : GravityColor.textTertiary)
                 .frame(width: 34, height: 34)
                 .background(isLinked ? GravityColor.strength.opacity(0.16) : GravityColor.surface, in: .circle)

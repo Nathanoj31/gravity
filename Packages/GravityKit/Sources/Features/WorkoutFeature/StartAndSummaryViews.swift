@@ -222,7 +222,7 @@ private struct SummaryHero: View {
                 .padding(.bottom, GravitySpacing.xxSmall)
                 .accessibilityHidden(true)
             Text(summary.title)
-                .font(.gravity(.title).bold())
+                .font(.gravity(.title, weight: .bold))
                 .foregroundStyle(GravityColor.textPrimary)
                 .multilineTextAlignment(.center)
             Text("\(GravityFormat.day(summary.startedAt)) · \(GravityFormat.time(summary.startedAt))")
@@ -236,7 +236,7 @@ private struct SummaryHero: View {
                 .minimumScaleFactor(0.6)
                 .padding(.top, GravitySpacing.xSmall)
             Label("Im Verlauf gesichert", systemImage: "checkmark.circle.fill")
-                .font(.gravity(.footnote).weight(.semibold))
+                .font(.gravity(.footnote, weight: .semibold))
                 .foregroundStyle(GravityColor.textSecondary)
         }
         .frame(maxWidth: .infinity)
@@ -259,7 +259,7 @@ private struct SummaryScoreCard: View {
                     .stroke(GravityColor.Data.strength, style: StrokeStyle(lineWidth: 8, lineCap: .round))
                     .rotationEffect(.degrees(-90))
                 Text("\(score)")
-                    .font(.gravity(.title2, design: .rounded).weight(.bold))
+                    .font(.gravity(.title2, weight: .bold, design: .rounded))
                     .monospacedDigit()
                     .foregroundStyle(GravityColor.textPrimary)
             }
@@ -276,7 +276,7 @@ private struct SummaryScoreCard: View {
                         records == 1 ? String(localized: "1 neue Bestleistung") : String(localized: "\(records) neue Bestleistungen"),
                         systemImage: "trophy.fill"
                     )
-                    .font(.gravity(.subheadline).weight(.semibold))
+                    .font(.gravity(.subheadline, weight: .semibold))
                     .foregroundStyle(GravityColor.Data.records)
                     .padding(.top, 2)
                 }
@@ -316,7 +316,7 @@ private struct SummaryMilestones: View {
                     )
                     VStack(alignment: .leading, spacing: 2) {
                         Text(milestone.definition.title)
-                            .font(.gravity(.subheadline).weight(.semibold))
+                            .font(.gravity(.subheadline, weight: .semibold))
                             .foregroundStyle(GravityColor.textPrimary)
                         Text(milestone.definition.detail)
                             .font(.gravity(.caption))
@@ -394,7 +394,7 @@ struct LockerReminder: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 0) {
                 Text("Dein Spind")
-                    .font(.gravity(.subheadline).weight(.semibold))
+                    .font(.gravity(.subheadline, weight: .semibold))
                     .foregroundStyle(GravityColor.textSecondary)
                 Text(number)
                     .font(.gravity(size: 48, weight: .bold, design: .rounded))

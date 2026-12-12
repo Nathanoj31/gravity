@@ -308,7 +308,7 @@ private struct WeekdayBar: View {
                     withAnimation(.snappy) { selection = weekday }
                 } label: {
                     Text(weekday.shortName)
-                        .font(.gravity(.subheadline).weight(isSelected ? .bold : .medium))
+                        .font(.gravity(.subheadline, weight: isSelected ? .bold : .medium))
                         .foregroundStyle(isSelected ? GravityColor.textPrimary : (isToday ? GravityColor.Data.occupancy : GravityColor.textSecondary))
                         .frame(maxWidth: .infinity, minHeight: 34)
                         .background {
@@ -339,7 +339,7 @@ private struct WeekOverviewRow: View {
         Button(action: onSelect) {
             HStack(spacing: GravitySpacing.small) {
                 Text(weekday.shortName)
-                    .font(.gravity(.subheadline).weight(.semibold))
+                    .font(.gravity(.subheadline, weight: .semibold))
                     .foregroundStyle(isSelected ? GravityColor.Data.occupancy : GravityColor.textPrimary)
                     .frame(width: 28, alignment: .leading)
                 HStack(alignment: .bottom, spacing: 1.5) {
@@ -352,7 +352,7 @@ private struct WeekOverviewRow: View {
                 }
                 .frame(height: 26, alignment: .bottom)
                 Text(average.map { "Ø \($0) %" } ?? "–")
-                    .font(.gravity(.subheadline).weight(.semibold))
+                    .font(.gravity(.subheadline, weight: .semibold))
                     .monospacedDigit()
                     .foregroundStyle(GravityColor.textSecondary)
                     .frame(width: 60, alignment: .trailing)

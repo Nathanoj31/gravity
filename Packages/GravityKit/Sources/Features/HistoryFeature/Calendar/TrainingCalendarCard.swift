@@ -112,11 +112,11 @@ struct TrainingCalendarCard: View {
         } label: {
             HStack(spacing: GravitySpacing.small) {
                 Image(systemName: "sparkles")
-                    .font(.gravity(.subheadline).weight(.semibold))
+                    .font(.gravity(.subheadline, weight: .semibold))
                     .foregroundStyle(GravityColor.Data.records)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Gravity Wrapped \(String(displayedYear))")
-                        .font(.gravity(.subheadline).weight(.semibold))
+                        .font(.gravity(.subheadline, weight: .semibold))
                         .foregroundStyle(GravityColor.textPrimary)
                     Text("Dein Jahresrückblick")
                         .font(.gravity(.caption))
@@ -124,7 +124,7 @@ struct TrainingCalendarCard: View {
                 }
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.right")
-                    .font(.gravity(.footnote).weight(.semibold))
+                    .font(.gravity(.footnote, weight: .semibold))
                     .foregroundStyle(GravityColor.textTertiary)
             }
             .padding(GravitySpacing.medium)
@@ -236,7 +236,7 @@ struct CircleIconButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: systemImage)
-                .font(.gravity(.subheadline).weight(.semibold))
+                .font(.gravity(.subheadline, weight: .semibold))
                 .foregroundStyle(GravityColor.textPrimary)
                 .frame(width: 36, height: 36)
                 .background(GravityColor.surfaceElevated, in: .circle)
@@ -258,7 +258,7 @@ struct CalendarScopePicker: View {
                     selection = scope
                 } label: {
                     Text(scope.title)
-                        .font(.gravity(.subheadline).weight(.semibold))
+                        .font(.gravity(.subheadline, weight: .semibold))
                         .foregroundStyle(selection == scope ? GravityColor.textPrimary : GravityColor.textSecondary)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, GravitySpacing.xSmall)

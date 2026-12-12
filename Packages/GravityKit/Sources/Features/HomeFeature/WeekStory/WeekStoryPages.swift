@@ -64,7 +64,7 @@ struct WeekIntroPage: View {
                     .symbolEffect(.pulse, options: .repeating, isActive: context.isActive)
                 Text("Nach oben wischen")
             }
-            .font(.gravity(.subheadline).weight(.bold))
+            .font(.gravity(.subheadline, weight: .bold))
             .opacity(0.8)
             .frame(maxWidth: .infinity)
             .storyReveal(context.isActive, delay: 0.9)

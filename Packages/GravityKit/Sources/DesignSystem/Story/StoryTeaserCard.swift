@@ -40,7 +40,7 @@ public struct StoryTeaserCard: View {
         Button(action: onOpen) {
             VStack(alignment: .leading, spacing: GravitySpacing.xxSmall) {
                 Text(eyebrow.uppercased())
-                    .font(.gravity(.caption).weight(.heavy))
+                    .font(.gravity(.caption, weight: .heavy))
                     .tracking(1.5)
                 Text(title)
                     .font(.gravity(size: 46, weight: .black))
@@ -49,12 +49,12 @@ public struct StoryTeaserCard: View {
                 Spacer(minLength: GravitySpacing.xSmall)
                 HStack(alignment: .bottom) {
                     Text(summary)
-                        .font(.gravity(.subheadline).weight(.semibold))
+                        .font(.gravity(.subheadline, weight: .semibold))
                         .lineLimit(2)
                         .multilineTextAlignment(.leading)
                     Spacer(minLength: GravitySpacing.small)
                     Text("Ansehen")
-                        .font(.gravity(.subheadline).weight(.bold))
+                        .font(.gravity(.subheadline, weight: .bold))
                         .foregroundStyle(.black)
                         .padding(.horizontal, GravitySpacing.medium)
                         .padding(.vertical, 7)
@@ -81,7 +81,7 @@ public struct StoryTeaserCard: View {
             if let onDismiss {
                 Button("Ausblenden", systemImage: "xmark", action: onDismiss)
                     .labelStyle(.iconOnly)
-                    .font(.gravity(.footnote).weight(.bold))
+                    .font(.gravity(.footnote, weight: .bold))
                     .foregroundStyle(.black.opacity(0.7))
                     .frame(width: 32, height: 32)
                     .contentShape(.rect)
