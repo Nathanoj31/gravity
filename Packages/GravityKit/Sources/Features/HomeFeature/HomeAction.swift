@@ -1,3 +1,4 @@
+import Analytics
 import Domain
 import Foundation
 
@@ -16,6 +17,8 @@ public enum HomeAction: Hashable, Sendable {
     case openBody
     /// Wochen-Rückblick als Story für die Woche dieses Tages.
     case openWeekStory(Date)
+    /// Monats-Wrapped für einen Kalendermonat (AN-22).
+    case openMonthWrapped(ReviewMonth)
     /// Fälligen Tag des Splits starten (Karte „Heute: Pull“, PL-02).
     case startPlanDay(UUID)
     /// Laufendes Training wieder öffnen.

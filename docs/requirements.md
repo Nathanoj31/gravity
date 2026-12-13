@@ -174,6 +174,10 @@ Umfang wie hier beschrieben; Jonathan meldet, wenn etwas fehlt. Neue Auswertunge
 | AN-17 | **Ziele mit Prognose:** Ziel je Übung als Gewicht für N Wdh. („100 kg Bank“, „Dips +40 kg“), Wdh. („20 Klimmzüge“) oder Haltezeit („Front Lever 10 s“). Wert je Training = bester sauberer Satz ohne Band/Hilfe, Gewicht per Epley auf die Ziel-Wdh. umgerechnet; erreicht erst mit echtem Satz. Prognose: Theil-Sen-Trend der letzten 120 Tage (mind. 3 Trainings über 10 Tage), grob angezeigt („In ca. 6 Wochen“, „Ca. Mitte März“), Stillstand und über 2 Jahre ohne Datum. Auf Home (3 offene), Training › Bibliothek › Ziele, Übungsseite. Speicherung als JSON in `UserDefaults` (`TrainingGoals`), im Backup enthalten, kein Schema-Wechsel | P1 |
 | AN-15 | **Wochen-Rückblick als Story:** Mini-Wrapped je Kalenderwoche (Trainingstage und Wochenziel, Volumen gegen Vorwoche, Bestleistungen, Muskel und Übung der Woche, Cardio, Serie, Teilen-Karte). Karte auf Home sonntags und montags, Mitteilung sonntags 19 Uhr (abschaltbar), „Als Story ansehen“ im Wochenrückblick | P1 |
 | AN-16 | **Abzeichen (Meilensteine):** ruhige Medaillen ohne Feier-Animation für Trainings (1–500), Serie (1–52 Wochen), Volumen (5/10/20 t in einer Woche, 100–1.000 t gesamt), Bestleistungen (1–100) und Skills (erste saubere Wdh. bzw. 3 s Halten der Ziel-Stufe, z. B. „Erster Muscle-up“; Anzahl Skill-Stufen; gemeisterte Skills). Jedes Abzeichen mit Datum, offene mit Fortschritt. Übersicht über die Home-Kachel „Abzeichen“, neue Abzeichen in der Zusammenfassung des Trainings. Skill-Abzeichen erst sichtbar, wenn der Skill begonnen ist. Katalog: `MilestoneCatalog` (IDs nie ändern) | P2 |
+| AN-19 | **Kraft-Level:** Bei Grundübungen (Bank, Kniebeuge, Kreuzheben, Schulterdrücken, Rudern, Klimmzüge, Dips) ordnet die Übungsseite das beste geschätzte 1RM der letzten 90 Tage pro kg Körpergewicht ein: Einsteiger, Anfänger, Fortgeschritten, Stark, Elite (Skala mit Markierung, „noch +x kg bis …“). Richtwerte aus gängigen Kraftstandards (`StrengthLift`) | P1 |
+| AN-20 | **Bereitschaft:** Ring auf Home (eigener Abschnitt oben) mit Tageswert aus Schlaf der letzten Nacht (40 %), Ruhepuls gegen 28-Tage-Schnitt (30 %) und Arbeitssätzen der letzten 7 Tage gegen den Wochenschnitt (30 %); fehlende Faktoren zählen anteilig nicht (`Readiness`) | P1 |
+| AN-21 | **Relative Kraft:** geschätztes 1RM (bei Körpergewichtsübungen Gesamtlast) geteilt durch das Körpergewicht am Trainingstag, als Verlauf auf der Übungsseite und als Home-Kachel für die häufigste Grund- oder Körpergewichtsübung | P1 |
+| AN-22 | **Monats-Wrapped:** dieselbe Story wie Gravity Wrapped für einen Kalendermonat (ohne Serien-Seite, Wochentage statt Monate). Karte auf Home am 1.–3., im Verlauf am 1.–7., jederzeit über ▶ am Monatsnamen im Verlauf | P1 |
 
 ### 3.7 Daten (DA)
 
@@ -184,7 +188,7 @@ Umfang wie hier beschrieben; Jonathan meldet, wenn etwas fehlt. Neue Auswertunge
 | DA-03 | **Apple Health lesen:** Körpergewicht, Herzfrequenz während Trainings, aktive Energie, Cardio-Workouts anderer Apps | P1 |
 | DA-06 | **Import aus Apple Health:** vergangene Workouts und Körpergewicht (einziger Import in V1) | P1 |
 | DA-07 | Importe sind wiederholbar, ohne Duplikate zu erzeugen | P1 |
-| DA-08 | **Backup und Export:** vollständiges Backup als JSON (wieder importierbar) und Export als CSV; manuell sowie optional automatisch (z. B. wöchentlich in iCloud Drive) | P1★ |
+| DA-08 | **Backup und Export:** vollständiges Backup als JSON (wieder importierbar) und Export als CSV; manuell sowie automatisch täglich (14 bleiben), zusätzlich als Kopie in einem frei gewählten Ordner, z. B. iCloud Drive. Startet die Datenbank nicht, zeigt Gravity einen Rettungsbildschirm (erneut versuchen, Dateien teilen, mit letztem Backup neu starten) | P1★ |
 
 ### 3.8 Einstellungen und Onboarding (SE)
 

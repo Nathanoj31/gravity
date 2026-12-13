@@ -13,10 +13,13 @@ struct DashboardLayout: Codable, Equatable {
 
     static let storageKey = "dashboard.layout"
 
-    /// Sichtbare Abschnitte in gespeicherter Reihenfolge, fehlende am Ende.
+    /// Sichtbare Abschnitte in gespeicherter Reihenfolge, fehlende am Ende. Ausnahme: Die später ergänzte
+    /// Bereitschaft kommt nach oben, auch wenn schon eine Reihenfolge gespeichert ist.
     var orderedSections: [DashboardSection] {
         let known = sectionOrder.filter { DashboardSection.allCases.contains($0) }
-        return known + DashboardSection.allCases.filter { !known.contains($0) }
+        let missing = DashboardSection.allCases.filter { !known.contains($0) }
+        let leading = missing.filter { $0 == .readiness }
+        return leading + known + missing.filter { $0 != .readiness }
     }
 
     /// Kacheln eines Abschnitts in gespeicherter Reihenfolge, neue am Ende.

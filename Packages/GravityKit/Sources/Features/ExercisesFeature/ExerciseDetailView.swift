@@ -1,7 +1,9 @@
 import Analytics
 import DesignSystem
 import Domain
+import InsightsEngine
 import Persistence
+import SwiftData
 import SwiftUI
 
 /// Übungs-Detailseite (EX-09): Angaben, Verlauf mit geschätztem 1RM, Bestleistungen, letzte Einheiten,
@@ -14,6 +16,7 @@ public struct ExerciseDetailView: View {
     @State private var errorMessage: String?
     @State private var range = TimeRangeSelection(range: .quarter)
     @State private var metric = "oneRepMax"
+    @Query(GravityQueries.bodyMeasurements) private var measurements: [BodyMeasurement]
 
     public init(exercise: Exercise, repository: any ExerciseRepository) {
         self.exercise = exercise
@@ -34,6 +37,15 @@ public struct ExerciseDetailView: View {
             infoPanel
             SkillStagePanel(exercise: exercise)
             ExerciseGoalsPanel(exercise: exercise, repository: repository)
+            let strength = history.relativeStrength(
+                exerciseName: exercise.name,
+                bodyWeights: measurements.filter { $0.kind == .bodyWeight }.map { DatedValue(date: $0.date, value: $0.value) }
+            )
+            StrengthLevelPanel(report: strength)
+            // Relativ nur bei Grundübungen und Körpergewichtsübungen; bei Curls o. Ä. sagt die Zahl wenig.
+            if strength.lift != nil || [.bodyweight, .weightedBodyweight, .assistedBodyweight].contains(exercise.kind) {
+                RelativeStrengthPanel(report: strength)
+            }
             ExerciseHistoryPanels(history: history)
             if exercise.isUnilateral {
                 SideBalancePanel(history: history)

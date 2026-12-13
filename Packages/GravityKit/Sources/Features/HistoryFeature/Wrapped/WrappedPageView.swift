@@ -54,12 +54,14 @@ struct WrappedIntroPage: View {
                 .scaleEffect(context.isActive ? 1 : 0.6)
                 .animation(.spring(duration: 1.1, bounce: 0.35), value: context.isActive)
             StoryEyebrow(text: "Gravity Wrapped", isActive: context.isActive)
-            Text(String(context.review.year))
+            Text(context.review.month.map { WrappedText.monthName($0) } ?? String(context.review.year))
                 .font(StoryFont.giant)
                 .minimumScaleFactor(0.5)
                 .lineLimit(1)
                 .storyReveal(context.isActive, delay: 0.15)
-            Text("Dein Trainingsjahr in Zahlen, Rekorden und Gewohnheiten.")
+            Text(context.review.isMonth
+                ? "Dein Trainingsmonat \(String(context.review.year)) in Zahlen, Rekorden und Gewohnheiten."
+                : "Dein Trainingsjahr in Zahlen, Rekorden und Gewohnheiten.")
                 .font(StoryFont.statement)
                 .storyReveal(context.isActive, delay: 0.35)
             Spacer()
@@ -95,18 +97,34 @@ struct WrappedWorkoutsPage: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .storyReveal(context.isActive, delay: 0.55)
             Spacer(minLength: GravitySpacing.medium)
-            if let month = review.busiestMonth {
-                Text("Stärkster Monat: \(WrappedText.monthName(month))")
-                    .font(StoryFont.body)
-                    .storyReveal(context.isActive, delay: 0.7)
+            if review.isMonth {
+                // Im Monat: Trainings je Wochentag statt je Monat.
+                if let weekday = review.favoriteWeekday {
+                    Text("Stärkster Tag: \(WrappedText.weekdayName(weekday))")
+                        .font(StoryFont.body)
+                        .storyReveal(context.isActive, delay: 0.7)
+                }
+                StoryColumns(
+                    values: review.weekdayWorkouts,
+                    labels: WrappedText.weekdayShort,
+                    highlight: review.favoriteWeekday.map { $0 - 1 },
+                    theme: context.theme,
+                    isActive: context.isActive
+                )
+            } else {
+                if let month = review.busiestMonth {
+                    Text("Stärkster Monat: \(WrappedText.monthName(month))")
+                        .font(StoryFont.body)
+                        .storyReveal(context.isActive, delay: 0.7)
+                }
+                StoryColumns(
+                    values: review.monthlyWorkouts,
+                    labels: WrappedText.monthShort,
+                    highlight: review.busiestMonth.map { $0 - 1 },
+                    theme: context.theme,
+                    isActive: context.isActive
+                )
             }
-            StoryColumns(
-                values: review.monthlyWorkouts,
-                labels: WrappedText.monthShort,
-                highlight: review.busiestMonth.map { $0 - 1 },
-                theme: context.theme,
-                isActive: context.isActive
-            )
         }
     }
 
@@ -115,7 +133,7 @@ struct WrappedWorkoutsPage: View {
         var text = "An \(GravityFormat.count(review.trainingDays, "Tag", "Tagen")), im Schnitt \(perWeek) pro Woche."
         if let change = review.changeToPreviousYear {
             let direction = change >= 0 ? "mehr" : "weniger"
-            text += " \(WrappedText.percent(abs(change))) \(direction) als \(String(review.year - 1))."
+            text += " \(WrappedText.percent(abs(change))) \(direction) als \(WrappedText.previousPeriod(review))."
         }
         return text
     }

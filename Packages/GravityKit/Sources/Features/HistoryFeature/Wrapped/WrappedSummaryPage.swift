@@ -24,7 +24,7 @@ struct WrappedSummaryPage: View {
                 if let shareImage {
                     ShareLink(
                         item: shareImage,
-                        preview: SharePreview("Gravity Wrapped \(String(context.review.year))", image: shareImage)
+                        preview: SharePreview("Gravity Wrapped \(WrappedText.periodTitle(context.review))", image: shareImage)
                     ) {
                         StoryCapsuleLabel("Teilen", systemImage: "square.and.arrow.up", isFilled: true)
                     }
@@ -58,7 +58,10 @@ struct WrappedShareCard: View {
                 GravityLogo(color: .white).frame(width: 34, height: 34)
                 VStack(alignment: .leading, spacing: 0) {
                     Text("GRAVITY WRAPPED").font(.gravity(size: 12, weight: .heavy).width(.expanded)).opacity(0.85)
-                    Text(String(review.year)).font(.gravity(size: 28, weight: .black).width(.condensed))
+                    Text(WrappedText.periodTitle(review))
+                        .font(.gravity(size: 28, weight: .black).width(.condensed))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
                 }
                 Spacer()
                 Text(persona.emoji).font(.gravity(size: 34))

@@ -1,3 +1,4 @@
+import Analytics
 import Domain
 import Foundation
 import HistoryFeature
@@ -118,6 +119,8 @@ final class AppRouter {
     var isHandstandPresented = false
     /// Wochen-Rückblick als Story im Vollbild.
     var presentedWeekStory: WeekStoryRequest?
+    /// Monats-Wrapped im Vollbild (Home-Karte am Monatsanfang).
+    var presentedMonthWrapped: ReviewMonth?
     /// Navigations-Stacks der Tabs.
     var paths: [AppTab: NavigationPath] = [:]
     /// Ob gerade ein Training läuft; setzt der `RootView` aus dem `WorkoutSessionController`.
@@ -156,8 +159,8 @@ final class AppRouter {
             push(.exercise(id), on: .home)
         case .openWorkout(let id):
             push(.workout(id), on: .home)
-        case .openWeekStory(let date):
-            openWeekStory(date)
+        case .openWeekStory, .openMonthWrapped:
+            openStory(action)
         case .startPlanDay(let id):
             openWorkout(.planDay(id))
         case .openGoals:
@@ -253,6 +256,19 @@ final class AppRouter {
             present(.startWorkout(start))
         } else {
             presentedSheet = .startWorkout(start)
+        }
+    }
+
+    /// Wochen-Rückblick oder Monats-Wrapped aus einer Home-Karte.
+    private func openStory(_ action: HomeAction) {
+        switch action {
+        case .openWeekStory(let date):
+            openWeekStory(date)
+        case .openMonthWrapped(let month):
+            guard !isWorkoutPresented else { return }
+            presentedMonthWrapped = month
+        default:
+            break
         }
     }
 
