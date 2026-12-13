@@ -44,6 +44,9 @@ public protocol BackupManaging: AnyObject {
     func inspect(_ data: Data) async throws -> BackupSummary
     /// Ersetzt alle Daten durch das Backup. Vorher wird der aktuelle Stand automatisch gesichert.
     func restore(_ data: Data) async throws -> BackupSummary
+    /// Löscht Trainings, Körperwerte und Schmerznotizen; Pläne, Übungen und Einstellungen bleiben.
+    /// Vorher wird der aktuelle Stand automatisch gesichert.
+    func resetTrainingData() async throws -> TrainingDataResetSummary
     /// Schreibt ein automatisches Backup, wenn es eingeschaltet und das letzte älter als einen Tag ist.
     func runAutomaticBackupIfDue() async
     /// Wählt den Ordner außerhalb der App und legt dort sofort ein Backup ab.

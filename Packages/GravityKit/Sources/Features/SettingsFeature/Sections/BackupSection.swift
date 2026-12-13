@@ -1,18 +1,22 @@
 import DataTransfer
 import DesignSystem
+import HealthService
 import SwiftUI
 import UniformTypeIdentifiers
 
 /// Datensicherung in den Einstellungen (DA-08): Backup erstellen und einspielen,
 /// CSV-Export, das tägliche automatische Backup und seine Kopie in einem Ordner außerhalb der App.
+/// Ganz unten „Testdaten löschen“, um nach dem Ausprobieren sauber anzufangen.
 struct BackupSection: View {
     let backups: any BackupManaging
+    let health: HealthSyncManager
     let onRestored: () -> Void
 
     @State private var exportFiles: [ExportFile] = []
     @State private var isExporting = false
     @State private var picking: PickTarget?
     @State private var pendingRestore: PendingRestore?
+    @State private var isConfirmingReset = false
     @State private var isWorking = false
     @State private var confirmation: String?
     @State private var errorMessage: String?
@@ -66,6 +70,16 @@ struct BackupSection: View {
                     picking = .backup
                 }
             }
+            GravityPanel(footer: resetFooter) {
+                PanelButtonRow(
+                    title: "Testdaten löschen …",
+                    subtitle: "Trainings und Messwerte – Pläne, Übungen und Einstellungen bleiben",
+                    systemImage: "trash",
+                    tint: GravityColor.Status.alert
+                ) {
+                    isConfirmingReset = true
+                }
+            }
         }
         .disabled(isWorking)
         .fileExporter(
@@ -99,6 +113,17 @@ struct BackupSection: View {
             Button("Abbrechen", role: .cancel) {}
         } message: { pending in
             Text(pending.summary.confirmationText)
+        }
+        .confirmationDialog("Testdaten löschen?", isPresented: $isConfirmingReset, titleVisibility: .visible) {
+            if health.isEnabled {
+                Button("In Gravity und Apple Health löschen", role: .destructive) { resetTrainingData(inHealth: true) }
+            }
+            Button(health.isEnabled ? "Nur in Gravity löschen" : "Löschen", role: .destructive) {
+                resetTrainingData(inHealth: false)
+            }
+            Button("Abbrechen", role: .cancel) {}
+        } message: {
+            Text(resetMessage)
         }
         .alert(
             "Erledigt",
@@ -227,6 +252,38 @@ struct BackupSection: View {
         }
     }
 
+    private func resetTrainingData(inHealth: Bool) {
+        run {
+            let summary = try await backups.resetTrainingData()
+            onRestored()
+            var text = summary.confirmationText
+            if health.isEnabled {
+                let deleted = try await health.resetAfterDataReset(deletingGravityData: inHealth)
+                if inHealth {
+                    text += " In Apple Health wurden \(GravityFormat.count(deleted, "Eintrag", "Einträge")) von Gravity gelöscht."
+                }
+            }
+            confirmation = text
+        }
+    }
+
+    private var resetMessage: String {
+        var text = "Alle Trainings (auch GtG und Zuhause), Körperwerte und Schmerznotizen werden gelöscht. "
+            + "Abzeichen, Serien und Bestleistungen fangen bei null an, Ziele gelten wieder als offen. "
+            + "Pläne, Übungen, Scheiben, Erinnerungen und Einstellungen bleiben. "
+            + "Vorher legt Gravity ein Backup im Ordner Backups an."
+        if health.isEnabled {
+            text += "\n\n„Auch in Apple Health“ löscht zusätzlich alles, was Gravity nach Health geschrieben hat. "
+                + "Daten anderer Apps, z. B. der Apple Watch oder einer Waage, bleiben."
+        }
+        return text
+    }
+
+    private var resetFooter: String {
+        "Für den Neustart nach dem Ausprobieren. Aus Health importierte Trainings kommen nur zurück, "
+            + "wenn du sie erneut importierst."
+    }
+
     private static func readSecurityScoped(_ url: URL) throws -> Data {
         let isScoped = url.startAccessingSecurityScopedResource()
         defer {
@@ -246,6 +303,16 @@ private enum PickTarget {
 private struct PendingRestore {
     let data: Data
     let summary: BackupSummary
+}
+
+private extension TrainingDataResetSummary {
+    var confirmationText: String {
+        "Gelöscht: \(GravityFormat.count(workoutCount, "Training", "Trainings")) mit "
+            + "\(GravityFormat.count(setCount, "Satz", "Sätzen")), "
+            + "\(GravityFormat.count(measurementCount, "Körperwert", "Körperwerte")) und "
+            + "\(GravityFormat.count(painNoteCount, "Schmerznotiz", "Schmerznotizen")). "
+            + "Das Backup davor liegt im Ordner Backups."
+    }
 }
 
 private extension BackupSummary {

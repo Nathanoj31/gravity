@@ -33,6 +33,10 @@ public final class PreviewBackupManager: BackupManaging {
         return summary
     }
 
+    public func resetTrainingData() async throws -> TrainingDataResetSummary {
+        TrainingDataResetSummary()
+    }
+
     public func runAutomaticBackupIfDue() async {
         lastAutomaticBackup = .now
     }

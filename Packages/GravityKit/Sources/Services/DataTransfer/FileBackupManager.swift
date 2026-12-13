@@ -105,6 +105,16 @@ public final class FileBackupManager: BackupManaging {
         return backup.summary
     }
 
+    // MARK: Testdaten löschen
+
+    public func resetTrainingData() async throws -> TrainingDataResetSummary {
+        guard !isWorkoutActive() else { throw BackupError.workoutRunning }
+        // Sicherheitsnetz wie beim Wiederherstellen: Wer sich vertippt hat, spielt dieses Backup ein.
+        let current = try await encodedSnapshot()
+        try write(current, named: "Vor-Testdaten-Loeschen-\(Self.stamp(now(), withTime: true))")
+        return try TrainingDataReset.run(in: context, defaults: defaults)
+    }
+
     // MARK: Automatisch
 
     public func runAutomaticBackupIfDue() async {

@@ -139,6 +139,37 @@ public final class HealthKitStore: HealthStoring, @unchecked Sendable {
         }
     }
 
+    public func deleteGravityData() async throws -> Int {
+        guard isAvailable else { throw HealthServiceError.notAvailable }
+        let ownData = HKQuery.predicateForObjects(from: HKSource.default())
+        // Trainings zuerst: Health löscht die daran hängenden Puls- und Energie-Kopien dann gleich mit.
+        let quantities: [HKObjectType] = HealthQuantityKind.allCases.map { kind -> HKObjectType in Self.type(for: kind) }
+        let types: [HKObjectType] = [HKObjectType.workoutType()] + quantities
+            + [HKQuantityType(.heartRate), HKQuantityType(.activeEnergyBurned)]
+        var deleted = 0
+        for type in types {
+            deleted += try await deleteObjects(of: type, matching: ownData)
+        }
+        return deleted
+    }
+
+    private func deleteObjects(of type: HKObjectType, matching predicate: NSPredicate) async throws -> Int {
+        try await withCheckedThrowingContinuation { continuation in
+            store.deleteObjects(of: type, predicate: predicate) { _, count, error in
+                if let error {
+                    // Nichts zu löschen ist kein Fehler.
+                    if (error as? HKError)?.code == .errorNoData {
+                        continuation.resume(returning: 0)
+                    } else {
+                        continuation.resume(throwing: error)
+                    }
+                } else {
+                    continuation.resume(returning: count)
+                }
+            }
+        }
+    }
+
     /// Energie und Puls, die die Apple Watch während des Trainings gemessen hat, als Kopie am Gravity-Training (F1).
     ///
     /// So zeigen Health und Fitness Kalorien und Puls am Training. Die Tagessumme der aktiven Energie

@@ -100,6 +100,15 @@ public final class PreviewHealthStore: HealthStoring, @unchecked Sendable {
         lock.withLock { sleep.filter { $0.start >= start } }
     }
 
+    public func deleteGravityData() async throws -> Int {
+        lock.withLock {
+            let count = storedWorkouts.count + storedSamples.count { $0.isFromGravity }
+            storedWorkouts.removeAll()
+            storedSamples.removeAll { $0.isFromGravity }
+            return count
+        }
+    }
+
     /// Fügt eine Probe hinzu, als käme sie aus einer anderen App (z. B. einer Waage).
     public func addExternalSample(_ sample: HealthQuantitySample) {
         lock.withLock { storedSamples.append(sample) }

@@ -140,6 +140,9 @@ public protocol HealthStoring: Sendable {
     func dailySums(of kind: HealthNutritionKind, since start: Date) async throws -> [HealthReading]
     /// Abschnitte, in denen geschlafen wurde (ohne „Im Bett“ und „Wach“), ab `start`, älteste zuerst.
     func sleepIntervals(since start: Date) async throws -> [DateInterval]
+    /// Löscht alles, was Gravity selbst nach Health geschrieben hat (Trainings, Körperwerte, Puls- und
+    /// Energie-Kopien), und gibt die Anzahl gelöschter Einträge zurück. Daten anderer Apps bleiben.
+    func deleteGravityData() async throws -> Int
 }
 
 /// Ernährungswerte, die Gravity aus Apple Health liest (z. B. aus einer Tracking-App).

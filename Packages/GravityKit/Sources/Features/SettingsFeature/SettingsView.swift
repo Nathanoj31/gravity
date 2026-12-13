@@ -196,7 +196,7 @@ public struct SettingsView: View {
     private var dataEntries: [MenuEntry] {
         [
             entry("Datensicherung", value: backupSummary, systemImage: "externaldrive.fill", tint: GravityColor.body) {
-                BackupSection(backups: backups, onRestored: onRestored)
+                BackupSection(backups: backups, health: health, onRestored: onRestored)
             },
             MenuEntry(
                 title: String(localized: "Intro erneut abspielen"),
