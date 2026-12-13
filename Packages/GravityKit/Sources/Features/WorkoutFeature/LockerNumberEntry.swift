@@ -135,7 +135,7 @@ struct LockerEditSheet: View {
             }
             .padding(.horizontal, GravitySpacing.screenHorizontal)
             .padding(.bottom, GravitySpacing.large)
-            .background(GravityColor.background)
+            .screenBackground(.plain)
             .navigationTitle("Spind")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

@@ -48,7 +48,7 @@ struct DayBuilderView: View {
             }
             .scrollIndicators(.hidden)
             .scrollDismissesKeyboard(.interactively)
-            .background(GravityColor.background)
+            .screenBackground(.plain)
             .safeAreaInset(edge: .bottom) {
                 BottomActionBar(secondary: String(localized: "Übung hinzufügen"), primary: String(localized: "Fertig")) {
                     isPicking = true

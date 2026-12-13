@@ -68,7 +68,6 @@ public struct SkeletonScreen: View {
         }
         .scrollIndicators(.hidden)
         .scrollDisabled(true)
-        .starFieldLook(backdrop == .starField)
         .screenBackground(backdrop)
         .modifier(SkeletonTitle(title: title, isInline: layout.usesInlineTitle))
         .accessibilityElement(children: .ignore)

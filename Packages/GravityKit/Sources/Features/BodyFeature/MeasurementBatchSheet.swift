@@ -41,7 +41,7 @@ struct MeasurementBatchSheet: View {
             }
             .padding(.horizontal, GravitySpacing.screenHorizontal)
             .padding(.bottom, GravitySpacing.medium)
-            .background(GravityColor.background)
+            .screenBackground(.plain)
             .animation(.snappy, value: index)
             .navigationTitle("Alle Maße eintragen")
             .navigationBarTitleDisplayMode(.inline)

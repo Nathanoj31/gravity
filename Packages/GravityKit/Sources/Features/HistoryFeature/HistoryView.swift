@@ -53,7 +53,7 @@ public struct HistoryView: View {
                 list
             }
         }
-        .background(GravityColor.background)
+        .screenBackground(.plain)
         .navigationTitle("Verlauf")
         .confirmationDialog(
             cleanupTitle,

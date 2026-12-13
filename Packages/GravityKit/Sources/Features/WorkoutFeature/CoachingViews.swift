@@ -171,7 +171,7 @@ struct PlateSheet: View {
                 Spacer()
             }
             .padding(GravitySpacing.screenHorizontal)
-            .background(GravityColor.background)
+            .screenBackground(.plain)
             .navigationTitle("Platten")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

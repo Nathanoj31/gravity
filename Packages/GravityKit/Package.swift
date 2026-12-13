@@ -41,7 +41,7 @@ let coreTargets: [Target] = [
     .target(
         name: "DesignSystem",
         dependencies: ["Domain"],
-        // 3D-Körper aus tools/body-model/generate_body.py; Schrift Space Grotesk (SIL OFL 1.1, Resources/Fonts/OFL.txt)
+        // 3D-Körper aus tools/body-model/generate_body.py; Schrift Sora (SIL OFL 1.1, Resources/Fonts/OFL.txt)
         resources: [.copy("Resources/BodyModel.bin"), .copy("Resources/Fonts")],
         swiftSettings: swiftSettings
     ),

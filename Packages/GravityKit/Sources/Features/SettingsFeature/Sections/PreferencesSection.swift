@@ -7,11 +7,6 @@ struct PreferencesSection: View {
     @AppStorage(GravityUnits.distanceKey) private var distanceUnit = DistanceUnit.kilometers
     @AppStorage(AccentChoice.storageKey) private var accent = AccentChoice.red
     @AppStorage(ScreenBackdrop.starFieldSettingKey) private var showsStarField = true
-    @AppStorage(SurfaceStyle.storageKey) private var surfaceStyle = SurfaceStyle.cornerMarks
-    @AppStorage(FontChoice.storageKey) private var fontChoice = FontChoice.sora
-    @AppStorage(BackdropTheme.storageKey) private var backdropTheme = BackdropTheme.oled
-    @AppStorage(TabBarStyle.storageKey) private var tabBarStyle = TabBarStyle.glass
-    @AppStorage(ListRowStyle.storageKey) private var listRowStyle = ListRowStyle.symbolOnly
 
     var body: some View {
         // Vorschau, Farbkreise, darunter Look und Einheiten (Variante 15A vom 09.12.2026).
@@ -20,57 +15,7 @@ struct PreferencesSection: View {
             accentRow
         }
         GravityPanel(
-            "Zum Ausprobieren",
-            footer: "Design-Runde 4: Hintergrund, Schrift, Flächen, Tab-Leiste und Listen lassen sich hier umstellen. "
-                + "Wenn du dich entschieden hast, bleibt nur die gewählte Variante übrig."
-        ) {
-            PanelPickerRow(
-                title: String(localized: "Hintergrund"),
-                systemImage: "moon.stars.fill",
-                tint: GravityColor.highlight,
-                selection: $backdropTheme
-            ) {
-                ForEach(BackdropTheme.allCases) { Text($0.title).tag($0) }
-            }
-            PanelPickerRow(
-                title: String(localized: "Schrift"),
-                systemImage: "textformat",
-                tint: GravityColor.cardio,
-                selection: $fontChoice
-            ) {
-                ForEach(FontChoice.allCases) { Text($0.title).tag($0) }
-            }
-            // Sofort sichtbar, ob die Schrift wirklich geladen ist.
-            Text(fontChoice.isAvailable ? "Gravity · 12.450 kg · Bankdrücken" : "\(fontChoice.title) konnte nicht geladen werden.")
-                .font(.gravity(.title3, weight: .semibold))
-                .foregroundStyle(fontChoice.isAvailable ? GravityColor.textPrimary : GravityColor.Status.alert)
-            PanelPickerRow(
-                title: String(localized: "Flächen"),
-                systemImage: "square.grid.2x2",
-                tint: GravityColor.body,
-                selection: $surfaceStyle.animation()
-            ) {
-                ForEach(SurfaceStyle.allCases) { Text($0.title).tag($0) }
-            }
-            PanelPickerRow(
-                title: String(localized: "Tab-Leiste"),
-                systemImage: "dock.rectangle",
-                tint: GravityColor.occupancy,
-                selection: $tabBarStyle
-            ) {
-                ForEach(TabBarStyle.allCases) { Text($0.title).tag($0) }
-            }
-            PanelPickerRow(
-                title: String(localized: "Listen"),
-                systemImage: "list.bullet",
-                tint: GravityColor.strength,
-                selection: $listRowStyle.animation()
-            ) {
-                ForEach(ListRowStyle.allCases) { Text($0.title).tag($0) }
-            }
-        }
-        GravityPanel(
-            footer: "Sternenhimmel an: Übersichten wie Home und Übungen liegen auf dem Sternenhimmel der Skills. Aus: einfarbiger Kopf wie vorher."
+            footer: "Sternenhimmel an: alle Seiten liegen auf dem Sternenhimmel. Aus: überall nur Schwarz, auch bei den Skills."
         ) {
             PanelToggleRow(
                 title: String(localized: "Sternenhimmel"),

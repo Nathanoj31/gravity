@@ -73,15 +73,15 @@ public struct MetricStrip: View {
             .padding(.horizontal, GravitySpacing.small)
             .padding(.vertical, GravitySpacing.small)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                isSelected ? GravityColor.surfaceElevated : GravityColor.surface,
-                in: .rect(cornerRadius: GravityRadius.tile, style: .continuous)
-            )
+            // Eckmarken wie alle Flächen; die gewählte Kennzahl mit weißen Marken.
             .overlay {
-                RoundedRectangle(cornerRadius: GravityRadius.tile, style: .continuous)
-                    .strokeBorder(isSelected ? GravityColor.textPrimary : GravityColor.hairline, lineWidth: isSelected ? 1.5 : 1)
+                CornerMarks(lineWidth: 1.5)
+                    .stroke(
+                        isSelected ? GravityColor.textPrimary : GravityColor.cornerMark,
+                        style: StrokeStyle(lineWidth: 1.5, lineCap: .round)
+                    )
             }
-            .contentShape(.rect(cornerRadius: GravityRadius.tile))
+            .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isSelected ? .isSelected : [])

@@ -136,23 +136,15 @@ Keine selbst gebauten `.background(GravityColor.surface, in: …)` für Panels o
 
 Gewählt und fest umgesetzt: Zweitknöpfe nur mit weißer Kontur (`.gravityOutline`, Hauptaktion `.gravityFilled`, Chips und runde Symbol-Knöpfe ebenso, `GravityColor.outline`), Abschnittstitel als kleine Versalien (`SectionTitle`), leuchtende Linie mit Orbit-Endpunkt (`LineGlowLayer`, `GlowingEndpoint`), Home-Kopf mit Begrüßung und „Heute dran“ (`HomeGreeting`, `UpNextCard`, `GravityScreen(showsLargeTitle: false)`), Wochenstreifen mit Plan-Kürzel (`DayPillStrip.Day.label`), Satzfelder mit Kontur (`ValueField`), Pause als großer Ring mit −15 s/+15 s/Weiter und kleiner Satzvorschau (`CurrentSetDock`), Zusammenfassung als Missionsbericht (`MissionReport.swift`).
 
-Zum Ausprobieren unter Einstellungen › Darstellung › „Zum Ausprobieren“ (nach Jonathans Wahl bleibt nur eine Variante):
-- Hintergrund `BackdropTheme`: Graphit (bisher), OLED-Schwarz (Standard), Sonnenfinsternis (Ring oben rechts, `EclipseGlow`). `GravityColor.background/hero/surface/surfaceElevated` folgen der Wahl.
-- Schrift `FontChoice`: SF Pro, Space Grotesk, Sora (Standard). Schnitte per PostScript-Name `<Familie>-<Schnitt>`.
-- Flächen `SurfaceStyle`: Standard jetzt Eckmarken.
-- Tab-Leiste `TabBarStyle`: A Glas-Leiste, D Text-Reiter (`TextTabBar`), F Seiten wischen (`PageDotsBar`, Suche ist die fünfte Seite). Bei D/F zeigt `RootView` die „Läuft gerade“-Leiste selbst über der eigenen Leiste.
-- Listen `ListRowStyle` (`\.listRowStyle`): C nur Symbol, E zweizeilig mit Kontur-Kreis (Wert unter dem Titel), F Menüs als Kontur-Kacheln (`MenuTileGrid`, in den Einstellungen).
-- `DesignRevision` setzt die neuen Standards einmal beim ersten Start nach dem Update.
+Entscheidungen nach dem Test (13.12.2026), keine Umschalter mehr:
+- Hintergrund: echtes Schwarz (OLED), `GravityColor.background` = `.black`.
+- Schrift: Sora (`GravityTypeface`, Dateien und Lizenz in DesignSystem/Resources/Fonts). Texte immer mit `.font(.gravity(.headline, weight: .semibold))` bzw. `.font(.gravity(size:weight:))`, nie `.font(.headline)`, `.system(...)` oder angehängtes `.weight(_:)`/`.bold()`. `design: .rounded` wird durch Sora ersetzt, `.monospaced` bleibt Systemschrift. Stories behalten ihre eigene Typografie (`StoryFont`).
+- Flächen: überall Eckmarken (`panelSurface()`, `GravityColor.cornerMark`). Eine Fläche nie mit `clipShape` in Kachel-Rundung beschneiden, sonst verschwinden die Marken. Neue Karten und Kacheln immer über `panelSurface()`, `GravityTile`, `GravityPanel`, `TileGrid` bauen.
+- Tab-Leiste: Glas-Leiste von iOS 26.
+- Menü der Einstellungen als Kacheln mit Eckmarken (`MenuTileGrid`/`MenuTile`); Symbole in Zeilen (`PanelIcon`) nur farbig, ohne Fläche oder Kreis.
+- Sternenhimmel: Einstellung gilt überall (an = alle Seiten mit Sternen, aus = nirgends, auch nicht bei Skills). Seiten-Hintergründe deshalb mit `.screenBackground(...)`, nicht `.background(GravityColor.background)`.
 
-### Flächen-Stil zum Ausprobieren (`SurfaceStyle`, 12.12.2026)
-
-Einstellungen › Darstellung › Flächen schaltet um, wie Panels, Karten und Kacheln abgesetzt werden: `boxes` (bisher, eigene Fläche), `hairline` (A: keine Fläche, Linien nur zwischen den Kacheln), `accentStroke` (B: nur Abstand), `cornerMarks` (C: zwei Eckmarken). Umgesetzt zentral in `panelSurface()`, `TileGrid`, `GravityTile`, `GravityPanel`, `GravityForm`/`GravityList`. Neue Flächen deshalb immer über diese Bausteine bauen, nie mit eigener `background(GravityColor.surface)`. Sobald Jonathan entschieden hat, bleibt nur der gewählte Stil übrig.
-
-### Schrift zum Ausprobieren (`FontChoice`, 12.12.2026)
-
-Einstellungen › Darstellung › Schrift: SF Pro (System) oder Space Grotesk (SIL OFL 1.1, Dateien und Lizenz in DesignSystem/Resources/Fonts). Texte immer mit `.font(.gravity(.headline, weight: .semibold))` bzw. `.font(.gravity(size:weight:))` setzen, nie `.font(.headline)`, `.system(...)` oder ein angehängtes `.weight(_:)`/`.bold()`: sonst bleibt der Text in SF Pro bzw. im normalen Schnitt (Schnitte werden per PostScript-Name gewählt). `design: .rounded` wird bei Space Grotesk ersetzt, `.monospaced` bleibt. Stories behalten bewusst ihre eigene Typografie (`StoryFont`). Die App baut beim Umschalten neu auf (`.id` in `GravityApp`).
-
-### Kacheln im Bevel-Stil (`GravityTile`, `TileGrid`)
+### Kacheln (`GravityTile`, `TileGrid`)
 
 Vorbild ist Bevels Fitness-Übersicht. Nachgebaut wird nur der Stil; keine Bevel-Logos, -Namen oder -Grafiken.
 

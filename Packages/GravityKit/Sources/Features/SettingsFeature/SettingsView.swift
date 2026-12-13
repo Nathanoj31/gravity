@@ -24,8 +24,8 @@ public struct SettingsInfo: Sendable {
 
 /// Einstellungen, erreichbar über den Profil-Button oben rechts (NAV-04).
 ///
-/// Oben eine Karte mit Version und Verbindungsstatus, darunter Menüpunkte (je nach Listen-Stil
-/// als Zeilen oder Kacheln), die je eine Unterseite öffnen. Dienste außerhalb von Gravity
+/// Oben eine Karte mit Version und Verbindungsstatus, darunter Menüpunkte als Kacheln,
+/// die je eine Unterseite öffnen. Dienste außerhalb von Gravity
 /// (Apple Health, Spotify, Gym) stehen nur unter „Verbindungen“ und heißen überall gleich.
 public struct SettingsView: View {
     private let info: SettingsInfo
@@ -48,7 +48,6 @@ public struct SettingsView: View {
     @AppStorage(GymBag.storageKey) private var bagData = Data()
     @AppStorage(GymSettings.isOccupancyEnabledKey) private var showsOccupancy = true
     @AppStorage(GtGSettings.storageKey) private var gtgData = Data()
-    @Environment(\.listRowStyle) private var listRowStyle
 
     /// - Parameter onRestored: Wird nach dem Einspielen eines Backups aufgerufen, damit die App
     ///   Navigation und laufendes Training neu lädt.
@@ -93,7 +92,7 @@ public struct SettingsView: View {
             .buttonStyle(.plain)
 
             // Jede Zeile zeigt rechts ihren aktuellen Stand (Variante 11A vom 09.12.2026),
-            // Verbindungen mit Statuspunkt (Variante 14C). Listen-Stil F: dieselben Punkte als Kacheln.
+            // Verbindungen mit Statuspunkt (Variante 14C), alles als Kacheln (14F).
             menuSection("Allgemein", generalEntries)
             menuSection("Verbindungen", connectionEntries)
             menuSection("Daten", dataEntries)
@@ -226,37 +225,17 @@ public struct SettingsView: View {
         )
     }
 
-    /// Abschnitt als Panel mit Zeilen oder, im Listen-Stil F, als Kacheln.
-    @ViewBuilder
+    /// Abschnitt als Kacheln mit Eckmarken (Wahl 14F vom 13.12.2026).
     private func menuSection(_ title: String, _ entries: [MenuEntry]) -> some View {
-        if listRowStyle == .tiles {
-            MenuTileGrid(title) {
-                ForEach(entries) { entry in
-                    switch entry.target {
-                    case .page(let destination):
-                        NavigationLink { destination } label: { tile(entry) }
-                            .buttonStyle(.plain)
-                    case .action(let action):
-                        Button(action: action) { tile(entry) }
-                            .buttonStyle(.plain)
-                    }
-                }
-            }
-        } else {
-            GravityPanel(title) {
-                ForEach(entries) { entry in
-                    switch entry.target {
-                    case .page(let destination):
-                        PanelLinkRow(
-                            title: entry.title,
-                            value: entry.value,
-                            valueColor: entry.valueColor,
-                            systemImage: entry.systemImage,
-                            tint: entry.tint
-                        ) { destination }
-                    case .action(let action):
-                        PanelButtonRow(title: entry.title, systemImage: entry.systemImage, tint: entry.tint, action: action)
-                    }
+        MenuTileGrid(title) {
+            ForEach(entries) { entry in
+                switch entry.target {
+                case .page(let destination):
+                    NavigationLink { destination } label: { tile(entry) }
+                        .buttonStyle(.plain)
+                case .action(let action):
+                    Button(action: action) { tile(entry) }
+                        .buttonStyle(.plain)
                 }
             }
         }
