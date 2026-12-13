@@ -145,6 +145,23 @@ struct FileBackupManagerTests {
         #expect(reopened.items.first?.isAchieved == false)
     }
 
+    @Test func resetEverythingEmptiesDatabaseAndSettingsButKeepsBackupSetup() async throws {
+        let context = container.mainContext
+        defaults.set(true, forKey: "onboarding.completed")
+        let manager = makeManager()
+        manager.isAutomaticBackupEnabled = false
+
+        try await manager.resetEverything()
+
+        #expect(try files().contains { $0.hasPrefix("Vor-Komplett-Reset-") })
+        #expect(try context.fetchCount(FetchDescriptor<Workout>()) == 0)
+        #expect(try context.fetchCount(FetchDescriptor<Exercise>()) == 0)
+        #expect(try context.fetchCount(FetchDescriptor<Plan>()) == 0)
+        #expect(try context.fetchCount(FetchDescriptor<BodyMeasurement>()) == 0)
+        #expect(defaults.object(forKey: "onboarding.completed") == nil)
+        #expect(makeManager().isAutomaticBackupEnabled == false)
+    }
+
     @Test func csvExportHasSetsAndBody() throws {
         let files = try makeManager().makeCSVExport()
         #expect(files.map(\.kind) == [.csv, .csv])

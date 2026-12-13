@@ -115,6 +115,25 @@ public final class FileBackupManager: BackupManaging {
         return try TrainingDataReset.run(in: context, defaults: defaults)
     }
 
+    public func resetEverything() async throws {
+        guard !isWorkoutActive() else { throw BackupError.workoutRunning }
+        let current = try await encodedSnapshot()
+        try write(current, named: "Vor-Komplett-Reset-\(Self.stamp(now(), withTime: true))")
+        do {
+            try GravityBackup.deleteAll(in: context)
+            try context.save()
+        } catch {
+            context.rollback()
+            throw error
+        }
+        // Alle Einstellungen weg, auch Katalog-Version und Intro: Der nächste Start legt die Grundübungen
+        // neu an und zeigt das Intro. Die Sicherung soll ohne neues Einrichten weiterlaufen.
+        let kept: Set<String> = [Keys.isEnabled, Keys.lastBackup, ExternalBackupFolder.Keys.bookmark]
+        for key in defaults.dictionaryRepresentation().keys where !kept.contains(key) {
+            defaults.removeObject(forKey: key)
+        }
+    }
+
     // MARK: Automatisch
 
     public func runAutomaticBackupIfDue() async {

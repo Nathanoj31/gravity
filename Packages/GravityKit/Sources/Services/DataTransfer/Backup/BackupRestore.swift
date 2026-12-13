@@ -22,7 +22,7 @@ extension GravityBackup {
     /// Löscht Objekt für Objekt statt per Stapel-Löschung, damit SwiftData die
     /// Beziehungen sauber auflöst.
     @MainActor
-    private static func deleteAll(in context: ModelContext) throws {
+    static func deleteAll(in context: ModelContext) throws {
         try deleteEach(Workout.self, in: context)
         try deleteEach(WorkoutExercise.self, in: context)
         try deleteEach(SetEntry.self, in: context)

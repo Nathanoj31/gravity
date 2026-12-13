@@ -96,6 +96,13 @@ public final class HealthSyncManager {
         }
     }
 
+    /// Löscht alles, was Gravity nach Health geschrieben hat; Daten anderer Apps bleiben.
+    /// - Returns: Anzahl der gelöschten Einträge.
+    public func deleteGravityData() async throws -> Int {
+        guard store.isAvailable else { throw HealthServiceError.notAvailable }
+        return try await store.deleteGravityData()
+    }
+
     /// Nach „Testdaten löschen“: löscht auf Wunsch Gravitys eigene Einträge in Health und holt
     /// Körpergewichte anderer Apps (z. B. einer Waage) der letzten `initialImportDays` Tage erneut.
     ///
@@ -104,8 +111,7 @@ public final class HealthSyncManager {
     public func resetAfterDataReset(deletingGravityData: Bool) async throws -> Int {
         var deleted = 0
         if deletingGravityData {
-            guard store.isAvailable else { throw HealthServiceError.notAvailable }
-            deleted = try await store.deleteGravityData()
+            deleted = try await deleteGravityData()
         }
         defaults.removeObject(forKey: Keys.lastImport)
         await sync()
