@@ -88,7 +88,7 @@ struct MeasurementEntrySheet: View {
             }
             .padding(.horizontal, GravitySpacing.screenHorizontal)
             .padding(.bottom, GravitySpacing.medium)
-            .background(GravityColor.background)
+            .screenBackground(.plain)
             .navigationTitle(entry.resolvedSeries?.title ?? String(localized: "Eigenes Maß"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

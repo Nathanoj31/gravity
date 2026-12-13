@@ -41,7 +41,7 @@ struct IntervalTimerView: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(GravityColor.background)
+            .screenBackground(.plain)
             .navigationTitle(mode.displayName)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

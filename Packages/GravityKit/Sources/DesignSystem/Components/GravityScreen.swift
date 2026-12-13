@@ -65,7 +65,6 @@ public struct GravityScreen<Hero: View, Content: View>: View {
         }
         .scrollIndicators(.hidden)
         .floatingControlsInset()
-        .starFieldLook(backdrop == .starField)
         .screenBackground(backdrop)
         .navigationTitle(title)
         .modifier(HiddenTitleModifier(isActive: !showsLargeTitle))

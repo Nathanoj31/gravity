@@ -202,7 +202,6 @@ struct NutritionTileView: View {
         .padding(GravitySpacing.medium)
         .frame(maxWidth: .infinity, alignment: .leading)
         .panelSurface()
-        .clipShape(.rect(cornerRadius: GravityRadius.tile, style: .continuous))
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
     }

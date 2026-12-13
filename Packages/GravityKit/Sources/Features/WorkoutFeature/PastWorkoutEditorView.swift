@@ -37,7 +37,7 @@ public struct PastWorkoutEditorView: View {
                 .padding(.bottom, GravitySpacing.xLarge)
             }
             .scrollDismissesKeyboard(.interactively)
-            .background(GravityColor.background)
+            .screenBackground(.plain)
             .navigationTitle(editor.workout.source == .manual ? "Nachgetragen" : "Training bearbeiten")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

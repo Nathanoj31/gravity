@@ -36,7 +36,7 @@ struct LastTimeSheet: View {
                 .padding(.horizontal, GravitySpacing.screenHorizontal)
                 .padding(.vertical, GravitySpacing.medium)
             }
-            .background(GravityColor.background)
+            .screenBackground(.plain)
             .navigationTitle(name)
             .navigationBarTitleDisplayMode(.inline)
         }

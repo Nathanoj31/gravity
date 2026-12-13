@@ -12,17 +12,15 @@ public struct GravityForm<Content: View>: View {
         self.content = content()
     }
 
-    @Environment(\.surfaceStyle) private var surfaceStyle
-
     public var body: some View {
         Form {
             content
-                .listRowBackground(surfaceStyle.showsFill ? GravityColor.surface : Color.clear)
-                .listRowSeparatorTint(surfaceStyle.showsFill ? GravityColor.hairline : GravityColor.gridLine)
+                .listRowBackground(Color.clear)
+                .listRowSeparatorTint(GravityColor.gridLine)
                 .headerProminence(.increased)
         }
         .scrollContentBackground(.hidden)
-        .background(GravityColor.background)
+        .screenBackground(.plain)
         .listSectionSpacing(GravitySpacing.large)
     }
 }
@@ -33,8 +31,6 @@ public struct GravityForm<Content: View>: View {
 public struct GravityList<Content: View>: View {
     private let backdrop: ScreenBackdrop
     private let content: Content
-    @Environment(\.showsStarField) private var showsStarField
-    @Environment(\.surfaceStyle) private var surfaceStyle
 
     public init(backdrop: ScreenBackdrop = .plain, @ViewBuilder content: () -> Content) {
         self.backdrop = backdrop
@@ -44,8 +40,8 @@ public struct GravityList<Content: View>: View {
     public var body: some View {
         List {
             content
-                .listRowBackground(surfaceStyle.showsFill ? GravityColor.panelFill(showsStarField: showsStarField) : Color.clear)
-                .listRowSeparatorTint(surfaceStyle.showsFill ? GravityColor.hairline : GravityColor.gridLine)
+                .listRowBackground(Color.clear)
+                .listRowSeparatorTint(GravityColor.gridLine)
                 .headerProminence(.increased)
         }
         .listStyle(.insetGrouped)

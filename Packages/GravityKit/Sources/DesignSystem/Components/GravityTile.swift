@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Dashboard-Kachel im Bevel-Stil (docs/design-system.md, Abschnitt 4):
+/// Dashboard-Kachel mit Eckmarken (docs/design-system.md, Abschnitt 4):
 /// weißer Titel mit Pfeil, großer Wert, Unterzeile (Beschriftung weiß, Bewertung farbig) und Mini-Chart unten.
 ///
 /// Liniendiagramme (`MiniLineChart`) laufen bis an den linken und unteren Kachelrand,
@@ -14,8 +14,6 @@ public struct GravityTile<Chart: View>: View {
     private let showsDisclosure: Bool
     private let change: MetricTrend?
     private let chart: Chart
-    @Environment(\.surfaceStyle) private var surfaceStyle
-    @Environment(\.tileGridColumn) private var column
 
     /// - Parameters:
     ///   - accent: Datenkategorie der Kachel (`GravityColor.Data`, z. B. `.strength`), nie Status oder Aktionsfarbe.
@@ -53,34 +51,15 @@ public struct GravityTile<Chart: View>: View {
             chart
                 .frame(height: GravityTileMetrics.chartHeight)
                 // Ohne Fläche gibt es keinen Rand, bis zu dem die Linie laufen könnte.
-                .environment(\.tileContentInset, surfaceStyle.showsFill ? GravitySpacing.medium : 0)
+                .environment(\.tileContentInset, 0)
                 .accessibilityHidden(true)
         }
-        .padding(contentInsets)
+        .padding(GravitySpacing.medium)
         .frame(maxWidth: .infinity, minHeight: GravityTileMetrics.minHeight, alignment: .topLeading)
+        // Kein clipShape: die Rundung würde die Eckmarken abschneiden.
         .panelSurface()
-        .clipShape(.rect(cornerRadius: GravityRadius.tile, style: .continuous))
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
-    }
-
-    /// Mit Fläche oder Eckmarken rundum gleich. Ohne Rahmen (Linien, Farbstrich) läuft die Kachel
-    /// außen bündig mit den Abschnittstiteln; nur zur Nachbarspalte bleibt Abstand.
-    private var contentInsets: EdgeInsets {
-        let inset = GravitySpacing.medium
-        switch surfaceStyle {
-        case .boxes, .cornerMarks:
-            return EdgeInsets(top: inset, leading: inset, bottom: inset, trailing: inset)
-        case .hairline:
-            return EdgeInsets(
-                top: inset,
-                leading: column == .trailing ? inset : 0,
-                bottom: inset,
-                trailing: column == .leading ? inset : 0
-            )
-        case .accentStroke:
-            return EdgeInsets(top: 0, leading: 0, bottom: GravitySpacing.xSmall, trailing: 0)
-        }
     }
 
     private var header: some View {

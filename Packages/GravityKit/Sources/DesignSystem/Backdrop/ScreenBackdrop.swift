@@ -2,32 +2,28 @@ import SwiftUI
 
 /// Hintergrund einer ganzen Seite.
 ///
-/// Übersichtsseiten (Tab-Startseiten, Übungen, Bibliothek) nutzen `.overview`: je nach Einstellung
-/// „Sternenhimmel“ liegen sie auf dem Sternenhimmel des Skill-Baums (Kopfbereich direkt darauf) oder
-/// im vorherigen Look mit heller Kopf-Fläche. Detailseiten und Formulare bleiben immer einfarbig.
+/// Alle Seiten folgen der Einstellung „Sternenhimmel“: an = überall Sterne, aus = nirgends (auch nicht bei Skills).
+/// Die Fälle beschreiben nur noch die Art der Seite.
 public enum ScreenBackdrop: Sendable, Hashable {
-    /// Folgt der Einstellung `showsStarField` (Einstellungen › Darstellung).
+    /// Übersichten wie Tab-Startseiten.
     case overview
-    /// Immer Sternenhimmel, z. B. der Skill-Baum.
+    /// Skill-Baum, Ziele, Abzeichen.
     case starField
-    /// Nur das Anthrazit, z. B. für Formulare und Detailseiten.
+    /// Formulare und Detailseiten.
     case plain
 
     /// UserDefaults-Schlüssel der Einstellung „Sternenhimmel“ (Standard: an).
     public static let starFieldSettingKey = "settings.starFieldLook"
 
-    /// Ob dieser Hintergrund bei der aktuellen Einstellung Sterne zeigt.
+    /// Ob dieser Hintergrund bei der aktuellen Einstellung Sterne zeigt. Seit 13.12.2026 (Jonathans Wunsch)
+    /// überall oder nirgends: Die Einstellung gilt für alle Seiten, auch Skills und Detailseiten.
     public func showsStars(setting: Bool) -> Bool {
-        switch self {
-        case .overview: setting
-        case .starField: true
-        case .plain: false
-        }
+        setting
     }
 }
 
 public extension EnvironmentValues {
-    /// Einstellung „Sternenhimmel“: Übersichten im Skills-Look (an) oder im Look davor (aus).
+    /// Einstellung „Sternenhimmel“: überall Sterne (an) oder nirgends (aus).
     /// Setzt die App einmal oben aus `ScreenBackdrop.starFieldSettingKey`.
     @Entry var showsStarField: Bool = true
 }
@@ -47,12 +43,6 @@ public struct ScreenBackground: View {
             if backdrop.showsStars(setting: showsStarField) {
                 StarField()
                     .transition(.opacity)
-                if BackdropTheme.current.showsEclipse {
-                    EclipseGlow()
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-                        .padding(.top, 104)
-                        .padding(.trailing, 6)
-                }
             }
         }
         .ignoresSafeArea()
@@ -60,15 +50,6 @@ public struct ScreenBackground: View {
 }
 
 public extension View {
-    /// Zeigt diese Seite immer im Skills-Look, egal was unter Einstellungen › Darstellung gewählt ist:
-    /// Sternenhimmel und die passenden Panel-Flächen. Für Skills, Ziele und Abzeichen.
-    /// Gilt nur für den Inhalt darunter, nicht für Seiten, die von hier aus geöffnet werden.
-    func starFieldLook(_ isForced: Bool = true) -> some View {
-        transformEnvironment(\.showsStarField) { value in
-            if isForced { value = true }
-        }
-    }
-
     /// Legt den Seitenhintergrund hinter den Inhalt, z. B. hinter eine eigene `ScrollView` oder `List`.
     func screenBackground(_ backdrop: ScreenBackdrop = .overview) -> some View {
         background { ScreenBackground(backdrop) }

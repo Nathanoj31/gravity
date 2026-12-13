@@ -56,7 +56,7 @@ public struct LiveWorkoutView: View {
                     PanelEmptyState("Kein laufendes Training", systemImage: "dumbbell", isFramed: false)
                 }
             }
-            .background(GravityColor.background)
+            .screenBackground(.plain)
         }
         .gravityTheme()
         .errorAlert($errorMessage)

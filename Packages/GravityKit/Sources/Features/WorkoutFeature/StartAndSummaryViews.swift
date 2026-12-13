@@ -62,7 +62,7 @@ public struct StartWorkoutView: View {
             }
             .padding(.horizontal, GravitySpacing.screenHorizontal)
             .padding(.bottom, GravitySpacing.medium)
-            .background(GravityColor.background)
+            .screenBackground(.plain)
             .navigationTitle(blueprint?.title ?? String(localized: "Freies Training"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

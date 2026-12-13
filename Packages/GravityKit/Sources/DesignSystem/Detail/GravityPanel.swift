@@ -6,7 +6,6 @@ public struct GravityPanel<Content: View>: View {
     private let title: String?
     private let footer: String?
     private let content: Content
-    @Environment(\.surfaceStyle) private var surfaceStyle
 
     public init(_ title: String? = nil, footer: String? = nil, @ViewBuilder content: () -> Content) {
         self.title = title
@@ -27,8 +26,7 @@ public struct GravityPanel<Content: View>: View {
                             PanelDivider()
                         }
                         subview
-                            // Ohne Rahmen laufen die Zeilen bündig mit dem Abschnittstitel.
-                            .padding(.horizontal, isFlush ? 0 : GravitySpacing.medium)
+                            .padding(.horizontal, GravitySpacing.medium)
                             .padding(.vertical, GravitySpacing.small)
                     }
                 }
@@ -44,23 +42,17 @@ public struct GravityPanel<Content: View>: View {
             }
         }
     }
-
-    private var isFlush: Bool {
-        surfaceStyle == .hairline || surfaceStyle == .accentStroke
-    }
 }
 
 /// Feine Trennlinie innerhalb eines Panels, mit Einzug links (ohne Fläche ohne Einzug, etwas heller).
 public struct PanelDivider: View {
-    @Environment(\.surfaceStyle) private var surfaceStyle
-
     public init() {}
 
     public var body: some View {
         Rectangle()
-            .fill(surfaceStyle.showsFill ? GravityColor.hairline : GravityColor.gridLine)
+            .fill(GravityColor.gridLine)
             .frame(height: 1)
-            .padding(.leading, surfaceStyle.showsFill || surfaceStyle == .cornerMarks ? GravitySpacing.medium : 0)
+            .padding(.leading, GravitySpacing.medium)
     }
 }
 

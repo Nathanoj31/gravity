@@ -69,7 +69,7 @@ public struct AddPastWorkoutView: View {
                 .padding(.vertical, GravitySpacing.medium)
             }
             .scrollIndicators(.hidden)
-            .background(GravityColor.background)
+            .screenBackground(.plain)
             .navigationTitle("Training nachtragen")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

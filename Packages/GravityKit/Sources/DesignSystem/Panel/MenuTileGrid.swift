@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Ein Menüpunkt als Kontur-Kachel (Listen-Stil F): Symbol oben, darunter Titel und aktueller Stand.
+/// Ein Menüpunkt als Kachel mit Eckmarken (Wahl 14F vom 13.12.2026): Symbol oben, darunter Titel und aktueller Stand.
 public struct MenuTile: View {
     private let title: String
     private let value: String?
@@ -34,15 +34,12 @@ public struct MenuTile: View {
         }
         .frame(maxWidth: .infinity, minHeight: 92, alignment: .topLeading)
         .padding(GravitySpacing.small)
-        .overlay {
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(GravityColor.gridLine, lineWidth: 1.5)
-        }
-        .contentShape(.rect(cornerRadius: 14))
+        .panelSurface()
+        .contentShape(.rect)
     }
 }
 
-/// Zwei Spalten `MenuTile`s mit Abschnittstitel, z. B. die Einstellungen im Listen-Stil F.
+/// Zwei Spalten `MenuTile`s mit Abschnittstitel, z. B. das Menü der Einstellungen.
 public struct MenuTileGrid<Content: View>: View {
     private let title: String?
     private let content: Content
