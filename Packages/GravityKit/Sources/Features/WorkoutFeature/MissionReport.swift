@@ -213,9 +213,10 @@ struct ReportMuscles: View {
         if !top.isEmpty {
             VStack(alignment: .leading, spacing: GravitySpacing.xSmall) {
                 SectionTitle("Muskeln")
-                ForEach(Array(top), id: \.key) { muscle, sets in
+                ForEach(Array(top), id: \.key) { item in
+                    let sets = item.value
                     HStack(spacing: GravitySpacing.small) {
-                        Text(muscle.displayName)
+                        Text(item.key.displayName)
                             .font(.gravity(.footnote, weight: .medium))
                             .foregroundStyle(GravityColor.textPrimary)
                             .frame(width: 110, alignment: .leading)

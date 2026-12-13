@@ -132,6 +132,18 @@ eine Fläche ohne Trennlinien und ohne sichtbar leere Zelle.
 Alle Panels und Karten haben dieselbe Fläche (`.panelSurface()`: `surface`, Radius `GravityRadius.tile`, feiner Rand).
 Keine selbst gebauten `.background(GravityColor.surface, in: …)` für Panels oder Karten.
 
+### Design-Runde 4 (13.12.2026)
+
+Gewählt und fest umgesetzt: Zweitknöpfe nur mit weißer Kontur (`.gravityOutline`, Hauptaktion `.gravityFilled`, Chips und runde Symbol-Knöpfe ebenso, `GravityColor.outline`), Abschnittstitel als kleine Versalien (`SectionTitle`), leuchtende Linie mit Orbit-Endpunkt (`LineGlowLayer`, `GlowingEndpoint`), Home-Kopf mit Begrüßung und „Heute dran“ (`HomeGreeting`, `UpNextCard`, `GravityScreen(showsLargeTitle: false)`), Wochenstreifen mit Plan-Kürzel (`DayPillStrip.Day.label`), Satzfelder mit Kontur (`ValueField`), Pause als großer Ring mit −15 s/+15 s/Weiter und kleiner Satzvorschau (`CurrentSetDock`), Zusammenfassung als Missionsbericht (`MissionReport.swift`).
+
+Zum Ausprobieren unter Einstellungen › Darstellung › „Zum Ausprobieren“ (nach Jonathans Wahl bleibt nur eine Variante):
+- Hintergrund `BackdropTheme`: Graphit (bisher), OLED-Schwarz (Standard), Sonnenfinsternis (Ring oben rechts, `EclipseGlow`). `GravityColor.background/hero/surface/surfaceElevated` folgen der Wahl.
+- Schrift `FontChoice`: SF Pro, Space Grotesk, Sora (Standard). Schnitte per PostScript-Name `<Familie>-<Schnitt>`.
+- Flächen `SurfaceStyle`: Standard jetzt Eckmarken.
+- Tab-Leiste `TabBarStyle`: A Glas-Leiste, D Text-Reiter (`TextTabBar`), F Seiten wischen (`PageDotsBar`, Suche ist die fünfte Seite). Bei D/F zeigt `RootView` die „Läuft gerade“-Leiste selbst über der eigenen Leiste.
+- Listen `ListRowStyle` (`\.listRowStyle`): C nur Symbol, E zweizeilig mit Kontur-Kreis (Wert unter dem Titel), F Menüs als Kontur-Kacheln (`MenuTileGrid`, in den Einstellungen).
+- `DesignRevision` setzt die neuen Standards einmal beim ersten Start nach dem Update.
+
 ### Flächen-Stil zum Ausprobieren (`SurfaceStyle`, 12.12.2026)
 
 Einstellungen › Darstellung › Flächen schaltet um, wie Panels, Karten und Kacheln abgesetzt werden: `boxes` (bisher, eigene Fläche), `hairline` (A: keine Fläche, Linien nur zwischen den Kacheln), `accentStroke` (B: nur Abstand), `cornerMarks` (C: zwei Eckmarken). Umgesetzt zentral in `panelSurface()`, `TileGrid`, `GravityTile`, `GravityPanel`, `GravityForm`/`GravityList`. Neue Flächen deshalb immer über diese Bausteine bauen, nie mit eigener `background(GravityColor.surface)`. Sobald Jonathan entschieden hat, bleibt nur der gewählte Stil übrig.

@@ -185,12 +185,12 @@ struct RootView: View {
         }
     }
 
-    private static let barItems = [
+    private static var barItems: [TabBarItem<AppTab>] { [
         TabBarItem("Home", systemImage: "house.fill", value: AppTab.home),
         TabBarItem("Training", systemImage: "dumbbell.fill", value: AppTab.training),
         TabBarItem("Verlauf", systemImage: "calendar", value: AppTab.history),
         TabBarItem("Körper", systemImage: "figure.stand", value: AppTab.body),
-    ]
+    ] }
 
     @TabContentBuilder<AppTab>
     private func tabs(hidesSystemBar: Bool) -> some TabContent<AppTab> {
