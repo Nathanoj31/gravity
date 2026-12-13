@@ -33,8 +33,7 @@ public struct ActionChip: View {
             .fixedSize()
             .padding(.horizontal, GravitySpacing.medium)
             .frame(minHeight: 40)
-            .background(GravityColor.surface.opacity(0.85), in: .capsule)
-            .overlay(Capsule().strokeBorder(GravityColor.hairline, lineWidth: 1))
+            .overlay(Capsule().strokeBorder(GravityColor.outline, lineWidth: 1.5))
             .contentShape(.capsule)
         }
         .buttonStyle(.plain)

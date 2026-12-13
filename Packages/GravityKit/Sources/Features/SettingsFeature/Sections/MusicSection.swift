@@ -19,13 +19,13 @@ struct MusicSection: View {
                 switch music.state {
                 case .notConnected:
                     Button("Verbinden") { music.connect() }
-                        .buttonStyle(.glassProminent)
+                        .buttonStyle(.gravityFilled)
                         .controlSize(.small)
                 case .connecting:
                     ProgressView()
                 case .idle, .playing, .paused:
                     Button("Abmelden") { music.disconnect() }
-                        .buttonStyle(.glass)
+                        .buttonStyle(.gravityOutline)
                         .controlSize(.small)
                 }
             }

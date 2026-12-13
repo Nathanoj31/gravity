@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// Abschnittsüberschrift links, optional eine Aktion rechts (design.md, Abschnitt 3.2):
-/// als Text wie „Bearbeiten“ oder mit `systemImage` als runder Knopf wie bei Bevel („+“).
+/// als Text wie „Bearbeiten ›“ oder mit `systemImage` als runder Kontur-Knopf („+“).
+/// Titel als kleine Versalien (Design-Runde 4, Variante 15B vom 13.12.2026), damit die Zahlen die Bühne haben.
 /// Mit `icon` steht ein Symbol vor dem Titel; nur im Skill-Baum (Jonathan will sonst keine Symbole vor Überschriften).
 public struct SectionHeader: View {
     private let title: String
@@ -32,17 +33,19 @@ public struct SectionHeader: View {
                 if let systemImage {
                     Button(actionTitle, systemImage: systemImage, action: action)
                         .labelStyle(.iconOnly)
-                        .font(.gravity(.body, weight: .semibold))
+                        .font(.gravity(.footnote, weight: .bold))
                         .foregroundStyle(GravityColor.textPrimary)
-                        .buttonStyle(.glass)
-                        .buttonBorderShape(.circle)
+                        .frame(width: 30, height: 30)
+                        .overlay(Circle().strokeBorder(GravityColor.outline, lineWidth: 1.5))
+                        .contentShape(.circle)
+                        .buttonStyle(.plain)
                 } else {
-                    // Bevel: dezenter, unterstrichener Textlink in Grau.
                     Button(action: action) {
-                        Text(actionTitle).underline()
+                        Text("\(actionTitle) ›")
                     }
-                    .font(.gravity(.callout))
-                    .foregroundStyle(GravityColor.textTertiary)
+                    .font(.gravity(.footnote, weight: .semibold))
+                    .foregroundStyle(GravityColor.textPrimary)
+                    .buttonStyle(.plain)
                 }
             }
         }
@@ -68,8 +71,9 @@ public struct SectionTitle: View {
             }
         }
         .font(GravityFont.sectionTitle)
-        .foregroundStyle(GravityColor.textPrimary)
-        .textCase(nil)
+        .tracking(1.3)
+        .textCase(.uppercase)
+        .foregroundStyle(GravityColor.textSecondary)
         .accessibilityAddTraits(.isHeader)
     }
 }

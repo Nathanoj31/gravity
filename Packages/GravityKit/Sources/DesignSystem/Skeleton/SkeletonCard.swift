@@ -68,7 +68,7 @@ public struct SkeletonEmptyState: View {
                         .padding(.horizontal, GravitySpacing.medium)
                         .frame(minHeight: 44)
                 }
-                .buttonStyle(.glass)
+                .buttonStyle(.gravityOutline)
                 .buttonBorderShape(.capsule)
                 .padding(.top, GravitySpacing.xSmall)
             }

@@ -2,8 +2,8 @@ import SwiftUI
 
 /// Typografie in der gewählten Schrift (`FontChoice`: SF Pro oder Space Grotesk). Alle Stile skalieren mit Dynamic Type (NF-10).
 public enum GravityFont {
-    /// Abschnittsüberschrift im Dashboard, z. B. „Kraft“.
-    public static var sectionTitle: Font { .gravity(.title3, weight: .bold) }
+    /// Abschnittsüberschrift, z. B. „KRAFT“: kleine Versalien mit Sperrung (`SectionTitle`).
+    public static var sectionTitle: Font { .gravity(.footnote, weight: .bold) }
     /// Titel oben in einer Kachel, weiß wie bei Bevel.
     public static var tileTitle: Font { .gravity(.callout, weight: .semibold) }
     /// Großer Wert in einer Kachel, z. B. `12.450 kg`. Schlichtes SF Pro statt Rounded, wie bei Bevel.

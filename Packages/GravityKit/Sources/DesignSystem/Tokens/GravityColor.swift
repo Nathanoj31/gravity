@@ -37,6 +37,8 @@ public enum GravityColor {
     public static var hairline: Color { .white.opacity(0.07) }
     /// Sehr feiner heller Rand um Kacheln; die Helligkeit der Fläche trägt die Kante, der Rand glättet sie nur.
     public static var panelBorder: Color { .white.opacity(0.035) }
+    /// Kontur von Zweitknöpfen, runden Symbol-Knöpfen und Chips (Variante 3C).
+    public static var outline: Color { .white.opacity(0.3) }
     /// Linien und Eckmarken des Rasters, wenn Kacheln keine eigene Fläche haben (`SurfaceStyle`).
     public static var gridLine: Color { .white.opacity(0.13) }
 
