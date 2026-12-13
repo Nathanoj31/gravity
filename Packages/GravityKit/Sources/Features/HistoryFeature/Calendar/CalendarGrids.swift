@@ -3,13 +3,19 @@ import Foundation
 import InsightsEngine
 import SwiftUI
 
-/// Farbe einer Heatmap-Stufe: leer dunkelgrau, dann immer kräftiger in der Kraft-Farbe.
+/// Farbe einer Heatmap-Stufe als Sternkarte (Runde 5, Wahl 10B vom 13.12.2026): Tage ohne Training sind
+/// schwache Sterne, Trainingstage leuchten in der Kraft-Farbe, je mehr, desto heller.
 /// Trainingstage sind Daten, keine Aktion – deshalb nicht die Akzentfarbe (docs/design-system.md, „Farben“).
 enum HeatmapColor {
     static func color(level: Int) -> Color {
-        let opacities = [0, 0.35, 0.55, 0.78, 1]
-        guard level > 0 else { return GravityColor.surfaceElevated }
+        let opacities = [0, 0.5, 0.68, 0.85, 1]
+        guard level > 0 else { return .white.opacity(0.22) }
         return GravityColor.Data.strength.opacity(opacities[min(level, TrainingDay.maxLevel)])
+    }
+
+    /// Leuchten um einen Trainingstag; ohne Training kein Leuchten.
+    static func glow(level: Int) -> Color {
+        level > 0 ? GravityColor.Data.strength.opacity(0.35 + 0.15 * Double(min(level, TrainingDay.maxLevel))) : .clear
     }
 }
 
@@ -246,6 +252,7 @@ struct MonthGrid: View {
                 .foregroundStyle(level > 0 ? GravityColor.textPrimary : (isFuture ? GravityColor.textTertiary : GravityColor.textSecondary))
                 .frame(width: 34, height: 34)
                 .background(level > 0 ? HeatmapColor.color(level: level) : .clear, in: .circle)
+                .shadow(color: HeatmapColor.glow(level: level), radius: 7)
                 .overlay {
                     // Nur zuhause trainiert: violetter Ring statt Füllung (Variante 5C).
                     if level == 0, homeDays.contains(day) {
@@ -320,8 +327,12 @@ struct YearHeatmap: View {
             Button {
                 selection = isSelected ? nil : day
             } label: {
+                let level = isFuture ? 0 : trainingDay?.level ?? 0
+                // Sternkarte: Trainingstage groß und leuchtend, andere Tage nur kleine schwache Sterne.
                 Circle()
-                    .fill(isFuture ? GravityColor.surfaceElevated.opacity(0.4) : HeatmapColor.color(level: trainingDay?.level ?? 0))
+                    .fill(isFuture ? Color.white.opacity(0.1) : HeatmapColor.color(level: level))
+                    .scaleEffect(level > 0 ? 1 : 0.45)
+                    .shadow(color: HeatmapColor.glow(level: level), radius: 3)
                     .overlay {
                         if (trainingDay?.level ?? 0) == 0, homeDays.contains(day) {
                             Circle().strokeBorder(GravityColor.Data.home, lineWidth: 1.5)
@@ -352,6 +363,8 @@ struct YearHeatmap: View {
             ForEach(0...TrainingDay.maxLevel, id: \.self) { level in
                 Circle()
                     .fill(HeatmapColor.color(level: level))
+                    .frame(width: level > 0 ? 10 : 5, height: level > 0 ? 10 : 5)
+                    .shadow(color: HeatmapColor.glow(level: level), radius: 3)
                     .frame(width: 10, height: 10)
             }
             Text("Mehr")

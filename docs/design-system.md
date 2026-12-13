@@ -58,14 +58,14 @@ Regeneration: `GravityColor.recovery(percent:)` liefert die passende Statusfarbe
 
 | Token | Kategorie |
 |---|---|
-| `Data.strength` (Koralle `#EA794D`) | Krafttraining: Volumen, Gewichte, Sätze, Score, Trainingstage |
-| `Data.cardio` (Petrol `#6DBAC6`) | Cardio, Puls |
-| `Data.body` (Blau `#6686F3`) | Körperwerte: Gewicht, Körperfett, Maße |
-| `Data.occupancy` (Violett `#A08CF0`) | Gym-Auslastung |
-| `Data.records` (Rosa `#F08FB8`) | Bestleistungen, Rekorde, Wrapped |
+| `Data.strength` (Neon-Orange `#FF6A2B`) | Krafttraining: Volumen, Gewichte, Sätze, Score, Trainingstage |
+| `Data.cardio` (Cyan `#00D1FF`) | Cardio, Puls |
+| `Data.body` (Blau `#5E6BFF`) | Körperwerte: Gewicht, Körperfett, Maße |
+| `Data.occupancy` (Violett `#B15CFF`) | Gym-Auslastung |
+| `Data.records` (Pink `#FF4FA3`) | Bestleistungen, Rekorde, Wrapped |
 | `Data.comparison` (Grau transparent) | Vergleichslinien, inaktive Segmente |
-| `Data.protein` (Gold `#E6C35C`) | Protein, Ernährung |
-| `Data.sleep` (Indigo `#7C83FD`) | Schlaf, Schlaffenster, Regelmäßigkeit |
+| `Data.protein` (Gold `#FFD23F`) | Protein, Ernährung |
+| `Data.sleep` (Indigo `#7C6BFF`) | Schlaf, Schlaffenster, Regelmäßigkeit |
 
 Datenfarben färben Diagramme, Symbole und eine Einordnung in der Unterzeile, **nicht** Kacheltitel (die sind weiß). Sie bewerten nie etwas: „Wenig los“ in der Auslastung ist
 `Data.occupancy`, nicht Grün. Schnellaktionen bekommen die Farbe der Kategorie, die sie anlegen
@@ -138,11 +138,24 @@ Gewählt und fest umgesetzt: Zweitknöpfe nur mit weißer Kontur (`.gravityOutli
 
 Entscheidungen nach dem Test (13.12.2026), keine Umschalter mehr:
 - Hintergrund: echtes Schwarz (OLED), `GravityColor.background` = `.black`.
-- Schrift: Sora (`GravityTypeface`, Dateien und Lizenz in DesignSystem/Resources/Fonts). Texte immer mit `.font(.gravity(.headline, weight: .semibold))` bzw. `.font(.gravity(size:weight:))`, nie `.font(.headline)`, `.system(...)` oder angehängtes `.weight(_:)`/`.bold()`. `design: .rounded` wird durch Sora ersetzt, `.monospaced` bleibt Systemschrift. Stories behalten ihre eigene Typografie (`StoryFont`).
+- Schrift: Sora (`GravityTypeface`, Dateien und Lizenz in DesignSystem/Resources/Fonts). Texte immer mit `.font(.gravity(.headline, weight: .semibold))` bzw. `.font(.gravity(size:weight:))`, nie `.font(.headline)`, `.system(...)` oder angehängtes `.weight(_:)`/`.bold()`. `design: .rounded` wird durch Sora ersetzt, `.monospaced` bleibt Systemschrift. Stories nutzen `StoryFont` (seit Runde 5 ebenfalls Sora fett).
 - Flächen: überall Eckmarken (`panelSurface()`, `GravityColor.cornerMark`). Eine Fläche nie mit `clipShape` in Kachel-Rundung beschneiden, sonst verschwinden die Marken. Neue Karten und Kacheln immer über `panelSurface()`, `GravityTile`, `GravityPanel`, `TileGrid` bauen.
 - Tab-Leiste: Glas-Leiste von iOS 26.
 - Menü der Einstellungen als Kacheln mit Eckmarken (`MenuTileGrid`/`MenuTile`); Symbole in Zeilen (`PanelIcon`) nur farbig, ohne Fläche oder Kreis.
 - Sternenhimmel: Einstellung gilt überall (an = alle Seiten mit Sternen, aus = nirgends, auch nicht bei Skills). Seiten-Hintergründe deshalb mit `.screenBackground(...)`, nicht `.background(GravityColor.background)`.
+
+### Design-Runde 5 (13.12.2026)
+
+Gewählt: 1B, 2B, 3B, 4A, 5A, 6B, 7B, 8B, 9B, 10B, 11B, 12A.
+- Trend-Pillen (`ChangePill`) nur mit farbigem Rand, keine graue Kapsel.
+- Eingaben, Chips, Tasten von Ziffernblöcken: Kontur statt grauer Fläche, Auswahl weiß gefüllt. Dafür `.outlineBackground(shape)` und `.selectableOutlineBackground(isSelected, in: shape)` (DesignSystem/Surface/OutlineBackground.swift), nie `.background(GravityColor.surfaceElevated, in: …)` für antippbare Dinge. `surfaceElevated` bleibt nur für Spuren von Balken und Ringen.
+- Datenfarben leuchtend (Neon, Tabelle oben; `Status.success` `#00E08A`, `Status.warning` `#FFB800`). Ausnahme 3D-Körper (12A): Muskeln und Regenerations-Legende behalten die ruhigen Töne über `GravityColor.bodyModelRecovery(percent:)`, Belastung über `LoadLegend.color`.
+- Skeletons: Flächen mit Eckmarken (`panelSurface()`), Platzhalter-Striche pulsieren (`skeletonShimmer()`).
+- Satzleiste im Training (`CurrentSetDock`): schwarz mit Eckmarken, Zweitknöpfe mit Kontur, kein Glas.
+- Widgets und Live Activities wie die App: Schwarz, Sterne, Eckmarken, Sora (`WidgetStyle.swift` in der Extension, Schriften in Extensions/GravityLiveActivity/Fonts und `UIAppFonts`). Farben dort von Hand gleich zu `GravityColor` halten.
+- Stories/Wrapped: Sora fett, bunte Verläufe bleiben.
+- Verlauf: Kalender als Sternkarte (Trainingstage leuchten, `HeatmapColor.glow`), jede Einheit als eigene Zeile mit Eckmarken.
+- Bewegung: Kennzahlen zählen beim ersten Erscheinen hoch (`CountUpText`), Linien laufen von links ein (`.drawOnAppear()`); beides aus bei „Bewegung reduzieren“.
 
 ### Kacheln (`GravityTile`, `TileGrid`)
 

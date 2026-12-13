@@ -239,7 +239,7 @@ struct CircleIconButton: View {
                 .font(.gravity(.subheadline, weight: .semibold))
                 .foregroundStyle(GravityColor.textPrimary)
                 .frame(width: 36, height: 36)
-                .background(GravityColor.surfaceElevated, in: .circle)
+                .outlineBackground(.circle)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)
@@ -276,7 +276,7 @@ struct CalendarScopePicker: View {
             }
         }
         .padding(GravitySpacing.xxSmall)
-        .background(GravityColor.surfaceElevated, in: .capsule)
+        .outlineBackground(.capsule)
         .sensoryFeedback(.selection, trigger: selection)
     }
 }

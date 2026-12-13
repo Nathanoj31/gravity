@@ -223,7 +223,7 @@ struct CircleIconLabel: View {
             .font(.gravity(.body, weight: .semibold))
             .foregroundStyle(GravityColor.textPrimary)
             .frame(width: size, height: size)
-            .background(GravityColor.surfaceElevated, in: .circle)
+            .outlineBackground(.circle)
             .contentShape(.circle)
     }
 }

@@ -72,7 +72,7 @@ struct DayLineCard: View {
                     .foregroundStyle(GravityColor.textPrimary)
                     .padding(.horizontal, GravitySpacing.small)
                     .frame(minHeight: 34)
-                    .background(GravityColor.surfaceElevated, in: .capsule)
+                    .outlineBackground(.capsule)
                     .buttonStyle(.plain)
             }
         }

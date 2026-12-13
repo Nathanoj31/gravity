@@ -73,29 +73,29 @@ public enum GravityColor {
     /// Bewertung eines Zustands. Nur dort, wo etwas wirklich gut, kritisch oder schlecht ist.
     public enum Status {
         /// Ziel erreicht, voll erholt, Verbesserung.
-        public static var success: Color { Color(hex: 0x7BC290) }
-        /// Achtung, Zwischenzustand: erholt sich, Aufwärmsatz, offene Schmerznotiz. Gedämpftes Amber statt Neon-Gelb.
-        public static var warning: Color { Color(hex: 0xF2A842) }
+        public static var success: Color { Color(hex: 0x00E08A) }
+        /// Achtung, Zwischenzustand: erholt sich, Aufwärmsatz, offene Schmerznotiz. Leuchtendes Amber (Neon-Palette, Wahl 3B vom 13.12.2026).
+        public static var warning: Color { Color(hex: 0xFFB800) }
         /// Kritisch oder schlechter: frisch belastet, Verschlechterung, Fehler.
         public static var alert: Color { Color(hex: 0xEA4B46) }
         /// Kein Befund, Ausgangszustand (z. B. „Keine Schmerznotizen“). Bewusst ohne Farbe.
         public static var neutral: Color { GravityColor.textSecondary }
     }
 
-    /// Kategorien von Messwerten: Titel von Kacheln, Linien und Balken in Diagrammen, Symbole.
+    /// Kategorien von Messwerten (Neon auf Schwarz, Wahl 3B vom 13.12.2026): Titel von Kacheln, Linien und Balken in Diagrammen, Symbole.
     public enum Data {
         /// Krafttraining: Volumen, Gewichte, Sätze, Session-Score, Trainingstage im Kalender.
-        public static var strength: Color { Color(hex: 0xEA794D) }
+        public static var strength: Color { Color(hex: 0xFF6A2B) }
         /// Cardio und Puls.
-        public static var cardio: Color { Color(hex: 0x6DBAC6) }
+        public static var cardio: Color { Color(hex: 0x00D1FF) }
         /// Körperwerte: Gewicht, Körperfett, Maße.
-        public static var body: Color { Color(hex: 0x6686F3) }
+        public static var body: Color { Color(hex: 0x5E6BFF) }
         /// Gym-Auslastung.
-        public static var occupancy: Color { Color(hex: 0xA08CF0) }
+        public static var occupancy: Color { Color(hex: 0xB15CFF) }
         /// Bestleistungen und Rekorde.
-        public static var records: Color { Color(hex: 0xF08FB8) }
+        public static var records: Color { Color(hex: 0xFF4FA3) }
         /// Zuhause- und Skill-Einheiten (Handstand, Samstagseinheit, GtG) im Wochenziel und Kalender.
-        public static var home: Color { Color(hex: 0xA78BFA) }
+        public static var home: Color { Color(hex: 0xC77DFF) }
         /// Vergleichslinien und inaktive Segmente in Diagrammen.
         public static var comparison: Color { .white.opacity(0.18) }
     }
@@ -131,6 +131,16 @@ public enum GravityColor {
         case .strained: Status.alert
         case .recovering: Status.warning
         case .recovered: Status.success
+        }
+    }
+
+    /// Muskelfarbe am 3D-Körper nach Erholungsgrad. Bleibt bei den ruhigeren Tönen von vor der Neon-Palette
+    /// (Wahl 12A vom 13.12.2026), weil sie auf dem beleuchteten Modell besser wirken; Legende nutzt sie mit.
+    public static func bodyModelRecovery(percent: Double) -> Color {
+        switch RecoveryLevel(percent: percent) {
+        case .strained: Color(hex: 0xEA4B46)
+        case .recovering: Color(hex: 0xF2A842)
+        case .recovered: Color(hex: 0x7BC290)
         }
     }
 }

@@ -244,7 +244,7 @@ public struct PanelAddRow: View {
                 Image(systemName: "plus")
                     .font(.gravity(.subheadline, weight: .bold))
                     .frame(width: PanelMetrics.iconSize, height: PanelMetrics.iconSize)
-                    .background(GravityColor.surfaceElevated, in: .rect(cornerRadius: GravityRadius.icon, style: .continuous))
+                    .outlineBackground(.rect(cornerRadius: GravityRadius.icon, style: .continuous))
                 Text(title)
                     .font(.gravity(.body, weight: .medium))
                 Spacer(minLength: 0)

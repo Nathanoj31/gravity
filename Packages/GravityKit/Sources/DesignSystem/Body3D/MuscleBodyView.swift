@@ -39,8 +39,8 @@ public extension MuscleGroup {
 /// 3D-Körper, dessen Muskelgruppen nach `color` gefärbt sind (BO-03, BO-04).
 ///
 /// Interaktiv lässt er sich seitlich wischend drehen; ein Tipp auf einen Muskel setzt `selection`.
-/// Mit zwei Fingern wird herangezoomt; gezoomt verschiebt ein Finger den Ausschnitt, ein Doppeltipp
-/// zoomt wieder heraus. Ändert sich `facing`, dreht er sich zur Vorder- oder Rückseite.
+/// Mit zwei Fingern wird herangezoomt (der Ausschnitt folgt den Fingern); ein Finger dreht auch gezoomt
+/// nur (Jonathan 13.12.2026), ein Doppeltipp zoomt wieder heraus. Ändert sich `facing`, dreht er sich zur Vorder- oder Rückseite.
 public struct MuscleBodyView: View {
     private let facing: BodyFacing
     private let isInteractive: Bool
@@ -183,13 +183,7 @@ private struct BodySceneRepresentable: UIViewRepresentable {
         }
 
         @objc func pan(_ gesture: UIPanGestureRecognizer) {
-            // Gezoomt verschiebt der Finger den Ausschnitt, statt zu drehen.
-            if zoom.isZoomed, let view = gesture.view {
-                zoom.pan(by: gesture.translation(in: view), viewHeight: view.bounds.height)
-                gesture.setTranslation(.zero, in: view)
-                applyZoom(animated: false)
-                return
-            }
+            // Ein Finger dreht immer, auch gezoomt; verschoben wird nur über die zwei Finger beim Zoomen.
             let pivot = scene.pivot
             switch gesture.state {
             case .began:
@@ -198,12 +192,13 @@ private struct BodySceneRepresentable: UIViewRepresentable {
                 isAutoRotating = false
             case .changed:
                 let translation = gesture.translation(in: gesture.view)
-                pivot.eulerAngles.y += Float(translation.x) * 0.012
+                // Gezoomt feiner drehen, damit der Ausschnitt nicht davonspringt.
+                pivot.eulerAngles.y += Float(translation.x * 0.012 / zoom.scale)
                 gesture.setTranslation(.zero, in: gesture.view)
             case .ended:
                 // Schwung mitnehmen und sanft auslaufen lassen.
                 let velocity = gesture.velocity(in: gesture.view).x
-                let spin = SCNAction.rotateBy(x: 0, y: velocity * 0.0025, z: 0, duration: 0.8)
+                let spin = SCNAction.rotateBy(x: 0, y: velocity * 0.0025 / zoom.scale, z: 0, duration: 0.8)
                 spin.timingMode = .easeOut
                 pivot.runAction(spin, forKey: Self.spinKey)
             default:
@@ -251,10 +246,8 @@ private struct BodySceneRepresentable: UIViewRepresentable {
         }
 
         /// Nur seitliches Wischen dreht den Körper; senkrechtes bleibt beim Scrollen.
-        /// Gezoomt gehört jede Richtung dem Ausschnitt.
         func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
             guard let pan = gesture as? UIPanGestureRecognizer else { return true }
-            if zoom.isZoomed { return true }
             let velocity = pan.velocity(in: pan.view)
             return abs(velocity.x) > abs(velocity.y)
         }
@@ -272,9 +265,9 @@ private struct BodySceneRepresentable: UIViewRepresentable {
 #Preview {
     MuscleBodyView { muscle in
         switch muscle {
-        case .chest, .frontDelts: GravityColor.recovery(percent: 15)
-        case .quads, .triceps: GravityColor.recovery(percent: 55)
-        default: GravityColor.recovery(percent: 100)
+        case .chest, .frontDelts: GravityColor.bodyModelRecovery(percent: 15)
+        case .quads, .triceps: GravityColor.bodyModelRecovery(percent: 55)
+        default: GravityColor.bodyModelRecovery(percent: 100)
         }
     }
     .frame(height: 420)

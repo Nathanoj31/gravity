@@ -12,33 +12,13 @@ struct HomeWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: HomeWidgetStore.widgetKind, provider: HomeWidgetProvider()) { entry in
             HomeWidgetView(entry: entry)
-                .containerBackground(WidgetColor.background, for: .widget)
+                .gravityWidgetBackground()
                 .widgetURL(URL(string: "gravity://home"))
         }
         .configurationDisplayName("Überblick")
         .description("Serie, Wochenziel und wie voll es gerade im Gym ist.")
         .supportedFamilies([.systemSmall, .systemMedium])
     }
-}
-
-/// Farben wie im DesignSystem (Bevel-Palette), ohne das DesignSystem einzubinden.
-enum WidgetColor {
-    static let background = Color(red: 31 / 255, green: 32 / 255, blue: 36 / 255)
-    static let surface = Color(red: 51 / 255, green: 53 / 255, blue: 60 / 255)
-    static let secondary = Color.white.opacity(0.62)
-    static let tertiary = Color.white.opacity(0.45)
-    /// `GravityColor.Data.strength`
-    static let strength = Color(red: 234 / 255, green: 121 / 255, blue: 77 / 255)
-    /// `GravityColor.Status.warning` (Serie)
-    static let streak = Color(red: 242 / 255, green: 168 / 255, blue: 66 / 255)
-    /// `GravityColor.Status.success`
-    static let success = Color(red: 123 / 255, green: 194 / 255, blue: 144 / 255)
-    /// `GravityColor.Data.home` (Zuhause-Einheiten)
-    static let home = Color(red: 167 / 255, green: 139 / 255, blue: 250 / 255)
-    /// `GravityColor.Data.occupancy`
-    static let occupancy = Color(red: 160 / 255, green: 140 / 255, blue: 240 / 255)
-    /// `GravityColor.accentDefault` (Start-Taste im Widget „Heute“)
-    static let accent = Color(red: 1, green: 48 / 255, blue: 48 / 255)
 }
 
 // MARK: - Daten
@@ -176,11 +156,11 @@ struct HomeWidgetView: View {
         } else {
             VStack(alignment: .leading, spacing: 6) {
                 Image(systemName: "flame")
-                    .font(.title2)
+                    .font(.widget(.title2))
                     .foregroundStyle(WidgetColor.streak)
                 Spacer(minLength: 0)
                 Text("Öffne Gravity einmal, damit das Widget deine Trainings kennt.")
-                    .font(.footnote)
+                    .font(.widget(.footnote))
                     .foregroundStyle(WidgetColor.secondary)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -219,10 +199,10 @@ private struct GoalColumn: View {
                 GoalRing(status: status, size: 52)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Wochenziel")
-                        .font(.caption)
+                        .font(.widget(.caption))
                         .foregroundStyle(WidgetColor.secondary)
                     Text(goalText)
-                        .font(.footnote.weight(.semibold))
+                        .font(.widget(.footnote, weight: .semibold))
                         .foregroundStyle(status.goal.isReached ? WidgetColor.success : .white)
                         .lineLimit(2)
                         .minimumScaleFactor(0.8)
@@ -258,11 +238,11 @@ private struct OccupancyColumn: View {
                 }
             } else {
                 Label("Auslastung", systemImage: "person.3.fill")
-                    .font(.caption)
+                    .font(.widget(.caption))
                     .foregroundStyle(WidgetColor.secondary)
                 Spacer(minLength: 0)
                 Text("Gerade nicht verfügbar")
-                    .font(.footnote)
+                    .font(.widget(.footnote))
                     .foregroundStyle(WidgetColor.tertiary)
             }
         }
@@ -282,13 +262,13 @@ struct StreakLabel: View {
                 Image(systemName: "flame.fill")
                     .foregroundStyle(weeks > 0 ? WidgetColor.streak : WidgetColor.tertiary)
                 Text("\(weeks)")
-                    .font(.system(.title, design: .rounded).weight(.bold))
+                    .font(.widget(.title, weight: .bold))
                     .monospacedDigit()
                     .foregroundStyle(.white)
                     .contentTransition(.numericText())
             }
             Text(weeks == 1 ? "Woche Serie" : "Wochen Serie")
-                .font(.caption2)
+                .font(.widget(.caption2))
                 .foregroundStyle(WidgetColor.secondary)
         }
         .accessibilityElement(children: .combine)
@@ -309,7 +289,7 @@ struct GoalRing: View {
                 .stroke(status.goal.isReached ? WidgetColor.success : WidgetColor.strength, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                 .rotationEffect(.degrees(-90))
             Text("\(status.goal.days)/\(status.goal.target)")
-                .font(.system(size: size * 0.28, weight: .bold, design: .rounded))
+                .font(.widget(size: size * 0.28, weight: .bold))
                 .monospacedDigit()
                 .foregroundStyle(.white)
                 .minimumScaleFactor(0.7)
@@ -338,7 +318,7 @@ struct WeekDots: View {
                         }
                         .frame(width: 9, height: 9)
                     Text(letters[index % letters.count])
-                        .font(.system(size: 8, weight: .medium))
+                        .font(.widget(size: 8, weight: .medium))
                         .foregroundStyle(WidgetColor.tertiary)
                 }
             }
@@ -355,24 +335,24 @@ struct OccupancyLabel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
             Label(caption, systemImage: "person.3.fill")
-                .font(.caption2)
+                .font(.widget(.caption2))
                 .foregroundStyle(WidgetColor.secondary)
                 .lineLimit(1)
             switch occupancy.state {
             case .live(let slot), .expected(let slot):
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
                     Text("\(slot.percentage) %")
-                        .font(.system(compact ? .title3 : .title, design: .rounded).weight(.bold))
+                        .font(.widget(compact ? .title3 : .title, weight: .bold))
                         .monospacedDigit()
                         .foregroundStyle(.white)
                     Text(slot.levelText)
-                        .font(.caption2.weight(.semibold))
+                        .font(.widget(.caption2, weight: .semibold))
                         .foregroundStyle(WidgetColor.occupancy)
                         .lineLimit(1)
                 }
             case .closed(let opensAt):
                 Text(opensAt.map { "Ab \($0) Uhr" } ?? "Geschlossen")
-                    .font(.footnote.weight(.semibold))
+                    .font(.widget(.footnote, weight: .semibold))
                     .foregroundStyle(.white)
             }
         }

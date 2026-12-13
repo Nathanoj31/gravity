@@ -39,7 +39,7 @@ struct WrappedTopExercisesPage: View {
     private func row(rank: Int, exercise: YearInReview.ExerciseHighlight) -> some View {
         HStack(spacing: GravitySpacing.medium) {
             Text("\(rank)")
-                .font(.gravity(size: 40, weight: .black).width(.condensed))
+                .font(.gravity(size: 40, weight: .black))
                 .frame(width: 44, alignment: .leading)
             VStack(alignment: .leading, spacing: 2) {
                 Text(exercise.name)

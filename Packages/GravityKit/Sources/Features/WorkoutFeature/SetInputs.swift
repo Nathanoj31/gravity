@@ -174,7 +174,7 @@ struct HoldTimerButton: View {
                 .font(.gravity(.subheadline, weight: .semibold))
                 .foregroundStyle(GravityColor.textPrimary)
                 .frame(maxWidth: .infinity, minHeight: 44)
-                .background(GravityColor.surfaceElevated, in: .rect(cornerRadius: GravityRadius.icon, style: .continuous))
+                .outlineBackground(.rect(cornerRadius: GravityRadius.icon, style: .continuous))
         }
         .buttonStyle(.plain)
         .accessibilityHint(Text("Startet die Stoppuhr für diesen Satz"))

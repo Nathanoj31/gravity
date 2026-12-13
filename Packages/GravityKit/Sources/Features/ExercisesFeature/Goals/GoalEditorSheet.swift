@@ -265,7 +265,7 @@ private struct GoalTargetField: View {
                 .font(.gravity(.headline))
                 .foregroundStyle(GravityColor.textPrimary)
                 .frame(width: 44, height: 44)
-                .background(GravityColor.surfaceElevated, in: .circle)
+                .outlineBackground(.circle)
         }
         .buttonStyle(.borderless)
         .accessibilityLabel(increase ? Text("Mehr") : Text("Weniger"))

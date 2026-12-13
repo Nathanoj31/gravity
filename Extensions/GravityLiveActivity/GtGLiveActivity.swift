@@ -16,7 +16,7 @@ struct GtGLiveActivity: Widget {
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
                     Text("GtG · \(context.state.exerciseName)")
-                        .font(.subheadline.weight(.semibold))
+                        .font(.widget(.subheadline, weight: .semibold))
                         .foregroundStyle(ActivityColor.secondary)
                         .lineLimit(1)
                         .padding(.leading, 4)
@@ -34,16 +34,16 @@ struct GtGLiveActivity: Widget {
                 }
             } compactLeading: {
                 Text("GtG")
-                    .font(.system(.subheadline, design: .rounded).weight(.bold))
+                    .font(.widget(.subheadline, weight: .bold))
                     .foregroundStyle(.white)
             } compactTrailing: {
                 Text(verbatim: "\(context.state.done)/\(context.state.target)")
-                    .font(.system(.subheadline, design: .rounded).weight(.semibold))
+                    .font(.widget(.subheadline, weight: .semibold))
                     .monospacedDigit()
                     .foregroundStyle(GtGWidgetColor.tint(context.state))
             } minimal: {
                 Text(verbatim: "\(context.state.done)")
-                    .font(.system(.subheadline, design: .rounded).weight(.bold))
+                    .font(.widget(.subheadline, weight: .bold))
                     .monospacedDigit()
                     .foregroundStyle(GtGWidgetColor.tint(context.state))
             }
@@ -59,12 +59,12 @@ private struct GtGLockScreenView: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text("GtG · \(state.exerciseName)")
-                    .font(.subheadline.weight(.semibold))
+                    .font(.widget(.subheadline, weight: .semibold))
                     .foregroundStyle(ActivityColor.secondary)
                     .lineLimit(1)
                 Spacer()
                 Text(state.isComplete ? "Geschafft" : "\(state.totalReps) von \(state.targetReps) Wdh.")
-                    .font(.caption.weight(state.isComplete ? .semibold : .regular))
+                    .font(.widget(.caption, weight: state.isComplete ? .semibold : .regular))
                     .foregroundStyle(state.isComplete ? WidgetColor.success : ActivityColor.tertiary)
             }
             GtGCountText(state: state, size: 38)
@@ -75,6 +75,7 @@ private struct GtGLockScreenView: View {
         // Der Sperrbildschirm gibt keinen eigenen Innenabstand vor: wie bei Apples Live Activities rundum 16 pt,
         // damit Text und Knöpfe nicht am abgerundeten Rand kleben.
         .padding(16)
+        .background { WidgetBackdrop(inset: 8) }
     }
 }
 
@@ -88,10 +89,10 @@ private struct GtGActivityButtons: View {
             if state.done > 0 {
                 Button(intent: UndoGtGSetIntent()) {
                     Text(verbatim: "−1")
-                        .font(.subheadline.weight(.bold))
+                        .font(.widget(.subheadline, weight: .bold))
                         .foregroundStyle(.white)
                         .frame(width: 64, height: height)
-                        .background(ActivityColor.button, in: .capsule)
+                        .widgetButtonBackground(isProminent: false, in: .capsule)
                 }
                 .buttonStyle(.plain)
             }

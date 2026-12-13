@@ -78,7 +78,7 @@ struct GtGCard: View {
                         .font(.gravity(.body, weight: .bold))
                         .foregroundStyle(GravityColor.textPrimary)
                         .frame(width: 40, height: 40)
-                        .background(GravityColor.surfaceElevated, in: .circle)
+                        .outlineBackground(.circle)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text("Letzten Satz zurücknehmen"))
@@ -90,7 +90,8 @@ struct GtGCard: View {
                     .font(.gravity(.headline))
                     .foregroundStyle(GravityColor.textPrimary)
                     .frame(width: 64, height: 40)
-                    .background(progress.isComplete ? GravityColor.surfaceElevated : GravityColor.Action.primary, in: .capsule)
+                    .background(progress.isComplete ? Color.clear : GravityColor.Action.primary, in: .capsule)
+                    .outlineBackground(.capsule, color: progress.isComplete ? GravityColor.outline : .clear)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text("Einen Satz \(settings.exerciseName) zählen"))

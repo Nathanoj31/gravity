@@ -140,7 +140,7 @@ struct RecoveryView: View {
     private func color(for muscle: MuscleGroup, in snapshot: MuscleSnapshot) -> Color {
         switch mode {
         case .recovery:
-            return GravityColor.recovery(percent: snapshot.status(muscle).percent)
+            return GravityColor.bodyModelRecovery(percent: snapshot.status(muscle).percent)
         case .load:
             let sets = snapshot.sets(muscle)
             guard sets > 0 else { return GravityColor.Data.comparison }

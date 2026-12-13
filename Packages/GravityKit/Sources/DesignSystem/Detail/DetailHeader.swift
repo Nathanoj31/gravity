@@ -44,7 +44,7 @@ public struct DetailHeader: View {
                     .foregroundStyle(GravityColor.textPrimary)
             }
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(value)
+                CountUpText(value)
                     .font(GravityFont.heroValue)
                     .monospacedDigit()
                     .contentTransition(.numericText())
@@ -114,11 +114,11 @@ public struct ChangePill: View {
             Text(trend.text.trimmingCharacters(in: CharacterSet(charactersIn: "+−-±")))
                 .monospacedDigit()
         }
-        .font(isCompact ? .caption.weight(.semibold) : .subheadline.weight(.semibold))
+        .font(.gravity(isCompact ? .caption : .subheadline, weight: .semibold))
         .foregroundStyle(trend.color)
         .padding(.horizontal, isCompact ? GravitySpacing.xSmall : GravitySpacing.small)
         .padding(.vertical, isCompact ? 3 : 5)
-        .background(GravityColor.surfaceElevated, in: .capsule)
+        .outlineBackground(.capsule, color: trend.color.opacity(0.6), lineWidth: isCompact ? 1 : 1.5)
         .lineLimit(1)
         .fixedSize()
     }

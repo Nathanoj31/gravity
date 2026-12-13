@@ -114,7 +114,7 @@ struct SideDifferenceChip: View {
                 .foregroundStyle(difference.isNotable ? GravityColor.warning : GravityColor.textSecondary)
                 .padding(.horizontal, GravitySpacing.small)
                 .padding(.vertical, 5)
-                .background(GravityColor.surfaceElevated, in: .capsule)
+                .outlineBackground(.capsule)
                 .accessibilityLabel(Text("Seitenunterschied: \(text(weaker))"))
         }
     }

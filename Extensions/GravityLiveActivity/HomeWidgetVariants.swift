@@ -12,7 +12,7 @@ struct UpNextWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: HomeWidgetStore.upNextWidgetKind, provider: HomeWidgetProvider()) { entry in
             UpNextWidgetView(entry: entry)
-                .containerBackground(WidgetColor.background, for: .widget)
+                .gravityWidgetBackground()
         }
         .configurationDisplayName("Heute")
         .description("Welcher Plan-Tag dran ist, mit Start-Taste.")
@@ -25,7 +25,7 @@ struct WeekGoalWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: HomeWidgetStore.weekWidgetKind, provider: HomeWidgetProvider()) { entry in
             WeekGoalWidgetView(entry: entry)
-                .containerBackground(WidgetColor.background, for: .widget)
+                .gravityWidgetBackground()
                 .widgetURL(URL(string: "gravity://home"))
         }
         .configurationDisplayName("Wochenziel")
@@ -39,7 +39,7 @@ struct OccupancyWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: HomeWidgetStore.occupancyWidgetKind, provider: HomeWidgetProvider()) { entry in
             OccupancyWidgetView(entry: entry)
-                .containerBackground(WidgetColor.background, for: .widget)
+                .gravityWidgetBackground()
                 .widgetURL(URL(string: "gravity://home"))
         }
         .configurationDisplayName("Auslastung")
@@ -108,34 +108,34 @@ private struct UpNextColumn: View {
         let done = upNext.doneToday(now: now)
         VStack(alignment: .leading, spacing: 1) {
             Text("\(done == nil ? "Heute" : "Als Nächstes") · \(upNext.planName)")
-                .font(.caption2.weight(.semibold))
+                .font(.widget(.caption2, weight: .semibold))
                 .foregroundStyle(WidgetColor.secondary)
                 .lineLimit(1)
             Text(upNext.dayName)
-                .font(.title2.weight(.bold))
+                .font(.widget(.title2, weight: .bold))
                 .foregroundStyle(.white)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
             Text(done.map { "\($0) erledigt" } ?? detail)
-                .font(.caption2.weight(done == nil ? .regular : .semibold))
+                .font(.widget(.caption2, weight: done == nil ? .regular : .semibold))
                 .foregroundStyle(done == nil ? WidgetColor.secondary : WidgetColor.success)
                 .lineLimit(1)
             Spacer(minLength: 4)
             if showsButtonTitle {
                 Label("Starten", systemImage: "play.fill")
-                    .font(.subheadline.weight(.semibold))
+                    .font(.widget(.subheadline, weight: .semibold))
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity, minHeight: 36)
-                    .background(done == nil ? WidgetColor.accent : WidgetColor.surface, in: .capsule)
+                    .widgetButtonBackground(isProminent: done == nil, in: .capsule)
             } else {
                 HStack(alignment: .bottom) {
                     if let status {
                         VStack(alignment: .leading, spacing: 1) {
                             Text("\(status.goal.days) von \(status.goal.target) Tagen")
-                                .font(.caption2)
+                                .font(.widget(.caption2))
                                 .foregroundStyle(WidgetColor.secondary)
                             Label("\(status.streakWeeks) Wo.", systemImage: "flame.fill")
-                                .font(.caption2.weight(.semibold))
+                                .font(.widget(.caption2, weight: .semibold))
                                 .foregroundStyle(.white)
                                 .labelStyle(TintedIconLabelStyle(tint: WidgetColor.streak))
                         }
@@ -143,10 +143,10 @@ private struct UpNextColumn: View {
                     }
                     Spacer(minLength: 4)
                     Image(systemName: "play.fill")
-                        .font(.body.weight(.bold))
+                        .font(.widget(.body, weight: .bold))
                         .foregroundStyle(.white)
                         .frame(width: 40, height: 40)
-                        .background(done == nil ? WidgetColor.accent : WidgetColor.surface, in: .circle)
+                        .widgetButtonBackground(isProminent: done == nil, in: .circle)
                 }
             }
         }
@@ -174,21 +174,21 @@ struct WeekGoalWidgetView: View {
                     HStack(alignment: .top) {
                         VStack(alignment: .leading, spacing: 1) {
                             Text("Diese Woche")
-                                .font(.caption)
+                                .font(.widget(.caption))
                                 .foregroundStyle(WidgetColor.secondary)
                             HStack(alignment: .firstTextBaseline, spacing: 5) {
                                 Text("\(status.goal.days) / \(status.goal.target)")
-                                    .font(.title.weight(.bold))
+                                    .font(.widget(.title, weight: .bold))
                                     .monospacedDigit()
                                     .foregroundStyle(.white)
                                 Text(status.goal.days == 1 ? "Trainingstag" : "Trainingstage")
-                                    .font(.footnote)
+                                    .font(.widget(.footnote))
                                     .foregroundStyle(WidgetColor.secondary)
                             }
                         }
                         Spacer(minLength: 4)
                         Label("\(status.streakWeeks) Wo.", systemImage: "flame.fill")
-                            .font(.subheadline.weight(.bold))
+                            .font(.widget(.subheadline, weight: .bold))
                             .foregroundStyle(.white)
                             .labelStyle(TintedIconLabelStyle(tint: status.streakWeeks > 0 ? WidgetColor.streak : WidgetColor.tertiary))
                     }
@@ -228,7 +228,7 @@ private struct LargeWeekDots: View {
                         Circle().fill(isTrained ? WidgetColor.strength : WidgetColor.surface)
                         if isTrained {
                             Image(systemName: "checkmark")
-                                .font(.caption2.weight(.heavy))
+                                .font(.widget(.caption2, weight: .heavy))
                                 .foregroundStyle(.white)
                         }
                     }
@@ -239,7 +239,7 @@ private struct LargeWeekDots: View {
                     }
                     .frame(width: 30, height: 30)
                     Text(labels[index % labels.count])
-                        .font(.system(size: 10, weight: index == todayIndex ? .bold : .medium))
+                        .font(.widget(size: 10, weight: index == todayIndex ? .bold : .medium))
                         .foregroundStyle(index == todayIndex ? .white : WidgetColor.tertiary)
                 }
                 .frame(maxWidth: .infinity)
@@ -264,10 +264,10 @@ struct OccupancyWidgetView: View {
                     if family == .systemMedium, let status = entry.status {
                         VStack(alignment: .trailing, spacing: 1) {
                             Text("\(status.goal.days)/\(status.goal.target) Tage")
-                                .font(.caption2)
+                                .font(.widget(.caption2))
                                 .foregroundStyle(WidgetColor.secondary)
                             Label("\(status.streakWeeks) Wo.", systemImage: "flame.fill")
-                                .font(.caption2.weight(.semibold))
+                                .font(.widget(.caption2, weight: .semibold))
                                 .foregroundStyle(.white)
                                 .labelStyle(TintedIconLabelStyle(tint: WidgetColor.streak))
                         }
@@ -275,7 +275,7 @@ struct OccupancyWidgetView: View {
                 }
                 if let outlook = occupancy.outlook {
                     Text(outlook)
-                        .font(.caption2)
+                        .font(.widget(.caption2))
                         .foregroundStyle(WidgetColor.secondary)
                         .lineLimit(1)
                 }
@@ -294,7 +294,7 @@ struct OccupancyWidgetView: View {
                             Spacer()
                             Text("\(last.hour)")
                         }
-                        .font(.system(size: 9, weight: .medium))
+                        .font(.widget(size: 9, weight: .medium))
                         .foregroundStyle(WidgetColor.tertiary)
                     }
                 }
@@ -335,11 +335,11 @@ struct WidgetMessage: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Image(systemName: systemImage)
-                .font(.title2)
+                .font(.widget(.title2))
                 .foregroundStyle(WidgetColor.secondary)
             Spacer(minLength: 0)
             Text(text)
-                .font(.footnote)
+                .font(.widget(.footnote))
                 .foregroundStyle(WidgetColor.secondary)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

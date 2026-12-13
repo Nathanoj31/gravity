@@ -208,7 +208,7 @@ private struct UndoBar: View {
                             .foregroundStyle(GravityColor.textPrimary)
                             .padding(.horizontal, GravitySpacing.small)
                             .frame(minHeight: 36)
-                            .background(GravityColor.surfaceElevated, in: .capsule)
+                            .outlineBackground(.capsule)
                     }
                     .buttonStyle(.plain)
                 }

@@ -92,7 +92,7 @@ struct CurrentSetDock: View {
     }
 }
 
-/// Glas-Kapsel der Leiste.
+/// Fläche der Leiste: Schwarz mit Eckmarken wie jede Kachel (Runde 5, Wahl 7B vom 13.12.2026).
 private struct DockPanel<Content: View>: View {
     @ViewBuilder let content: Content
 
@@ -101,7 +101,9 @@ private struct DockPanel<Content: View>: View {
             .padding(.horizontal, GravitySpacing.small)
             .padding(.vertical, GravitySpacing.xSmall)
             .frame(maxWidth: .infinity, minHeight: DockButton.size, alignment: .leading)
-            .glassEffect(.regular.tint(GravityColor.surface.opacity(0.6)), in: .rect(cornerRadius: 28, style: .continuous))
+            .background(GravityColor.background, in: .rect(cornerRadius: GravityRadius.tile, style: .continuous))
+            .panelSurface()
+            .shadow(color: .black.opacity(0.6), radius: 16, y: 6)
     }
 }
 
@@ -134,7 +136,8 @@ private struct DockButton: View {
         } else {
             image
                 .foregroundStyle(GravityColor.textPrimary)
-                .glassEffect(.regular.tint(GravityColor.surface.opacity(0.6)), in: .circle)
+                .background(GravityColor.background, in: .circle)
+                .outlineBackground(.circle)
         }
     }
 }

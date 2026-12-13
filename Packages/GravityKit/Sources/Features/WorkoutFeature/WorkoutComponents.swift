@@ -193,7 +193,7 @@ struct SupersetLink: View {
                 .font(.gravity(.footnote, weight: .bold))
                 .foregroundStyle(isLinked ? GravityColor.strength : GravityColor.textTertiary)
                 .frame(width: 34, height: 34)
-                .background(isLinked ? GravityColor.strength.opacity(0.16) : GravityColor.surface, in: .circle)
+                .outlineBackground(.circle, color: isLinked ? GravityColor.strength : GravityColor.outline)
                 .frame(width: 44, height: 44)
                 .contentShape(.circle)
         }
@@ -230,7 +230,7 @@ struct AddExerciseButton: View {
                     .font(.gravity(.headline))
                     .foregroundStyle(GravityColor.textPrimary)
                     .frame(width: 36, height: 36)
-                    .background(GravityColor.surfaceElevated, in: .circle)
+                    .outlineBackground(.circle)
             }
             .padding(.leading, GravitySpacing.medium)
             .padding(.trailing, GravitySpacing.small)

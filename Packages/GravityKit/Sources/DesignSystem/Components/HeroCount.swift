@@ -23,7 +23,7 @@ public struct HeroCount: View {
     public var body: some View {
         VStack(alignment: .leading, spacing: GravitySpacing.xSmall) {
             HStack(alignment: .firstTextBaseline, spacing: GravitySpacing.xxSmall) {
-                Text(value)
+                CountUpText(value)
                     .font(GravityFont.heroValue)
                     .foregroundStyle(GravityColor.textPrimary)
                     .monospacedDigit()

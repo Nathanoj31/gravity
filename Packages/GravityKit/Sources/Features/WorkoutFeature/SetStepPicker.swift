@@ -77,7 +77,7 @@ struct SetStepPicker: View {
                 .minimumScaleFactor(0.7)
                 .frame(width: width)
                 .frame(maxWidth: width == nil ? .infinity : nil, minHeight: 46)
-                .background(isFilled ? GravityColor.textPrimary : GravityColor.surface, in: .capsule)
+                .selectableOutlineBackground(isFilled, in: .capsule)
                 .overlay {
                     Capsule().strokeBorder(isSelected && isPlaceholder ? GravityColor.textPrimary : .clear, lineWidth: 2)
                 }
@@ -120,7 +120,7 @@ struct SetStepActions: View {
                     .font(.gravity(.headline))
                     .foregroundStyle(GravityColor.textPrimary)
                     .frame(maxWidth: .infinity, minHeight: 52)
-                    .background(GravityColor.surfaceElevated, in: .capsule)
+                    .outlineBackground(.capsule)
                     .contentShape(.capsule)
             }
             .buttonStyle(.plain)

@@ -55,7 +55,8 @@ struct HistoryDaySection: View {
                 }
                 .accessibilityAddTraits(.isHeader)
 
-                GravityPanel {
+                // Jede Einheit als eigene Zeile mit Eckmarken (Runde 5, Wahl 10B vom 13.12.2026).
+                VStack(spacing: GravitySpacing.xSmall) {
                     ForEach(day.entries) { entry in
                         NavigationLink(value: HistoryRoute.workout(entry.id)) {
                             HStack(spacing: GravitySpacing.small) {
@@ -66,7 +67,10 @@ struct HistoryDaySection: View {
                                     .font(.gravity(.footnote, weight: .semibold))
                                     .foregroundStyle(GravityColor.textTertiary)
                             }
+                            .padding(.horizontal, GravitySpacing.medium)
+                            .padding(.vertical, GravitySpacing.small)
                             .contentShape(.rect)
+                            .panelSurface()
                         }
                         .buttonStyle(.plain)
                     }
@@ -86,9 +90,10 @@ private struct TimelineRail: View {
             Circle()
                 .fill(color)
                 .frame(width: 10, height: 10)
+                .shadow(color: color.opacity(0.7), radius: 5)
                 .padding(.top, 5)
             Rectangle()
-                .fill(GravityColor.surfaceElevated)
+                .fill(GravityColor.gridLine)
                 .frame(width: 2)
                 .frame(maxHeight: .infinity)
                 .padding(.bottom, -extendsBy)
@@ -168,7 +173,7 @@ struct WorkoutTag: View {
             .foregroundStyle(GravityColor.textSecondary)
             .padding(.horizontal, 7)
             .padding(.vertical, 2)
-            .background(GravityColor.surfaceElevated, in: .capsule)
+            .outlineBackground(.capsule)
             .fixedSize()
     }
 }
@@ -221,7 +226,7 @@ struct HistoryCleanupPanel: View {
                 .foregroundStyle(GravityColor.Action.secondary)
                 .padding(.horizontal, GravitySpacing.small)
                 .padding(.vertical, 6)
-                .background(GravityColor.surfaceElevated, in: .capsule)
+                .outlineBackground(.capsule)
         }
     }
 }

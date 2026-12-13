@@ -128,12 +128,14 @@ public struct StoryNumber: View {
 
 /// Typografie der Story-Seiten: plakativ, schwer, eng.
 public enum StoryFont {
-    public static let eyebrow = Font.system(size: 15, weight: .heavy).width(.expanded)
-    public static let giant = Font.system(size: 120, weight: .black).width(.compressed)
-    public static let huge = Font.system(size: 72, weight: .black).width(.condensed)
-    public static let title = Font.system(size: 38, weight: .heavy).width(.condensed)
-    public static let statement = Font.system(size: 24, weight: .bold)
-    public static let body = Font.system(size: 17, weight: .semibold)
+    // Sora fett wie der Rest der App (Runde 5, Wahl 9B vom 13.12.2026). Sora läuft breiter als die
+    // schmalen Systemschnitte von vorher, daher etwas kleinere Größen.
+    public static let eyebrow = Font.gravity(size: 15, weight: .bold)
+    public static let giant = Font.gravity(size: 104, weight: .bold)
+    public static let huge = Font.gravity(size: 64, weight: .bold)
+    public static let title = Font.gravity(size: 36, weight: .bold)
+    public static let statement = Font.gravity(size: 24, weight: .bold)
+    public static let body = Font.gravity(size: 17, weight: .semibold)
 }
 
 /// Kleine Überschrift über der großen Zahl.

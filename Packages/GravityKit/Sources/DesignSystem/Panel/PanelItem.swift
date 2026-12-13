@@ -162,6 +162,6 @@ public struct StatusChip: View {
             .foregroundStyle(isActive ? color : GravityColor.textSecondary)
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
-            .background(isActive ? color.opacity(0.16) : GravityColor.surfaceElevated, in: .capsule)
+            .outlineBackground(.capsule, color: isActive ? color.opacity(0.6) : GravityColor.outline)
     }
 }

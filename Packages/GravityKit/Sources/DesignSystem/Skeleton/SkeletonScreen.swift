@@ -83,7 +83,7 @@ public struct SkeletonScreen: View {
                 SkeletonBlock(width: 90, height: 14)
                 SkeletonBlock(width: 200, height: 30, radius: 8)
                 SkeletonBlock(height: 10, radius: 5)
-                SkeletonBlock(height: 88, radius: GravityRadius.tile)
+                SkeletonPanel(height: 88)
                 SkeletonActionCircles()
             }
         case .list:
@@ -95,7 +95,7 @@ public struct SkeletonScreen: View {
             VStack(alignment: .leading, spacing: GravitySpacing.medium) {
                 SkeletonBlock(width: 90, height: 12)
                 SkeletonBlock(width: 160, height: 38, radius: 8)
-                SkeletonBlock(height: 170, radius: 12)
+                SkeletonPanel(height: 170)
                 SkeletonBlock(height: 34, radius: 17)
             }
         case .cards:
@@ -122,7 +122,7 @@ public struct SkeletonScreen: View {
                 }
             }
         case .detail:
-            SkeletonBlock(height: 64, radius: GravityRadius.tile)
+            SkeletonPanel(height: 64)
             SkeletonRowsPanel(rows: 4)
         case .cards:
             SkeletonBlock(width: 180, height: 40, radius: 8)
@@ -144,10 +144,10 @@ public struct SkeletonPanel: View {
     }
 
     public var body: some View {
-        RoundedRectangle(cornerRadius: GravityRadius.tile, style: .continuous)
-            .fill(GravityColor.surface.opacity(0.55))
+        Color.clear
             .frame(height: height)
             .frame(maxWidth: .infinity)
+            .panelSurface()
             .accessibilityHidden(true)
     }
 }
@@ -182,7 +182,7 @@ public struct SkeletonRowsPanel: View {
                 }
             }
         }
-        .background(GravityColor.surface.opacity(0.55), in: .rect(cornerRadius: GravityRadius.tile, style: .continuous))
+        .panelSurface()
         .accessibilityHidden(true)
     }
 }
@@ -221,7 +221,7 @@ public struct SkeletonTile: View {
         }
         .padding(GravitySpacing.medium)
         .frame(maxWidth: .infinity, minHeight: 140, alignment: .topLeading)
-        .background(GravityColor.surface.opacity(0.55), in: .rect(cornerRadius: GravityRadius.tile, style: .continuous))
+        .panelSurface()
         .accessibilityHidden(true)
     }
 }

@@ -232,7 +232,7 @@ private struct PastChip: View {
                 .lineLimit(1)
                 .padding(.horizontal, GravitySpacing.small)
                 .frame(minHeight: 36)
-                .background(isSelected ? GravityColor.textPrimary : GravityColor.surfaceElevated, in: .capsule)
+                .selectableOutlineBackground(isSelected, in: .capsule)
                 .contentShape(.capsule)
         }
         .buttonStyle(.plain)

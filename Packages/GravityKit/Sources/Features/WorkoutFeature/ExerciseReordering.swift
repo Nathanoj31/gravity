@@ -114,7 +114,7 @@ private struct ExerciseDragPreview: View {
         .padding(.leading, GravitySpacing.xSmall)
         .padding(.trailing, GravitySpacing.medium)
         .padding(.vertical, GravitySpacing.xSmall)
-        .background(GravityColor.surfaceElevated, in: .capsule)
+        .outlineBackground(.capsule)
     }
 }
 
@@ -289,7 +289,7 @@ struct SwapExerciseSheet: View {
                 .font(.gravity(.headline))
                 .foregroundStyle(GravityColor.textPrimary)
                 .frame(width: 40, height: 40)
-                .background(GravityColor.surfaceElevated, in: .circle)
+                .outlineBackground(.circle)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                     .foregroundStyle(GravityColor.textPrimary)

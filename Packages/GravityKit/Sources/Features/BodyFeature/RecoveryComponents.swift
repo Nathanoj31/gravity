@@ -138,7 +138,7 @@ struct MuscleDetailCard: View {
                     .font(.gravity(.footnote, weight: .semibold))
                     .foregroundStyle(GravityColor.textSecondary)
                     .frame(width: 28, height: 28)
-                    .background(GravityColor.surfaceElevated, in: .circle)
+                    .outlineBackground(.circle)
                     .buttonStyle(.plain)
             }
 
@@ -244,16 +244,17 @@ struct RecoveryLegend: View {
         Label {
             Text(level.title)
         } icon: {
-            Circle().fill(GravityColor.recovery(percent: percent)).frame(width: 8, height: 8)
+            Circle().fill(GravityColor.bodyModelRecovery(percent: percent)).frame(width: 8, height: 8)
         }
     }
 }
 
 /// Legende der Belastung: von wenigen zu vielen Sätzen.
 struct LoadLegend: View {
-    /// Farbe für einen Anteil an den meisten Sätzen eines Muskels (0…1).
+    /// Farbe für einen Anteil an den meisten Sätzen eines Muskels (0…1). Ruhiges Orange von vor der
+    /// Neon-Palette, damit der 3D-Körper seine Farben behält (Wahl 12A vom 13.12.2026).
     static func color(fraction: Double) -> Color {
-        GravityColor.Data.strength.opacity(0.25 + 0.75 * min(max(fraction, 0), 1))
+        Color(hex: 0xEA794D).opacity(0.25 + 0.75 * min(max(fraction, 0), 1))
     }
 
     var body: some View {
@@ -282,7 +283,7 @@ struct BodyTapHint: View {
             .foregroundStyle(GravityColor.textSecondary)
             .padding(.horizontal, GravitySpacing.small)
             .padding(.vertical, 6)
-            .background(GravityColor.surfaceElevated.opacity(0.85), in: .capsule)
+            .outlineBackground(.capsule)
             .accessibilityHidden(true)
     }
 }

@@ -110,7 +110,7 @@ struct PlanDayChip: View {
         .foregroundStyle(state == .next ? GravityColor.background : GravityColor.textSecondary)
         .padding(.horizontal, 11)
         .padding(.vertical, 6)
-        .background(state == .next ? GravityColor.textPrimary : GravityColor.surfaceElevated, in: .capsule)
+        .selectableOutlineBackground(state == .next, in: .capsule)
         .accessibilityLabel(state == .next ? String(localized: "\(name), als Nächstes") : name)
     }
 }
