@@ -1,13 +1,14 @@
-/// Kleine mitgelieferte Grundliste gängiger Übungen (EX-02).
+/// Mitgelieferte Übungen (EX-02): Grundliste, große Bibliothek (`library`) und Skill-Stufen.
 ///
-/// Die große kuratierte Bibliothek folgt später. Neue Einträge hier ergänzen und `version`
-/// erhöhen; beim nächsten Start werden nur fehlende Übungen (nach Name) angelegt.
+/// Neue Einträge ergänzen und `version` erhöhen; beim nächsten Start werden nur fehlende
+/// Übungen (nach Name) angelegt. Technik-Hinweise stehen in `ExerciseGuide`.
 /// Version 2: Stufen-Übungen der Skill-Progressionen (`SkillCatalog`, CA-01).
+/// Version 3: große Bibliothek mit rund 200 Übungen (Gym und Calisthenics).
 public enum BuiltInExerciseCatalog {
-    public static let version = 2
+    public static let version = 3
 
     public static let all: [ExerciseDraft] = {
-        let base = chest + back + shoulders + arms + legs + core + cardio
+        let base = chest + back + shoulders + arms + legs + core + cardio + library
         let names = Set(base.map { TextSearch.normalized($0.trimmedName) })
         // Skill-Stufen wie „Klimmzüge“ oder „Dips“ gibt es schon in der Grundliste: nicht doppelt anlegen.
         let skills = SkillCatalog.stageExercises.filter { !names.contains(TextSearch.normalized($0.trimmedName)) }
@@ -76,7 +77,7 @@ public enum BuiltInExerciseCatalog {
         entry("Stepper", .cardioMachine, kind: .cardio),
     ]
 
-    private static func entry(
+    static func entry(
         _ name: String,
         _ equipment: Equipment,
         kind: ExerciseKind = .weightReps,

@@ -61,8 +61,9 @@ struct ReadinessTile: DashboardTile {
     let id = "readiness"
     let title = "Bereitschaft"
     let section = DashboardSection.readiness
-    let summary = "Tageswert aus Schlaf der letzten Nacht (40 %), Ruhepuls gegen deinen 28-Tage-Schnitt (30 %) "
-        + "und Arbeitssätzen der letzten 7 Tage gegen deinen Wochenschnitt (30 %). Richtwert, keine medizinische Aussage."
+    let summary = "Tageswert aus Schlaf der letzten Nacht (30 %), HRV der Apple Watch (30 %) und Ruhepuls (20 %), "
+        + "beide gegen deinen 28-Tage-Schnitt, und Arbeitssätzen der letzten 7 Tage gegen deinen Wochenschnitt (20 %). "
+        + "Richtwert, keine medizinische Aussage."
     let isWide = true
 
     func makeView(_ data: DashboardData) -> AnyView {
@@ -72,6 +73,7 @@ struct ReadinessTile: DashboardTile {
         guard let readiness = Readiness(
             sleep: fitness.sleep,
             restingHeartRate: fitness.restingHeartRate,
+            heartRateVariability: fitness.heartRateVariability,
             trainings: data.analytics.digests,
             now: data.now,
             calendar: data.analytics.calendar
@@ -79,7 +81,7 @@ struct ReadinessTile: DashboardTile {
             return AnyView(GravityTile(
                 title: title,
                 value: "–",
-                subtitle: "Braucht Schlaf oder Ruhepuls aus Health",
+                subtitle: "Braucht Schlaf, HRV oder Ruhepuls aus Health",
                 accent: GravityColor.Status.success,
                 showsDisclosure: false
             ))
@@ -157,6 +159,7 @@ enum ReadinessText {
     static func name(_ factor: Readiness.Factor) -> String {
         switch factor {
         case .sleep: "Schlaf"
+        case .heartRateVariability: "HRV"
         case .restingHeartRate: "Ruhepuls"
         case .load: "Last 7 Tage"
         }
@@ -166,6 +169,10 @@ enum ReadinessText {
         switch part.factor {
         case .sleep:
             return GravityFormat.hours(part.value)
+        case .heartRateVariability:
+            let percent = Int(((part.change ?? 0) * 100).rounded())
+            let sign = percent > 0 ? "+" : percent < 0 ? "−" : "±"
+            return "\(Int(part.value.rounded())) ms (\(sign)\(abs(percent)) %)"
         case .restingHeartRate:
             let change = Int((part.change ?? 0).rounded())
             let sign = change > 0 ? "+" : change < 0 ? "−" : "±"

@@ -274,10 +274,10 @@ struct LoadLegend: View {
     }
 }
 
-/// Zeigt, dass sich Muskeln antippen lassen, solange keiner ausgewählt ist.
+/// Zeigt, dass sich Muskeln antippen und heranzoomen lassen, solange keiner ausgewählt ist.
 struct BodyTapHint: View {
     var body: some View {
-        Label("Muskel antippen", systemImage: "hand.tap.fill")
+        Label("Antippen · mit 2 Fingern zoomen", systemImage: "hand.tap.fill")
             .font(.gravity(.caption, weight: .semibold))
             .foregroundStyle(GravityColor.textSecondary)
             .padding(.horizontal, GravitySpacing.small)

@@ -35,6 +35,9 @@ public struct ExerciseDetailView: View {
             ExerciseProgressHero(exercise: exercise, history: history, range: $range, metric: $metric)
         } content: {
             infoPanel
+            if let cues = ExerciseGuide.cues(for: exercise.name) {
+                ExerciseGuidePanel(cues: cues)
+            }
             SkillStagePanel(exercise: exercise)
             ExerciseGoalsPanel(exercise: exercise, repository: repository)
             let strength = history.relativeStrength(

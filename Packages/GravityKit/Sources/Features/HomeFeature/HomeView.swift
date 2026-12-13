@@ -238,7 +238,7 @@ public struct HomeView: View {
         }
     }
 
-    /// Monats-Wrapped (AN-22) vom 1. bis 3. eines Monats für den Vormonat, bis angesehen oder ausgeblendet.
+    /// Monats-Wrapped (AN-22) vom 1. bis 3. eines Monats für den Vormonat, bis ausgeblendet (wiederholbar).
     @ViewBuilder
     private func monthWrappedTeaser(_ data: DashboardData) -> some View {
         let calendar = data.analytics.calendar
@@ -252,7 +252,6 @@ public struct HomeView: View {
                 colors: [StoryTheme.blue.background, StoryTheme.violet.background],
                 shape: StoryTheme.orange.background
             ) {
-                lastSeenMonthWrapped = month.id
                 onAction(.openMonthWrapped(month))
             } onDismiss: {
                 withAnimation { lastSeenMonthWrapped = month.id }

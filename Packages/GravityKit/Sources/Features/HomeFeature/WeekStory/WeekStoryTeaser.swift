@@ -67,8 +67,8 @@ struct WeekStoryTeaser: View {
 /// Wann die Home-Karte erscheint und was die Sonntags-Mitteilung sagt.
 @MainActor
 enum WeekStoryReminder {
-    /// Die Karte steht sonntags und montags auf Home, solange die Story dieser Woche nicht angesehen
-    /// oder ausgeblendet wurde und es in der Woche Trainings gibt.
+    /// Die Karte steht sonntags und montags auf Home, bis sie über ihr × ausgeblendet wird
+    /// (Ansehen blendet sie nicht aus, die Story lässt sich wiederholen), und es in der Woche Trainings gibt.
     static func teaserReview(
         _ analytics: WorkoutAnalytics,
         weeklyTarget: Int,

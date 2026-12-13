@@ -41,6 +41,7 @@ public final class HealthKitStore: HealthStoring, @unchecked Sendable {
             HKQuantityType(.distanceSwimming),
             HKQuantityType(.vo2Max),
             HKQuantityType(.restingHeartRate),
+            HKQuantityType(.heartRateVariabilitySDNN),
             HKQuantityType(.dietaryProtein),
             HKQuantityType(.dietaryEnergyConsumed),
             HKCategoryType(.sleepAnalysis),
@@ -278,6 +279,7 @@ public final class HealthKitStore: HealthStoring, @unchecked Sendable {
         switch kind {
         case .vo2Max: HKQuantityType(.vo2Max)
         case .restingHeartRate: HKQuantityType(.restingHeartRate)
+        case .heartRateVariability: HKQuantityType(.heartRateVariabilitySDNN)
         }
     }
 
@@ -285,6 +287,7 @@ public final class HealthKitStore: HealthStoring, @unchecked Sendable {
         switch kind {
         case .vo2Max: HKUnit(from: "ml/kg*min")
         case .restingHeartRate: HKUnit.count().unitDivided(by: .minute())
+        case .heartRateVariability: HKUnit.secondUnit(with: .milli)
         }
     }
 

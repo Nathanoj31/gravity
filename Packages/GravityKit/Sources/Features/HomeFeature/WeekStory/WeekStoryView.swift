@@ -28,8 +28,9 @@ public struct WeekStoryView: View {
         let analytics = WorkoutAnalytics.cached(workouts)
         Group {
             if let review = analytics.weekInReview(containing: date, weeklyTarget: weeklyTarget) {
+                // Kein „gesehen“-Merker: die Story lässt sich beliebig oft abspielen.
+                // Die Karte auf Home verschwindet nur über ihr ×.
                 story(review)
-                    .onAppear { WeekStorySettings.markSeen(review.weekStart) }
             } else {
                 emptyState
             }

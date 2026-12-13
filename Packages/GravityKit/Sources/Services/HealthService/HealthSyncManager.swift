@@ -116,6 +116,7 @@ public final class HealthSyncManager {
         var data = FitnessHealthData(
             vo2Max: (try? await store.dailyAverages(of: .vo2Max, since: since)) ?? [],
             restingHeartRate: (try? await store.dailyAverages(of: .restingHeartRate, since: since)) ?? [],
+            heartRateVariability: (try? await store.dailyAverages(of: .heartRateVariability, since: since)) ?? [],
             profile: store.fitnessProfile(),
             protein: (try? await store.dailySums(of: .protein, since: since)) ?? [],
             dietaryEnergy: (try? await store.dailySums(of: .dietaryEnergy, since: since)) ?? [],
@@ -153,7 +154,8 @@ public final class HealthSyncManager {
     /// Erhöhen, wenn `HealthKitStore.requestAuthorization` neue Datentypen anfragt.
     /// 3: Protein, Kalorien und Schlaf (Ernährung & Schlaf).
     /// 4: Puls und aktive Energie schreiben (Kopie am Gravity-Training, F1).
-    private static let authorizationVersion = 4
+    /// 5: Herzfrequenzvariabilität (HRV) für die Bereitschaft.
+    private static let authorizationVersion = 5
 
     /// Anzahl der Einträge, die noch nach Health geschrieben werden müssen.
     public func pendingCount() -> Int {

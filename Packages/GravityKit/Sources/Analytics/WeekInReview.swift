@@ -241,7 +241,7 @@ public extension WorkoutAnalytics {
 public enum WeekStorySettings {
     /// Mitteilung am Sonntagabend (Schalter in den Einstellungen).
     public static let isReminderEnabledKey = "weekStory.isReminderEnabled"
-    /// Wochenbeginn (Sekunden seit 1970) der zuletzt angesehenen oder ausgeblendeten Story.
+    /// Wochenbeginn (Sekunden seit 1970) der zuletzt ausgeblendeten Home-Karte.
     /// Für diese Woche zeigt Home keine Karte mehr.
     public static let lastSeenWeekKey = "weekStory.lastSeenWeek"
     /// Uhrzeit der Mitteilung am Sonntag.

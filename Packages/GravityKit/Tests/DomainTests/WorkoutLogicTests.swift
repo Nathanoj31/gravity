@@ -304,3 +304,21 @@ struct SideDifferenceTests {
         #expect(SideDifference.session([LoggedSet(kind: .weightReps, values: SetValues(weight: 20, reps: 10))]) == nil)
     }
 }
+
+struct ExerciseGuideTests {
+    @Test func everyBuiltInExerciseHasCues() {
+        let missing = BuiltInExerciseCatalog.all.filter { ExerciseGuide.cues(for: $0.name) == nil }.map { $0.name }
+        #expect(missing.isEmpty)
+    }
+
+    @Test func libraryIsLargeAndCoversCalisthenics() {
+        #expect(BuiltInExerciseCatalog.all.count >= 200)
+        let bodyweight = BuiltInExerciseCatalog.all.filter { $0.kind.usesBodyweight || $0.kind == .duration }
+        #expect(bodyweight.count >= 60)
+    }
+
+    @Test func cuesMatchIgnoringCaseAndSpaces() {
+        #expect(ExerciseGuide.cues(for: " bankdrücken ") == ExerciseGuide.cues(for: "Bankdrücken"))
+        #expect(ExerciseGuide.cues(for: "Meine eigene Übung") == nil)
+    }
+}

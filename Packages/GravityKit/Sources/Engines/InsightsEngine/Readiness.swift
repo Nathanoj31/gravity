@@ -1,24 +1,27 @@
 import Domain
 import Foundation
 
-/// Bereitschaft (AN-20, wie Whoop „Recovery“): ein Tageswert aus Schlaf, Ruhepuls und Trainingslast.
+/// Bereitschaft (AN-20, wie Whoop „Recovery“): ein Tageswert aus Schlaf, HRV, Ruhepuls und Trainingslast.
 ///
 /// Jeder Faktor ergibt 0…1; fehlt einer (z. B. kein Schlaf in Health), zählen die übrigen anteilig.
-/// - **Schlaf** der letzten Nacht: ab 8 h voll, unter 4 h null (Gewicht 40 %).
-/// - **Ruhepuls** heute gegen den Schnitt der 28 Tage davor: 2 Schläge darunter voll, 6 darüber null (30 %).
+/// - **Schlaf** der letzten Nacht: ab 8 h voll, unter 4 h null (Gewicht 30 %).
+/// - **HRV** (SDNN der Apple Watch) heute gegen den Schnitt der 28 Tage davor: ab 5 % darüber voll,
+///   ab 20 % darunter null (30 %).
+/// - **Ruhepuls** heute gegen den Schnitt der 28 Tage davor: 2 Schläge darunter voll, 6 darüber null (20 %).
 /// - **Trainingslast**: Arbeitssätze der letzten 7 Tage gegen den Wochenschnitt der 28 Tage davor.
-///   Bis zum 1,1-Fachen voll, ab dem 1,6-Fachen nur noch 0,2 (30 %).
+///   Bis zum 1,1-Fachen voll, ab dem 1,6-Fachen nur noch 0,2 (20 %).
 /// Richtwerte, keine medizinische Aussage.
 public struct Readiness: Hashable, Sendable {
     public enum Factor: String, CaseIterable, Sendable {
         case sleep
+        case heartRateVariability
         case restingHeartRate
         case load
 
         var weight: Double {
             switch self {
-            case .sleep: 0.4
-            case .restingHeartRate, .load: 0.3
+            case .sleep, .heartRateVariability: 0.3
+            case .restingHeartRate, .load: 0.2
             }
         }
     }
@@ -34,9 +37,9 @@ public struct Readiness: Hashable, Sendable {
         public var factor: Factor
         /// 0…1
         public var score: Double
-        /// Schlaf: Sekunden; Ruhepuls: Schläge; Last: Verhältnis 7 Tage zu Wochenschnitt.
+        /// Schlaf: Sekunden; HRV: Millisekunden; Ruhepuls: Schläge; Last: Verhältnis 7 Tage zu Wochenschnitt.
         public var value: Double
-        /// Ruhepuls: Abweichung vom Schnitt in Schlägen; sonst `nil`.
+        /// Ruhepuls: Abweichung vom Schnitt in Schlägen; HRV: Abweichung als Anteil (0,1 = +10 %); sonst `nil`.
         public var change: Double?
 
         public var rating: Rating {
@@ -66,12 +69,14 @@ public struct Readiness: Hashable, Sendable {
     public init?(
         sleep: [SleepNight],
         restingHeartRate: [HealthReading],
+        heartRateVariability: [HealthReading] = [],
         trainings: [WorkoutDigest],
         now: Date,
         calendar: Calendar = .current
     ) {
         var parts: [Part] = []
         if let part = Self.sleepPart(sleep, now: now) { parts.append(part) }
+        if let part = Self.variabilityPart(heartRateVariability, now: now, calendar: calendar) { parts.append(part) }
         if let part = Self.heartPart(restingHeartRate, now: now, calendar: calendar) { parts.append(part) }
         if let part = Self.loadPart(trainings, now: now) { parts.append(part) }
         guard !parts.isEmpty else { return nil }
@@ -94,6 +99,24 @@ public struct Readiness: Hashable, Sendable {
 
     /// Ruhepuls von heute (oder gestern) gegen den Schnitt der 28 Tage davor; braucht mind. 5 Vergleichstage.
     static func heartPart(_ readings: [HealthReading], now: Date, calendar: Calendar) -> Part? {
+        guard let values = latestAndBaseline(readings, now: now, calendar: calendar) else { return nil }
+        let change = values.latest - values.average
+        return Part(factor: .restingHeartRate, score: clamp((6 - change) / 8), value: values.latest, change: change)
+    }
+
+    /// HRV von heute (oder gestern) gegen den Schnitt der 28 Tage davor; höher ist besser erholt.
+    static func variabilityPart(_ readings: [HealthReading], now: Date, calendar: Calendar) -> Part? {
+        guard let values = latestAndBaseline(readings, now: now, calendar: calendar), values.average > 0 else { return nil }
+        let change = values.latest / values.average - 1
+        return Part(factor: .heartRateVariability, score: clamp((change + 0.2) / 0.25), value: values.latest, change: change)
+    }
+
+    /// Letzter Tageswert (heute oder gestern) und Schnitt der 28 Tage davor; braucht mind. 5 Vergleichstage.
+    private static func latestAndBaseline(
+        _ readings: [HealthReading],
+        now: Date,
+        calendar: Calendar
+    ) -> (latest: Double, average: Double)? {
         let today = calendar.startOfDay(for: now)
         let recent = readings.filter { $0.date <= now }.sorted { $0.date < $1.date }
         guard let latest = recent.last, latest.date >= today.addingTimeInterval(-86_400) else { return nil }
@@ -101,8 +124,7 @@ public struct Readiness: Hashable, Sendable {
         let baseline = recent.filter { $0.date >= baselineStart && $0.date < calendar.startOfDay(for: latest.date) }
         guard baseline.count >= 5 else { return nil }
         let average = baseline.reduce(0) { $0 + $1.value } / Double(baseline.count)
-        let change = latest.value - average
-        return Part(factor: .restingHeartRate, score: clamp((6 - change) / 8), value: latest.value, change: change)
+        return (latest.value, average)
     }
 
     /// Arbeitssätze der letzten 7 Tage gegen den Wochenschnitt der 28 Tage davor; braucht Trainings in beiden Zeiträumen.

@@ -39,7 +39,8 @@ public extension MuscleGroup {
 /// 3D-Körper, dessen Muskelgruppen nach `color` gefärbt sind (BO-03, BO-04).
 ///
 /// Interaktiv lässt er sich seitlich wischend drehen; ein Tipp auf einen Muskel setzt `selection`.
-/// Ändert sich `facing`, dreht er sich zur Vorder- oder Rückseite.
+/// Mit zwei Fingern wird herangezoomt; gezoomt verschiebt ein Finger den Ausschnitt, ein Doppeltipp
+/// zoomt wieder heraus. Ändert sich `facing`, dreht er sich zur Vorder- oder Rückseite.
 public struct MuscleBodyView: View {
     private let facing: BodyFacing
     private let isInteractive: Bool
@@ -75,7 +76,9 @@ public struct MuscleBodyView: View {
             .aspectRatio(0.5, contentMode: .fit)
             .accessibilityElement()
             .accessibilityLabel("3D-Körper mit Muskelgruppen")
-            .accessibilityHint(isInteractive ? "Seitlich wischen zum Drehen, Muskel antippen für Details" : "")
+            .accessibilityHint(
+                isInteractive ? "Seitlich wischen zum Drehen, mit zwei Fingern zoomen, Muskel antippen für Details" : ""
+            )
         case .failure:
             Image(systemName: "figure.stand")
                 .font(.gravity(size: 64))
@@ -109,8 +112,17 @@ private struct BodySceneRepresentable: UIViewRepresentable {
 
         let pan = UIPanGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.pan(_:)))
         pan.delegate = context.coordinator
+        pan.maximumNumberOfTouches = 1
         view.addGestureRecognizer(pan)
-        view.addGestureRecognizer(UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.tap(_:))))
+        let pinch = UIPinchGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.pinch(_:)))
+        pinch.delegate = context.coordinator
+        view.addGestureRecognizer(pinch)
+        let doubleTap = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.doubleTap(_:)))
+        doubleTap.numberOfTapsRequired = 2
+        view.addGestureRecognizer(doubleTap)
+        let tap = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.tap(_:)))
+        tap.require(toFail: doubleTap)
+        view.addGestureRecognizer(tap)
 
         context.coordinator.scene.pivot.eulerAngles.y = facing.angle
         return view
@@ -131,6 +143,10 @@ private struct BodySceneRepresentable: UIViewRepresentable {
         var selection: Binding<MuscleGroup?>?
         private var facing: BodyFacing
         private var isAutoRotating = false
+        private var zoom = BodyZoom(
+            fieldOfView: MuscleBodyScene.fieldOfView,
+            distance: CGFloat(MuscleBodyScene.cameraDistance)
+        )
 
         private static let spinKey = "spin"
         private static let autoRotationKey = "autoRotation"
@@ -167,6 +183,13 @@ private struct BodySceneRepresentable: UIViewRepresentable {
         }
 
         @objc func pan(_ gesture: UIPanGestureRecognizer) {
+            // Gezoomt verschiebt der Finger den Ausschnitt, statt zu drehen.
+            if zoom.isZoomed, let view = gesture.view {
+                zoom.pan(by: gesture.translation(in: view), viewHeight: view.bounds.height)
+                gesture.setTranslation(.zero, in: view)
+                applyZoom(animated: false)
+                return
+            }
             let pivot = scene.pivot
             switch gesture.state {
             case .began:
@@ -188,6 +211,37 @@ private struct BodySceneRepresentable: UIViewRepresentable {
             }
         }
 
+        @objc func pinch(_ gesture: UIPinchGestureRecognizer) {
+            guard let view = gesture.view, gesture.state == .began || gesture.state == .changed else { return }
+            let location = gesture.location(in: view)
+            let anchor = CGPoint(x: location.x - view.bounds.midX, y: location.y - view.bounds.midY)
+            zoom.zoom(by: gesture.scale, around: anchor, viewHeight: view.bounds.height)
+            gesture.scale = 1
+            applyZoom(animated: false)
+        }
+
+        /// Doppeltipp: gezoomt zurück aufs ganze Bild, sonst auf die getippte Stelle heran.
+        @objc func doubleTap(_ gesture: UITapGestureRecognizer) {
+            guard let view = gesture.view else { return }
+            if zoom.isZoomed {
+                zoom.reset()
+            } else {
+                let location = gesture.location(in: view)
+                let anchor = CGPoint(x: location.x - view.bounds.midX, y: location.y - view.bounds.midY)
+                zoom.zoom(by: 2.5, around: anchor, viewHeight: view.bounds.height)
+            }
+            applyZoom(animated: true)
+        }
+
+        private func applyZoom(animated: Bool) {
+            let node = scene.cameraNode
+            SCNTransaction.begin()
+            SCNTransaction.animationDuration = animated ? 0.35 : 0
+            node.camera?.fieldOfView = zoom.fieldOfView
+            node.position = SCNVector3(Float(zoom.offset.x), Float(zoom.offset.y), MuscleBodyScene.cameraDistance)
+            SCNTransaction.commit()
+        }
+
         @objc func tap(_ gesture: UITapGestureRecognizer) {
             guard let view = gesture.view as? SCNView else { return }
             let hits = view.hitTest(gesture.location(in: view), options: [.searchMode: SCNHitTestSearchMode.closest.rawValue])
@@ -197,10 +251,20 @@ private struct BodySceneRepresentable: UIViewRepresentable {
         }
 
         /// Nur seitliches Wischen dreht den Körper; senkrechtes bleibt beim Scrollen.
+        /// Gezoomt gehört jede Richtung dem Ausschnitt.
         func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
             guard let pan = gesture as? UIPanGestureRecognizer else { return true }
+            if zoom.isZoomed { return true }
             let velocity = pan.velocity(in: pan.view)
             return abs(velocity.x) > abs(velocity.y)
+        }
+
+        /// Zoomen und Verschieben dürfen gleichzeitig laufen.
+        func gestureRecognizer(
+            _ gesture: UIGestureRecognizer,
+            shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer
+        ) -> Bool {
+            gesture.view === other.view && (gesture is UIPinchGestureRecognizer || other is UIPinchGestureRecognizer)
         }
     }
 }
