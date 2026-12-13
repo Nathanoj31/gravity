@@ -74,7 +74,7 @@ struct WrappedMusclesPage: View {
         let review = context.review
         let maximum = review.topMuscles.first?.share ?? 1
         VStack(alignment: .leading, spacing: GravitySpacing.medium) {
-            StoryEyebrow(text: "Dein Muskel des Jahres", isActive: context.isActive)
+            StoryEyebrow(text: "Dein Muskel \(WrappedText.ofPeriod(context.review))", isActive: context.isActive)
             if let top = review.topMuscles.first {
                 Text(top.muscle.displayName)
                     .font(StoryFont.huge)
@@ -221,7 +221,7 @@ struct WrappedPersonaPage: View {
         let persona = WrappedText.persona(context.review)
         VStack(alignment: .leading, spacing: GravitySpacing.medium) {
             Spacer()
-            StoryEyebrow(text: "Dein Gravity-Typ \(String(context.review.year))", isActive: context.isActive)
+            StoryEyebrow(text: "Dein Gravity-Typ \(WrappedText.periodTitle(context.review))", isActive: context.isActive)
             Text(persona.emoji)
                 .font(.gravity(size: 120))
                 .scaleEffect(context.isActive ? 1 : 0.3)

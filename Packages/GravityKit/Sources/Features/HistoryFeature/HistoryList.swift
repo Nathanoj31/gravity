@@ -1,3 +1,4 @@
+import Analytics
 import DesignSystem
 import Domain
 import InsightsEngine
@@ -225,6 +226,44 @@ struct HistoryCleanupPanel: View {
     }
 }
 
+/// Einstieg ins Monats-Wrapped (AN-22) in den ersten sieben Tagen des neuen Monats.
+struct MonthWrappedTeaser: View {
+    let month: ReviewMonth
+    let summary: String
+    let onOpen: () -> Void
+
+    var body: some View {
+        StoryTeaserCard(
+            eyebrow: String(localized: "Monats-Wrapped"),
+            title: WrappedText.monthName(month.month),
+            summary: summary,
+            onOpen: onOpen
+        )
+    }
+
+    /// Vom 1. bis 7. eines Monats der Vormonat, sofern es darin Trainings gab.
+    static func seasonalMonth(available: [ReviewMonth], now: Date = .now, calendar: Calendar = .gravity) -> ReviewMonth? {
+        guard calendar.component(.day, from: now) <= 7 else { return nil }
+        let previous = ReviewMonth.previous(to: now, calendar: calendar)
+        return available.contains(previous) ? previous : nil
+    }
+
+    static func summary(month: ReviewMonth, digests: [WorkoutDigest], calendar: Calendar = .gravity) -> String {
+        let inMonth = digests.filter {
+            calendar.component(.year, from: $0.startedAt) == month.year && calendar.component(.month, from: $0.startedAt) == month.month
+        }
+        var parts = [
+            GravityFormat.count(inMonth.count, "Training", "Trainings"),
+            GravityFormat.volume(inMonth.reduce(0) { $0 + $1.volume }),
+        ]
+        let records = inMonth.reduce(0) { $0 + $1.personalRecords }
+        if records > 0 {
+            parts.append(GravityFormat.count(records, "Rekord", "Rekorde"))
+        }
+        return parts.joined(separator: " · ")
+    }
+}
+
 /// Einstieg in Gravity Wrapped als farbige Vorschaukarte mit den wichtigsten Zahlen des Jahres.
 struct WrappedTeaser: View {
     let year: Int
@@ -257,16 +296,31 @@ struct WrappedTeaser: View {
 }
 
 /// Ein Monat im Verlauf: Überschrift mit Kurzfassung, darunter die Tage.
+/// Ein Tipp auf den Monatsnamen öffnet ihn als Monats-Wrapped (AN-22).
 struct HistoryMonthSection: View {
     let month: HistoryMonth
     let days: [HistoryDay]
+    var onOpenStory: ((ReviewMonth) -> Void)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: GravitySpacing.small) {
             HStack(alignment: .firstTextBaseline) {
-                Text(GravityFormat.month(month.month))
-                    .font(GravityFont.sectionTitle)
-                    .foregroundStyle(GravityColor.textPrimary)
+                if let onOpenStory {
+                    Button {
+                        onOpenStory(reviewMonth)
+                    } label: {
+                        HStack(spacing: 6) {
+                            monthTitle
+                            Image(systemName: "play.circle.fill")
+                                .font(.gravity(.subheadline))
+                                .foregroundStyle(GravityColor.textTertiary)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Öffnet den Monat als Story")
+                } else {
+                    monthTitle
+                }
                 Spacer()
                 Text(month.summary)
                     .font(.gravity(.footnote, weight: .medium))
@@ -278,5 +332,16 @@ struct HistoryMonthSection: View {
                 HistoryDaySection(day: day, spacingBelow: day.id == days.last?.id ? 0 : GravitySpacing.small)
             }
         }
+    }
+
+    private var monthTitle: some View {
+        Text(GravityFormat.month(month.month))
+            .font(GravityFont.sectionTitle)
+            .foregroundStyle(GravityColor.textPrimary)
+    }
+
+    private var reviewMonth: ReviewMonth {
+        let calendar = Calendar.gravity
+        return ReviewMonth(year: calendar.component(.year, from: month.month), month: calendar.component(.month, from: month.month))
     }
 }

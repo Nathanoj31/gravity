@@ -37,10 +37,11 @@ enum WrappedPage: String, CaseIterable, Identifiable {
         }
     }
 
-    /// Seiten, für die es im Jahr genug Daten gibt.
+    /// Seiten, für die es im Zeitraum genug Daten gibt. Im Monats-Wrapped fehlt die Serie (höchstens 5 Wochen).
     static func pages(for review: YearInReview) -> [Self] {
         allCases.filter { page in
             switch page {
+            case .streak where review.isMonth: false
             case .volume: review.volume > 0
             case .topExercises: !review.topExercises.isEmpty
             case .muscles: !review.topMuscles.isEmpty
@@ -76,11 +77,26 @@ enum WrappedText {
         return (value >= 0 ? "+" : "−") + text
     }
 
-    /// Trainingstage pro Woche im (bisherigen) Jahr.
-    static func daysPerWeek(_ review: YearInReview, now: Date = .now, calendar: Calendar = .gravity) -> Double {
-        let isCurrentYear = calendar.component(.year, from: now) == review.year
-        let days = isCurrentYear ? Double(calendar.ordinality(of: .day, in: .year, for: now) ?? 365) : 365
-        return Double(review.trainingDays) / max(days / 7, 1)
+    /// Trainingstage pro Woche im (bisherigen) Zeitraum.
+    static func daysPerWeek(_ review: YearInReview) -> Double {
+        Double(review.trainingDays) / max(Double(review.dayCount) / 7, 1)
+    }
+
+    /// „2026“ oder „November 2026“.
+    static func periodTitle(_ review: YearInReview) -> String {
+        guard let month = review.month else { return String(review.year) }
+        return "\(monthName(month)) \(String(review.year))"
+    }
+
+    /// „des Jahres“ / „des Monats“.
+    static func ofPeriod(_ review: YearInReview) -> String {
+        review.isMonth ? "des Monats" : "des Jahres"
+    }
+
+    /// Vergleichszeitraum: „2025“ bzw. „im Oktober“.
+    static func previousPeriod(_ review: YearInReview) -> String {
+        guard let month = review.month else { return String(review.year - 1) }
+        return "im \(monthName(month == 1 ? 12 : month - 1))"
     }
 
     /// Vergleich für die Cardio-Strecke.
@@ -115,7 +131,8 @@ enum WrappedText {
             PersonaText(
                 emoji: "💪",
                 title: "Oberkörper-Fan",
-                message: "Brust, Rücken, Arme: hier passiert dein Training. Die Beine warten aufs nächste Jahr."
+                message: "Brust, Rücken, Arme: hier passiert dein Training. "
+                    + "Die Beine warten auf \(review.isMonth ? "den nächsten Monat" : "das nächste Jahr")."
             )
         case .earlyBird:
             PersonaText(emoji: "🌅", title: "Frühaufsteher", message: "Während andere noch schlafen, hast du dein Training schon erledigt.")

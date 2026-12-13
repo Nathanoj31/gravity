@@ -5,6 +5,7 @@ import Persistence
 import StrengthEngine
 
 /// Gravity Wrapped: Jahresrückblick als Story mit Vollbild-Seiten (AN-12).
+/// Dieselbe Auswertung gibt es für einen Monat (Monats-Wrapped, AN-22): dann ist `month` gesetzt.
 public struct YearInReview: Hashable, Sendable {
     public struct ExerciseHighlight: Hashable, Sendable {
         public var name: String
@@ -71,6 +72,8 @@ public struct YearInReview: Hashable, Sendable {
     }
 
     public var year: Int
+    /// Monat (1–12) beim Monats-Wrapped, `nil` beim Jahresrückblick.
+    public var month: Int?
     public var workouts: Int
     public var hours: Double
     public var volume: Double
@@ -100,9 +103,15 @@ public struct YearInReview: Hashable, Sendable {
     public var biggestSession: SessionHighlight?
     public var longestSession: SessionHighlight?
     public var strongestProgress: ProgressHighlight?
-    /// Trainings im Vorjahr, falls es dort welche gab.
+    /// Trainings im Vorjahr (bzw. Vormonat), falls es dort welche gab.
     public var previousYearWorkouts: Int?
     public var firstWorkout: Date?
+    /// Länge des Zeitraums in Tagen, beim laufenden Zeitraum bis heute.
+    public var dayCount = 365
+
+    public var isMonth: Bool {
+        month != nil
+    }
 
     /// Durchschnittliche Trainingsdauer in Sekunden.
     public var averageDuration: TimeInterval {
@@ -135,11 +144,37 @@ public extension WorkoutAnalytics {
         Array(Set(workouts.map { calendar.component(.year, from: $0.startedAt) })).sorted(by: >)
     }
 
+    /// Monate mit mindestens einem gezählten Training, neuester zuerst.
+    var reviewMonths: [ReviewMonth] {
+        let months = Set(digests.map {
+            ReviewMonth(year: calendar.component(.year, from: $0.startedAt), month: calendar.component(.month, from: $0.startedAt))
+        })
+        return months.sorted(by: >)
+    }
+
     /// Rückblick auf ein Kalenderjahr oder `nil`, wenn es darin kein Training gibt.
     func yearInReview(_ year: Int, weeklyTarget: Int, restDays: PlannedRestDays = PlannedRestDays.load()) -> YearInReview? {
-        guard let start = calendar.date(from: DateComponents(year: year, month: 1, day: 1)),
-              let end = calendar.date(byAdding: .year, value: 1, to: start),
-              let previousStart = calendar.date(byAdding: .year, value: -1, to: start)
+        guard let start = calendar.date(from: DateComponents(year: year, month: 1, day: 1)) else { return nil }
+        return review(from: start, length: .year, month: nil, weeklyTarget: weeklyTarget, restDays: restDays)
+    }
+
+    /// Monats-Wrapped (AN-22): dieselbe Auswertung für einen Kalendermonat; `nil` ohne Training darin.
+    func monthInReview(_ month: ReviewMonth, weeklyTarget: Int, restDays: PlannedRestDays = PlannedRestDays.load()) -> YearInReview? {
+        guard let start = calendar.date(from: DateComponents(year: month.year, month: month.month, day: 1)) else { return nil }
+        return review(from: start, length: .month, month: month.month, weeklyTarget: weeklyTarget, restDays: restDays)
+    }
+
+    /// Auswertung eines Jahres (`length` = `.year`) oder Monats (`.month`, dann mit `month`).
+    private func review(
+        from start: Date,
+        length: Calendar.Component,
+        month: Int?,
+        weeklyTarget: Int,
+        restDays: PlannedRestDays
+    ) -> YearInReview? {
+        let year = calendar.component(.year, from: start)
+        guard let end = calendar.date(byAdding: length, value: 1, to: start),
+              let previousStart = calendar.date(byAdding: length, value: -1, to: start)
         else { return nil }
         let interval = DateInterval(start: start, end: end)
         let yearDigests = digests(in: interval)
@@ -159,6 +194,7 @@ public extension WorkoutAnalytics {
 
         var review = YearInReview(
             year: year,
+            month: month,
             workouts: yearDigests.count,
             hours: yearDigests.reduce(0) { $0 + $1.duration } / 3_600,
             volume: yearDigests.reduce(0) { $0 + $1.volume },
@@ -180,6 +216,9 @@ public extension WorkoutAnalytics {
         review.strongestProgress = exercises.progress
         review.previousYearWorkouts = previousCount > 0 ? previousCount : nil
         review.firstWorkout = yearDigests.map(\.startedAt).min()
+        let today = calendar.startOfDay(for: .now)
+        let countedEnd = interval.contains(today) ? today : end
+        review.dayCount = max((calendar.dateComponents([.day], from: start, to: countedEnd).day ?? 1) + (interval.contains(today) ? 1 : 0), 1)
         let sessions = Self.sessionHighlights(yearDigests, workouts: yearWorkouts)
         review.biggestSession = sessions.biggest
         review.longestSession = sessions.longest
@@ -270,5 +309,31 @@ public extension WorkoutAnalytics {
             .prefix(5)
             .map { YearInReview.MuscleHighlight(muscle: $0.key, sets: $0.value, share: $0.value / total) }
         return (Array(top), regions)
+    }
+}
+
+/// Ein Kalendermonat für das Monats-Wrapped.
+public struct ReviewMonth: Hashable, Comparable, Identifiable, Sendable {
+    public var year: Int
+    /// 1–12
+    public var month: Int
+
+    public init(year: Int, month: Int) {
+        self.year = year
+        self.month = month
+    }
+
+    public var id: Int {
+        year * 100 + month
+    }
+
+    public static func < (lhs: Self, rhs: Self) -> Bool {
+        lhs.id < rhs.id
+    }
+
+    /// Der Monat vor `date`.
+    public static func previous(to date: Date, calendar: Calendar) -> ReviewMonth {
+        let previous = calendar.date(byAdding: .month, value: -1, to: date) ?? date
+        return ReviewMonth(year: calendar.component(.year, from: previous), month: calendar.component(.month, from: previous))
     }
 }

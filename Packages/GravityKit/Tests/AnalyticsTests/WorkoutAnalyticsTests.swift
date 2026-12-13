@@ -4,6 +4,7 @@ import Foundation
 import InsightsEngine
 import Persistence
 import ProgressionEngine
+import StrengthEngine
 import SwiftData
 import Testing
 
@@ -202,6 +203,42 @@ struct WorkoutAnalyticsTests {
         #expect(review.previousYearWorkouts == nil)
         #expect(review.longestSession != nil)
         #expect(analytics.yearInReview(2024, weeklyTarget: 1) == nil)
+    }
+
+    @Test func monthInReviewSummarizesTheMonth() throws {
+        try workout(dayOffset: 0, sets: [(80, 8), (80, 8)])
+        try workout(dayOffset: 2, sets: [(85, 8)])
+        try workout(dayOffset: 30, sets: [(90, 5)])
+        let analytics = WorkoutAnalytics(workouts: try context.fetch(GravityQueries.finishedWorkouts))
+
+        #expect(analytics.reviewMonths == [ReviewMonth(year: 2025, month: 2), ReviewMonth(year: 2025, month: 1)])
+        let january = try #require(analytics.monthInReview(ReviewMonth(year: 2025, month: 1), weeklyTarget: 1))
+        #expect(january.month == 1)
+        #expect(january.isMonth)
+        #expect(january.workouts == 2)
+        #expect(january.dayCount == 31)
+        let february = try #require(analytics.monthInReview(ReviewMonth(year: 2025, month: 2), weeklyTarget: 1))
+        #expect(february.workouts == 1)
+        #expect(february.previousYearWorkouts == 2)
+        #expect(analytics.monthInReview(ReviewMonth(year: 2025, month: 3), weeklyTarget: 1) == nil)
+    }
+
+    @Test func relativeStrengthDividesByBodyWeight() throws {
+        try workout(dayOffset: 0, sets: [(80, 8)])
+        try workout(dayOffset: 7, sets: [(90, 8)])
+        let weights = [DatedValue(date: monday.addingTimeInterval(-86_400), value: 80)]
+
+        let report = ExerciseHistory(exercise: bench).relativeStrength(
+            exerciseName: bench.name,
+            bodyWeights: weights,
+            now: monday.addingTimeInterval(8 * 86_400)
+        )
+        #expect(report.series.count == 2)
+        #expect(abs((report.latest ?? 0) - 90 * (1 + 8.0 / 30) / 80) < 0.001)
+        #expect((report.change ?? 0) > 0)
+        #expect(report.lift == .benchPress)
+        // 1RM 114 kg bei 80 kg = 1,43 × KG: Fortgeschritten (ab 1,0 ×), Stark ab 1,5 ×.
+        #expect(report.rating?.level == .intermediate)
     }
 
     @Test func exerciseHistoryNormalizesVariants() throws {

@@ -8,6 +8,8 @@ import SwiftUI
 
 /// Abschnitt des Home-Dashboards (AN-01).
 public enum DashboardSection: String, CaseIterable, Codable, Identifiable, Sendable {
+    /// Bereitschaft (AN-20) steht oben: Sie entscheidet, wie hart das heutige Training wird.
+    case readiness
     case strength
     case consistency
     case body
@@ -19,6 +21,7 @@ public enum DashboardSection: String, CaseIterable, Codable, Identifiable, Senda
 
     public var title: String {
         switch self {
+        case .readiness: "Bereitschaft"
         case .strength: "Kraft"
         case .consistency: "Regelmäßigkeit"
         case .body: "Körper"

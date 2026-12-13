@@ -22,6 +22,7 @@ public struct HistoryView: View {
     @Query(GravityQueries.finishedWorkouts) private var workouts: [Workout]
     @AppStorage("history.hidesShortSessions") private var hidesShortSessions = false
     @State private var wrappedYear: WrappedYear?
+    @State private var wrappedMonth: ReviewMonth?
     @State private var isConfirmingCleanup = false
     /// Anzahl beim Tippen auf „Aufräumen“, damit der Dialog-Titel nicht bei jedem Zeichnen rechnet.
     @State private var pendingCleanupCount = 0
@@ -68,6 +69,10 @@ public struct HistoryView: View {
             WrappedView(year: item.year) { wrappedYear = nil }
                 .gravityTheme()
         }
+        .fullScreenCover(item: $wrappedMonth) { month in
+            WrappedView(month: month) { wrappedMonth = nil }
+                .gravityTheme()
+        }
         .navigationDestination(for: HistoryRoute.self) { route in
             if case .workout(let id) = route, let workout = workouts.first(where: { $0.id == id }) {
                 WorkoutDetailView(workout: workout, repository: repository) { onAction(.workout($0)) }
@@ -100,6 +105,12 @@ public struct HistoryView: View {
                     wrappedYear = WrappedYear(year: year)
                 }
             }
+            // Monats-Wrapped in der ersten Woche des neuen Monats (AN-22); sonst über „Story“ am Monat.
+            if let month = MonthWrappedTeaser.seasonalMonth(available: analytics.reviewMonths) {
+                MonthWrappedTeaser(month: month, summary: MonthWrappedTeaser.summary(month: month, digests: analytics.digests)) {
+                    wrappedMonth = month
+                }
+            }
             if !index.emptyWorkoutIDs.isEmpty || index.shortSessionCount > 0 {
                 HistoryCleanupPanel(
                     emptyCount: index.emptyWorkoutIDs.count,
@@ -115,7 +126,7 @@ public struct HistoryView: View {
                 ForEach(index.months) { month in
                     let days = month.days(hidingShortSessions: hidesShortSessions)
                     if !days.isEmpty {
-                        HistoryMonthSection(month: month, days: days)
+                        HistoryMonthSection(month: month, days: days) { wrappedMonth = $0 }
                     }
                 }
             }

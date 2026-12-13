@@ -31,6 +31,8 @@ public struct HomeView: View {
     @AppStorage(GymSettings.isOccupancyEnabledKey) private var showsOccupancy = true
     @AppStorage(WeekStorySettings.isReminderEnabledKey) private var isWeekStoryReminderOn = true
     @AppStorage(WeekStorySettings.lastSeenWeekKey) private var lastSeenWeekStory: Double = 0
+    /// Zuletzt angesehenes oder ausgeblendetes Monats-Wrapped (`ReviewMonth.id`).
+    @AppStorage("monthWrapped.lastSeen") private var lastSeenMonthWrapped = 0
     @AppStorage(NutritionGoals.proteinGoalKey) private var proteinGoal = NutritionGoals.defaultProteinGoal
     @AppStorage(NutritionGoals.energyGoalKey) private var energyGoal = NutritionGoals.defaultEnergyGoal
     @AppStorage(GtGSettings.storageKey) private var gtgSettingsData = Data()
@@ -132,6 +134,7 @@ public struct HomeView: View {
             }
         } content: {
             weekStoryTeaser(data)
+            monthWrappedTeaser(data)
             deloadHint(data)
             HomeGoalsSection(workoutCount: workouts.count, onAction: onAction)
             if workouts.isEmpty {
@@ -230,6 +233,29 @@ public struct HomeView: View {
                 onAction(.openWeekStory(review.weekStart))
             } onDismiss: {
                 withAnimation { lastSeenWeekStory = review.weekStart.timeIntervalSince1970 }
+            }
+            .transition(.opacity)
+        }
+    }
+
+    /// Monats-Wrapped (AN-22) vom 1. bis 3. eines Monats für den Vormonat, bis angesehen oder ausgeblendet.
+    @ViewBuilder
+    private func monthWrappedTeaser(_ data: DashboardData) -> some View {
+        let calendar = data.analytics.calendar
+        let month = ReviewMonth.previous(to: data.now, calendar: calendar)
+        if calendar.component(.day, from: data.now) <= 3, month.id != lastSeenMonthWrapped,
+           data.analytics.reviewMonths.contains(month) {
+            StoryTeaserCard(
+                eyebrow: String(localized: "Monats-Wrapped"),
+                title: Calendar.gravity.standaloneMonthSymbols[month.month - 1],
+                summary: String(localized: "Dein Monat als Story, wie Gravity Wrapped"),
+                colors: [StoryTheme.blue.background, StoryTheme.violet.background],
+                shape: StoryTheme.orange.background
+            ) {
+                lastSeenMonthWrapped = month.id
+                onAction(.openMonthWrapped(month))
+            } onDismiss: {
+                withAnimation { lastSeenMonthWrapped = month.id }
             }
             .transition(.opacity)
         }

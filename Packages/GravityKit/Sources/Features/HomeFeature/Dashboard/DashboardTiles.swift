@@ -12,9 +12,11 @@ import SwiftUI
 @MainActor
 enum DashboardTiles {
     static let all: [any DashboardTile] = [
+        ReadinessTile(),
         VolumeTile(),
         TotalSetsTile(),
         OneRepMaxTile(),
+        RelativeStrengthTile(),
         RecordsTile(),
         SessionScoreTile(),
         MuscleVolumeTile(),

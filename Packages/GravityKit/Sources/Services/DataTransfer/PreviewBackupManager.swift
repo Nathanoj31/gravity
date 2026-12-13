@@ -8,6 +8,8 @@ public final class PreviewBackupManager: BackupManaging {
     public var isAutomaticBackupEnabled = true
     public private(set) var lastAutomaticBackup: Date?
     public private(set) var restoredCount = 0
+    public private(set) var externalFolderName: String?
+    public private(set) var externalFolderError: String?
 
     public init(lastAutomaticBackup: Date? = nil) {
         self.lastAutomaticBackup = lastAutomaticBackup
@@ -33,6 +35,14 @@ public final class PreviewBackupManager: BackupManaging {
 
     public func runAutomaticBackupIfDue() async {
         lastAutomaticBackup = .now
+    }
+
+    public func chooseExternalFolder(_ url: URL) async throws {
+        externalFolderName = url.lastPathComponent
+    }
+
+    public func removeExternalFolder() {
+        externalFolderName = nil
     }
 
     private static var sample: GravityBackup {

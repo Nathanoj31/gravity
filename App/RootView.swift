@@ -1,3 +1,4 @@
+import Analytics
 import BodyFeature
 import DesignSystem
 import Domain
@@ -88,6 +89,10 @@ struct RootView: View {
         // Wochen-Rückblick als Story (Home-Karte, Sonntags-Mitteilung, gravity://woche).
         .fullScreenCover(item: $router.presentedWeekStory) { request in
             WeekStoryView(weekContaining: request.date) { router.presentedWeekStory = nil }
+        }
+        // Monats-Wrapped (Home-Karte in den ersten Tagen eines Monats).
+        .fullScreenCover(item: $router.presentedMonthWrapped) { month in
+            MonthWrappedView(month: month) { router.presentedMonthWrapped = nil }
         }
         .onChange(of: container.session.isActive, initial: true) { wasActive, isActive in
             router.hasActiveWorkout = isActive
