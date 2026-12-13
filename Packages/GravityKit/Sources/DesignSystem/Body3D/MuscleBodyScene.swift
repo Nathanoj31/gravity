@@ -10,6 +10,8 @@ final class MuscleBodyScene {
     let scene = SCNScene()
     /// Dreht sich um die senkrechte Achse durch die Körpermitte.
     let pivot = SCNNode()
+    /// Kamera; Zoomen verengt ihr Sichtfeld, Verschieben bewegt sie seitlich (`BodyZoom`).
+    let cameraNode = SCNNode()
 
     private var materials: [MuscleGroup: SCNMaterial] = [:]
 
@@ -21,6 +23,11 @@ final class MuscleBodyScene {
     private static let skinBlend: CGFloat = 0.3
     /// Bei einer Auswahl treten die übrigen Muskeln stärker zurück.
     private static let unselectedBlend: CGFloat = 0.7
+
+    /// Sichtfeld der Kamera ohne Zoom (Grad, senkrecht).
+    static let fieldOfView: CGFloat = 22
+    /// Abstand so, dass der ganze Körper mit etwas Rand ins Bild passt.
+    static let cameraDistance = (BodyModel.height / 2 + 0.08) / tan(Float(fieldOfView / 2) * .pi / 180)
 
     init(model: BodyModel) {
         scene.background.contents = UIColor.clear
@@ -84,15 +91,12 @@ final class MuscleBodyScene {
 
     private func addCamera() {
         let camera = SCNCamera()
-        camera.fieldOfView = 22
+        camera.fieldOfView = Self.fieldOfView
         camera.zNear = 0.1
         camera.zFar = 20
-        let node = SCNNode()
-        node.camera = camera
-        // Abstand so, dass der ganze Körper mit etwas Rand ins Bild passt.
-        let distance = (BodyModel.height / 2 + 0.08) / tan(Float(camera.fieldOfView / 2) * .pi / 180)
-        node.position = SCNVector3(0, 0, distance)
-        scene.rootNode.addChildNode(node)
+        cameraNode.camera = camera
+        cameraNode.position = SCNVector3(0, 0, Self.cameraDistance)
+        scene.rootNode.addChildNode(cameraNode)
     }
 
     private func addLights() {

@@ -31,6 +31,18 @@ struct WeeklyReviewView: View {
         DetailScreen("Wochenrückblick") {
             weekSwitcher(review.weekStart, calendar: analytics.calendar)
 
+            if stats.workouts > 0 {
+                // Gut sichtbarer Einstieg: jede Woche lässt sich jederzeit (wieder) als Story abspielen.
+                StoryTeaserCard(
+                    eyebrow: String(localized: "Wochen-Rückblick"),
+                    title: "KW \(analytics.calendar.component(.weekOfYear, from: review.weekStart))",
+                    summary: GravityFormat.count(stats.workouts, "Training", "Trainings") + " · " + GravityFormat.volume(stats.volume),
+                    colors: [StoryTheme.violet.background, StoryTheme.red.background]
+                ) {
+                    storyWeek = StoryWeek(start: review.weekStart)
+                }
+            }
+
             TileGrid {
                 GravityTile(
                     title: "Trainings",
