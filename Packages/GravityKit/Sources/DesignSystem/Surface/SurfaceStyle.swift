@@ -15,7 +15,7 @@ public enum SurfaceStyle: String, CaseIterable, Identifiable, Sendable {
     /// C: keine Fläche, nur zwei Eckmarken (oben links, unten rechts) wie bei einem Sucher.
     case cornerMarks
 
-    /// UserDefaults-Schlüssel der Einstellung (Standard: `boxes`).
+    /// UserDefaults-Schlüssel der Einstellung (Standard seit Runde 4: `cornerMarks`).
     public static let storageKey = "settings.surfaceStyle"
 
     public var id: String { rawValue }
@@ -36,7 +36,7 @@ public enum SurfaceStyle: String, CaseIterable, Identifiable, Sendable {
 
 public extension EnvironmentValues {
     /// Gewählter Flächen-Stil, siehe `SurfaceStyle`.
-    @Entry var surfaceStyle: SurfaceStyle = .boxes
+    @Entry var surfaceStyle: SurfaceStyle = .cornerMarks
     /// Spalte einer Kachel im `TileGrid`, damit Kacheln ohne Fläche bündig mit den Abschnittstiteln laufen.
     @Entry var tileGridColumn: TileGridColumn = .standalone
 }

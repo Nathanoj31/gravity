@@ -25,9 +25,9 @@ public struct PrimaryActionButton: View {
 
     public var body: some View {
         if isProminent {
-            button.buttonStyle(.glassProminent)
+            button.buttonStyle(.gravityFilled)
         } else {
-            button.buttonStyle(.glass)
+            button.buttonStyle(.gravityOutline)
         }
     }
 

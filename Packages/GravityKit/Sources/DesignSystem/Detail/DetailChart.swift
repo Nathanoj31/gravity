@@ -129,24 +129,18 @@ public struct DetailChart: View {
 
             switch style {
             case .line:
-                ForEach(points) { point in
-                    AreaMark(
-                        x: .value("Datum", point.date),
-                        yStart: .value("Basis", valueDomain?.lowerBound ?? 0),
-                        yEnd: .value("Wert", point.value)
-                    )
-                        .foregroundStyle(
-                            LinearGradient(colors: [color.opacity(0.32), color.opacity(0)], startPoint: .top, endPoint: .bottom)
+                // Leuchtende Linie ohne Fläche (Design-Runde 4, 7B).
+                ForEach(LineGlowLayer.allCases) { layer in
+                    ForEach(points) { point in
+                        LineMark(
+                            x: .value("Datum", point.date),
+                            y: .value("Wert", point.value),
+                            series: .value("Reihe", layer.series)
                         )
+                        .foregroundStyle(layer.color(for: color))
+                        .lineStyle(StrokeStyle(lineWidth: layer.lineWidth + 0.6, lineCap: .round, lineJoin: .round))
                         .interpolationMethod(.monotone)
-                    LineMark(
-                        x: .value("Datum", point.date),
-                        y: .value("Wert", point.value),
-                        series: .value("Reihe", "Wert")
-                    )
-                    .foregroundStyle(color)
-                    .lineStyle(StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
-                    .interpolationMethod(.monotone)
+                    }
                 }
                 if let last = points.last {
                     PointMark(x: .value("Datum", last.date), y: .value("Wert", last.value))

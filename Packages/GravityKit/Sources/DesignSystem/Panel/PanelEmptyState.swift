@@ -65,7 +65,7 @@ public struct PanelEmptyState: View {
                         .padding(.horizontal, GravitySpacing.small)
                         .frame(minHeight: 36)
                 }
-                .buttonStyle(.glass)
+                .buttonStyle(.gravityOutline)
                 .buttonBorderShape(.capsule)
                 .padding(.top, GravitySpacing.xxSmall)
             }

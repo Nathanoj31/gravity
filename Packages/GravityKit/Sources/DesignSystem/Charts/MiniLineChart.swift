@@ -1,8 +1,8 @@
 import Charts
 import SwiftUI
 
-/// Mini-Liniendiagramm für Kacheln im Bevel-Stil: Linie mit weicher Fläche darunter,
-/// leuchtendem Endpunkt und optionaler grauer Vergleichslinie (docs/design-system.md, Abschnitt 4).
+/// Mini-Liniendiagramm für Kacheln: leuchtende Linie mit Orbit-Endpunkt (Design-Runde 4, 7B) und
+/// optionaler grauer Vergleichslinie (docs/design-system.md, Abschnitt 4).
 /// Der Endpunkt sitzt immer am rechten Ende; eine längere Vergleichsreihe wird auf die Länge von `values` gekürzt.
 ///
 /// In einer `GravityTile` läuft das Diagramm bis an den linken, rechten und unteren Rand der Kachel;
@@ -35,25 +35,17 @@ public struct MiniLineChart: View {
                 .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
             }
 
-            ForEach(points) { point in
-                AreaMark(
-                    x: .value("Index", point.index),
-                    yStart: .value("Basis", domain.lowerBound),
-                    yEnd: .value("Wert", point.value)
-                )
-                .foregroundStyle(
-                    LinearGradient(colors: [color.opacity(0.22), color.opacity(0)], startPoint: .top, endPoint: .bottom)
-                )
-                .interpolationMethod(.catmullRom)
-
-                LineMark(
-                    x: .value("Index", point.index),
-                    y: .value("Wert", point.value),
-                    series: .value("Reihe", "Wert")
-                )
-                .foregroundStyle(color)
-                .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
-                .interpolationMethod(.catmullRom)
+            ForEach(LineGlowLayer.allCases) { layer in
+                ForEach(points) { point in
+                    LineMark(
+                        x: .value("Index", point.index),
+                        y: .value("Wert", point.value),
+                        series: .value("Reihe", layer.series)
+                    )
+                    .foregroundStyle(layer.color(for: color))
+                    .lineStyle(StrokeStyle(lineWidth: layer.lineWidth, lineCap: .round, lineJoin: .round))
+                    .interpolationMethod(.catmullRom)
+                }
             }
 
             if let last = points.last {
@@ -70,7 +62,41 @@ public struct MiniLineChart: View {
     }
 }
 
-/// Endpunkt einer Linie wie bei Bevel: gefüllter Punkt mit dunklem Ring und weichem Schein in der Linienfarbe.
+/// Schichten einer leuchtenden Linie (7B): zwei breite, blasse Linien als Schein unter einer hellen Kernlinie.
+/// Ohne Weichzeichner, damit die Schichten in Swift Charts genau übereinander liegen.
+enum LineGlowLayer: CaseIterable, Identifiable {
+    case outer
+    case inner
+    case core
+
+    var id: Self { self }
+
+    var series: String {
+        switch self {
+        case .outer: "Schein außen"
+        case .inner: "Schein innen"
+        case .core: "Wert"
+        }
+    }
+
+    var lineWidth: CGFloat {
+        switch self {
+        case .outer: 9
+        case .inner: 5
+        case .core: 2.2
+        }
+    }
+
+    func color(for color: Color) -> Color {
+        switch self {
+        case .outer: color.opacity(0.12)
+        case .inner: color.opacity(0.3)
+        case .core: color.mix(with: .white, by: 0.3)
+        }
+    }
+}
+
+/// Endpunkt einer Linie als kleiner Orbit (7B): weißer Punkt mit Ring in der Linienfarbe und leichtem Schein.
 /// Für alle Liniendiagramme (Kacheln und `DetailChart`), damit der aktuelle Wert überall gleich aussieht.
 public struct GlowingEndpoint: View {
     static let radius: CGFloat = 11
@@ -84,13 +110,15 @@ public struct GlowingEndpoint: View {
     public var body: some View {
         ZStack {
             Circle()
-                .fill(color.opacity(0.35))
+                .fill(color.opacity(0.25))
                 .frame(width: Self.radius * 2, height: Self.radius * 2)
-                .blur(radius: 4)
+                .blur(radius: 5)
             Circle()
-                .fill(color)
-                .frame(width: 11, height: 11)
-                .overlay(Circle().strokeBorder(.black.opacity(0.3), lineWidth: 2.5))
+                .stroke(color.opacity(0.7), lineWidth: 1.3)
+                .frame(width: 17, height: 17)
+            Circle()
+                .fill(.white)
+                .frame(width: 7, height: 7)
         }
         .accessibilityHidden(true)
     }

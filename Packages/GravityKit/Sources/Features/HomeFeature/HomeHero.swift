@@ -78,7 +78,7 @@ struct HomeWeekHeader: View {
                 .labelStyle(FlameLabelStyle())
                 .padding(.horizontal, 11)
                 .padding(.vertical, 6)
-                .background(GravityColor.surface, in: .capsule)
+                .overlay(Capsule().strokeBorder(GravityColor.outline, lineWidth: 1))
                 .accessibilityLabel(String(localized: "\(streak) Wochen Serie"))
         } else if goal.isReached {
             StatusChip(title: String(localized: "Ziel erreicht"), systemImage: "checkmark", isActive: true)

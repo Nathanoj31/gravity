@@ -9,8 +9,15 @@ struct GravityApp: App {
     @State private var router = AppRouter()
     @AppStorage(AccentChoice.storageKey) private var accent = AccentChoice.red
     @AppStorage(ScreenBackdrop.starFieldSettingKey) private var showsStarField = true
-    @AppStorage(SurfaceStyle.storageKey) private var surfaceStyle = SurfaceStyle.boxes
-    @AppStorage(FontChoice.storageKey) private var fontChoice = FontChoice.system
+    @AppStorage(SurfaceStyle.storageKey) private var surfaceStyle = SurfaceStyle.cornerMarks
+    @AppStorage(FontChoice.storageKey) private var fontChoice = FontChoice.sora
+    @AppStorage(BackdropTheme.storageKey) private var backdropTheme = BackdropTheme.oled
+    @AppStorage(ListRowStyle.storageKey) private var listRowStyle = ListRowStyle.symbolOnly
+
+    init() {
+        // Neue Standardwerte der Design-Runde 4 einmal setzen, bevor @AppStorage sie liest.
+        DesignRevision.applyDefaultsIfNeeded()
+    }
 
     var body: some Scene {
         WindowGroup {
@@ -18,8 +25,9 @@ struct GravityApp: App {
                 switch launch {
                 case .ready(let container):
                     RootView(router: router, container: container)
-                        // Schriftwahl wird beim Zeichnen gelesen (`Font.gravity`): neu aufbauen, wenn sie wechselt.
-                        .id(fontChoice)
+                        // Schrift und Hintergrund werden beim Zeichnen gelesen (`Font.gravity`, `GravityColor`):
+                        // neu aufbauen, wenn sie wechseln.
+                        .id("\(fontChoice.rawValue)-\(backdropTheme.rawValue)")
                         .onAppear { fontChoice.applyToNavigationBars() }
                         .onChange(of: fontChoice) { _, choice in choice.applyToNavigationBars() }
                         // Logo und Name statt Schwarz, bis die erste Seite steht (danach Skeletons).
@@ -33,6 +41,7 @@ struct GravityApp: App {
             .gravityTheme(accent: accent.color)
             .environment(\.showsStarField, showsStarField)
             .environment(\.surfaceStyle, surfaceStyle)
+            .environment(\.listRowStyle, listRowStyle)
         }
     }
 }

@@ -47,6 +47,12 @@ public struct ScreenBackground: View {
             if backdrop.showsStars(setting: showsStarField) {
                 StarField()
                     .transition(.opacity)
+                if BackdropTheme.current.showsEclipse {
+                    EclipseGlow()
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                        .padding(.top, 104)
+                        .padding(.trailing, 6)
+                }
             }
         }
         .ignoresSafeArea()

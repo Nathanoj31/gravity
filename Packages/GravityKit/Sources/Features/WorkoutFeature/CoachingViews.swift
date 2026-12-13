@@ -207,7 +207,7 @@ struct PlateSheet: View {
                     }
                     .frame(maxWidth: .infinity, minHeight: 56)
                 }
-                .buttonStyle(.glass)
+                .buttonStyle(.gravityOutline)
                 .buttonBorderShape(.roundedRectangle(radius: GravityRadius.quickAccess))
                 .disabled(used >= stock.pairs)
                 .contextMenu {

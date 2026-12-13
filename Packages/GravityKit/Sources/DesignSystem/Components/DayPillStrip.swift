@@ -1,11 +1,12 @@
 import SwiftUI
 
-/// Woche als Reihe von Tageskreisen (Variante „Datum im Kreis“, 09.12.2026): Wochentag oben, darunter das Datum im Kreis.
+/// Woche als Reihe von Tagesspalten (Design-Runde 4, 9B „Datum + Plan-Kürzel“): Wochentag, Datum und darunter,
+/// was an dem Tag trainiert wurde oder geplant ist.
 ///
-/// - Trainierte Tage: Kreis in der Datenfarbe gefüllt; bei mehreren Trainings ein zusätzlicher Ring außen.
-/// - Geplante Ruhetage: gestrichelter Kreis mit Mond statt Datum.
-/// - Heute: weißer Ring, nie rot.
-/// - Vergangene Tage ohne Training: graue Fläche; kommende Tage: nur das Datum, blass.
+/// - Trainierte Tage: Kürzel (z. B. „Push“) in der Datenfarbe, bei mehreren Trainings „2×“.
+/// - Zuhause-Einheiten: „Zuhause“ in Violett. Geplante Ruhetage: Mond.
+/// - Geplant (nächster Plan-Tag): Kürzel blass. Sonst ein Strich.
+/// - Heute: weiße Kontur um die ganze Spalte, nie rot.
 /// Ein Tipp auf einen Tag ohne Training ruft `onSelectDay` auf (z. B. Ruhetag planen).
 public struct DayPillStrip: View {
     /// Ein Tag in der Leiste.
@@ -19,8 +20,10 @@ public struct DayPillStrip: View {
         public let isFuture: Bool
         /// Bewusst geplanter Ruhetag (Urlaub, krank); bricht die Serie nicht.
         public let isRestDay: Bool
-        /// Zuhause- oder GtG-Einheit an diesem Tag; ohne Gym-Training als violetter Ring (Variante 5C).
+        /// Zuhause- oder GtG-Einheit an diesem Tag; ohne Gym-Training violett beschriftet.
         public let hasHomeActivity: Bool
+        /// Kurzer Name unter dem Datum: trainierter oder geplanter Plan-Tag, z. B. „Push“.
+        public let label: String?
 
         public init(
             date: Date,
@@ -30,7 +33,8 @@ public struct DayPillStrip: View {
             isToday: Bool,
             isFuture: Bool,
             isRestDay: Bool = false,
-            hasHomeActivity: Bool = false
+            hasHomeActivity: Bool = false,
+            label: String? = nil
         ) {
             id = date
             self.weekday = weekday
@@ -40,6 +44,7 @@ public struct DayPillStrip: View {
             self.isFuture = isFuture
             self.isRestDay = isRestDay
             self.hasHomeActivity = hasHomeActivity
+            self.label = label
         }
     }
 
@@ -76,60 +81,58 @@ public struct DayPillStrip: View {
     }
 
     private func cell(_ day: Day) -> some View {
-        VStack(spacing: 6) {
+        VStack(spacing: 3) {
             Text(day.weekday)
-                .font(.gravity(.caption, weight: .semibold))
+                .font(.gravity(.caption2, weight: .semibold))
                 .foregroundStyle(day.isToday ? GravityColor.textPrimary : GravityColor.textTertiary)
-            circle(day)
+            Text("\(day.dayOfMonth)")
+                .font(.gravity(.headline, weight: .bold))
+                .monospacedDigit()
+                .foregroundStyle(day.isFuture && !day.isToday ? GravityColor.textSecondary : GravityColor.textPrimary)
+            caption(day)
+                .frame(height: 14)
         }
+        .padding(.vertical, 7)
+        .padding(.horizontal, 2)
         .frame(maxWidth: .infinity)
+        .overlay {
+            if day.isToday {
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .strokeBorder(GravityColor.textPrimary, lineWidth: 1.5)
+            }
+        }
+        .padding(.horizontal, 2)
         .contentShape(.rect)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(day.isToday ? String(localized: "Heute, \(day.weekday) \(day.dayOfMonth)") : "\(day.weekday) \(day.dayOfMonth)")
         .accessibilityValue(accessibilityValue(day))
     }
 
-    private static let size: CGFloat = 40
-
-    private func circle(_ day: Day) -> some View {
-        ZStack {
-            if day.workouts > 0 {
-                Circle().fill(color)
-            } else if day.hasHomeActivity {
-                Circle().strokeBorder(GravityColor.Data.home, lineWidth: 2.5)
-            } else if day.isRestDay {
-                Circle().strokeBorder(GravityColor.textTertiary, style: StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
-            } else if !day.isFuture {
-                Circle().fill(GravityColor.surface)
-            }
-            if day.isToday {
-                Circle().strokeBorder(GravityColor.textPrimary, lineWidth: 2)
-                    .padding(day.hasHomeActivity && day.workouts == 0 ? 4 : 0)
-            }
-            if day.isRestDay && day.workouts == 0 && !day.hasHomeActivity {
-                Image(systemName: "moon.fill")
-                    .font(.gravity(.footnote, weight: .bold))
-                    .foregroundStyle(GravityColor.textSecondary)
-            } else {
-                Text("\(day.dayOfMonth)")
-                    .font(.gravity(.headline))
-                    .monospacedDigit()
-                    .foregroundStyle(dateColor(day))
-            }
-        }
-        .frame(width: Self.size, height: Self.size)
-        .padding(3)
-        .overlay {
-            if day.workouts > 1 {
-                Circle().strokeBorder(color, lineWidth: 1.5)
-            }
+    @ViewBuilder
+    private func caption(_ day: Day) -> some View {
+        if day.workouts > 1 {
+            captionText("\(day.workouts)×", color: color)
+        } else if day.workouts == 1 {
+            captionText(day.label ?? String(localized: "Gym"), color: color)
+        } else if day.hasHomeActivity {
+            captionText(String(localized: "Zuhause"), color: GravityColor.Data.home)
+        } else if day.isRestDay {
+            Image(systemName: "moon.fill")
+                .font(.gravity(.caption2, weight: .bold))
+                .foregroundStyle(GravityColor.textSecondary)
+        } else if let label = day.label {
+            captionText(label, color: GravityColor.textSecondary)
+        } else {
+            captionText("–", color: GravityColor.textTertiary.opacity(0.6))
         }
     }
 
-    private func dateColor(_ day: Day) -> Color {
-        if day.workouts > 0 { return GravityColor.background }
-        if day.isFuture && !day.isToday { return GravityColor.textTertiary }
-        return GravityColor.textPrimary
+    private func captionText(_ text: String, color: Color) -> some View {
+        Text(text)
+            .font(.gravity(size: 10, weight: .bold))
+            .foregroundStyle(color)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
     }
 
     private func accessibilityValue(_ day: Day) -> String {

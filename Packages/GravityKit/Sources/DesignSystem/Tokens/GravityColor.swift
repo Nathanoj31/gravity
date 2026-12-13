@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Farbpalette von Gravity. Nur Dark Mode (RA-06), angelehnt an Bevel: warmes Anthrazit als Grund,
-/// deutlich hellere Kacheln und gedämpfte Pastell-Akzente nach Bedeutung (docs/design-system.md, Abschnitt 1).
+/// Farbpalette von Gravity. Nur Dark Mode (RA-06): Grund und Flächen folgen `BackdropTheme`
+/// (Standard OLED-Schwarz), Akzente nach Bedeutung (docs/design-system.md, Abschnitt 1).
 ///
 /// Die Primärfarbe kommt über `.tint` aus der Umgebung, damit sie in den
 /// Einstellungen änderbar bleibt (SE-02). Standard ist `accentDefault`.
@@ -16,10 +16,10 @@ public enum GravityColor {
 
     // MARK: Flächen
 
-    /// Seitenhintergrund: neutrales Anthrazit statt reinem Schwarz.
-    public static var background: Color { Color(hex: 0x1F2024) }
+    /// Seitenhintergrund, je nach Einstellung „Hintergrund“ (`BackdropTheme`) Schwarz oder Anthrazit.
+    public static var background: Color { BackdropTheme.current.background }
     /// Kacheln, Panels und Karten: klar heller als der Hintergrund, damit jede Kachel für sich steht.
-    public static var surface: Color { Color(hex: 0x33353C) }
+    public static var surface: Color { BackdropTheme.current.surface }
     /// Füllung von Panels, Kacheln und Karten: `surface`, ganz leicht durchscheinend, damit der
     /// Sternenhimmel zart durchschimmert (genau wie die Karten im Skill-Baum). `.panelSurface()` nutzt sie
     /// automatisch, solange die Einstellung „Sternenhimmel“ an ist, sonst deckend `surface`.
@@ -30,13 +30,15 @@ public enum GravityColor {
         showsStarField ? panelFill : surface
     }
     /// Elemente auf Kacheln, z. B. Eingabefelder, Icon-Hintergründe, Balken-Spuren oder die aktive Pille.
-    public static var surfaceElevated: Color { Color(hex: 0x3E4048) }
+    public static var surfaceElevated: Color { BackdropTheme.current.surfaceElevated }
     /// Oberer Bereich einer Detailansicht (Kopf, Diagramm, Zeitraum). Geht nahtlos in `background` über.
-    public static var hero: Color { Color(hex: 0x292A30) }
+    public static var hero: Color { BackdropTheme.current.hero }
     /// Feine Trennlinien innerhalb eines Panels.
     public static var hairline: Color { .white.opacity(0.07) }
     /// Sehr feiner heller Rand um Kacheln; die Helligkeit der Fläche trägt die Kante, der Rand glättet sie nur.
     public static var panelBorder: Color { .white.opacity(0.035) }
+    /// Kontur von Zweitknöpfen, runden Symbol-Knöpfen und Chips (Variante 3C).
+    public static var outline: Color { .white.opacity(0.3) }
     /// Linien und Eckmarken des Rasters, wenn Kacheln keine eigene Fläche haben (`SurfaceStyle`).
     public static var gridLine: Color { .white.opacity(0.13) }
 

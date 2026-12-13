@@ -7,7 +7,7 @@ import SwiftUI
 /// (oder, mit `onTap`, eine eigene Eingabe wie den Satz-Ziffernblock).
 /// Gewichte im Scroll-Rad sind nur Stufen, die es am Gerät gibt (`weights`).
 /// Ein leerer Wert zeigt den Platzhalter (z. B. letztes Mal) grau an und wird beim Abhaken übernommen.
-/// Abgehakte Sätze färben Fläche und Wert grün (`GravityColor.Status.success`), wie bei Bevel.
+/// Feld mit Kontur ohne Fläche (Runde 4, 10B); abgehakte Sätze färben Kontur und Wert grün (`GravityColor.Status.success`).
 /// Der aktuelle Satz bekommt analog dazu eine weiße Kontur und hellere Werte (`isCurrent`).
 public struct ValueField: View {
     private let kind: MetricKind
@@ -76,15 +76,10 @@ public struct ValueField: View {
             .minimumScaleFactor(0.6)
             .frame(maxWidth: .infinity, minHeight: 44)
             .padding(.horizontal, GravitySpacing.xSmall)
-            .background(
-                isCompleted ? GravityColor.Status.success.opacity(0.16) : GravityColor.surfaceElevated,
-                in: .rect(cornerRadius: 14, style: .continuous)
-            )
+            // Kontur statt Fläche (Design-Runde 4, 10B): erledigt grün, aktueller Satz weiß, sonst fein.
             .overlay {
-                if isCurrent {
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .strokeBorder(GravityColor.textPrimary.opacity(0.55), lineWidth: 1.5)
-                }
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .strokeBorder(borderColor, lineWidth: 1.5)
             }
             .contentShape(.rect)
         }
@@ -100,6 +95,12 @@ public struct ValueField: View {
                 .presentationDetents([.height(360)])
                 .gravityTheme()
         }
+    }
+
+    private var borderColor: Color {
+        if isCompleted { return GravityColor.Status.success.opacity(0.8) }
+        if isCurrent { return GravityColor.textPrimary.opacity(0.7) }
+        return GravityColor.textPrimary.opacity(0.16)
     }
 
     private var valueColor: Color {

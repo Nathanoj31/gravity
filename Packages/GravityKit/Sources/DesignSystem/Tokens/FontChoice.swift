@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Schriftart der App (Einstellungen › Darstellung › Schrift).
 ///
-/// Testphase vom 12.12.2026: Jonathan vergleicht SF Pro (System) mit Space Grotesk.
+/// Testphase seit 12.12.2026: Jonathan vergleicht SF Pro (System), Space Grotesk und Sora (Runde 4, 2C).
 /// Alle Texte holen ihre Schrift über `Font.gravity(_:weight:)` bzw. `Font.gravity(size:weight:)`;
 /// die App baut ihre Ansichten neu auf, wenn sich die Wahl ändert (`.id` in `GravityApp`).
 public enum FontChoice: String, CaseIterable, Identifiable, Sendable {
@@ -11,8 +11,10 @@ public enum FontChoice: String, CaseIterable, Identifiable, Sendable {
     case system
     /// Space Grotesk (SIL Open Font License 1.1, Resources/Fonts/OFL.txt).
     case spaceGrotesk
+    /// Sora (SIL Open Font License 1.1, Resources/Fonts/OFL-Sora.txt).
+    case sora
 
-    /// UserDefaults-Schlüssel der Einstellung (Standard: `system`).
+    /// UserDefaults-Schlüssel der Einstellung (Standard: `sora`).
     public static let storageKey = "settings.fontChoice"
 
     public var id: String { rawValue }
@@ -22,26 +24,56 @@ public enum FontChoice: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .system: String(localized: "System (SF Pro)")
         case .spaceGrotesk: "Space Grotesk"
+        case .sora: "Sora"
         }
     }
 
     /// Aktuelle Wahl aus den Einstellungen.
     public static var current: FontChoice {
-        UserDefaults.standard.string(forKey: storageKey).flatMap(FontChoice.init(rawValue:)) ?? .system
+        UserDefaults.standard.string(forKey: storageKey).flatMap(FontChoice.init(rawValue:)) ?? .sora
+    }
+
+    /// Anfang der PostScript-Namen der mitgelieferten Schnitte, `nil` für die Systemschrift.
+    var postScriptFamily: String? {
+        switch self {
+        case .system: nil
+        case .spaceGrotesk: "SpaceGrotesk"
+        case .sora: "Sora"
+        }
+    }
+
+    /// Eigene Schriften laufen breiter als SF Pro; leicht kleiner wirken sie gleich groß und schneiden nicht ab.
+    var scale: CGFloat {
+        switch self {
+        case .system: 1
+        case .spaceGrotesk: 0.95
+        case .sora: 0.9
+        }
+    }
+
+    /// Ob die Schrift geladen ist und benutzt werden kann (wird in den Einstellungen angezeigt).
+    public var isAvailable: Bool {
+        guard let family = postScriptFamily else { return true }
+        return GravityFontRegistry.isRegistered(family: family)
+    }
+
+    /// PostScript-Name des Schnitts, der `weight` am nächsten kommt.
+    func postScriptName(_ weight: Font.Weight) -> String? {
+        postScriptFamily.map { "\($0)-\(FontFace(weight).rawValue)" }
+    }
+
+    /// Mitgelieferte Schrift, die gerade gilt, sonst `nil` (Systemschrift oder Datei fehlt).
+    static var activeCustom: FontChoice? {
+        let choice = current
+        return choice.postScriptFamily != nil && choice.isAvailable ? choice : nil
     }
 }
 
 /// Lädt die mitgelieferten Schriftdateien einmal in den Prozess.
 public enum GravityFontRegistry {
-    /// Space Grotesk läuft etwas breiter als SF Pro; leicht kleiner wirkt es gleich groß und schneidet nicht ab.
-    static let spaceGroteskScale: CGFloat = 0.95
-
-    /// Ob Space Grotesk geladen ist und benutzt werden kann (wird in den Einstellungen angezeigt).
-    public static var isSpaceGroteskAvailable: Bool { isRegistered }
-
-    /// Registriert beim ersten Zugriff alle .ttf aus Resources/Fonts und prüft danach, ob iOS die Schrift
-    /// unter ihrem PostScript-Namen findet.
-    static let isRegistered: Bool = {
+    /// Familien, die nach dem Registrieren unter ihrem PostScript-Namen gefunden werden. Wird einmal beim
+    /// ersten Zugriff berechnet, weil jede Textzeile beim Zeichnen nachfragt.
+    private static let availableFamilies: Set<String> = {
         let bundle = Bundle.module
         let urls = (bundle.urls(forResourcesWithExtension: "ttf", subdirectory: "Fonts") ?? [])
             + (bundle.urls(forResourcesWithExtension: "ttf", subdirectory: nil) ?? [])
@@ -49,21 +81,28 @@ public enum GravityFontRegistry {
             // Schlägt fehl, wenn die Datei schon registriert ist; das ist in Ordnung.
             CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
         }
-        // Fehlt die Schrift, liefert CoreText eine Ersatzschrift mit anderem Namen.
-        let name = SpaceGroteskFace.regular.rawValue
-        let font = CTFontCreateWithName(name as CFString, 12, nil)
-        return (CTFontCopyPostScriptName(font) as String) == name
+        // Fehlt eine Schrift, liefert CoreText eine Ersatzschrift mit anderem Namen.
+        let families = FontChoice.allCases.compactMap(\.postScriptFamily).filter { family in
+            let name = "\(family)-\(FontFace.regular.rawValue)"
+            let font = CTFontCreateWithName(name as CFString, 12, nil)
+            return (CTFontCopyPostScriptName(font) as String) == name
+        }
+        return Set(families)
     }()
+
+    static func isRegistered(family: String) -> Bool {
+        availableFamilies.contains(family)
+    }
 }
 
-/// Schnitte von Space Grotesk mit ihrem PostScript-Namen. Die Schnitte werden direkt angesprochen,
-/// weil `.weight(_:)` bei eigenen Schriften nicht zuverlässig den passenden Schnitt wählt.
-enum SpaceGroteskFace: String {
-    case light = "SpaceGrotesk-Light"
-    case regular = "SpaceGrotesk-Regular"
-    case medium = "SpaceGrotesk-Medium"
-    case semibold = "SpaceGrotesk-SemiBold"
-    case bold = "SpaceGrotesk-Bold"
+/// Schnitte der mitgelieferten Schriften (Endung des PostScript-Namens). Die Schnitte werden direkt
+/// angesprochen, weil `.weight(_:)` bei eigenen Schriften nicht zuverlässig den passenden Schnitt wählt.
+enum FontFace: String {
+    case light = "Light"
+    case regular = "Regular"
+    case medium = "Medium"
+    case semibold = "SemiBold"
+    case bold = "Bold"
 
     init(_ weight: Font.Weight) {
         switch weight {
@@ -79,30 +118,31 @@ enum SpaceGroteskFace: String {
 public extension Font {
     /// Textstil in der gewählten Schrift, z. B. `.font(.gravity(.headline, weight: .semibold))`
     /// statt `.font(.headline.weight(.semibold))`. Skaliert wie der Systemstil mit Dynamic Type (NF-10).
-    /// Gewicht immer hier übergeben, nicht mit `.weight(_:)` anhängen, sonst bleibt Space Grotesk normal.
-    /// `design: .rounded` gilt nur für SF Pro; Space Grotesk ersetzt es (Zahlen sollen gerade in der eigenen Schrift stehen).
+    /// Gewicht immer hier übergeben, nicht mit `.weight(_:)` anhängen, sonst bleibt die eigene Schrift normal.
+    /// `design: .rounded` gilt nur für SF Pro; eigene Schriften ersetzen es.
     static func gravity(_ style: Font.TextStyle, weight: Font.Weight? = nil, design: Font.Design? = nil) -> Font {
-        guard usesSpaceGrotesk(design: design) else {
+        guard let choice = customChoice(design: design),
+              // `.headline` ist im System halbfett; die eigene Schrift braucht das ausdrücklich.
+              let name = choice.postScriptName(weight ?? (style == .headline ? .semibold : .regular))
+        else {
             let font = Font.system(style, design: design)
             return weight.map { font.weight($0) } ?? font
         }
-        // `.headline` ist im System halbfett; die eigene Schrift braucht das ausdrücklich.
-        let face = SpaceGroteskFace(weight ?? (style == .headline ? .semibold : .regular))
-        return Font.custom(face.rawValue, size: style.defaultPointSize * GravityFontRegistry.spaceGroteskScale, relativeTo: style)
+        return Font.custom(name, size: style.defaultPointSize * choice.scale, relativeTo: style)
     }
 
     /// Feste Größe in der gewählten Schrift, z. B. große Werte oder der Timer.
     /// `design: .monospaced` oder `.serif` bleibt bewusst die Systemschrift.
     static func gravity(size: CGFloat, weight: Font.Weight = .regular, design: Font.Design? = nil) -> Font {
-        guard usesSpaceGrotesk(design: design) else {
+        guard let choice = customChoice(design: design), let name = choice.postScriptName(weight) else {
             return .system(size: size, weight: weight, design: design)
         }
-        return Font.custom(SpaceGroteskFace(weight).rawValue, fixedSize: size * GravityFontRegistry.spaceGroteskScale)
+        return Font.custom(name, fixedSize: size * choice.scale)
     }
 
-    private static func usesSpaceGrotesk(design: Font.Design?) -> Bool {
-        guard FontChoice.current == .spaceGrotesk, GravityFontRegistry.isRegistered else { return false }
-        return design == nil || design == .default || design == .rounded
+    private static func customChoice(design: Font.Design?) -> FontChoice? {
+        guard design == nil || design == .default || design == .rounded else { return nil }
+        return FontChoice.activeCustom
     }
 }
 
@@ -134,9 +174,10 @@ public extension FontChoice {
     @MainActor
     func applyToNavigationBars() {
         let appearance = UINavigationBar.appearance()
-        guard self == .spaceGrotesk, GravityFontRegistry.isRegistered,
-              let large = UIFont(name: SpaceGroteskFace.bold.rawValue, size: 34 * GravityFontRegistry.spaceGroteskScale),
-              let inline = UIFont(name: SpaceGroteskFace.semibold.rawValue, size: 17 * GravityFontRegistry.spaceGroteskScale)
+        guard isAvailable,
+              let largeName = postScriptName(.bold), let inlineName = postScriptName(.semibold),
+              let large = UIFont(name: largeName, size: 34 * scale),
+              let inline = UIFont(name: inlineName, size: 17 * scale)
         else {
             appearance.largeTitleTextAttributes = nil
             appearance.titleTextAttributes = nil

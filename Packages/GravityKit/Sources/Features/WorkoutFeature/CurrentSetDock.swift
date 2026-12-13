@@ -10,9 +10,8 @@ import WorkoutSession
 /// Übung, Satz und Puls.
 ///
 /// Ohne Pause zeigt sie nur, was gerade dran ist (nächster Satz mit Werten). Abgehakt wird jeder Satz in
-/// seiner Zeile, die Leiste hat dafür keinen Knopf. Während der Pause zeigt sie „Pause“ mit Countdown,
-/// Fortschrittsbalken, darunter vollständig, was danach kommt, oben rechts in der Karte −15, +15 und
-/// Überspringen (WO-11, WO-12). Ist alles erledigt, erscheint rechts die Zielflagge zum Fertigstellen.
+/// seiner Zeile, die Leiste hat dafür keinen Knopf. Während der Pause zeigt sie einen großen Ring mit
+/// Countdown, darunter −15 s, +15 s und Weiter und klein, was danach kommt (WO-11, WO-12). Ist alles erledigt, erscheint rechts die Zielflagge zum Fertigstellen.
 struct CurrentSetDock: View {
     let session: WorkoutSessionController
     let editor: WorkoutEditor
@@ -173,10 +172,9 @@ private struct HeartRateBadge: View {
     }
 }
 
-/// Pausen-Inhalt der Leiste: „Pause“ mit Countdown, Fortschrittsbalken und darunter vollständig, was als
-/// Nächstes kommt: Übung, Satz, Gewicht, Geräte-Einstellungen und Scheiben, damit man in der Pause schon alles
-/// vorbereiten kann (EX-12, WO-05). Oben rechts in derselben Karte −15, +15 und ein weißer Knopf, der die
-/// Pause überspringt (WO-11, WO-12). Kein eigener runder Knopf mehr neben der Karte.
+/// Pausen-Inhalt der Leiste (Design-Runde 4, 11B): großer Ring mit Countdown in der Mitte, gut aus der
+/// Entfernung lesbar, darunter −15 s, +15 s und „Weiter“ (WO-11, WO-12). Klein darunter, was als Nächstes kommt:
+/// Übung, Satz, Gewicht, Geräte-Einstellungen und Scheiben (EX-12, WO-05), damit man alles vorbereiten kann.
 private struct RestDockContent: View {
     let session: WorkoutSessionController
     let timer: RestTimer
@@ -184,69 +182,81 @@ private struct RestDockContent: View {
 
     var body: some View {
         DockPanel {
-            VStack(alignment: .leading, spacing: GravitySpacing.xSmall) {
+            VStack(spacing: GravitySpacing.small) {
+                RestRing(timer: timer)
+                    .frame(width: 150, height: 150)
+                    .frame(maxWidth: .infinity)
                 HStack(spacing: GravitySpacing.xSmall) {
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text("Pause")
-                            .font(.gravity(.caption, weight: .semibold))
-                            .foregroundStyle(GravityColor.textSecondary)
-                        Text(timerInterval: Date.now...max(timer.endsAt, .now), countsDown: true)
-                            .font(.gravity(.title2, weight: .bold, design: .rounded))
-                            .monospacedDigit()
-                            .foregroundStyle(GravityColor.textPrimary)
-                    }
-                    Spacer(minLength: 0)
-                    adjustButton(seconds: -RestTimer.adjustmentStep, title: "−15")
-                    adjustButton(seconds: RestTimer.adjustmentStep, title: "+15")
-                    skipButton
+                    chip("−15 s", label: "15 Sekunden weniger") { session.adjustRest(by: -RestTimer.adjustmentStep) }
+                    chip("+15 s", label: "15 Sekunden mehr") { session.adjustRest(by: RestTimer.adjustmentStep) }
+                    chip("Weiter", label: "Pause überspringen", isProminent: true) { session.skipRest() }
                 }
-                ProgressView(timerInterval: timer.startedAt...max(timer.endsAt, timer.startedAt), countsDown: true) {
-                    EmptyView()
-                } currentValueLabel: {
-                    EmptyView()
-                }
-                .progressViewStyle(.linear)
-                .tint(GravityColor.textPrimary)
-                .accessibilityHidden(true)
                 if let upcoming {
                     UpcomingSetInfo(upcoming: upcoming)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.top, GravitySpacing.xxSmall)
+                        .overlay(alignment: .top) { GravityColor.gridLine.frame(height: 1).offset(y: -GravitySpacing.xxSmall) }
                 }
             }
-            .padding(.vertical, GravitySpacing.xxSmall)
+            .padding(.vertical, GravitySpacing.xSmall)
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Pause")
     }
 
-    private func adjustButton(seconds: TimeInterval, title: String) -> some View {
-        Button {
-            session.adjustRest(by: seconds)
-        } label: {
+    /// Kontur-Kapsel; „Weiter“ weiß gefüllt, weil es im Gym der häufigste Griff in der Pause ist.
+    private func chip(_ title: String, label: LocalizedStringKey, isProminent: Bool = false, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
             Text(title)
                 .font(.gravity(.subheadline, weight: .bold).monospacedDigit())
-                .foregroundStyle(GravityColor.textPrimary)
-                .frame(width: 44, height: 44)
-                .background(GravityColor.surfaceElevated, in: .circle)
-                .contentShape(.circle)
+                .foregroundStyle(isProminent ? GravityColor.background : GravityColor.textPrimary)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .background(isProminent ? GravityColor.textPrimary : .clear, in: .capsule)
+                .overlay {
+                    if !isProminent { Capsule().strokeBorder(GravityColor.outline, lineWidth: 1.5) }
+                }
+                .contentShape(.capsule)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(seconds < 0 ? "15 Sekunden weniger" : "15 Sekunden mehr")
+        .accessibilityLabel(Text(label))
+    }
+}
+
+/// Ring, der sich während der Pause leert, mit Countdown und „Pause“ in der Mitte.
+private struct RestRing: View {
+    let timer: RestTimer
+
+    var body: some View {
+        ZStack {
+            Circle()
+                .stroke(GravityColor.textPrimary.opacity(0.1), lineWidth: 8)
+            TimelineView(.animation(minimumInterval: 0.2)) { context in
+                Circle()
+                    .trim(from: 0, to: remaining(at: context.date))
+                    .stroke(.tint, style: StrokeStyle(lineWidth: 8, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+            }
+            VStack(spacing: 0) {
+                Text(timerInterval: Date.now...max(timer.endsAt, .now), countsDown: true)
+                    .font(.gravity(size: 40, weight: .bold))
+                    .monospacedDigit()
+                    .foregroundStyle(GravityColor.textPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                Text("Pause")
+                    .font(.gravity(.caption, weight: .semibold))
+                    .foregroundStyle(GravityColor.textSecondary)
+            }
+            .padding(.horizontal, GravitySpacing.medium)
+        }
+        .accessibilityElement(children: .combine)
     }
 
-    /// Weißer Kreis neben ±15, der einzige gefüllte Knopf der Karte: im Gym der häufigste Griff in der Pause.
-    private var skipButton: some View {
-        Button {
-            session.skipRest()
-        } label: {
-            Image(systemName: "forward.end.fill")
-                .font(.gravity(.subheadline, weight: .bold))
-                .foregroundStyle(GravityColor.background)
-                .frame(width: 44, height: 44)
-                .background(GravityColor.textPrimary, in: .circle)
-                .contentShape(.circle)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Pause überspringen")
+    /// Anteil der Pause, der noch bleibt (1 = gerade begonnen).
+    private func remaining(at date: Date) -> CGFloat {
+        let total = timer.endsAt.timeIntervalSince(timer.startedAt)
+        guard total > 0 else { return 0 }
+        return CGFloat(min(max(timer.endsAt.timeIntervalSince(date) / total, 0), 1))
     }
 }
 
