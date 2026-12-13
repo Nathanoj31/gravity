@@ -16,6 +16,7 @@ import WorkoutSession
 
 /// Wurzel der App: schwebende Pill-Navigation mit vier Tabs und rundem
 /// Such-Button unten rechts (NAV-01, NAV-02), Profil-Button oben rechts (NAV-04).
+/// Zum Ausprobieren gibt es zwei weitere Leisten (`TabBarStyle`): Text-Reiter und Seiten wischen.
 ///
 /// Ab iOS 26 zeichnet `TabView` die Leiste als schwebende Liquid-Glass-Pill, und ein
 /// Tab mit `role: .search` erscheint als eigener runder Button rechts daneben.
@@ -26,34 +27,12 @@ struct RootView: View {
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage(OnboardingView.completedKey) private var hasCompletedOnboarding = false
     @AppStorage(GtGSettings.storageKey) private var gtgSettingsData = Data()
+    @AppStorage(TabBarStyle.storageKey) private var tabBarStyle = TabBarStyle.glass
 
     var body: some View {
-        TabView(selection: $router.selectedTab) {
-            Tab("Home", systemImage: "house.fill", value: AppTab.home) {
-                tabRoot(.home) { HomeTab(container: container, router: router) }
-            }
-            Tab("Training", systemImage: "dumbbell.fill", value: AppTab.training) {
-                tabRoot(.training) { TrainingTab(container: container, router: router) }
-            }
-            Tab("Verlauf", systemImage: "calendar", value: AppTab.history) {
-                tabRoot(.history) { HistoryTab(container: container, router: router) }
-            }
-            Tab("Körper", systemImage: "figure.stand", value: AppTab.body) {
-                tabRoot(.body) { BodyTab(container: container) }
-            }
-            Tab(value: AppTab.search, role: .search) {
-                NavigationStack(path: router.path(for: .search)) {
-                    SearchView { router.handle($0) }
-                        .navigationDestination(for: AppDestination.self) { destination($0) }
-                }
-            }
-        }
-        .tabBarMinimizeBehavior(.onScrollDown)
+        navigation
         // Live Activity und Pausen-Haptik in einer eigenen View, damit Puls und Sätze nicht die ganze App neu zeichnen.
         .background { WorkoutObservers(container: container) }
-        .runningWorkoutAccessory(isActive: container.session.isActive) {
-            RunningWorkoutAccessory(session: container.session) { router.openWorkout() }
-        }
         .sheet(item: $router.presentedSheet) { sheetContent($0) }
         // Einstieg beim ersten Start (SE-06).
         .fullScreenCover(isPresented: onboardingBinding) {
@@ -162,6 +141,97 @@ struct RootView: View {
             await container.gtg.refresh()
             container.refreshReminders()
             await container.backups.runAutomaticBackupIfDue()
+        }
+    }
+
+    /// Tabs und Leiste je nach Einstellung „Tab-Leiste“ (Runde 4, Bereich 13: A, D oder F zum Ausprobieren).
+    @ViewBuilder private var navigation: some View {
+        switch tabBarStyle {
+        case .glass:
+            TabView(selection: $router.selectedTab) {
+                tabs(hidesSystemBar: false)
+                Tab(value: AppTab.search, role: .search) { searchRoot }
+            }
+            .tabBarMinimizeBehavior(.onScrollDown)
+            .runningWorkoutAccessory(isActive: container.session.isActive) { runningWorkout }
+        case .textTabs:
+            TabView(selection: $router.selectedTab) {
+                tabs(hidesSystemBar: true)
+                Tab("Suche", systemImage: "magnifyingglass", value: AppTab.search) { searchRoot.toolbarVisibility(.hidden, for: .tabBar) }
+            }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                VStack(spacing: GravitySpacing.xSmall) {
+                    customRunningWorkout
+                    TextTabBar(items: Self.barItems, search: AppTab.search, selection: $router.selectedTab)
+                }
+            }
+        case .pages:
+            // Suche ist hier die fünfte Seite ganz rechts.
+            TabView(selection: $router.selectedTab) {
+                tabs(hidesSystemBar: true)
+                Tab("Suche", systemImage: "magnifyingglass", value: AppTab.search) { searchRoot }
+            }
+            .tabViewStyle(.page(indexDisplayMode: .never))
+            .background { ScreenBackground(.overview) }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                VStack(spacing: GravitySpacing.xxSmall) {
+                    customRunningWorkout
+                    PageDotsBar(
+                        items: Self.barItems + [TabBarItem("Suche", systemImage: "magnifyingglass", value: AppTab.search)],
+                        selection: $router.selectedTab
+                    )
+                }
+            }
+        }
+    }
+
+    private static let barItems = [
+        TabBarItem("Home", systemImage: "house.fill", value: AppTab.home),
+        TabBarItem("Training", systemImage: "dumbbell.fill", value: AppTab.training),
+        TabBarItem("Verlauf", systemImage: "calendar", value: AppTab.history),
+        TabBarItem("Körper", systemImage: "figure.stand", value: AppTab.body),
+    ]
+
+    @TabContentBuilder<AppTab>
+    private func tabs(hidesSystemBar: Bool) -> some TabContent<AppTab> {
+        let visibility: Visibility = hidesSystemBar ? .hidden : .automatic
+        Tab("Home", systemImage: "house.fill", value: AppTab.home) {
+            tabRoot(.home) { HomeTab(container: container, router: router) }
+                .toolbarVisibility(visibility, for: .tabBar)
+        }
+        Tab("Training", systemImage: "dumbbell.fill", value: AppTab.training) {
+            tabRoot(.training) { TrainingTab(container: container, router: router) }
+                .toolbarVisibility(visibility, for: .tabBar)
+        }
+        Tab("Verlauf", systemImage: "calendar", value: AppTab.history) {
+            tabRoot(.history) { HistoryTab(container: container, router: router) }
+                .toolbarVisibility(visibility, for: .tabBar)
+        }
+        Tab("Körper", systemImage: "figure.stand", value: AppTab.body) {
+            tabRoot(.body) { BodyTab(container: container) }
+                .toolbarVisibility(visibility, for: .tabBar)
+        }
+    }
+
+    private var searchRoot: some View {
+        NavigationStack(path: router.path(for: .search)) {
+            SearchView { router.handle($0) }
+                .navigationDestination(for: AppDestination.self) { destination($0) }
+        }
+    }
+
+    private var runningWorkout: some View {
+        RunningWorkoutAccessory(session: container.session) { router.openWorkout() }
+    }
+
+    /// „Läuft gerade“-Leiste über einer eigenen Tab-Leiste (die System-Leiste ist dort ausgeblendet).
+    @ViewBuilder private var customRunningWorkout: some View {
+        if container.session.isActive {
+            runningWorkout
+                .frame(height: 48)
+                .background(GravityColor.surface, in: .capsule)
+                .overlay(Capsule().strokeBorder(GravityColor.gridLine))
+                .padding(.horizontal, GravitySpacing.screenHorizontal)
         }
     }
 

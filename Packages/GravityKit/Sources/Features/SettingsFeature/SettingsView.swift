@@ -24,8 +24,8 @@ public struct SettingsInfo: Sendable {
 
 /// Einstellungen, erreichbar über den Profil-Button oben rechts (NAV-04).
 ///
-/// Aufbau wie bei Bevel: oben eine Karte mit Version und Verbindungsstatus, darunter Menüpunkte
-/// mit vollen Farbsymbolen, die je eine Unterseite öffnen. Dienste außerhalb von Gravity
+/// Oben eine Karte mit Version und Verbindungsstatus, darunter Menüpunkte (je nach Listen-Stil
+/// als Zeilen oder Kacheln), die je eine Unterseite öffnen. Dienste außerhalb von Gravity
 /// (Apple Health, Spotify, Gym) stehen nur unter „Verbindungen“ und heißen überall gleich.
 public struct SettingsView: View {
     private let info: SettingsInfo
@@ -48,6 +48,7 @@ public struct SettingsView: View {
     @AppStorage(GymBag.storageKey) private var bagData = Data()
     @AppStorage(GymSettings.isOccupancyEnabledKey) private var showsOccupancy = true
     @AppStorage(GtGSettings.storageKey) private var gtgData = Data()
+    @Environment(\.listRowStyle) private var listRowStyle
 
     /// - Parameter onRestored: Wird nach dem Einspielen eines Backups aufgerufen, damit die App
     ///   Navigation und laufendes Training neu lädt.
@@ -92,76 +93,12 @@ public struct SettingsView: View {
             .buttonStyle(.plain)
 
             // Jede Zeile zeigt rechts ihren aktuellen Stand (Variante 11A vom 09.12.2026),
-            // Verbindungen mit Statuspunkt (Variante 14C).
-            GravityPanel("Allgemein") {
-                link("Darstellung", value: unitsSummary, systemImage: "circle.lefthalf.filled", tint: GravityColor.occupancy) {
-                    PreferencesSection()
-                }
-                link("Training", value: weeklyTargetSummary, systemImage: "dumbbell.fill", tint: GravityColor.Data.strength) {
-                    WorkoutPreferencesSection()
-                }
-                link("Erinnerungen", value: remindersSummary, systemImage: "bell.fill", tint: GravityColor.highlight) {
-                    RemindersSection(reminders: reminders, notifications: notifications)
-                }
-                link("Pausen", value: restSummary, systemImage: "timer", tint: GravityColor.strength) {
-                    RestSettingsSection(session: session)
-                }
-                link("GtG", value: gtgSummary, systemImage: "plus.circle.fill", tint: GravityColor.Data.strength) {
-                    GtGSection()
-                }
-                link("Gym-Tasche", value: bagSummary, systemImage: "bag.fill", tint: GravityColor.cardio) {
-                    GymBagSection()
-                }
-                link("Plattenrechner", value: barSummary, systemImage: "circle.circle.fill", tint: GravityColor.body) {
-                    PlateSettingsSection(session: session)
-                }
-            }
-
-            GravityPanel("Verbindungen") {
-                link(
-                    "Apple Health",
-                    value: health.isEnabled ? String(localized: "An") : String(localized: "Aus"),
-                    status: health.isEnabled,
-                    systemImage: "heart.fill",
-                    tint: Color(hex: 0xFF375F)
-                ) {
-                    HealthSection(health: health)
-                }
-                link(
-                    music.serviceName,
-                    value: music.state.isConnected ? String(localized: "Verbunden") : String(localized: "Nicht verbunden"),
-                    status: music.state.isConnected,
-                    systemImage: "music.note",
-                    tint: GravityColor.recovery
-                ) {
-                    MusicSection(music: music)
-                }
-                link(
-                    "Gym",
-                    value: showsOccupancy ? String(localized: "Auslastung an") : String(localized: "Auslastung aus"),
-                    status: showsOccupancy,
-                    systemImage: "building.2.fill",
-                    tint: GravityColor.cardio
-                ) {
-                    GymSection(checkIn: checkIn)
-                }
-            }
-
-            GravityPanel("Daten") {
-                link("Datensicherung", value: backupSummary, systemImage: "externaldrive.fill", tint: GravityColor.body) {
-                    BackupSection(backups: backups, onRestored: onRestored)
-                }
-                PanelButtonRow(
-                    title: "Intro erneut abspielen",
-                    systemImage: "sparkles",
-                    tint: GravityColor.highlight
-                ) {
-                    isShowingIntro = true
-                }
-            }
+            // Verbindungen mit Statuspunkt (Variante 14C). Listen-Stil F: dieselben Punkte als Kacheln.
+            menuSection("Allgemein", generalEntries)
+            menuSection("Verbindungen", connectionEntries)
+            menuSection("Daten", dataEntries)
         }
         .onAppear { trainingSettings = TrainingSettings.load() }
-        .panelIconStyle(.filled)
         .toolbar {
             CloseToolbarItem { dismiss() }
         }
@@ -178,25 +115,155 @@ public struct SettingsView: View {
         }
     }
 
-    /// Menüpunkt mit vollem Farbsymbol, der eine Unterseite öffnet (wie bei Bevel).
-    /// Menüzeile mit aktuellem Stand rechts. `status` färbt den Stand grün (an) oder grau (aus) mit Punkt davor.
-    private func link<Page: View>(
+    // MARK: Menü
+
+    /// Ein Menüpunkt der Startseite: öffnet eine Unterseite oder löst eine Aktion aus.
+    private struct MenuEntry: Identifiable {
+        enum Target {
+            case page(AnyView)
+            case action(() -> Void)
+        }
+
+        let title: String
+        var value: String?
+        /// Färbt den Stand grün (an) oder grau (aus) mit Punkt davor.
+        var status: Bool?
+        let systemImage: String
+        let tint: Color
+        let target: Target
+
+        var id: String { title }
+        var valueColor: Color? { status.map { $0 ? GravityColor.Status.success : GravityColor.textTertiary } }
+    }
+
+    private var generalEntries: [MenuEntry] {
+        [
+            entry("Darstellung", value: unitsSummary, systemImage: "circle.lefthalf.filled", tint: GravityColor.occupancy) {
+                PreferencesSection()
+            },
+            entry("Training", value: weeklyTargetSummary, systemImage: "dumbbell.fill", tint: GravityColor.Data.strength) {
+                WorkoutPreferencesSection()
+            },
+            entry("Erinnerungen", value: remindersSummary, systemImage: "bell.fill", tint: GravityColor.highlight) {
+                RemindersSection(reminders: reminders, notifications: notifications)
+            },
+            entry("Pausen", value: restSummary, systemImage: "timer", tint: GravityColor.strength) {
+                RestSettingsSection(session: session)
+            },
+            entry("GtG", value: gtgSummary, systemImage: "plus.circle.fill", tint: GravityColor.Data.strength) {
+                GtGSection()
+            },
+            entry("Gym-Tasche", value: bagSummary, systemImage: "bag.fill", tint: GravityColor.cardio) {
+                GymBagSection()
+            },
+            entry("Plattenrechner", value: barSummary, systemImage: "circle.circle.fill", tint: GravityColor.body) {
+                PlateSettingsSection(session: session)
+            },
+        ]
+    }
+
+    private var connectionEntries: [MenuEntry] {
+        [
+            entry(
+                "Apple Health",
+                value: health.isEnabled ? String(localized: "An") : String(localized: "Aus"),
+                status: health.isEnabled,
+                systemImage: "heart.fill",
+                tint: Color(hex: 0xFF375F)
+            ) {
+                HealthSection(health: health)
+            },
+            entry(
+                music.serviceName,
+                value: music.state.isConnected ? String(localized: "Verbunden") : String(localized: "Nicht verbunden"),
+                status: music.state.isConnected,
+                systemImage: "music.note",
+                tint: GravityColor.recovery
+            ) {
+                MusicSection(music: music)
+            },
+            entry(
+                "Gym",
+                value: showsOccupancy ? String(localized: "Auslastung an") : String(localized: "Auslastung aus"),
+                status: showsOccupancy,
+                systemImage: "building.2.fill",
+                tint: GravityColor.cardio
+            ) {
+                GymSection(checkIn: checkIn)
+            },
+        ]
+    }
+
+    private var dataEntries: [MenuEntry] {
+        [
+            entry("Datensicherung", value: backupSummary, systemImage: "externaldrive.fill", tint: GravityColor.body) {
+                BackupSection(backups: backups, onRestored: onRestored)
+            },
+            MenuEntry(
+                title: String(localized: "Intro erneut abspielen"),
+                systemImage: "sparkles",
+                tint: GravityColor.highlight,
+                target: .action { isShowingIntro = true }
+            ),
+        ]
+    }
+
+    private func entry<Page: View>(
         _ title: String,
         value: String? = nil,
         status: Bool? = nil,
         systemImage: String,
         tint: Color,
         @ViewBuilder content: @escaping () -> Page
-    ) -> some View {
-        PanelLinkRow(
+    ) -> MenuEntry {
+        MenuEntry(
             title: title,
             value: value,
-            valueColor: status.map { $0 ? GravityColor.Status.success : GravityColor.textTertiary },
+            status: status,
             systemImage: systemImage,
-            tint: tint
-        ) {
-            page(title, content: content)
+            tint: tint,
+            target: .page(AnyView(page(title, content: content)))
+        )
+    }
+
+    /// Abschnitt als Panel mit Zeilen oder, im Listen-Stil F, als Kacheln.
+    @ViewBuilder
+    private func menuSection(_ title: String, _ entries: [MenuEntry]) -> some View {
+        if listRowStyle == .tiles {
+            MenuTileGrid(title) {
+                ForEach(entries) { entry in
+                    switch entry.target {
+                    case .page(let destination):
+                        NavigationLink { destination } label: { tile(entry) }
+                            .buttonStyle(.plain)
+                    case .action(let action):
+                        Button(action: action) { tile(entry) }
+                            .buttonStyle(.plain)
+                    }
+                }
+            }
+        } else {
+            GravityPanel(title) {
+                ForEach(entries) { entry in
+                    switch entry.target {
+                    case .page(let destination):
+                        PanelLinkRow(
+                            title: entry.title,
+                            value: entry.value,
+                            valueColor: entry.valueColor,
+                            systemImage: entry.systemImage,
+                            tint: entry.tint
+                        ) { destination }
+                    case .action(let action):
+                        PanelButtonRow(title: entry.title, systemImage: entry.systemImage, tint: entry.tint, action: action)
+                    }
+                }
+            }
         }
+    }
+
+    private func tile(_ entry: MenuEntry) -> some View {
+        MenuTile(title: entry.title, value: entry.value, valueColor: entry.valueColor, systemImage: entry.systemImage, tint: entry.tint)
     }
 
     private var unitsSummary: String {

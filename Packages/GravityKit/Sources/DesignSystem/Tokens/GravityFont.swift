@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Typografie in der gewählten Schrift (`FontChoice`: SF Pro oder Space Grotesk). Alle Stile skalieren mit Dynamic Type (NF-10).
+/// Typografie in der gewählten Schrift (`FontChoice`: SF Pro, Space Grotesk oder Sora). Alle Stile skalieren mit Dynamic Type (NF-10).
 public enum GravityFont {
     /// Abschnittsüberschrift, z. B. „KRAFT“: kleine Versalien mit Sperrung (`SectionTitle`).
     public static var sectionTitle: Font { .gravity(.footnote, weight: .bold) }

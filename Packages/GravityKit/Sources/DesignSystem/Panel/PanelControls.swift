@@ -76,6 +76,7 @@ public struct PanelLinkRow<Destination: View>: View {
     private let systemImage: String?
     private let tint: Color
     private let destination: () -> Destination
+    @Environment(\.listRowStyle) private var listStyle
 
     /// - Parameters:
     ///   - value: Aktueller Stand rechts vor dem Pfeil, z. B. „kg · km“ oder „90 s“.
@@ -99,9 +100,11 @@ public struct PanelLinkRow<Destination: View>: View {
     }
 
     public var body: some View {
+        // Listen-Stil E: der Wert steht als zweite Zeile unter dem Titel statt rechts.
+        let valueBelow = listStyle == .twoLine && subtitle == nil && value != nil
         NavigationLink(destination: destination) {
-            PanelItem(title, subtitle: subtitle, systemImage: systemImage, tint: tint) {
-                if let value {
+            PanelItem(title, subtitle: valueBelow ? value : subtitle, systemImage: systemImage, tint: tint) {
+                if let value, !valueBelow {
                     PanelValueText(value, color: valueColor)
                 }
                 PanelChevron()
