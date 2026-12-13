@@ -68,7 +68,7 @@ Schwebende, halbtransparente Pill-Leiste unten (siehe `design.md`, Referenz 1 un
 | ID | Anforderung | Prio |
 |---|---|---|
 | EX-01 | Eigene Übungen anlegen, bearbeiten, archivieren (Name, Kategorie, Equipment-Typ, primäre und sekundäre Muskeln) | P1 |
-| EX-02 | Kleine mitgelieferte Grundliste gängiger Übungen (die große kuratierte Bibliothek ist P2) | P1 |
+| EX-02 | Mitgelieferte Bibliothek mit rund 200 Übungen (Gym und Calisthenics) inkl. Muskeln und kurzen Technik-Hinweisen (`BuiltInExerciseCatalog`, `ExerciseGuide`, Panel „Technik“ in der Übungsansicht) | P1 |
 | EX-03 | Übungstypen: Gewicht × Wdh., Körpergewicht, **Körpergewicht + Zusatzgewicht**, Körpergewicht mit Unterstützung, Zeit, Cardio (Dauer/Distanz/…) | P1★ |
 | EX-04 | **Suchfeld und Favoriten** für Übungen, überall wo Übungen gewählt werden | P1★ |
 | EX-05 | **Maschinen-Varianten:** pro Übung mehrere Geräte (z. B. zwei Butterfly-Maschinen verschiedener Marken). Verlauf, „letztes Mal“-Werte und Vorschläge gelten pro Gerät | P1 |
