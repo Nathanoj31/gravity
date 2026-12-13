@@ -55,7 +55,7 @@ struct MusicBar: View {
                     .foregroundStyle(GravityColor.textPrimary)
                     .padding(.horizontal, GravitySpacing.small)
                     .frame(height: 36)
-                    .background(GravityColor.surfaceElevated, in: .capsule)
+                    .outlineBackground(.capsule)
                     .contentShape(.capsule)
             }
             .buttonStyle(.plain)

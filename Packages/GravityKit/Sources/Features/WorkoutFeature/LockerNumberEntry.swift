@@ -105,9 +105,9 @@ struct LockerNumberPad: View {
                 .font(.gravity(size: 30, weight: .semibold, design: .rounded))
                 .foregroundStyle(isSecondary ? GravityColor.textSecondary : GravityColor.textPrimary)
                 .frame(maxWidth: .infinity, minHeight: 64)
-                .background(
-                    isSecondary ? GravityColor.background : GravityColor.surface,
-                    in: .rect(cornerRadius: GravityRadius.quickAccess, style: .continuous)
+                .outlineBackground(
+                    .rect(cornerRadius: GravityRadius.quickAccess, style: .continuous),
+                    color: isSecondary ? .clear : GravityColor.outline
                 )
                 .contentShape(.rect)
         }

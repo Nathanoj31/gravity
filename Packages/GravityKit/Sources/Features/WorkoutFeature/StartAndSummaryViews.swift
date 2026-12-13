@@ -320,7 +320,7 @@ struct LockerReminder: View {
                 .font(.gravity(size: 26, weight: .semibold))
                 .foregroundStyle(GravityColor.textPrimary)
                 .frame(width: 56, height: 56)
-                .background(GravityColor.surfaceElevated, in: .rect(cornerRadius: GravityRadius.quickAccess, style: .continuous))
+                .outlineBackground(.rect(cornerRadius: GravityRadius.quickAccess, style: .continuous))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 0) {
                 Text("Dein Spind")

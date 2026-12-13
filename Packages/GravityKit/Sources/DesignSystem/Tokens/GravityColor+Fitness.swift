@@ -2,22 +2,22 @@ import SwiftUI
 
 public extension GravityColor.Data {
     /// Puls und Ruhepuls.
-    static var heartRate: Color { Color(hex: 0xEE7E8A) }
+    static var heartRate: Color { Color(hex: 0xFF4D6D) }
     /// Aktive Energie (kcal) aus Apple Health.
-    static var energy: Color { Color(hex: 0xA9CF7A) }
+    static var energy: Color { Color(hex: 0xB8F536) }
     /// Protein aus Apple Health (Ernährung).
-    static var protein: Color { Color(hex: 0xE6C35C) }
+    static var protein: Color { Color(hex: 0xFFD23F) }
     /// Schlaf aus Apple Health.
-    static var sleep: Color { Color(hex: 0x7C83FD) }
+    static var sleep: Color { Color(hex: 0x7C6BFF) }
 
-    /// Pulszonen 1 bis 5: von ruhigem Hellblau bis Rot, wie bei Bevel; gedämpfte Töne passend zur Palette.
+    /// Pulszonen 1 bis 5: von ruhigem Hellblau bis Rot, in der Neon-Palette.
     static var heartRateZones: [Color] {
         [
-            Color(hex: 0xB7CCEB),
-            Color(hex: 0x6686F3),
-            Color(hex: 0x7BC290),
-            Color(hex: 0xF2A842),
-            Color(hex: 0xEA4B46),
+            Color(hex: 0x9FE7FF),
+            Color(hex: 0x5E6BFF),
+            Color(hex: 0x00E08A),
+            Color(hex: 0xFFB800),
+            Color(hex: 0xFF3B3B),
         ]
     }
 }

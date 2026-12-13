@@ -36,7 +36,7 @@ public struct ValueStepper: View {
             .accessibilityHint(Text("Öffnet die Eingabe"))
             stepButton(increase: true)
         }
-        .background(GravityColor.surfaceElevated, in: .rect(cornerRadius: GravityRadius.icon, style: .continuous))
+        .outlineBackground(.rect(cornerRadius: GravityRadius.icon, style: .continuous))
         .sheet(isPresented: $isEditing) {
             ValueEntrySheet(kind: kind, value: value ?? placeholder, onCommit: onChange)
                 .presentationDetents([.height(360)])
@@ -106,7 +106,7 @@ struct ValueEntrySheet: View {
                     .focused($isTextFocused)
                     .multilineTextAlignment(.center)
                     .padding(GravitySpacing.xSmall)
-                    .background(GravityColor.surfaceElevated, in: .rect(cornerRadius: GravityRadius.icon))
+                    .outlineBackground(.rect(cornerRadius: GravityRadius.icon))
             }
             .padding(.horizontal, GravitySpacing.screenHorizontal)
             .navigationTitle(kind.title)

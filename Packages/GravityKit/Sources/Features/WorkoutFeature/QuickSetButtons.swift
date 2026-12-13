@@ -38,7 +38,7 @@ struct QuickSetButtons: View {
                         .minimumScaleFactor(0.7)
                         .frame(maxWidth: .infinity, minHeight: 56)
                         .padding(.horizontal, GravitySpacing.xxSmall)
-                        .background(GravityColor.surfaceElevated, in: .rect(cornerRadius: 14, style: .continuous))
+                        .outlineBackground(.rect(cornerRadius: 14, style: .continuous))
                         .contentShape(.rect)
                     }
                     .buttonStyle(.plain)

@@ -49,6 +49,7 @@ public struct GravityTile<Chart: View>: View {
             Spacer(minLength: GravitySpacing.small)
 
             chart
+                .drawOnAppear()
                 .frame(height: GravityTileMetrics.chartHeight)
                 // Ohne Fläche gibt es keinen Rand, bis zu dem die Linie laufen könnte.
                 .environment(\.tileContentInset, 0)
@@ -80,7 +81,7 @@ public struct GravityTile<Chart: View>: View {
             }
 
             HStack(alignment: .center, spacing: GravitySpacing.xSmall) {
-                Text(value)
+                CountUpText(value)
                     .font(GravityFont.tileValue)
                     .foregroundStyle(GravityColor.textPrimary)
                     .monospacedDigit()

@@ -23,7 +23,7 @@ struct StrengthLevelPanel: View {
                             .monospacedDigit()
                             .padding(.horizontal, 10)
                             .padding(.vertical, 4)
-                            .background(GravityColor.surfaceElevated, in: .capsule)
+                            .outlineBackground(.capsule)
                     }
                     StrengthLevelScale(position: rating.position)
                     Text(nextText(rating))
@@ -152,7 +152,7 @@ struct RelativeChangeLine: View {
                 .foregroundStyle(change >= 0 ? GravityColor.Status.success : GravityColor.Status.warning)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 4)
-                .background(GravityColor.surfaceElevated, in: .capsule)
+                .outlineBackground(.capsule)
             Text("seit \(GravityFormat.day(since))")
                 .font(.gravity(.subheadline))
                 .foregroundStyle(GravityColor.textSecondary)

@@ -148,7 +148,7 @@ public struct ExerciseLibraryView: View {
                 Image(systemName: "plus")
                     .font(.gravity(.title3, weight: .semibold))
                     .frame(width: 48, height: 48)
-                    .background(GravityColor.surfaceElevated, in: .rect(cornerRadius: 13, style: .continuous))
+                    .outlineBackground(.rect(cornerRadius: 13, style: .continuous))
                 Text(query.isEmpty ? String(localized: "Eigene Übung anlegen") : String(localized: "„\(query)“ anlegen"))
                     .font(.gravity(.body, weight: .medium))
                 Spacer(minLength: 0)
@@ -315,7 +315,7 @@ private struct FilterLabel: View {
         .foregroundStyle(isActive ? AnyShapeStyle(TintShapeStyle.tint) : AnyShapeStyle(GravityColor.textPrimary))
         .padding(.horizontal, GravitySpacing.small)
         .frame(height: 38)
-        .background(GravityColor.surfaceElevated, in: .capsule)
+        .outlineBackground(.capsule)
     }
 }
 

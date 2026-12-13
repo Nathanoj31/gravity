@@ -25,7 +25,7 @@ public struct SuggestionChip: View {
             .font(.gravity(.footnote, weight: .semibold))
             .padding(.horizontal, GravitySpacing.small)
             .padding(.vertical, 6)
-            .background(GravityColor.surfaceElevated, in: .capsule)
+            .outlineBackground(.capsule)
         }
         .buttonStyle(.plain)
         .foregroundStyle(GravityColor.textPrimary)
@@ -71,7 +71,7 @@ public struct RIRPicker: View {
                 .font(.gravity(.subheadline, weight: .bold).monospacedDigit())
                 .foregroundStyle(isSelected ? GravityColor.background : GravityColor.textSecondary)
                 .frame(width: 38, height: 32)
-                .background(isSelected ? GravityColor.textPrimary : GravityColor.surfaceElevated, in: .capsule)
+                .selectableOutlineBackground(isSelected, in: .capsule)
                 // Trefferfläche bleibt 44 pt hoch, auch wenn die Kapsel kleiner aussieht.
                 .frame(height: 44)
                 .contentShape(.rect)

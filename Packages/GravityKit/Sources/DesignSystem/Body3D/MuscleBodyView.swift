@@ -265,9 +265,9 @@ private struct BodySceneRepresentable: UIViewRepresentable {
 #Preview {
     MuscleBodyView { muscle in
         switch muscle {
-        case .chest, .frontDelts: GravityColor.recovery(percent: 15)
-        case .quads, .triceps: GravityColor.recovery(percent: 55)
-        default: GravityColor.recovery(percent: 100)
+        case .chest, .frontDelts: GravityColor.bodyModelRecovery(percent: 15)
+        case .quads, .triceps: GravityColor.bodyModelRecovery(percent: 55)
+        default: GravityColor.bodyModelRecovery(percent: 100)
         }
     }
     .frame(height: 420)

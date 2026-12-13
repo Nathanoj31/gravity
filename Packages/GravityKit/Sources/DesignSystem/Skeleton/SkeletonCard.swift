@@ -25,7 +25,7 @@ public struct SkeletonCard: View {
             }
         }
         .padding(GravitySpacing.medium)
-        .background(GravityColor.surface.opacity(0.55), in: .rect(cornerRadius: GravityRadius.tile, style: .continuous))
+        .panelSurface()
         .accessibilityHidden(true)
     }
 }

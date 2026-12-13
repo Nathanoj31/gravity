@@ -95,6 +95,7 @@ public struct DetailChart: View {
                 }
             }
             .chartLegend(.hidden)
+            .drawOnAppear()
             .chartXSelection(value: $selectedDate)
             .modifier(DomainModifier(domain: domain))
             .modifier(ValueDomainModifier(domain: valueDomain))
@@ -184,7 +185,8 @@ public struct DetailChart: View {
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
-        .background(GravityColor.surfaceElevated, in: .rect(cornerRadius: 10, style: .continuous))
+        .background(GravityColor.background, in: .rect(cornerRadius: 10, style: .continuous))
+        .outlineBackground(.rect(cornerRadius: 10, style: .continuous))
     }
 
     /// Der Punkt, der dem angetippten Datum am nächsten liegt.

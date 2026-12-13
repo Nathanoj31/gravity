@@ -92,7 +92,7 @@ struct GtGProvider: TimelineProvider {
 enum GtGWidgetColor {
     /// `GravityColor.Data.strength`
     static let progress = WidgetColor.strength
-    static let track = Color(red: 62 / 255, green: 64 / 255, blue: 72 / 255)
+    static let track = WidgetColor.surface
 
     static func tint(_ state: GtGDayState) -> Color {
         state.isComplete ? WidgetColor.success : progress
@@ -111,17 +111,17 @@ struct GtGWidgetContainer<Content: View>: View {
             } else {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("GtG")
-                        .font(.caption.weight(.semibold))
+                        .font(.widget(.caption, weight: .semibold))
                         .foregroundStyle(WidgetColor.secondary)
                     Spacer(minLength: 0)
                     Text(entry.state == nil ? "Öffne Gravity einmal, dann zählst du hier." : "GtG ist in den Einstellungen aus.")
-                        .font(.footnote.weight(.medium))
+                        .font(.widget(.footnote, weight: .medium))
                         .foregroundStyle(.white)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
             }
         }
-        .containerBackground(WidgetColor.background, for: .widget)
+        .gravityWidgetBackground()
         .widgetURL(URL(string: "gravity://home"))
     }
 }
@@ -136,27 +136,27 @@ struct GtGPlusButton: View {
     var body: some View {
         Button(intent: LogGtGSetIntent()) {
             Text(title)
-                .font(.subheadline.weight(.bold))
+                .font(.widget(.subheadline, weight: .bold))
                 .foregroundStyle(.white)
                 .frame(maxWidth: isCircle ? height : .infinity)
                 .frame(width: isCircle ? height : nil, height: height)
-                .background(state.isComplete ? WidgetColor.surface : WidgetColor.accent, in: .capsule)
+                .widgetButtonBackground(isProminent: !state.isComplete, in: .capsule)
         }
         .buttonStyle(.plain)
     }
 }
 
-/// Graue „−“-Taste zum Zurücknehmen des letzten Satzes.
+/// Kontur-„−“-Taste zum Zurücknehmen des letzten Satzes.
 struct GtGMinusButton: View {
     var size: CGFloat = 38
 
     var body: some View {
         Button(intent: UndoGtGSetIntent()) {
             Image(systemName: "minus")
-                .font(.subheadline.weight(.bold))
+                .font(.widget(.subheadline, weight: .bold))
                 .foregroundStyle(.white)
                 .frame(width: size, height: size)
-                .background(WidgetColor.surface, in: .circle)
+                .widgetButtonBackground(isProminent: false, in: .circle)
         }
         .buttonStyle(.plain)
     }
@@ -169,9 +169,9 @@ struct GtGCountText: View {
 
     var body: some View {
         let done = Text("\(state.done)").foregroundStyle(state.isComplete ? WidgetColor.success : .white)
-        let target = Text("/\(state.target)").font(.system(size: size * 0.6, weight: .semibold)).foregroundStyle(WidgetColor.tertiary)
+        let target = Text("/\(state.target)").font(.widget(size: size * 0.6, weight: .semibold)).foregroundStyle(WidgetColor.tertiary)
         Text("\(done)\(target)")
-            .font(.system(size: size, weight: .bold))
+            .font(.widget(size: size, weight: .bold))
             .monospacedDigit()
             .contentTransition(.numericText())
             .lineLimit(1)
@@ -209,7 +209,7 @@ struct GtGDots: View {
                     dot(index)
                     if showsTimes {
                         Text(index < state.done ? state.setTimes[index].formatted(.dateTime.hour().minute()) : "–")
-                            .font(.system(size: 10, weight: .medium))
+                            .font(.widget(size: 10, weight: .medium))
                             .monospacedDigit()
                             .foregroundStyle(WidgetColor.tertiary)
                             .fixedSize()
@@ -278,7 +278,7 @@ struct GtGDayLine: View {
                             .overlay(Circle().strokeBorder(isDone ? GtGWidgetColor.tint(state) : .white.opacity(0.5), lineWidth: 2))
                             .frame(width: dotSize, height: dotSize)
                         Text(time.formatted(.dateTime.hour().minute()))
-                            .font(.system(size: 10, weight: .semibold))
+                            .font(.widget(size: 10, weight: .semibold))
                             .monospacedDigit()
                             .foregroundStyle(isDone ? WidgetColor.secondary : .white)
                             .fixedSize()
@@ -314,18 +314,18 @@ struct GtGCounterView: View {
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 0) {
                         Text("GtG · \(state.exerciseName)")
-                            .font(.caption.weight(.semibold))
+                            .font(.widget(.caption, weight: .semibold))
                             .foregroundStyle(WidgetColor.secondary)
                             .lineLimit(1)
                         HStack(alignment: .lastTextBaseline, spacing: 6) {
                             GtGCountText(state: state, size: 40)
-                            Text("Sätze").font(.subheadline.weight(.semibold)).foregroundStyle(WidgetColor.secondary)
+                            Text("Sätze").font(.widget(.subheadline, weight: .semibold)).foregroundStyle(WidgetColor.secondary)
                         }
                     }
                     Spacer()
                     VStack(alignment: .trailing, spacing: 0) {
-                        Text("\(state.totalReps)").font(.title3.bold()).monospacedDigit().foregroundStyle(.white)
-                        Text("von \(state.targetReps) Wdh.").font(.caption2).foregroundStyle(WidgetColor.tertiary)
+                        Text("\(state.totalReps)").font(.widget(.title3, weight: .bold)).monospacedDigit().foregroundStyle(.white)
+                        Text("von \(state.targetReps) Wdh.").font(.widget(.caption2)).foregroundStyle(WidgetColor.tertiary)
                     }
                 }
                 GtGSegments(state: state, height: 7)
@@ -337,7 +337,7 @@ struct GtGCounterView: View {
         } else {
             VStack(alignment: .leading, spacing: 0) {
                 Text("\(state.exerciseName) · \(state.repsPerSet) Wdh.")
-                    .font(.caption.weight(.semibold))
+                    .font(.widget(.caption, weight: .semibold))
                     .foregroundStyle(WidgetColor.secondary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
@@ -366,16 +366,16 @@ struct GtGRingView: View {
                 GtGRing(state: state, lineWidth: 12) {
                     VStack(spacing: 0) {
                         GtGCountText(state: state, size: 28)
-                        Text("Sätze").font(.caption2).foregroundStyle(WidgetColor.secondary)
+                        Text("Sätze").font(.widget(.caption2)).foregroundStyle(WidgetColor.secondary)
                     }
                 }
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(state.exerciseName).font(.headline).foregroundStyle(.white).lineLimit(1)
+                    Text(state.exerciseName).font(.widget(.headline)).foregroundStyle(.white).lineLimit(1)
                     Text("\(state.repsPerSet) Wdh. je Satz · \(state.totalReps) von \(state.targetReps)")
-                        .font(.caption).foregroundStyle(WidgetColor.secondary).lineLimit(1)
+                        .font(.widget(.caption)).foregroundStyle(WidgetColor.secondary).lineLimit(1)
                     if let last = state.setTimes.last {
                         Text("Zuletzt \(last.formatted(.dateTime.hour().minute()))")
-                            .font(.caption).foregroundStyle(WidgetColor.tertiary)
+                            .font(.widget(.caption)).foregroundStyle(WidgetColor.tertiary)
                     }
                     Spacer(minLength: 0)
                     GtGPlusButton(state: state, title: "+1 Satz")
@@ -384,7 +384,7 @@ struct GtGRingView: View {
         } else {
             VStack(spacing: 6) {
                 Text("GtG · \(state.exerciseName)")
-                    .font(.caption.weight(.semibold))
+                    .font(.widget(.caption, weight: .semibold))
                     .foregroundStyle(WidgetColor.secondary)
                     .lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -392,7 +392,7 @@ struct GtGRingView: View {
                     GtGPlusButton(state: state, height: 54, isCircle: true)
                 }
                 Text("\(state.done) / \(state.target) Sätze · \(state.repsPerSet) Wdh.")
-                    .font(.caption2)
+                    .font(.widget(.caption2))
                     .monospacedDigit()
                     .foregroundStyle(WidgetColor.secondary)
                     .lineLimit(1)
@@ -412,8 +412,8 @@ struct GtGDotsView: View {
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
                     VStack(alignment: .leading, spacing: 0) {
-                        Text("GtG heute").font(.caption.weight(.semibold)).foregroundStyle(WidgetColor.secondary)
-                        Text("\(state.exerciseName) · \(state.repsPerSet) Wdh.").font(.headline).foregroundStyle(.white).lineLimit(1)
+                        Text("GtG heute").font(.widget(.caption, weight: .semibold)).foregroundStyle(WidgetColor.secondary)
+                        Text("\(state.exerciseName) · \(state.repsPerSet) Wdh.").font(.widget(.headline)).foregroundStyle(.white).lineLimit(1)
                     }
                     Spacer()
                     GtGCountText(state: state, size: 22)
@@ -424,9 +424,9 @@ struct GtGDotsView: View {
             }
         } else {
             VStack(alignment: .leading, spacing: 2) {
-                Text("GtG heute").font(.caption.weight(.semibold)).foregroundStyle(WidgetColor.secondary)
-                Text(state.exerciseName).font(.headline).foregroundStyle(.white).lineLimit(1)
-                Text("\(state.repsPerSet) Wdh.").font(.caption).foregroundStyle(WidgetColor.secondary)
+                Text("GtG heute").font(.widget(.caption, weight: .semibold)).foregroundStyle(WidgetColor.secondary)
+                Text(state.exerciseName).font(.widget(.headline)).foregroundStyle(.white).lineLimit(1)
+                Text("\(state.repsPerSet) Wdh.").font(.widget(.caption)).foregroundStyle(WidgetColor.secondary)
                 Spacer(minLength: 0)
                 GtGDots(state: state, size: state.target > 6 ? 12 : 17, spacing: state.target > 6 ? 4 : 7)
                 Spacer(minLength: 0)
@@ -448,26 +448,26 @@ struct GtGTimelineView: View {
                 HStack {
                     VStack(alignment: .leading, spacing: 0) {
                         Text("GtG · \(state.exerciseName) × \(state.repsPerSet)")
-                            .font(.caption.weight(.semibold)).foregroundStyle(WidgetColor.secondary).lineLimit(1)
+                            .font(.widget(.caption, weight: .semibold)).foregroundStyle(WidgetColor.secondary).lineLimit(1)
                         Text("\(state.done) von \(GtGFormat.sets(state.target))")
-                            .font(.headline).monospacedDigit().foregroundStyle(.white)
+                            .font(.widget(.headline)).monospacedDigit().foregroundStyle(.white)
                     }
                     Spacer()
                     GtGPlusButton(state: state, height: 44, isCircle: true)
                 }
                 Spacer(minLength: 0)
                 GtGDayLine(state: state, now: .now)
-                Text(footer).font(.caption2).foregroundStyle(WidgetColor.tertiary).lineLimit(1)
+                Text(footer).font(.widget(.caption2)).foregroundStyle(WidgetColor.tertiary).lineLimit(1)
             }
         } else {
             VStack(alignment: .leading, spacing: 2) {
                 HStack {
-                    Text("GtG").font(.caption.weight(.semibold)).foregroundStyle(WidgetColor.secondary)
+                    Text("GtG").font(.widget(.caption, weight: .semibold)).foregroundStyle(WidgetColor.secondary)
                     Spacer()
-                    Text("\(state.done)/\(state.target)").font(.subheadline.bold()).monospacedDigit().foregroundStyle(.white)
+                    Text("\(state.done)/\(state.target)").font(.widget(.subheadline, weight: .bold)).monospacedDigit().foregroundStyle(.white)
                 }
-                Text(state.exerciseName).font(.headline).foregroundStyle(.white).lineLimit(1)
-                Text(nextText).font(.caption).foregroundStyle(WidgetColor.secondary).lineLimit(1)
+                Text(state.exerciseName).font(.widget(.headline)).foregroundStyle(.white).lineLimit(1)
+                Text(nextText).font(.widget(.caption)).foregroundStyle(WidgetColor.secondary).lineLimit(1)
                 Spacer(minLength: 0)
                 HStack(alignment: .bottom) {
                     GtGDots(state: state, size: 10, spacing: 4)

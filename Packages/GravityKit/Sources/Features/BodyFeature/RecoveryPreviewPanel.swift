@@ -19,7 +19,7 @@ struct RecoveryPreviewPanel: View {
             NavigationLink(value: BodyRoute.muscles(.recovery)) {
                 HStack(spacing: GravitySpacing.medium) {
                     MuscleBodyView(facing: strained.first?.visibleSide ?? .front, isInteractive: false) {
-                        GravityColor.recovery(percent: status[$0]?.percent ?? 100)
+                        GravityColor.bodyModelRecovery(percent: status[$0]?.percent ?? 100)
                     }
                     .frame(width: 80, height: 150)
 

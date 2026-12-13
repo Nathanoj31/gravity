@@ -80,7 +80,7 @@ struct ReminderDetailView: View {
                         .foregroundStyle(GravityColor.textPrimary)
                         .padding(.horizontal, GravitySpacing.small)
                         .frame(minHeight: 40)
-                        .background(GravityColor.surfaceElevated, in: .rect(cornerRadius: 10, style: .continuous))
+                        .outlineBackground(.rect(cornerRadius: 10, style: .continuous))
                         .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
@@ -95,7 +95,7 @@ struct ReminderDetailView: View {
                         .font(.gravity(.headline))
                         .foregroundStyle(GravityColor.textPrimary)
                         .frame(width: 40, height: 40)
-                        .background(GravityColor.surfaceElevated, in: .circle)
+                        .outlineBackground(.circle)
                         .contentShape(.circle)
                 }
                 .buttonStyle(.plain)

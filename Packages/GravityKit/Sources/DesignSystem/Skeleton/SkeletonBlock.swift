@@ -1,10 +1,10 @@
 import SwiftUI
 
-/// Grauer Platzhalter für Text, Zahlen oder Bilder, solange Daten laden.
+/// Heller Platzhalter-Strich für Text, Zahlen oder Bilder, solange Daten laden.
 /// Grundbaustein aller Skeletons (docs/design-system.md, Abschnitt „Laden und Skeletons“).
 public struct SkeletonBlock: View {
     /// Füllung aller Platzhalter: hebt sich leicht von Hintergrund und Panel ab.
-    public static var fill: Color { .white.opacity(0.06) }
+    public static var fill: Color { .white.opacity(0.1) }
 
     private let width: CGFloat?
     private let height: CGFloat
@@ -48,7 +48,7 @@ public struct SkeletonCircle: View {
 // MARK: - Schimmer
 
 public extension View {
-    /// Lässt einen hellen Streifen über die Platzhalter laufen, damit man sieht, dass etwas lädt.
+    /// Lässt die Platzhalter sanft pulsieren, damit man sieht, dass etwas lädt.
     /// Bei „Bewegung reduzieren“ bleibt es ruhig.
     func skeletonShimmer(isActive: Bool = true) -> some View {
         modifier(SkeletonShimmer(isActive: isActive))
@@ -67,29 +67,18 @@ private struct SkeletonShimmer: ViewModifier {
     let isActive: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    /// Dauer eines Atemzugs der Platzhalter in Sekunden.
+    private static let period = 1.4
+
     @ViewBuilder
     func body(content: Content) -> some View {
         if isActive && !reduceMotion {
-            content
-                .overlay {
-                    TimelineView(.animation) { timeline in
-                        let period = 1.4
-                        let phase = CGFloat(timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: period) / period)
-                        GeometryReader { proxy in
-                            let width = proxy.size.width
-                            LinearGradient(
-                                colors: [.clear, .white.opacity(0.07), .clear],
-                                startPoint: .leading,
-                                endPoint: .trailing
-                            )
-                            .frame(width: width * 0.6)
-                            .offset(x: -width * 0.6 + phase * width * 1.6)
-                        }
-                    }
-                    .mask { content }
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
-                }
+            // Platzhalter pulsieren ruhig (Runde 5, Wahl 6B), statt dass ein Streifen darüberläuft.
+            TimelineView(.animation) { timeline in
+                let time = timeline.date.timeIntervalSinceReferenceDate
+                let wave = 0.5 + 0.5 * sin(time * 2 * .pi / Self.period)
+                content.opacity(0.45 + 0.55 * wave)
+            }
         } else {
             content
         }

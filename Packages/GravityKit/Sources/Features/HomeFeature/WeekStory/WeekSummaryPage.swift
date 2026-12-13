@@ -59,8 +59,8 @@ struct WeekShareCard: View {
             HStack(spacing: 10) {
                 GravityLogo(color: .white).frame(width: 34, height: 34)
                 VStack(alignment: .leading, spacing: 0) {
-                    Text("GRAVITY WOCHE").font(.gravity(size: 12, weight: .heavy).width(.expanded)).opacity(0.85)
-                    Text(WeekStoryText.weekTitle(review)).font(.gravity(size: 28, weight: .black).width(.condensed))
+                    Text("GRAVITY WOCHE").font(.gravity(size: 12, weight: .heavy)).opacity(0.85)
+                    Text(WeekStoryText.weekTitle(review)).font(.gravity(size: 28, weight: .black))
                 }
                 Spacer()
                 if review.isGoalReached {
@@ -68,13 +68,13 @@ struct WeekShareCard: View {
                 }
             }
             Text(WeekStoryText.dateRange(review))
-                .font(.gravity(size: 34, weight: .black).width(.condensed))
+                .font(.gravity(size: 34, weight: .black))
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
             grid
             if let record = review.records.first {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("BESTLEISTUNG").font(.gravity(size: 11, weight: .heavy).width(.expanded)).opacity(0.75)
+                    Text("BESTLEISTUNG").font(.gravity(size: 11, weight: .heavy)).opacity(0.75)
                     Text(record.exercise)
                         .font(.gravity(size: 16, weight: .bold))
                         .lineLimit(1)
@@ -122,7 +122,7 @@ struct WeekShareCard: View {
     private func stat(_ value: String, _ label: String) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(value)
-                .font(.gravity(size: 26, weight: .black).width(.condensed))
+                .font(.gravity(size: 26, weight: .black))
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
             Text(label)

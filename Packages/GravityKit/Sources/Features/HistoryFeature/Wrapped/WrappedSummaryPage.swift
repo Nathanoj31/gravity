@@ -57,9 +57,9 @@ struct WrappedShareCard: View {
             HStack(spacing: 10) {
                 GravityLogo(color: .white).frame(width: 34, height: 34)
                 VStack(alignment: .leading, spacing: 0) {
-                    Text("GRAVITY WRAPPED").font(.gravity(size: 12, weight: .heavy).width(.expanded)).opacity(0.85)
+                    Text("GRAVITY WRAPPED").font(.gravity(size: 12, weight: .heavy)).opacity(0.85)
                     Text(WrappedText.periodTitle(review))
-                        .font(.gravity(size: 28, weight: .black).width(.condensed))
+                        .font(.gravity(size: 28, weight: .black))
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
                 }
@@ -67,13 +67,13 @@ struct WrappedShareCard: View {
                 Text(persona.emoji).font(.gravity(size: 34))
             }
             Text(persona.title)
-                .font(.gravity(size: 34, weight: .black).width(.condensed))
+                .font(.gravity(size: 34, weight: .black))
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
             grid
             if !review.topExercises.isEmpty {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("TOP-ÜBUNGEN").font(.gravity(size: 11, weight: .heavy).width(.expanded)).opacity(0.75)
+                    Text("TOP-ÜBUNGEN").font(.gravity(size: 11, weight: .heavy)).opacity(0.75)
                     ForEach(Array(review.topExercises.prefix(3).enumerated()), id: \.offset) { index, exercise in
                         Text("\(index + 1)  \(exercise.name)")
                             .font(.gravity(size: 16, weight: .bold))
@@ -118,7 +118,7 @@ struct WrappedShareCard: View {
     private func stat(_ value: String, _ label: String) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(value)
-                .font(.gravity(size: 26, weight: .black).width(.condensed))
+                .font(.gravity(size: 26, weight: .black))
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
             Text(label)

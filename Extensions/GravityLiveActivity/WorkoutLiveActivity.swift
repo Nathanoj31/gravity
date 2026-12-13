@@ -4,17 +4,6 @@ import LiveActivityService
 import SwiftUI
 import WidgetKit
 
-/// Farben wie im DesignSystem; die Extension bindet das DesignSystem bewusst nicht ein, damit sie klein bleibt.
-enum ActivityColor {
-    static let accent = Color(red: 1, green: 48 / 255, blue: 48 / 255)
-    static let heart = Color(red: 1, green: 55 / 255, blue: 95 / 255)
-    static let secondary = Color.white.opacity(0.62)
-    static let tertiary = Color.white.opacity(0.38)
-    static let muted = Color.white.opacity(0.18)
-    static let button = Color.white.opacity(0.14)
-    static let background = Color(red: 31 / 255, green: 32 / 255, blue: 36 / 255)
-}
-
 /// Live Activity auf dem Sperrbildschirm und in der Dynamic Island (SY-01, SY-02).
 ///
 /// Sperrbildschirm: Kopfzeile mit Übung, Puls und Dauer, darunter groß die Werte des nächsten Satzes
@@ -66,6 +55,7 @@ private struct LockScreenView: View {
         }
         .foregroundStyle(.white)
         .padding(14)
+        .background { WidgetBackdrop(inset: 8) }
     }
 }
 
@@ -97,7 +87,7 @@ private struct TopRow: View {
                 .multilineTextAlignment(.trailing)
                 .frame(width: 64, alignment: .trailing)
         }
-        .font(.subheadline.weight(.semibold))
+        .font(.widget(.subheadline, weight: .semibold))
         .foregroundStyle(ActivityColor.secondary)
     }
 }
@@ -110,18 +100,18 @@ private struct MainStatus: View {
         HStack(alignment: .lastTextBaseline, spacing: 12) {
             if let rest = state.restInterval() {
                 Text(timerInterval: rest, countsDown: true)
-                    .font(.system(size: 34, weight: .bold, design: .rounded))
+                    .font(.widget(size: 34, weight: .bold))
                     .monospacedDigit()
                     .foregroundStyle(ActivityColor.accent)
                     .lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .trailing, spacing: 1) {
                     Text("Danach \(state.setLabel)")
-                        .font(.caption.weight(.semibold))
+                        .font(.widget(.caption, weight: .semibold))
                         .foregroundStyle(ActivityColor.tertiary)
                     if let values = state.nextSet {
                         Text(values)
-                            .font(.subheadline.weight(.semibold))
+                            .font(.widget(.subheadline, weight: .semibold))
                             .foregroundStyle(ActivityColor.secondary)
                     }
                 }
@@ -133,7 +123,7 @@ private struct MainStatus: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if state.nextSet != nil {
                     Text(state.setLabel)
-                        .font(.subheadline.weight(.semibold))
+                        .font(.widget(.subheadline, weight: .semibold))
                         .foregroundStyle(ActivityColor.secondary)
                         .lineLimit(1)
                         .fixedSize()
@@ -150,7 +140,7 @@ private struct SetValuesText: View {
 
     var body: some View {
         Text(state.nextSet ?? state.setLabel)
-            .font(.system(size: state.nextSet == nil ? size * 0.7 : size, weight: .bold, design: .rounded))
+            .font(.widget(size: state.nextSet == nil ? size * 0.7 : size, weight: .bold))
             .monospacedDigit()
             .lineLimit(1)
             .minimumScaleFactor(0.6)
@@ -191,14 +181,14 @@ private struct ActionButtons: View {
             if state.restInterval() != nil {
                 Button(intent: ExtendRestIntent()) {
                     Text("+15 s")
-                        .font(.subheadline.weight(.bold).monospacedDigit())
+                        .font(.widget(.subheadline, weight: .bold).monospacedDigit())
                         .frame(width: 76, height: height)
-                        .background(ActivityColor.button, in: .capsule)
+                        .widgetButtonBackground(isProminent: false, in: .capsule)
                 }
                 .accessibilityLabel("Pause um 15 Sekunden verlängern")
                 Button(intent: SkipRestIntent()) {
                     Label("Überspringen", systemImage: "forward.end.fill")
-                        .font(.subheadline.weight(.bold))
+                        .font(.widget(.subheadline, weight: .bold))
                         .foregroundStyle(.black)
                         .frame(maxWidth: .infinity)
                         .frame(height: height)
@@ -210,22 +200,22 @@ private struct ActionButtons: View {
                 if state.nextSet != nil {
                     Button(intent: AdjustRepsIntent(delta: -1)) {
                         Text("−1")
-                            .font(.headline.weight(.bold).monospacedDigit())
+                            .font(.widget(.headline, weight: .bold).monospacedDigit())
                             .frame(width: 64, height: height)
-                            .background(ActivityColor.button, in: .capsule)
+                            .widgetButtonBackground(isProminent: false, in: .capsule)
                     }
                     .accessibilityLabel("Eine Wiederholung weniger")
                     Button(intent: AdjustRepsIntent(delta: 1)) {
                         Text("+1")
-                            .font(.headline.weight(.bold).monospacedDigit())
+                            .font(.widget(.headline, weight: .bold).monospacedDigit())
                             .frame(width: 64, height: height)
-                            .background(ActivityColor.button, in: .capsule)
+                            .widgetButtonBackground(isProminent: false, in: .capsule)
                     }
                     .accessibilityLabel("Eine Wiederholung mehr")
                 }
                 Button(intent: CompleteSetIntent()) {
                     Label("Erledigt", systemImage: "checkmark")
-                        .font(.subheadline.weight(.bold))
+                        .font(.widget(.subheadline, weight: .bold))
                         .foregroundStyle(.black)
                         .frame(maxWidth: .infinity)
                         .frame(height: height)
@@ -257,7 +247,7 @@ private struct HeartRateLabel: View {
                 .monospacedDigit()
             // Einheit dazu, damit die Zahl allein nicht rätselhaft ist.
             Text("bpm")
-                .font(.caption2.weight(.semibold))
+                .font(.widget(.caption2, weight: .semibold))
                 .foregroundStyle(.white.opacity(0.6))
         }
         .accessibilityLabel(Text("Puls \(value) Schläge pro Minute"))
@@ -268,7 +258,7 @@ private struct HeartRateLabel: View {
 private struct CompactLabelStyle: LabelStyle {
     func makeBody(configuration: Configuration) -> some View {
         HStack(spacing: 3) {
-            configuration.icon.font(.caption2)
+            configuration.icon.font(.widget(.caption2))
             configuration.title
         }
     }
@@ -282,11 +272,11 @@ private struct ExpandedLeading: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(state.restInterval() == nil ? state.exerciseName : String(localized: "Pause"))
-                .font(.headline)
+                .font(.widget(.headline))
                 .lineLimit(1)
             Text(state.restInterval() == nil ? state.setLabel : String(localized: "Danach: \(state.exerciseName)"))
                 .monospacedDigit()
-                .font(.caption.weight(.medium))
+                .font(.widget(.caption, weight: .medium))
                 .foregroundStyle(ActivityColor.secondary)
                 .lineLimit(1)
         }
@@ -303,15 +293,15 @@ private struct ExpandedTrailing: View {
         VStack(alignment: .trailing, spacing: 2) {
             if let rest = state.restInterval() {
                 Text(timerInterval: rest, countsDown: true)
-                    .font(.system(.title2, design: .rounded).weight(.bold))
+                    .font(.widget(.title2, weight: .bold))
                     .foregroundStyle(ActivityColor.accent)
             } else {
                 Text(timerInterval: attributes.startedAt...Date.distantFuture, countsDown: false)
-                    .font(.system(.title3, design: .rounded).weight(.semibold))
+                    .font(.widget(.title3, weight: .semibold))
             }
             if let heartRate = state.heartRate {
                 HeartRateLabel(value: heartRate)
-                    .font(.caption.weight(.semibold))
+                    .font(.widget(.caption, weight: .semibold))
             }
         }
         .monospacedDigit()
@@ -332,7 +322,7 @@ private struct ExpandedBottom: View {
                 SetValuesText(state: state, size: 28)
             } else if let values = state.nextSet {
                 Text(values)
-                    .font(.headline)
+                    .font(.widget(.headline))
                     .monospacedDigit()
                     .foregroundStyle(ActivityColor.secondary)
                     .lineLimit(1)
@@ -352,7 +342,7 @@ private struct CompactLeading: View {
     var body: some View {
         if let values = CompactValues.make(state.nextSet ?? state.nextExerciseSet) {
             Text(values)
-                .font(.system(.subheadline, design: .rounded).weight(.semibold))
+                .font(.widget(.subheadline, weight: .semibold))
                 .monospacedDigit()
                 .foregroundStyle(.white)
                 .lineLimit(1)
@@ -383,7 +373,7 @@ private struct CompactTrailing: View {
                     .foregroundStyle(.white)
             }
         }
-        .font(.system(.subheadline, design: .rounded).weight(.semibold))
+        .font(.widget(.subheadline, weight: .semibold))
         .monospacedDigit()
         .multilineTextAlignment(.trailing)
         .frame(width: 50, alignment: .trailing)

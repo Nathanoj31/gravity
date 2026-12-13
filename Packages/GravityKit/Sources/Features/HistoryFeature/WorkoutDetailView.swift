@@ -167,7 +167,7 @@ private struct WorkoutDetailHeader: View {
                         .foregroundStyle(color)
                         .padding(.horizontal, GravitySpacing.small)
                         .padding(.vertical, 5)
-                        .background(GravityColor.surfaceElevated, in: .capsule)
+                        .outlineBackground(.capsule)
                         .padding(.top, GravitySpacing.xSmall)
                 }
             }

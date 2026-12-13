@@ -106,7 +106,7 @@ struct IntervalTimerView: View {
                                 .foregroundStyle(isSelected ? GravityColor.background : GravityColor.textPrimary)
                                 .padding(.horizontal, GravitySpacing.small)
                                 .frame(height: 40)
-                                .background(isSelected ? GravityColor.textPrimary : GravityColor.surfaceElevated, in: .capsule)
+                                .selectableOutlineBackground(isSelected, in: .capsule)
                         }
                         .buttonStyle(.plain)
                     }

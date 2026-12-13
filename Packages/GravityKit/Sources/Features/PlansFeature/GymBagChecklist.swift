@@ -86,7 +86,7 @@ struct GymBagChecklist: View {
                 .lineLimit(1)
                 .padding(.horizontal, GravitySpacing.small)
                 .padding(.vertical, 7)
-                .background(GravityColor.surfaceElevated.opacity(isPacked ? 0.5 : 1), in: .capsule)
+                .outlineBackground(.capsule)
         }
         .buttonStyle(.plain)
         .accessibilityValue(isPacked ? "gepackt" : "offen")

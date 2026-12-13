@@ -89,7 +89,7 @@ struct HoldTimerView: View {
                 .font(.gravity(.body, weight: .semibold))
                 .foregroundStyle(GravityColor.textPrimary)
                 .frame(width: 44, height: 44)
-                .background(GravityColor.surfaceElevated, in: .circle)
+                .outlineBackground(.circle)
         }
         .buttonStyle(.plain)
         .padding(GravitySpacing.medium)

@@ -129,7 +129,7 @@ struct SetTechniqueChips: View {
             .foregroundStyle(GravityColor.textSecondary)
             .padding(.horizontal, GravitySpacing.small)
             .padding(.vertical, 5)
-            .background(GravityColor.surfaceElevated, in: .capsule)
+            .outlineBackground(.capsule)
         }
         .buttonStyle(.plain)
     }

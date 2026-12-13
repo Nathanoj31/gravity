@@ -115,7 +115,7 @@ struct SetKeypadSheet: View {
                     .foregroundStyle(GravityColor.textSecondary)
                     .padding(.horizontal, GravitySpacing.small)
                     .padding(.vertical, 7)
-                    .background(GravityColor.surfaceElevated, in: .capsule)
+                    .outlineBackground(.capsule)
                     .contentShape(.capsule)
             }
             .buttonStyle(.plain)
@@ -144,7 +144,7 @@ struct SetKeypadSheet: View {
                     .minimumScaleFactor(0.5)
             }
             .frame(maxWidth: .infinity, minHeight: 72)
-            .background(GravityColor.surfaceElevated, in: .rect(cornerRadius: 16, style: .continuous))
+            .outlineBackground(.rect(cornerRadius: 16, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: 16, style: .continuous)
                     .strokeBorder(isSelected ? GravityColor.textPrimary : .clear, lineWidth: 2)
@@ -170,7 +170,7 @@ struct SetKeypadSheet: View {
                     .font(.gravity(.title2, weight: .medium, design: .rounded))
                     .foregroundStyle(key.isEmpty ? .clear : GravityColor.textPrimary)
                     .frame(maxWidth: .infinity, minHeight: 50)
-                    .background(key.isEmpty ? Color.clear : GravityColor.surface, in: .rect(cornerRadius: 12, style: .continuous))
+                    .outlineBackground(.rect(cornerRadius: 12, style: .continuous), color: key.isEmpty ? .clear : GravityColor.outline)
                     .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
@@ -222,7 +222,7 @@ struct SetKeypadSheet: View {
                 .font(.gravity(.headline))
                 .foregroundStyle(GravityColor.textPrimary)
                 .frame(width: 52, height: 52)
-                .background(GravityColor.surfaceElevated, in: .circle)
+                .outlineBackground(.circle)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(increase ? Text("Eine Stufe mehr") : Text("Eine Stufe weniger"))

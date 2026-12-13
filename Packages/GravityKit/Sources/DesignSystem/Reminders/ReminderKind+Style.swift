@@ -38,7 +38,7 @@ public struct WeekdayCircles: View {
                         .font(.gravity(.subheadline, weight: .bold))
                         .foregroundStyle(isOn ? GravityColor.background : GravityColor.textTertiary)
                         .frame(width: 38, height: 38)
-                        .background(isOn ? GravityColor.textPrimary : GravityColor.surfaceElevated, in: .circle)
+                        .selectableOutlineBackground(isOn, in: .circle)
                         .contentShape(.circle)
                 }
                 .buttonStyle(.plain)

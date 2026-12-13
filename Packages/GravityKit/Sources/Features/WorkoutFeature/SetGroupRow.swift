@@ -260,7 +260,7 @@ struct SetGroupRow: View {
                     .foregroundStyle(GravityColor.textSecondary)
                     .padding(.horizontal, GravitySpacing.small)
                     .padding(.vertical, 5)
-                    .background(GravityColor.surfaceElevated, in: .capsule)
+                    .outlineBackground(.capsule)
             }
             .buttonStyle(.plain)
             .padding(.leading, 44)
@@ -444,7 +444,7 @@ struct RIRChip: View {
                 .foregroundStyle(GravityColor.textSecondary)
                 .padding(.horizontal, GravitySpacing.small)
                 .padding(.vertical, 5)
-                .background(GravityColor.surfaceElevated, in: .capsule)
+                .outlineBackground(.capsule)
         }
         .accessibilityLabel(Text("RIR \(value), ändern"))
     }

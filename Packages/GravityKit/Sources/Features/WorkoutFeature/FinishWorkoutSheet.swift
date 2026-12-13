@@ -49,7 +49,7 @@ struct FinishWorkoutSheet: View {
                 .font(.gravity(.title2, weight: .semibold))
                 .foregroundStyle(GravityColor.textPrimary)
                 .frame(width: 56, height: 56)
-                .background(GravityColor.surfaceElevated, in: .circle)
+                .outlineBackground(.circle)
                 .accessibilityHidden(true)
             Text("Training fertigstellen?")
                 .font(.gravity(.title2, weight: .bold))
@@ -115,7 +115,7 @@ struct FinishWorkoutSheet: View {
         }
         .padding(.horizontal, GravitySpacing.medium)
         .frame(minHeight: 48)
-        .background(GravityColor.surfaceElevated, in: .rect(cornerRadius: GravityRadius.icon, style: .continuous))
+        .outlineBackground(.rect(cornerRadius: GravityRadius.icon, style: .continuous))
     }
 
     private var actions: some View {
