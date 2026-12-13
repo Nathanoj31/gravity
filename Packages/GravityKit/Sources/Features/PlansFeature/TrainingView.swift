@@ -73,8 +73,14 @@ public struct TrainingView: View {
         }
     }
 
+    /// Nächster fälliger Plan-Tag für den Wochenstreifen.
+    private var upcomingDayName: String? {
+        if case .planDay(_, let day) = nextWorkout { return day.name }
+        return nil
+    }
+
     @ViewBuilder private var page: some View {
-        let week = TrainingWeek(workouts: recentWorkouts, restDays: PlannedRestDays(storage: restDaysStorage))
+        let week = TrainingWeek(workouts: recentWorkouts, restDays: PlannedRestDays(storage: restDaysStorage), upcoming: upcomingDayName)
         GravityScreen("Training") {
             DayPillStrip(days: week.days) { selectedDay = $0 }
             NextWorkoutCard(next: nextWorkout, canStart: !hasActiveWorkout, weekSummary: week.summary, onAction: onAction)

@@ -18,19 +18,25 @@ enum NextWorkout {
 struct TrainingWeek {
     let days: [DayPillStrip.Day]
 
-    init(workouts: [Workout], restDays: PlannedRestDays = PlannedRestDays(), now: Date = .now) {
+    /// - Parameter upcoming: Name des nächsten fälligen Plan-Tags; steht blass unter dem ersten offenen Tag ab heute.
+    init(workouts: [Workout], restDays: PlannedRestDays = PlannedRestDays(), upcoming: String? = nil, now: Date = .now) {
         var calendar = Calendar(identifier: .gregorian)
         calendar.locale = GravityFormat.locale
         calendar.firstWeekday = 2
         let today = calendar.startOfDay(for: now)
         let start = calendar.dateInterval(of: .weekOfYear, for: now)?.start ?? today
-        let counts = Dictionary(grouping: workouts.filter(\.countsAsTraining)) { calendar.startOfDay(for: $0.startedAt) }
-            .mapValues(\.count)
+        let byDay = Dictionary(grouping: workouts.filter(\.countsAsTraining)) { calendar.startOfDay(for: $0.startedAt) }
+        let counts = byDay.mapValues(\.count)
         // Zuhause- und GtG-Einheiten mit Inhalt; im Streifen als violetter Ring (Variante 5C).
         let homeDays = Set(workouts.filter { $0.trainingKind != .gym && !$0.isEmptySession }.map { calendar.startOfDay(for: $0.startedAt) })
-        let letters = ["M", "D", "M", "D", "F", "S", "S"]
+        let letters = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
+        // Erster Tag ab heute ohne Training und ohne Ruhetag: dort steht der nächste Plan-Tag.
+        let firstOpen = (0..<7).lazy
+            .compactMap { calendar.date(byAdding: .day, value: $0, to: start) }
+            .first { $0 >= today && counts[$0] == nil && !restDays.contains($0, calendar: calendar) }
         days = (0..<7).map { offset in
             let date = calendar.date(byAdding: .day, value: offset, to: start) ?? start
+            let done = byDay[date]?.first
             return DayPillStrip.Day(
                 date: date,
                 weekday: letters[offset],
@@ -39,9 +45,19 @@ struct TrainingWeek {
                 isToday: date == today,
                 isFuture: date > today,
                 isRestDay: restDays.contains(date, calendar: calendar),
-                hasHomeActivity: homeDays.contains(date)
+                hasHomeActivity: homeDays.contains(date),
+                label: done.map(Self.label(for:)) ?? (date == firstOpen ? upcoming.map(Self.shortName) : nil)
             )
         }
+    }
+
+    /// Erstes Wort eines Plan-Tags („Pull · Tag B“ → „Pull“), sonst der Titel des Trainings.
+    private static func label(for workout: Workout) -> String {
+        shortName(workout.planDay?.name ?? workout.title ?? String(localized: "Frei"))
+    }
+
+    private static func shortName(_ name: String) -> String {
+        name.split(whereSeparator: { $0 == " " || $0 == "·" || $0 == "-" }).first.map(String.init) ?? name
     }
 
     /// Kurzfassung für die Karte „Als Nächstes“; trennt Trainingstage von Trainings, damit „2×“ in der Pille verständlich ist.

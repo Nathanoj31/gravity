@@ -107,8 +107,8 @@ public struct StartWorkoutView: View {
     }
 }
 
-/// Zusammenfassung nach dem Training (WO-20), offen wie bei Bevel: mittig ein Kopf mit Name und Dauer,
-/// darunter der Spind, der Session-Score als eigene Karte und die Kennzahlen ohne Trennlinien.
+/// Zusammenfassung nach dem Training (WO-20) als Missionsbericht (Design-Runde 4, 12F, `MissionReport.swift`):
+/// Kopf mit Zeitraum, Spind, Kennzahlen im Raster, Protokoll je Übung, Muskeln und neue Abzeichen.
 ///
 /// Plausibilität: Kurz- und Testeinheiten (unter 5 Minuten) bekommen keinen Score und feiern keine
 /// Bestleistungen, sondern zeigen einen neutralen Hinweis.
@@ -140,7 +140,6 @@ struct WorkoutSummaryView: View {
         let score = analytics.sessionScore(for: summary.workoutID, weeklyTarget: weeklyTarget)
         let isShort = digest?.isShortSession ?? false
         let records = isShort ? 0 : digest?.personalRecords ?? 0
-        let items = statItems(records: records)
         let newMilestones = isShort ? [] : MilestoneReport
             .cached(
                 workouts,
@@ -148,31 +147,34 @@ struct WorkoutSummaryView: View {
                 goal: goalContext
             )
             .achieved(since: summary.startedAt)
+        let workout = workouts.first { $0.id == summary.workoutID }
+        let earlier = workouts.filter { $0.startedAt < summary.startedAt }
+        let lines = workout.map { ReportExerciseLine.lines(for: $0, earlier: earlier) } ?? []
         ScrollView {
-            VStack(spacing: GravitySpacing.large) {
-                SummaryHero(summary: summary)
-                VStack(spacing: GravitySpacing.medium) {
-                    if let locker = summary.lockerNumber {
-                        LockerReminder(number: locker)
-                    }
-                    if isShort {
-                        ShortSessionNote()
-                    } else if let score {
-                        SummaryScoreCard(score: score, records: records)
-                    }
-                    if !items.isEmpty {
-                        StatGrid(items)
-                    }
-                    if !newMilestones.isEmpty {
-                        SummaryMilestones(milestones: newMilestones)
-                    }
+            VStack(alignment: .leading, spacing: GravitySpacing.large) {
+                ReportHeader(summary: summary)
+                if let locker = summary.lockerNumber {
+                    LockerReminder(number: locker)
+                }
+                if isShort {
+                    ShortSessionNote()
+                }
+                ReportStatGrid(stats: stats(score: score, records: records, workout: workout, earlier: earlier))
+                if !lines.isEmpty {
+                    ReportExerciseLog(lines: lines)
+                }
+                if let digest, !isShort {
+                    ReportMuscles(setsPerMuscle: digest.setsPerMuscle)
+                }
+                if !newMilestones.isEmpty {
+                    SummaryMilestones(milestones: newMilestones)
                 }
             }
             .padding(.horizontal, GravitySpacing.screenHorizontal)
             .padding(.bottom, GravitySpacing.xLarge)
         }
         .scrollIndicators(.hidden)
-        .background { SummaryBackground() }
+        .screenBackground(.starField)
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(.hidden, for: .navigationBar)
         .toolbar {
@@ -182,118 +184,63 @@ struct WorkoutSummaryView: View {
         .onAppear { didAppear = true }
     }
 
-    private func statItems(records: Int) -> [StatItem] {
+    /// Kennzahlen des Berichts; was es nicht gibt (z. B. Cardio), fehlt.
+    private func stats(score: Int?, records: Int, workout: Workout?, earlier: [Workout]) -> [ReportStat] {
         let totals = summary.totals
-        var items: [StatItem] = []
-        if summary.exerciseCount > 0 {
-            items.append(StatItem(String(localized: "Übungen"), value: "\(summary.exerciseCount)"))
-        }
-        if totals.workingSets > 0 {
-            items.append(StatItem(String(localized: "Arbeitssätze"), value: "\(totals.workingSets)"))
+        var stats = [ReportStat(label: "DAUER", value: GravityFormat.clock(summary.duration))]
+        if let score {
+            stats.append(ReportStat(label: "SCORE", value: "\(score)/100", color: GravityColor.Data.strength))
         }
         if totals.volume > 0 {
-            items.append(StatItem(String(localized: "Volumen"), value: GravityFormat.volume(totals.volume)))
+            stats.append(ReportStat(label: "VOLUMEN", value: GravityFormat.volume(totals.volume)))
         }
-        if records > 0 {
-            items.append(StatItem(String(localized: "Bestleistungen"), value: "\(records)"))
+        if let change = volumeChange(workout: workout, earlier: earlier) {
+            stats.append(ReportStat(label: "VS. LETZTES MAL", value: ReportExerciseLog.percent(change), color: ReportExerciseLog.color(change)))
         }
+        if totals.workingSets > 0 {
+            stats.append(ReportStat(label: "SÄTZE", value: "\(totals.workingSets)"))
+        }
+        if let reps = workout.map(Self.totalReps), reps > 0 {
+            stats.append(ReportStat(label: "WDH.", value: "\(reps)"))
+        }
+        if summary.exerciseCount > 0 {
+            stats.append(ReportStat(label: "ÜBUNGEN", value: "\(summary.exerciseCount)"))
+        }
+        stats.append(ReportStat(
+            label: "REKORDE",
+            value: String(format: "%02d", records),
+            color: records > 0 ? GravityColor.Data.records : GravityColor.textPrimary
+        ))
         if let rest = summary.rest {
-            items.append(StatItem(String(localized: "Ø Pause"), value: GravityFormat.clock(rest.averageSeconds)))
+            stats.append(ReportStat(label: "Ø PAUSE", value: GravityFormat.clock(rest.averageSeconds)))
+        }
+        if totals.workingSets > 0, summary.duration > 0 {
+            let perSet = summary.duration / Double(totals.workingSets)
+            stats.append(ReportStat(label: "ZEIT JE SATZ", value: GravityFormat.clock(perSet)))
         }
         if totals.cardioSeconds > 0 {
-            items.append(StatItem(String(localized: "Cardio"), value: GravityFormat.duration(totals.cardioSeconds)))
+            stats.append(ReportStat(label: "CARDIO", value: GravityFormat.duration(totals.cardioSeconds)))
         }
         if totals.cardioMeters > 0 {
-            items.append(StatItem(String(localized: "Distanz"), value: GravityFormat.distance(totals.cardioMeters)))
+            stats.append(ReportStat(label: "DISTANZ", value: GravityFormat.distance(totals.cardioMeters)))
         }
-        return items
-    }
-}
-
-/// Mittiger Kopf: Symbol, Name, Datum und groß die Dauer. Darunter dezent „Im Verlauf gesichert“.
-private struct SummaryHero: View {
-    let summary: WorkoutSummary
-
-    var body: some View {
-        VStack(spacing: GravitySpacing.xSmall) {
-            Image(systemName: "hands.clap.fill")
-                .font(.gravity(size: 52))
-                .foregroundStyle(GravityColor.Data.strength)
-                .padding(.bottom, GravitySpacing.xxSmall)
-                .accessibilityHidden(true)
-            Text(summary.title)
-                .font(.gravity(.title, weight: .bold))
-                .foregroundStyle(GravityColor.textPrimary)
-                .multilineTextAlignment(.center)
-            Text("\(GravityFormat.day(summary.startedAt)) · \(GravityFormat.time(summary.startedAt))")
-                .font(.gravity(.subheadline))
-                .foregroundStyle(GravityColor.textSecondary)
-            Text(GravityFormat.duration(summary.duration))
-                .font(.gravity(size: 52, weight: .bold, design: .rounded))
-                .monospacedDigit()
-                .foregroundStyle(GravityColor.textPrimary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-                .padding(.top, GravitySpacing.xSmall)
-            Label("Im Verlauf gesichert", systemImage: "checkmark.circle.fill")
-                .font(.gravity(.footnote, weight: .semibold))
-                .foregroundStyle(GravityColor.textSecondary)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.top, GravitySpacing.medium)
-        .accessibilityElement(children: .combine)
-    }
-}
-
-/// Session-Score als Karte wie Bevels „Aktivitätsbelastung“: Ring links, Einordnung rechts.
-private struct SummaryScoreCard: View {
-    let score: Int
-    let records: Int
-
-    var body: some View {
-        HStack(spacing: GravitySpacing.medium) {
-            ZStack {
-                Circle().stroke(GravityColor.Data.strength.opacity(0.18), lineWidth: 8)
-                Circle()
-                    .trim(from: 0, to: CGFloat(min(max(score, 0), 100)) / 100)
-                    .stroke(GravityColor.Data.strength, style: StrokeStyle(lineWidth: 8, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-                Text("\(score)")
-                    .font(.gravity(.title2, weight: .bold, design: .rounded))
-                    .monospacedDigit()
-                    .foregroundStyle(GravityColor.textPrimary)
-            }
-            .frame(width: 64, height: 64)
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Session-Score")
-                    .font(.gravity(.headline))
-                    .foregroundStyle(GravityColor.textPrimary)
-                Text(rating)
-                    .font(.gravity(.subheadline))
-                    .foregroundStyle(GravityColor.textSecondary)
-                if records > 0 {
-                    Label(
-                        records == 1 ? String(localized: "1 neue Bestleistung") : String(localized: "\(records) neue Bestleistungen"),
-                        systemImage: "trophy.fill"
-                    )
-                    .font(.gravity(.subheadline, weight: .semibold))
-                    .foregroundStyle(GravityColor.Data.records)
-                    .padding(.top, 2)
-                }
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(GravitySpacing.medium)
-        .panelSurface()
-        .accessibilityElement(children: .combine)
+        return stats
     }
 
-    private var rating: String {
-        switch score {
-        case 80...: String(localized: "Starke Einheit, von 100 Punkten")
-        case 60..<80: String(localized: "Solide Einheit, von 100 Punkten")
-        default: String(localized: "Lockere Einheit, von 100 Punkten")
+    /// Volumen gegenüber dem letzten Training desselben Plan-Tags (ohne Plan: gleicher Name).
+    private func volumeChange(workout: Workout?, earlier: [Workout]) -> Double? {
+        guard let workout, summary.totals.volume > 0 else { return nil }
+        let planDayID = workout.planDay?.id
+        let previous = earlier.first { candidate in
+            if let planDayID { return candidate.planDay?.id == planDayID }
+            return candidate.title != nil && candidate.title == workout.title
         }
+        guard let previousVolume = previous?.totals.volume, previousVolume > 0 else { return nil }
+        return summary.totals.volume / previousVolume - 1
+    }
+
+    private static func totalReps(_ workout: Workout) -> Int {
+        workout.loggedSets.filter(\.countsTowardStatistics).reduce(0) { $0 + ($1.values.reps ?? 0) }
     }
 }
 
@@ -359,23 +306,6 @@ private struct ShortSessionNote: View {
         .padding(GravitySpacing.medium)
         .panelSurface()
         .accessibilityElement(children: .combine)
-    }
-}
-
-/// Weicher Verlauf von oben wie bei Bevels Abschluss-Screen, in der Kraft-Farbe statt Konfetti.
-private struct SummaryBackground: View {
-    var body: some View {
-        ZStack(alignment: .top) {
-            GravityColor.background
-            RadialGradient(
-                colors: [GravityColor.Data.strength.opacity(0.18), .clear],
-                center: .top,
-                startRadius: 0,
-                endRadius: 380
-            )
-            .frame(height: 420)
-        }
-        .ignoresSafeArea()
     }
 }
 
