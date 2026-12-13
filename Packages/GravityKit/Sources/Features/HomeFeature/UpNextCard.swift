@@ -3,9 +3,9 @@ import Domain
 import Persistence
 import SwiftUI
 
-/// Karte „Heute: Pull“ auf Home: welcher Tag des Splits dran ist, mit runder Start-Taste (PL-02).
+/// Zeile „Heute dran: Pull“ im Home-Kopf: welcher Tag des Splits dran ist, mit rundem roten Start-Knopf (PL-02).
 ///
-/// Schlank gehalten (Jonathans Wahl): Plan, Tag und Umfang links, rechts nur die Taste. Die Übungsliste
+/// Seit Runde 4 (5B) ohne eigene Fläche direkt unter der Begrüßung: Plan, Tag und Umfang links, rechts nur die Taste. Die Übungsliste
 /// steht im Training-Tab. Gleiche Regel wie „Als Nächstes“ dort (`UpNextPlanDay`). Wurde heute schon
 /// ein Tag des Plans trainiert, nennt die Karte ihn und die Taste tritt zurück, damit Home nicht zu einem
 /// zweiten Training am selben Tag drängt.
@@ -18,11 +18,13 @@ struct UpNextCard: View {
         HStack(spacing: GravitySpacing.medium) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(caption)
-                    .font(.gravity(.subheadline, weight: .semibold))
+                    .font(.gravity(.caption, weight: .bold))
+                    .tracking(1.2)
+                    .textCase(.uppercase)
                     .foregroundStyle(GravityColor.textSecondary)
                     .lineLimit(1)
                 Text(title)
-                    .font(.gravity(.title2, weight: .bold))
+                    .font(.gravity(.title3, weight: .bold))
                     .foregroundStyle(GravityColor.textPrimary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
@@ -34,8 +36,6 @@ struct UpNextCard: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             startButton
         }
-        .padding(GravitySpacing.medium)
-        .panelSurface()
     }
 
     private var startButton: some View {
@@ -43,8 +43,11 @@ struct UpNextCard: View {
             Image(systemName: "play.fill")
                 .font(.gravity(.title3, weight: .bold))
                 .foregroundStyle(GravityColor.textPrimary)
-                .frame(width: 56, height: 56)
-                .background(isProminent ? GravityColor.Action.primary : GravityColor.surfaceElevated, in: .circle)
+                .frame(width: 52, height: 52)
+                .background(isProminent ? GravityColor.Action.primary : .clear, in: .circle)
+                .overlay {
+                    if !isProminent { Circle().strokeBorder(GravityColor.outline, lineWidth: 1.5) }
+                }
                 .contentShape(.circle)
         }
         .buttonStyle(.plain)
@@ -63,7 +66,7 @@ struct UpNextCard: View {
 
     private var caption: String {
         if hasActiveWorkout { return String(localized: "Läuft gerade") }
-        let lead = upNext.doneToday == nil ? String(localized: "Heute") : String(localized: "Als Nächstes")
+        let lead = upNext.doneToday == nil ? String(localized: "Heute dran") : String(localized: "Als Nächstes")
         return "\(lead) · \(upNext.plan.name)"
     }
 

@@ -108,14 +108,16 @@ public struct HomeView: View {
             energyGoal: Double(energyGoal),
             now: .now
         )
-        GravityScreen("Home") {
+        // Kopf mit Begrüßung und „Heute dran“ statt großem Titel (Design-Runde 4, 5B), darunter das Wochenziel.
+        GravityScreen("Home", showsLargeTitle: false) {
+            HomeGreeting(now: data.now)
+            if let upNext = UpNextPlanDay.find(in: plans, now: data.now) {
+                UpNextCard(upNext: upNext, hasActiveWorkout: hasActiveWorkout, onAction: onAction)
+            }
             NavigationLink(value: HomeRoute.weeklyGoal) {
                 HomeWeekHeader(data: data)
             }
             .buttonStyle(.plain)
-            if let upNext = UpNextPlanDay.find(in: plans, now: data.now) {
-                UpNextCard(upNext: upNext, hasActiveWorkout: hasActiveWorkout, onAction: onAction)
-            }
             gtgCard(now: data.now)
             if let reminders {
                 DayLineCard(

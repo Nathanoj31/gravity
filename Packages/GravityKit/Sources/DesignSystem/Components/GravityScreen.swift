@@ -11,16 +11,21 @@ public struct GravityScreen<Hero: View, Content: View>: View {
     private let backdrop: ScreenBackdrop
     private let hero: Hero?
     private let content: Content
+    private let showsLargeTitle: Bool
     @Environment(\.showsStarField) private var showsStarField
 
+    /// - Parameter showsLargeTitle: `false` blendet den großen Titel aus, wenn der Kopfbereich selbst
+    ///   die Überschrift bringt (Home-Begrüßung, Runde 4 5B). Der Titel bleibt für „Zurück“ erhalten.
     public init(
         _ title: String,
         backdrop: ScreenBackdrop = .overview,
+        showsLargeTitle: Bool = true,
         @ViewBuilder hero: () -> Hero,
         @ViewBuilder content: () -> Content
     ) {
         self.title = title
         self.backdrop = backdrop
+        self.showsLargeTitle = showsLargeTitle
         self.hero = hero()
         self.content = content()
     }
@@ -28,6 +33,7 @@ public struct GravityScreen<Hero: View, Content: View>: View {
     private init(title: String, backdrop: ScreenBackdrop, content: Content) {
         self.title = title
         self.backdrop = backdrop
+        showsLargeTitle = true
         hero = nil
         self.content = content
     }
@@ -62,7 +68,23 @@ public struct GravityScreen<Hero: View, Content: View>: View {
         .starFieldLook(backdrop == .starField)
         .screenBackground(backdrop)
         .navigationTitle(title)
+        .modifier(HiddenTitleModifier(isActive: !showsLargeTitle))
         .toolbarBackground(.hidden, for: .navigationBar)
+    }
+}
+
+/// Blendet den Titel in der Navigationsleiste aus, ohne ihn zu löschen (Zurück-Knopf der nächsten Seite).
+private struct HiddenTitleModifier: ViewModifier {
+    let isActive: Bool
+
+    func body(content: Content) -> some View {
+        if isActive {
+            content
+                .toolbarTitleDisplayMode(.inline)
+                .toolbar(removing: .title)
+        } else {
+            content
+        }
     }
 }
 
