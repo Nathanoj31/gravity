@@ -8,11 +8,15 @@ public struct HealthImportResult: Equatable, Sendable {
     public var workouts = 0
     public var bodyWeights = 0
     public var skipped = 0
+    /// Trainings, die zeitgleich zu einem Gravity-Training liefen (z. B. „Krafttraining“ auf der Watch) und
+    /// darum nicht übernommen wurden, plus früher übernommene Doppelte, die jetzt entfernt wurden (F2).
+    public var duplicates = 0
 
-    public init(workouts: Int = 0, bodyWeights: Int = 0, skipped: Int = 0) {
+    public init(workouts: Int = 0, bodyWeights: Int = 0, skipped: Int = 0, duplicates: Int = 0) {
         self.workouts = workouts
         self.bodyWeights = bodyWeights
         self.skipped = skipped
+        self.duplicates = duplicates
     }
 }
 
@@ -21,15 +25,25 @@ public struct HealthImportResult: Equatable, Sendable {
 /// Wiederholbar ohne Duplikate: Jedes übernommene Objekt merkt sich seine Health-ID. Was Gravity selbst
 /// geschrieben hat, wird übersprungen. Cardio-Trainings werden zu einer Cardio-Übung mit einem Satz
 /// (Dauer, Strecke); andere Trainings erscheinen ohne Übungen im Verlauf und im Kalender.
+///
+/// Doppelte (F2): Läuft ein Health-Training zeitgleich zu einem in Gravity geloggten Training, ist es dasselbe
+/// Training, nur zusätzlich auf der Watch aufgezeichnet. Es wird nicht übernommen. Ausnahme: Cardio aus Health
+/// bleibt, wenn das Gravity-Training selbst kein Cardio enthält (z. B. Laufband auf der Watch, Kraft in Gravity).
 public extension HealthSyncManager {
     func importHistory(since start: Date) async throws -> HealthImportResult {
         try await store.requestAuthorization()
         var result = HealthImportResult()
+        let logged = try loggedWorkouts()
+        result.duplicates += try removeImportedDuplicates(of: logged)
 
         let workouts = try await store.workouts(since: start)
         for sample in workouts where !sample.isFromGravity {
             if try workout(healthKitID: sample.healthID) != nil {
                 result.skipped += 1
+                continue
+            }
+            if Self.duplicates(sample, logged: logged) {
+                result.duplicates += 1
                 continue
             }
             try insert(sample)
@@ -47,6 +61,52 @@ public extension HealthSyncManager {
         }
         try context.save()
         return result
+    }
+
+    /// Ob das Health-Training dasselbe ist wie ein in Gravity geloggtes (zeitliche Überschneidung).
+    internal static func duplicates(_ sample: HealthWorkoutSample, logged: [LoggedInterval]) -> Bool {
+        logged.contains { own in
+            own.overlaps(start: sample.start, end: sample.end) && (!sample.isCardio || own.hasCardio)
+        }
+    }
+
+    /// Zeitraum eines in Gravity geloggten (nicht importierten) Trainings.
+    internal struct LoggedInterval {
+        var start: Date
+        var end: Date
+        var hasCardio: Bool
+
+        func overlaps(start other: Date, end otherEnd: Date) -> Bool {
+            start < otherEnd && other < end
+        }
+    }
+
+    private func loggedWorkouts() throws -> [LoggedInterval] {
+        let imported = WorkoutSource.imported.rawValue
+        let descriptor = FetchDescriptor<Workout>(
+            predicate: #Predicate<Workout> { $0.endedAt != nil && $0.sourceRaw != imported }
+        )
+        return try context.fetch(descriptor).compactMap { workout in
+            guard let end = workout.endedAt else { return nil }
+            let hasCardio = workout.orderedExercises.contains { $0.exercise?.kind == .cardio }
+            return LoggedInterval(start: workout.startedAt, end: end, hasCardio: hasCardio)
+        }
+    }
+
+    /// Entfernt früher übernommene Trainings ohne Übungen (z. B. „Krafttraining“ der Watch), die zeitgleich
+    /// zu einem Gravity-Training liefen. Sie tragen keine eigenen Daten, nur Start und Ende.
+    private func removeImportedDuplicates(of logged: [LoggedInterval]) throws -> Int {
+        guard !logged.isEmpty else { return 0 }
+        let imported = WorkoutSource.imported.rawValue
+        let descriptor = FetchDescriptor<Workout>(predicate: #Predicate<Workout> { $0.sourceRaw == imported })
+        var removed = 0
+        for workout in try context.fetch(descriptor) where workout.orderedExercises.isEmpty {
+            let end = workout.endedAt ?? workout.startedAt
+            guard logged.contains(where: { $0.overlaps(start: workout.startedAt, end: end) }) else { continue }
+            context.delete(workout)
+            removed += 1
+        }
+        return removed
     }
 
     private func workout(healthKitID: String) throws -> Workout? {

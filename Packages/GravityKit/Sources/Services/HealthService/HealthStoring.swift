@@ -53,13 +53,27 @@ public struct HealthWorkoutRecord: Hashable, Sendable {
     public var start: Date
     public var end: Date
     public var title: String?
+    /// Aktive Energie in kcal, die die Apple Watch in dieser Zeit gemessen hat (F1).
+    public var activeEnergy: Double?
+    /// Pulswerte der Apple Watch aus dieser Zeit; Health zeigt sie dann am Training an (F1).
+    public var heartRates: [HealthReading]
 
-    public init(gravityID: UUID, activity: Activity, start: Date, end: Date, title: String? = nil) {
+    public init(
+        gravityID: UUID,
+        activity: Activity,
+        start: Date,
+        end: Date,
+        title: String? = nil,
+        activeEnergy: Double? = nil,
+        heartRates: [HealthReading] = []
+    ) {
         self.gravityID = gravityID
         self.activity = activity
         self.start = start
         self.end = end
         self.title = title
+        self.activeEnergy = activeEnergy
+        self.heartRates = heartRates
     }
 }
 
@@ -114,11 +128,11 @@ public protocol HealthStoring: Sendable {
     func samples(of kind: HealthQuantityKind, since start: Date) async throws -> [HealthQuantitySample]
     /// Trainings ab `start`, älteste zuerst (DA-06).
     func workouts(since start: Date) async throws -> [HealthWorkoutSample]
-    /// Herzfrequenz und aktive Energie im Zeitraum.
+    /// Herzfrequenz und aktive Energie im Zeitraum, ohne die Werte, die Gravity selbst geschrieben hat.
     func metrics(from start: Date, to end: Date) async throws -> WorkoutHealthMetrics
     /// Ein Durchschnittswert je Tag ab `start`, älteste zuerst; Tage ohne Messung fehlen.
     func dailyAverages(of kind: HealthTrendKind, since start: Date) async throws -> [HealthReading]
-    /// Alle Pulswerte im Zeitraum, älteste zuerst (für Pulszonen).
+    /// Alle Pulswerte im Zeitraum, älteste zuerst (für Pulszonen); ohne Gravitys eigene Kopien.
     func heartRateSamples(from start: Date, to end: Date) async throws -> [HealthReading]
     /// Geburtsdatum und Geschlecht aus dem Health-Profil; leer, wenn nicht freigegeben.
     func fitnessProfile() -> FitnessProfile

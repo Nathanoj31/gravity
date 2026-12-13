@@ -60,14 +60,16 @@ final class AppContainer {
         isWorkoutActive: { [weak self] in self?.session.isActive ?? false }
     )
 
-    init() {
-        do {
-            let result = try GravityModelContainer.makeForApp(cloudSync: Self.isCloudSyncConfigured)
-            modelContainer = result.container
-            isCloudSyncEnabled = result.isCloudSyncEnabled
-        } catch {
-            fatalError("Datenbank konnte nicht geöffnet werden: \(error)")
-        }
+    /// Öffnet die Datenbank und baut alles darauf auf. Wirft, wenn die Datenbank nicht startet;
+    /// dann zeigt `GravityApp` den Rettungsbildschirm (`DatabaseRescueView`) statt abzustürzen.
+    static func open() throws -> AppContainer {
+        let result = try GravityModelContainer.makeForApp(cloudSync: isCloudSyncConfigured)
+        return AppContainer(modelContainer: result.container, isCloudSyncEnabled: result.isCloudSyncEnabled)
+    }
+
+    private init(modelContainer: ModelContainer, isCloudSyncEnabled: Bool) {
+        self.modelContainer = modelContainer
+        self.isCloudSyncEnabled = isCloudSyncEnabled
 
         let context = modelContainer.mainContext
         // Auswertungen merken sich ihr Ergebnis, bis sich der abgeschlossene Verlauf ändert (AnalyticsCache).
@@ -199,7 +201,7 @@ final class AppContainer {
         SettingsInfo(appVersion: Self.appVersion, isCloudSyncEnabled: isCloudSyncEnabled)
     }
 
-    private static var appVersion: String {
+    static var appVersion: String {
         let bundle = Bundle.main
         let version = bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
         let build = bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?"

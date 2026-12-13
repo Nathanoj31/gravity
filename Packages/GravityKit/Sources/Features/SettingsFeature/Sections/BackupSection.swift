@@ -4,14 +4,14 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 /// Datensicherung in den Einstellungen (DA-08): Backup erstellen und einspielen,
-/// CSV-Export und das wöchentliche automatische Backup.
+/// CSV-Export, das tägliche automatische Backup und seine Kopie in einem Ordner außerhalb der App.
 struct BackupSection: View {
     let backups: any BackupManaging
     let onRestored: () -> Void
 
     @State private var exportFiles: [ExportFile] = []
     @State private var isExporting = false
-    @State private var isImporting = false
+    @State private var picking: PickTarget?
     @State private var pendingRestore: PendingRestore?
     @State private var isWorking = false
     @State private var confirmation: String?
@@ -34,18 +34,36 @@ struct BackupSection: View {
                     }
                 }
                 PanelToggleRow(
-                    title: "Wöchentlich automatisch sichern",
+                    title: "Täglich automatisch sichern",
                     systemImage: "clock.arrow.circlepath",
                     tint: GravityColor.body,
                     isOn: automaticBinding
                 )
+                PanelButtonRow(
+                    title: backups.externalFolderName.map { String(localized: "Kopie in „\($0)“") }
+                        ?? String(localized: "Kopie außerhalb der App …"),
+                    subtitle: externalSubtitle,
+                    systemImage: "icloud.and.arrow.up.fill",
+                    tint: backups.externalFolderError == nil ? GravityColor.body : GravityColor.Status.warning
+                ) {
+                    picking = .folder
+                }
+                if backups.externalFolderName != nil {
+                    PanelButtonRow(
+                        title: "Ordner nicht mehr nutzen",
+                        systemImage: "xmark.circle",
+                        tint: GravityColor.textSecondary
+                    ) {
+                        backups.removeExternalFolder()
+                    }
+                }
                 PanelButtonRow(
                     title: "Backup einspielen …",
                     subtitle: "Ersetzt alle aktuellen Daten",
                     systemImage: "arrow.counterclockwise",
                     tint: GravityColor.Status.alert
                 ) {
-                    isImporting = true
+                    picking = .backup
                 }
             }
         }
@@ -60,10 +78,15 @@ struct BackupSection: View {
                 errorMessage = error.localizedDescription
             }
         }
-        .fileImporter(isPresented: $isImporting, allowedContentTypes: [.json]) { result in
-            switch result {
-            case .success(let url): inspect(url)
-            case .failure(let error): errorMessage = error.localizedDescription
+        // Ein einziger Dialog für beide Wege: Zwei `fileImporter` an einer View stören sich.
+        .fileImporter(
+            isPresented: Binding { picking != nil } set: { if !$0 { picking = nil } },
+            allowedContentTypes: picking == .folder ? [.folder] : [.json]
+        ) { [target = picking] result in
+            switch (result, target) {
+            case (.success(let url), .folder): chooseFolder(url)
+            case (.success(let url), _): inspect(url)
+            case (.failure(let error), _): errorMessage = error.localizedDescription
             }
         }
         .confirmationDialog(
@@ -132,9 +155,19 @@ struct BackupSection: View {
         .accessibilityElement(children: .contain)
     }
 
+    /// Ohne Ordner der Grund, einen zu wählen; mit Ordner ein Fehler oder die Bestätigung.
+    private var externalSubtitle: String {
+        if let error = backups.externalFolderError {
+            return String(localized: "Letzte Kopie fehlgeschlagen: \(error)")
+        }
+        return backups.externalFolderName == nil
+            ? String(localized: "z. B. iCloud Drive – bleibt erhalten, auch wenn die App gelöscht wird")
+            : String(localized: "Jedes automatische Backup landet auch dort")
+    }
+
     private func statusDetail(_ last: Date?) -> String {
         let schedule = backups.isAutomaticBackupEnabled
-            ? String(localized: "Automatisch jede Woche")
+            ? String(localized: "Automatisch jeden Tag")
             : String(localized: "Automatische Sicherung ist aus")
         guard let last else { return schedule }
         return "\(schedule) · \(GravityFormat.day(last)), \(GravityFormat.time(last))"
@@ -144,7 +177,8 @@ struct BackupSection: View {
         var text = "Gravity speichert auf diesem iPhone. Das Backup enthält alle Daten und lässt sich wieder einspielen."
         if backups.isAutomaticBackupEnabled {
             text += " Automatische Backups liegen in Dateien › Auf meinem iPhone › Gravity › Backups; "
-                + "die letzten acht bleiben erhalten."
+                + "die letzten 14 bleiben erhalten. Dieser Ordner verschwindet mit der App, "
+                + "darum lohnt sich eine Kopie in iCloud Drive."
         }
         return text
     }
@@ -166,6 +200,14 @@ struct BackupSection: View {
     private func export(_ files: [ExportFile]) {
         exportFiles = files
         isExporting = !files.isEmpty
+    }
+
+    private func chooseFolder(_ url: URL) {
+        run {
+            try await backups.chooseExternalFolder(url)
+            confirmation = "Ab jetzt landet jedes automatische Backup auch in „\(url.lastPathComponent)“. "
+                + "Das erste liegt schon dort."
+        }
     }
 
     private func inspect(_ url: URL) {
@@ -192,6 +234,12 @@ struct BackupSection: View {
         }
         return try Data(contentsOf: url)
     }
+}
+
+/// Was der Datei-Dialog gerade auswählt.
+private enum PickTarget {
+    case backup
+    case folder
 }
 
 /// Geprüftes Backup, das auf die Bestätigung wartet.

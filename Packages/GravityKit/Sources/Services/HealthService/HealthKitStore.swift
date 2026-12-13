@@ -30,7 +30,9 @@ public final class HealthKitStore: HealthStoring, @unchecked Sendable {
     public func requestAuthorization() async throws {
         guard isAvailable else { throw HealthServiceError.notAvailable }
         let quantities = HealthQuantityKind.allCases.map(Self.type(for:))
-        let shared: [HKSampleType] = quantities.map { $0 as HKSampleType } + [HKObjectType.workoutType()]
+        // Puls und Energie: als Kopie am Gravity-Training (F1).
+        let shared: [HKSampleType] = quantities.map { $0 as HKSampleType }
+            + [HKObjectType.workoutType(), HKQuantityType(.heartRate), HKQuantityType(.activeEnergyBurned)]
         let extraRead: [HKSampleType] = [
             HKQuantityType(.heartRate),
             HKQuantityType(.activeEnergyBurned),
@@ -75,6 +77,13 @@ public final class HealthKitStore: HealthStoring, @unchecked Sendable {
             metadata[HKMetadataKeyWorkoutBrandName] = title
         }
         try await builder.addMetadata(metadata)
+        let samples = Self.measuredSamples(of: workout).filter {
+            // Ohne Schreibrecht für Puls/Energie das Training trotzdem speichern, nur ohne Kopien.
+            store.authorizationStatus(for: $0.sampleType) == .sharingAuthorized
+        }
+        if !samples.isEmpty {
+            try await builder.addSamples(samples)
+        }
         try await builder.endCollection(at: workout.end)
         guard let saved = try await builder.finishWorkout() else { throw HealthServiceError.workoutNotSaved }
         return saved.uuid.uuidString
@@ -96,7 +105,7 @@ public final class HealthKitStore: HealthStoring, @unchecked Sendable {
                 kind: kind,
                 value: Self.gravityValue(sample.quantity.doubleValue(for: Self.unit(for: kind)), kind: kind),
                 date: sample.startDate,
-                isFromGravity: sample.sourceRevision.source.bundleIdentifier == ownBundle
+                isFromGravity: Self.isGravity(sample.sourceRevision.source, ownBundle: ownBundle)
             )
         }
     }
@@ -124,13 +133,54 @@ public final class HealthKitStore: HealthStoring, @unchecked Sendable {
                 end: workout.endDate,
                 distanceMeters: distance,
                 activeEnergy: energy,
-                isFromGravity: workout.sourceRevision.source.bundleIdentifier == ownBundle
+                isFromGravity: Self.isGravity(workout.sourceRevision.source, ownBundle: ownBundle)
             )
         }
     }
 
+    /// Energie und Puls, die die Apple Watch während des Trainings gemessen hat, als Kopie am Gravity-Training (F1).
+    ///
+    /// So zeigen Health und Fitness Kalorien und Puls am Training. Die Tagessumme der aktiven Energie
+    /// verdoppelt sich nicht: Health fasst sich überlappende Werte mehrerer Quellen nach der Quellen-Reihenfolge
+    /// zusammen, und die Apple Watch steht dort vor Gravity.
+    private static func measuredSamples(of workout: HealthWorkoutRecord) -> [HKSample] {
+        var samples: [HKSample] = []
+        if let energy = workout.activeEnergy, energy > 0 {
+            samples.append(HKQuantitySample(
+                type: HKQuantityType(.activeEnergyBurned),
+                quantity: HKQuantity(unit: .kilocalorie(), doubleValue: energy),
+                start: workout.start,
+                end: workout.end
+            ))
+        }
+        let beatsPerMinute = HKUnit.count().unitDivided(by: .minute())
+        for reading in workout.heartRates where (workout.start...workout.end).contains(reading.date) {
+            samples.append(HKQuantitySample(
+                type: HKQuantityType(.heartRate),
+                quantity: HKQuantity(unit: beatsPerMinute, doubleValue: reading.value),
+                start: reading.date,
+                end: reading.date
+            ))
+        }
+        return samples
+    }
+
+    /// iPhone-App oder Gravity auf der Watch (`….watchkitapp`): beides ist Gravity selbst.
+    private static func isGravity(_ source: HKSource, ownBundle: String?) -> Bool {
+        guard let ownBundle else { return false }
+        return source.bundleIdentifier == ownBundle || source.bundleIdentifier.hasPrefix(ownBundle + ".")
+    }
+
+    /// Zeitraum ohne die Werte, die Gravity selbst geschrieben hat (sonst zählten die Kopien aus F1 doppelt).
+    private static func othersSamples(from start: Date, to end: Date) -> NSPredicate {
+        NSCompoundPredicate(andPredicateWithSubpredicates: [
+            HKQuery.predicateForSamples(withStart: start, end: end),
+            NSCompoundPredicate(notPredicateWithSubpredicate: HKQuery.predicateForObjects(from: HKSource.default())),
+        ])
+    }
+
     public func metrics(from start: Date, to end: Date) async throws -> WorkoutHealthMetrics {
-        let interval = HKQuery.predicateForSamples(withStart: start, end: end)
+        let interval = Self.othersSamples(from: start, to: end)
         let heartRate = HKStatisticsQueryDescriptor(
             predicate: .quantitySample(type: HKQuantityType(.heartRate), predicate: interval),
             options: [.discreteAverage, .discreteMax]
@@ -167,7 +217,7 @@ public final class HealthKitStore: HealthStoring, @unchecked Sendable {
     public func heartRateSamples(from start: Date, to end: Date) async throws -> [HealthReading] {
         let predicate = HKSamplePredicate.quantitySample(
             type: HKQuantityType(.heartRate),
-            predicate: HKQuery.predicateForSamples(withStart: start, end: end)
+            predicate: Self.othersSamples(from: start, to: end)
         )
         let descriptor = HKSampleQueryDescriptor(predicates: [predicate], sortDescriptors: [SortDescriptor(\.startDate)])
         let beatsPerMinute = HKUnit.count().unitDivided(by: .minute())

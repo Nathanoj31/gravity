@@ -32,6 +32,10 @@ public final class HealthSyncManager {
     /// Wie weit ein erster Import von Körpergewicht zurückreicht.
     @ObservationIgnored public var initialImportDays = 90
 
+    /// So lange nach dem Ende wartet ein Training, bevor es nach Health geht: Die Apple Watch überträgt
+    /// Puls und Energie mit Verzögerung, und das Training soll beides mitnehmen (F1). `nil` = sofort (Tests).
+    @ObservationIgnored public var settleDelay: TimeInterval? = 10 * 60
+
     public init(
         context: ModelContext,
         store: any HealthStoring,
@@ -78,6 +82,7 @@ public final class HealthSyncManager {
         isSyncing = true
         defer { isSyncing = false }
 
+        await refreshAuthorizationIfNeeded()
         var errors: [String] = []
         await writePendingWorkouts(errors: &errors)
         await writePendingMeasurements(errors: &errors)
@@ -106,10 +111,7 @@ public final class HealthSyncManager {
     /// Abgleich vor diesen Kacheln eingeschaltet hat, wurde danach noch nicht gefragt.
     public func fitnessData(for workouts: [Workout], days: Int = 90) async -> FitnessHealthData? {
         guard isEnabled, store.isAvailable else { return nil }
-        if defaults.integer(forKey: Keys.authorizationVersion) < Self.authorizationVersion {
-            try? await store.requestAuthorization()
-            defaults.set(Self.authorizationVersion, forKey: Keys.authorizationVersion)
-        }
+        await refreshAuthorizationIfNeeded()
         let since = now().addingTimeInterval(-Double(days) * 86_400)
         var data = FitnessHealthData(
             vo2Max: (try? await store.dailyAverages(of: .vo2Max, since: since)) ?? [],
@@ -141,9 +143,17 @@ public final class HealthSyncManager {
         return sums.last { Calendar.current.isDate($0.date, inSameDayAs: today) }?.value ?? 0
     }
 
+    /// Fragt einmal nach, wenn `HealthKitStore.requestAuthorization` seit dem Einschalten neue Datentypen kennt.
+    private func refreshAuthorizationIfNeeded() async {
+        guard defaults.integer(forKey: Keys.authorizationVersion) < Self.authorizationVersion else { return }
+        try? await store.requestAuthorization()
+        defaults.set(Self.authorizationVersion, forKey: Keys.authorizationVersion)
+    }
+
     /// Erhöhen, wenn `HealthKitStore.requestAuthorization` neue Datentypen anfragt.
     /// 3: Protein, Kalorien und Schlaf (Ernährung & Schlaf).
-    private static let authorizationVersion = 3
+    /// 4: Puls und aktive Energie schreiben (Kopie am Gravity-Training, F1).
+    private static let authorizationVersion = 4
 
     /// Anzahl der Einträge, die noch nach Health geschrieben werden müssen.
     public func pendingCount() -> Int {
@@ -188,12 +198,16 @@ public final class HealthSyncManager {
         }
         for workout in workouts {
             guard let end = workout.endedAt else { continue }
+            if let settleDelay, now().timeIntervalSince(end) < settleDelay { continue }
+            let measured = try? await store.metrics(from: workout.startedAt, to: end)
             let record = HealthWorkoutRecord(
                 gravityID: workout.id,
                 activity: Self.activity(of: workout),
                 start: workout.startedAt,
                 end: end,
-                title: workout.title
+                title: workout.title,
+                activeEnergy: measured?.activeEnergy,
+                heartRates: (try? await store.heartRateSamples(from: workout.startedAt, to: end)) ?? []
             )
             do {
                 workout.healthKitID = try await store.save(record)

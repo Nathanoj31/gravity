@@ -59,7 +59,7 @@ struct FileBackupManagerTests {
         try FileManager.default.contentsOfDirectory(atPath: directory.path()).sorted()
     }
 
-    @Test func automaticBackupRunsWeeklyAndKeepsTheNewest() async throws {
+    @Test func automaticBackupRunsDailyAndKeepsTheNewest() async throws {
         let clock = Clock(date: Date(timeIntervalSince1970: 1_764_756_000))
         let manager = makeManager(now: { clock.date })
 
@@ -67,12 +67,34 @@ struct FileBackupManagerTests {
         await manager.runAutomaticBackupIfDue()
         #expect(try files().count == 1)
 
-        for _ in 0..<10 {
+        for _ in 0..<20 {
             clock.date += FileBackupManager.automaticInterval
             await manager.runAutomaticBackupIfDue()
         }
         #expect(try files().count == FileBackupManager.keptAutomaticBackups)
         #expect(manager.lastAutomaticBackup == clock.date)
+    }
+
+    @Test func automaticBackupIsCopiedToTheChosenFolder() async throws {
+        let external = FileManager.default.temporaryDirectory.appending(path: "gravity-extern-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: external, withIntermediateDirectories: true)
+        let clock = Clock(date: Date(timeIntervalSince1970: 1_764_756_000))
+        let manager = makeManager(now: { clock.date })
+
+        try await manager.chooseExternalFolder(external)
+        #expect(manager.externalFolderName == external.lastPathComponent)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: external.path()).count == 1)
+
+        clock.date += 60
+        await manager.runAutomaticBackupIfDue()
+        let copies = try FileManager.default.contentsOfDirectory(atPath: external.path())
+        #expect(copies.count == 2)
+        #expect(copies.allSatisfy { name in name.hasPrefix("Gravity-Auto-") })
+        // Ein neuer Manager findet den Ordner über das Lesezeichen wieder.
+        #expect(makeManager().externalFolderName == external.lastPathComponent)
+
+        manager.removeExternalFolder()
+        #expect(makeManager().externalFolderName == nil)
     }
 
     @Test func automaticBackupCanBeSwitchedOff() async throws {

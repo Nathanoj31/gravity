@@ -5,7 +5,7 @@ import SwiftUI
 @main
 struct GravityApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
-    @State private var container = AppContainer()
+    @State private var launch = AppLaunch.start()
     @State private var router = AppRouter()
     @AppStorage(AccentChoice.storageKey) private var accent = AccentChoice.red
     @AppStorage(ScreenBackdrop.starFieldSettingKey) private var showsStarField = true
@@ -14,17 +14,25 @@ struct GravityApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView(router: router, container: container)
-                // Schriftwahl wird beim Zeichnen gelesen (`Font.gravity`): neu aufbauen, wenn sie wechselt.
-                .id(fontChoice)
-                .onAppear { fontChoice.applyToNavigationBars() }
-                .onChange(of: fontChoice) { _, choice in choice.applyToNavigationBars() }
-                // Logo und Name statt Schwarz, bis die erste Seite steht (danach Skeletons).
-                .launchSplash()
-                .gravityTheme(accent: accent.color)
-                .environment(\.showsStarField, showsStarField)
-                .environment(\.surfaceStyle, surfaceStyle)
-                .modelContainer(container.modelContainer)
+            Group {
+                switch launch {
+                case .ready(let container):
+                    RootView(router: router, container: container)
+                        // Schriftwahl wird beim Zeichnen gelesen (`Font.gravity`): neu aufbauen, wenn sie wechselt.
+                        .id(fontChoice)
+                        .onAppear { fontChoice.applyToNavigationBars() }
+                        .onChange(of: fontChoice) { _, choice in choice.applyToNavigationBars() }
+                        // Logo und Name statt Schwarz, bis die erste Seite steht (danach Skeletons).
+                        .launchSplash()
+                        .modelContainer(container.modelContainer)
+                case .failed(let message):
+                    // Statt Absturz: Daten bleiben erhalten, Backup lässt sich einspielen (F4).
+                    DatabaseRescueView(message: message) { launch = $0 }
+                }
+            }
+            .gravityTheme(accent: accent.color)
+            .environment(\.showsStarField, showsStarField)
+            .environment(\.surfaceStyle, surfaceStyle)
         }
     }
 }

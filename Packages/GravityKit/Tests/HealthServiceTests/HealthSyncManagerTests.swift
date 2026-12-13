@@ -20,7 +20,10 @@ struct HealthSyncManagerTests {
 
     private func makeManager(now: Date? = nil) -> HealthSyncManager {
         let date = now ?? start
-        return HealthSyncManager(context: container.mainContext, store: store, defaults: defaults) { date }
+        let manager = HealthSyncManager(context: container.mainContext, store: store, defaults: defaults) { date }
+        // Die Tests prüfen das Warten auf Watch-Daten gesondert.
+        manager.settleDelay = nil
+        return manager
     }
 
     private func finishedWorkout(at date: Date, kind: ExerciseKind = .weightReps) throws -> Workout {
@@ -79,6 +82,86 @@ struct HealthSyncManagerTests {
         #expect(set.distanceMeters == 5_000)
         #expect(set.durationSeconds == 1_800)
         #expect(run.orderedExercises.first?.exercise?.kind == .cardio)
+    }
+
+    @Test func importSkipsWorkoutsRecordedAlongsideGravity() async throws {
+        let manager = makeManager()
+        // Gravity-Training mit Kraftübung von start+1h bis start+2h.
+        _ = try finishedWorkout(at: start.addingTimeInterval(3_600))
+        // Früher schon übernommener Watch-Doppelgänger ohne Übungen.
+        let old = Workout(startedAt: start.addingTimeInterval(3_500), source: .imported)
+        old.endedAt = start.addingTimeInterval(7_000)
+        old.healthKitID = "old-watch"
+        container.mainContext.insert(old)
+        try container.mainContext.save()
+
+        store.addExternalWorkout(HealthWorkoutSample(
+            healthID: "watch-lift",
+            activityName: "Krafttraining",
+            isCardio: false,
+            start: start.addingTimeInterval(3_660),
+            end: start.addingTimeInterval(7_100)
+        ))
+        // Laufband auf der Watch zur selben Zeit: Gravity hat kein Cardio geloggt, also behalten.
+        store.addExternalWorkout(HealthWorkoutSample(
+            healthID: "watch-treadmill",
+            activityName: "Laufen",
+            isCardio: true,
+            start: start.addingTimeInterval(6_000),
+            end: start.addingTimeInterval(6_900)
+        ))
+        // Später, ohne Überschneidung: normal übernehmen.
+        store.addExternalWorkout(HealthWorkoutSample(
+            healthID: "later",
+            activityName: "Krafttraining",
+            isCardio: false,
+            start: start.addingTimeInterval(90_000),
+            end: start.addingTimeInterval(93_600)
+        ))
+
+        let result = try await manager.importHistory(since: start)
+
+        #expect(result.workouts == 2)
+        #expect(result.duplicates == 2)
+        let imported = try container.mainContext.fetch(FetchDescriptor<Workout>())
+            .filter { $0.source == .imported }
+            .compactMap(\.healthKitID)
+            .sorted()
+        #expect(imported == ["later", "watch-treadmill"])
+    }
+
+    @Test func workoutCarriesWatchEnergyAndHeartRate() async throws {
+        let manager = makeManager()
+        await manager.enable()
+        let workout = try finishedWorkout(at: start.addingTimeInterval(60))
+        store.heartRates = [
+            HealthReading(date: start.addingTimeInterval(600), value: 120),
+            HealthReading(date: start.addingTimeInterval(1_200), value: 140),
+        ]
+
+        await manager.sync()
+
+        let saved = try #require(store.savedWorkouts.first)
+        #expect(saved.gravityID == workout.id)
+        #expect(saved.activeEnergy == 312)
+        #expect(saved.heartRates.count == 2)
+    }
+
+    @Test func workoutWaitsForWatchDataBeforeWriting() async throws {
+        let clock = SyncClock(date: start)
+        let manager = HealthSyncManager(context: container.mainContext, store: store, defaults: defaults) { clock.date }
+        await manager.enable()
+        let workout = try finishedWorkout(at: start.addingTimeInterval(60))
+        let end = try #require(workout.endedAt)
+
+        clock.date = end.addingTimeInterval(120)
+        await manager.sync()
+        #expect(store.savedWorkouts.isEmpty)
+        #expect(manager.pendingCount() == 1)
+
+        clock.date = end.addingTimeInterval(11 * 60)
+        await manager.sync()
+        #expect(store.savedWorkouts.count == 1)
     }
 
     @Test func doesNothingUntilEnabled() async throws {
@@ -209,5 +292,13 @@ struct HealthSyncManagerTests {
         #expect(data.sleep.count == 1)
         #expect(data.sleep.first?.asleep == 7.5 * 3_600)
         #expect(await manager.proteinToday() == 82)
+    }
+}
+
+private final class SyncClock: @unchecked Sendable {
+    var date: Date
+
+    init(date: Date) {
+        self.date = date
     }
 }

@@ -8,12 +8,14 @@ import SwiftData
 ///
 /// Automatische und Sicherheits-Backups landen im Dokumente-Ordner der App unter `Backups/`.
 /// Dank `UIFileSharingEnabled` erscheint der Ordner in der Dateien-App und wird beim
-/// iPhone-Backup mitgesichert.
+/// iPhone-Backup mitgesichert. Weil er mit der App verschwindet, kopiert Gravity automatische
+/// Backups zusätzlich in einen frei gewählten Ordner, z. B. in iCloud Drive (`ExternalBackupFolder`).
 @MainActor
 @Observable
 public final class FileBackupManager: BackupManaging {
-    public static let automaticInterval: TimeInterval = 7 * 24 * 60 * 60
-    public static let keptAutomaticBackups = 8
+    /// Täglich: Ein Backup ist klein, und so geht nach einem Defekt höchstens ein Tag verloren.
+    public static let automaticInterval: TimeInterval = 24 * 60 * 60
+    public static let keptAutomaticBackups = 14
 
     public var isAutomaticBackupEnabled: Bool {
         didSet { defaults.set(isAutomaticBackupEnabled, forKey: Keys.isEnabled) }
@@ -22,6 +24,11 @@ public final class FileBackupManager: BackupManaging {
     public private(set) var lastAutomaticBackup: Date? {
         didSet { defaults.set(lastAutomaticBackup, forKey: Keys.lastBackup) }
     }
+
+    /// Name des Ordners außerhalb der App, in den automatische Backups zusätzlich gehen; `nil` ohne Wahl.
+    public private(set) var externalFolderName: String?
+    /// Fehler beim letzten Kopieren in den externen Ordner, z. B. weil er gelöscht wurde.
+    public private(set) var externalFolderError: String?
 
     @ObservationIgnored private let context: ModelContext
     @ObservationIgnored private let appVersion: String
@@ -54,6 +61,7 @@ public final class FileBackupManager: BackupManaging {
         self.now = now
         isAutomaticBackupEnabled = defaults.object(forKey: Keys.isEnabled) as? Bool ?? true
         lastAutomaticBackup = defaults.object(forKey: Keys.lastBackup) as? Date
+        externalFolderName = (try? ExternalBackupFolder(defaults: defaults).resolve())?.lastPathComponent
     }
 
     nonisolated public static var defaultDirectory: URL {
@@ -105,11 +113,50 @@ public final class FileBackupManager: BackupManaging {
         if let lastAutomaticBackup, date.timeIntervalSince(lastAutomaticBackup) < Self.automaticInterval { return }
         do {
             let data = try await encodedSnapshot()
-            try write(data, named: "\(Self.automaticPrefix)\(Self.stamp(date, withTime: true))")
+            let name = "\(Self.automaticPrefix)\(Self.stamp(date, withTime: true))"
+            try write(data, named: name)
             lastAutomaticBackup = date
             try pruneAutomaticBackups()
+            copyToExternalFolder(data, named: name)
         } catch {
             Logger.dataTransfer.error("Automatisches Backup fehlgeschlagen: \(String(describing: error), privacy: .public)")
+        }
+    }
+
+    // MARK: Ordner außerhalb der App
+
+    /// Merkt sich den Ordner (aus der Ordnerauswahl) und legt dort sofort ein Backup ab.
+    public func chooseExternalFolder(_ url: URL) async throws {
+        let folder = ExternalBackupFolder(defaults: defaults)
+        try folder.remember(url)
+        externalFolderName = url.lastPathComponent
+        let data = try await encodedSnapshot()
+        let name = "\(Self.automaticPrefix)\(Self.stamp(now(), withTime: true))"
+        do {
+            try folder.write(data, named: "\(name).json", pruning: Self.automaticPrefix, keep: Self.keptAutomaticBackups)
+            externalFolderError = nil
+        } catch {
+            externalFolderError = error.localizedDescription
+            throw error
+        }
+    }
+
+    public func removeExternalFolder() {
+        ExternalBackupFolder(defaults: defaults).forget()
+        externalFolderName = nil
+        externalFolderError = nil
+    }
+
+    /// Fehler hier brechen das Backup nicht ab: Die Kopie in der App ist schon geschrieben.
+    private func copyToExternalFolder(_ data: Data, named name: String) {
+        let folder = ExternalBackupFolder(defaults: defaults)
+        guard folder.isConfigured else { return }
+        do {
+            try folder.write(data, named: "\(name).json", pruning: Self.automaticPrefix, keep: Self.keptAutomaticBackups)
+            externalFolderError = nil
+        } catch {
+            externalFolderError = error.localizedDescription
+            Logger.dataTransfer.error("Backup-Kopie fehlgeschlagen: \(String(describing: error), privacy: .public)")
         }
     }
 

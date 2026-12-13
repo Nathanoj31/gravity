@@ -53,11 +53,18 @@ struct HealthImportButton: View {
     }
 
     static func describe(_ result: HealthImportResult) -> String {
+        var text: String
         if result.workouts == 0 && result.bodyWeights == 0 {
-            return String(localized: "Nichts Neues gefunden.")
+            text = String(localized: "Nichts Neues gefunden.")
+        } else {
+            let workouts = GravityFormat.count(result.workouts, String(localized: "Training"), String(localized: "Trainings"))
+            let weights = GravityFormat.count(result.bodyWeights, String(localized: "Gewichtswert"), String(localized: "Gewichtswerte"))
+            text = String(localized: "\(workouts) und \(weights) übernommen.")
         }
-        let workouts = GravityFormat.count(result.workouts, String(localized: "Training"), String(localized: "Trainings"))
-        let weights = GravityFormat.count(result.bodyWeights, String(localized: "Gewichtswert"), String(localized: "Gewichtswerte"))
-        return String(localized: "\(workouts) und \(weights) übernommen.")
+        if result.duplicates > 0 {
+            let duplicates = GravityFormat.count(result.duplicates, String(localized: "Training"), String(localized: "Trainings"))
+            text += " " + String(localized: "\(duplicates) liefen zeitgleich zu Gravity und zählen nicht doppelt.")
+        }
+        return text
     }
 }

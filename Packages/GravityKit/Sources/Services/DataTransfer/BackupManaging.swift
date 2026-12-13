@@ -28,9 +28,13 @@ public struct ExportFile: Sendable, Identifiable {
 /// (`FileBackupManager`) erzeugt der `AppContainer`, Previews und Tests nutzen `PreviewBackupManager`.
 @MainActor
 public protocol BackupManaging: AnyObject {
-    /// Wöchentliches automatisches Backup in „Dateien › Auf meinem iPhone › Gravity › Backups“.
+    /// Tägliches automatisches Backup in „Dateien › Auf meinem iPhone › Gravity › Backups“.
     var isAutomaticBackupEnabled: Bool { get set }
     var lastAutomaticBackup: Date? { get }
+    /// Ordner außerhalb der App (z. B. iCloud Drive), in den automatische Backups zusätzlich gehen.
+    var externalFolderName: String? { get }
+    /// Fehler beim letzten Kopieren in diesen Ordner.
+    var externalFolderError: String? { get }
 
     /// Vollständiges Backup als JSON.
     func makeBackup() async throws -> ExportFile
@@ -40,6 +44,9 @@ public protocol BackupManaging: AnyObject {
     func inspect(_ data: Data) async throws -> BackupSummary
     /// Ersetzt alle Daten durch das Backup. Vorher wird der aktuelle Stand automatisch gesichert.
     func restore(_ data: Data) async throws -> BackupSummary
-    /// Schreibt ein automatisches Backup, wenn es eingeschaltet und das letzte älter als eine Woche ist.
+    /// Schreibt ein automatisches Backup, wenn es eingeschaltet und das letzte älter als einen Tag ist.
     func runAutomaticBackupIfDue() async
+    /// Wählt den Ordner außerhalb der App und legt dort sofort ein Backup ab.
+    func chooseExternalFolder(_ url: URL) async throws
+    func removeExternalFolder()
 }
