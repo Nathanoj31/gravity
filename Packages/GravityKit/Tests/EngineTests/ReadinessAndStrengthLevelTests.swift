@@ -83,6 +83,33 @@ struct ReadinessTests {
         #expect(readiness.part(.load)?.rating == .low)
     }
 
+    @Test func heartRateVariabilityAboveBaselineIsGoodAndBelowIsLow() throws {
+        let high = try #require(Readiness(
+            sleep: [],
+            restingHeartRate: [],
+            heartRateVariability: restingHeartRate(baseline: 50, today: 55),
+            trainings: [],
+            now: now
+        ))
+        #expect(high.score == 100)
+        #expect(abs((high.part(.heartRateVariability)?.change ?? 0) - 0.1) < 0.001)
+
+        let low = try #require(Readiness(
+            sleep: [],
+            restingHeartRate: [],
+            heartRateVariability: restingHeartRate(baseline: 50, today: 40),
+            trainings: [],
+            now: now
+        ))
+        #expect(low.score == 0)
+        #expect(low.rating == .low)
+    }
+
+    @Test func heartRateVariabilityNeedsBaseline() {
+        let readings = [HealthReading(date: now.addingTimeInterval(-3_600), value: 60)]
+        #expect(Readiness(sleep: [], restingHeartRate: [], heartRateVariability: readings, trainings: [], now: now) == nil)
+    }
+
     @Test func missingFactorsAreLeftOut() throws {
         let readiness = try #require(Readiness(sleep: [night(hours: 6)], restingHeartRate: [], trainings: [], now: now))
         let factors = readiness.parts.map { $0.factor }

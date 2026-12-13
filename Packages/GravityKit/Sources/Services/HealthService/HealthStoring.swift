@@ -156,4 +156,6 @@ public enum HealthTrendKind: String, CaseIterable, Sendable {
     case vo2Max
     /// Ruhepuls in Schlägen pro Minute.
     case restingHeartRate
+    /// Herzfrequenzvariabilität (SDNN) in Millisekunden, misst die Apple Watch vor allem nachts.
+    case heartRateVariability
 }

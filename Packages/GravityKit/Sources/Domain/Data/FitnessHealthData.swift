@@ -43,6 +43,8 @@ public struct FitnessHealthData: Hashable, Sendable {
     public var vo2Max: [HealthReading]
     /// Ruhepuls in Schlägen pro Minute, ein Wert je Tag, älteste zuerst.
     public var restingHeartRate: [HealthReading]
+    /// Herzfrequenzvariabilität (SDNN) in Millisekunden, Schnitt je Tag, älteste zuerst.
+    public var heartRateVariability: [HealthReading]
     /// Aktive Energie in kcal je Training (Gravity-ID).
     public var workoutEnergy: [UUID: Double]
     /// Pulswerte je Training (Gravity-ID), älteste zuerst.
@@ -58,6 +60,7 @@ public struct FitnessHealthData: Hashable, Sendable {
     public init(
         vo2Max: [HealthReading] = [],
         restingHeartRate: [HealthReading] = [],
+        heartRateVariability: [HealthReading] = [],
         workoutEnergy: [UUID: Double] = [:],
         workoutHeartRates: [UUID: [HealthReading]] = [:],
         profile: FitnessProfile = FitnessProfile(),
@@ -67,6 +70,7 @@ public struct FitnessHealthData: Hashable, Sendable {
     ) {
         self.vo2Max = vo2Max
         self.restingHeartRate = restingHeartRate
+        self.heartRateVariability = heartRateVariability
         self.workoutEnergy = workoutEnergy
         self.workoutHeartRates = workoutHeartRates
         self.profile = profile
