@@ -1,8 +1,8 @@
 import CoreGraphics
 import Foundation
 
-/// Zoom und Ausschnitt der Kamera am 3D-Körper: Zwei Finger zoomen, ein Finger verschiebt den Ausschnitt,
-/// solange gezoomt ist. Reine Rechnung ohne SceneKit, damit sie sich testen lässt.
+/// Zoom und Ausschnitt der Kamera am 3D-Körper: Zwei Finger zoomen (und verschieben dabei den Ausschnitt),
+/// ein Finger dreht immer, auch gezoomt. Reine Rechnung ohne SceneKit, damit sie sich testen lässt.
 ///
 /// `offset` ist die seitliche Verschiebung der Kamera in Metern (x nach rechts, y nach oben),
 /// Punkte (`CGPoint`) kommen aus der Ansicht: Ursprung in der Mitte, y nach unten.
