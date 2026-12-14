@@ -149,9 +149,11 @@ struct WorkoutAnalyticsTests {
     }
 
     @Test func sessionScoreIsInRange() throws {
-        try workout(dayOffset: 0, sets: [(80, 8)])
+        let first = try workout(dayOffset: 0, sets: [(80, 8)])
         let second = try workout(dayOffset: 2, sets: [(80, 10), (80, 10)])
         let analytics = WorkoutAnalytics(workouts: try context.fetch(GravityQueries.finishedWorkouts))
+        #expect(analytics.digest(for: first.id)?.exerciseProgress == [.new])
+        #expect(analytics.digest(for: second.id)?.exerciseProgress == [.better])
         let score = try #require(analytics.sessionScore(for: second.id, weeklyTarget: 3))
         #expect((0...100).contains(score))
         #expect(analytics.sessionScore(for: UUID(), weeklyTarget: 3) == nil)

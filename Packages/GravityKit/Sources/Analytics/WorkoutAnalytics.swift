@@ -43,15 +43,18 @@ public struct WorkoutAnalytics {
     /// Bestleistungen zählen gegenüber allen früheren Einheiten derselben Übung.
     private static func makeDigests(_ workouts: [Workout]) -> [WorkoutDigest] {
         let finder = PersonalRecordFinder()
+        let comparer = ExerciseProgressComparer()
         var history: [UUID: [ExerciseSession]] = [:]
         return workouts.map { workout in
             var records = 0
+            var progress: [ExerciseProgress] = []
             var muscleSessions: [(session: ExerciseSession, muscles: [MuscleGroup: MuscleRole])] = []
             for entry in workout.orderedExercises {
                 guard let exercise = entry.exercise, let session = entry.exerciseSession,
                       !session.countedSets.isEmpty else { continue }
                 let previous = history[exercise.id, default: []]
                 records += finder.newRecords(in: session, history: previous).count
+                progress.append(comparer.progress(of: session, previous: previous.last))
                 history[exercise.id, default: []].append(session)
                 muscleSessions.append((session, MuscleStatus.muscleRoles(of: exercise)))
             }
@@ -65,6 +68,7 @@ public struct WorkoutAnalytics {
                 workingSets: totals.workingSets,
                 setsPerMuscle: load.mapValues(\.sets),
                 personalRecords: records,
+                exerciseProgress: progress,
                 planDayID: workout.planDay?.id,
                 isGymSession: workout.isGymSession
             )
@@ -161,28 +165,51 @@ public struct WorkoutAnalytics {
         guard let index = digests.firstIndex(where: { $0.id == workoutID }) else { return nil }
         let digest = digests[index]
         guard !digest.isShortSession else { return nil }
-        let earlier = digests[..<index]
-        // Gleiche Trainingstage: gleicher Plan-Tag, bei freien Trainings die letzten Trainings.
-        let comparable = earlier.filter { digest.planDayID == nil || $0.planDayID == digest.planDayID }
         let week = week(containing: digest.startedAt)
-        let workoutsThisWeek = digests[...index].filter { week.contains($0.startedAt) }.count
+        let trainingDays = Set(
+            digests[...index]
+                .filter { week.contains($0.startedAt) }
+                .map { calendar.startOfDay(for: $0.startedAt) }
+        )
+        let daysSinceWeekStart = calendar.dateComponents([.day], from: week.start, to: digest.startedAt).day ?? 0
         let planned = plannedSets(for: workouts[index])
         let input = SessionScore.Input(
-            volume: digest.volume,
-            previousVolumes: comparable.suffix(4).map(\.volume),
-            plannedSets: planned,
-            completedPlannedSets: planned.map { min(digest.workingSets, $0) },
-            personalRecords: digest.personalRecords,
-            workoutsThisWeek: workoutsThisWeek,
+            exerciseProgress: digest.exerciseProgress,
+            plannedSets: planned?.planned,
+            completedPlannedSets: planned?.completed,
+            trainingDaysThisWeek: trainingDays.count,
+            dayOfWeek: daysSinceWeekStart + 1,
             weeklyTarget: weeklyTarget
         )
         return SessionScore().score(input)
     }
 
-    private func plannedSets(for workout: Workout) -> Int? {
+    /// Geplante und geschaffte Arbeitssätze des Plan-Tags.
+    ///
+    /// Je Plan-Übung zählen höchstens so viele Sätze wie geplant. Zusatzsätze einer Plan-Übung gleichen
+    /// keine ausgelassene Übung aus. Sätze von Übungen außerhalb des Plans (z. B. Ersatz bei belegtem Gerät)
+    /// füllen fehlende Plan-Sätze auf.
+    private func plannedSets(for workout: Workout) -> (planned: Int, completed: Int)? {
         guard let day = workout.planDay else { return nil }
-        let total = day.orderedExercises.reduce(0) { $0 + $1.workingSetCount }
-        return total > 0 ? total : nil
+        var plannedByExercise: [UUID: Int] = [:]
+        for entry in day.orderedExercises {
+            guard let id = entry.exercise?.id else { continue }
+            plannedByExercise[id, default: 0] += entry.workingSetCount
+        }
+        let total = plannedByExercise.values.reduce(0, +)
+        guard total > 0 else { return nil }
+        var doneByExercise: [UUID: Int] = [:]
+        var unplanned = 0
+        for entry in workout.orderedExercises {
+            let done = entry.loggedSets.count(where: \.countsTowardStatistics)
+            if let id = entry.exercise?.id, plannedByExercise[id] != nil {
+                doneByExercise[id, default: 0] += done
+            } else {
+                unplanned += done
+            }
+        }
+        let matched = plannedByExercise.reduce(0) { $0 + min(doneByExercise[$1.key] ?? 0, $1.value) }
+        return (total, min(matched + unplanned, total))
     }
 
     // MARK: - Deload-Hinweis (AN-13)

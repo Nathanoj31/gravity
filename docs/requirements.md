@@ -266,7 +266,13 @@ Für neue Übungen bzw. Geräte: mit leichtem Gewicht starten, nach jedem Test-S
 
 ### 4.7 Session-Score
 
-0–100 aus: Volumen im Vergleich zum Durchschnitt der letzten 4 gleichen Trainingstage (40 %), erfüllte Plan-Sätze (25 %), Bestleistungen und Overload-Ziele erreicht (25 %), Regelmäßigkeit in der Woche (10 %). Gewichtung anpassbar.
+0–100 aus (neu seit 14.12.2026, damit das erste Training nicht bestraft wird):
+
+- **Fortschritt je Übung (50 %):** jede Übung gegen ihre letzte Einheit. Besser (höheres geschätztes 1RM bzw. längeres Halten oder mehr Wdh., oder gleiche Spitze mit mehr Volumen) = 1, gleich = 0,8, schwächer = 0,6. Eine neue Übung zählt wie „gleich“. Bestleistungen stecken im „besser“.
+- **Erfüllte Plan-Sätze (35 %):** je Plan-Übung höchstens so viele Sätze wie geplant; Sätze von Übungen außerhalb des Plans (Ersatz) füllen fehlende auf.
+- **Konstanz im Soll (15 %):** Trainingstage der Woche gegen die bis zum Wochentag fälligen (`Wochenziel × Tag / 7`, mindestens 1).
+
+Fehlt ein Bestandteil (freies Training ohne Plan), verteilt sich sein Gewicht auf die übrigen. Gewichtung anpassbar.
 
 ### 4.8 Bodyweight-Volumen
 

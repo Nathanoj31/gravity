@@ -2,6 +2,7 @@ import Domain
 import Foundation
 import InsightsEngine
 import RecoveryEngine
+import StrengthEngine
 import Testing
 
 struct RecoveryEngineTests {
@@ -129,21 +130,39 @@ struct InsightsEngineTests {
     @Test func sessionScoreWeightsAndRedistributes() {
         let score = SessionScore()
         let full = SessionScore.Input(
-            volume: 12_500,
-            previousVolumes: [10_000, 10_000],
+            exerciseProgress: [.better, .better],
             plannedSets: 20,
             completedPlannedSets: 20,
-            personalRecords: 1,
-            overloadTargets: 2,
-            overloadTargetsHit: 1,
-            workoutsThisWeek: 3,
+            trainingDaysThisWeek: 3,
+            dayOfWeek: 5,
             weeklyTarget: 3
         )
         #expect(score.score(full) == 100)
 
-        // Freies Training ohne Vergleich und Plan: nur Leistungen (0,5) und Regelmäßigkeit (1/3).
-        let free = SessionScore.Input(volume: 5_000, personalRecords: 1, workoutsThisWeek: 1, weeklyTarget: 3)
-        let expected = (0.25 * 0.5 + 0.1 / 3) / 0.35
+        // Freies Training ohne Plan: Fortschritt (0,5) und Konstanz (0,15) teilen sich das Gewicht.
+        let free = SessionScore.Input(exerciseProgress: [.better, .worse], trainingDaysThisWeek: 1, dayOfWeek: 7, weeklyTarget: 3)
+        let expected = (0.5 * 0.8 + 0.15 / 3) / 0.65
         #expect(score.score(free) == Int((expected * 100).rounded()))
+    }
+
+    @Test func firstWorkoutIsNotPunished() {
+        // Erstes Training überhaupt, montags, alle Plan-Sätze geschafft: früher 47, jetzt 90.
+        let input = SessionScore.Input(
+            exerciseProgress: [.new, .new, .new, .new],
+            plannedSets: 14,
+            completedPlannedSets: 14,
+            trainingDaysThisWeek: 1,
+            dayOfWeek: 1,
+            weeklyTarget: 3
+        )
+        #expect(SessionScore().score(input) == 90)
+    }
+
+    @Test func consistencyFollowsTheWeekday() {
+        let score = SessionScore()
+        let monday = SessionScore.Input(trainingDaysThisWeek: 1, dayOfWeek: 1, weeklyTarget: 3)
+        #expect(score.score(monday) == 100)
+        let lateStart = SessionScore.Input(trainingDaysThisWeek: 1, dayOfWeek: 7, weeklyTarget: 3)
+        #expect(score.score(lateStart) == 33)
     }
 }
