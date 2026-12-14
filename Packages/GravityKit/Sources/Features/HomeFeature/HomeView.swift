@@ -28,6 +28,7 @@ public struct HomeView: View {
     @AppStorage(WeeklyGoalPlan.storageKey) private var goalStorage = ""
     @AppStorage(GtGSettings.storageKey) private var gtgSettings: Data?
     @AppStorage("dashboard.deloadDismissedUntil") private var deloadDismissedUntil: Double = 0
+    @AppStorage(ScheduledPlanDay.handledMissedKey) private var handledMissedDay = ""
     @AppStorage(GymSettings.isOccupancyEnabledKey) private var showsOccupancy = true
     @AppStorage(WeekStorySettings.isReminderEnabledKey) private var isWeekStoryReminderOn = true
     @AppStorage(WeekStorySettings.lastSeenWeekKey) private var lastSeenWeekStory: Double = 0
@@ -112,7 +113,8 @@ public struct HomeView: View {
         GravityScreen("Home", showsLargeTitle: false) {
             HomeGreeting(now: data.now)
             if let upNext = UpNextPlanDay.find(in: plans, now: data.now) {
-                UpNextCard(upNext: upNext, hasActiveWorkout: hasActiveWorkout, onAction: onAction)
+                UpNextCard(upNext: upNext, hasActiveWorkout: hasActiveWorkout, now: data.now, onAction: onAction)
+                missedDayPrompt(upNext, now: data.now)
             }
             NavigationLink(value: HomeRoute.weeklyGoal) {
                 HomeWeekHeader(data: data)
@@ -219,6 +221,25 @@ public struct HomeView: View {
                 .buttonStyle(.plain)
         case nil:
             tile.makeView(data)
+        }
+    }
+
+    /// Karte „Push am Montag verpasst“ bei festen Wochentagen (Variante 3C), bis sie beantwortet oder trainiert wurde.
+    @ViewBuilder
+    private func missedDayPrompt(_ upNext: UpNextPlanDay, now: Date) -> some View {
+        if let missed = upNext.missed, missed.key != handledMissedDay, !hasActiveWorkout {
+            let isPlannedToday = upNext.date.map { Calendar.current.isDate($0, inSameDayAs: now) } ?? false
+            MissedDayPrompt(
+                missedName: missed.day.name,
+                missedWeekday: GravityFormat.weekdayName(Calendar.current.component(.weekday, from: missed.date)),
+                plannedName: isPlannedToday ? upNext.day.name : nil,
+                canStart: !missed.day.orderedExercises.isEmpty
+            ) {
+                handledMissedDay = missed.key
+                onAction(.startPlanDay(missed.day.id))
+            } onKeep: {
+                handledMissedDay = missed.key
+            }
         }
     }
 

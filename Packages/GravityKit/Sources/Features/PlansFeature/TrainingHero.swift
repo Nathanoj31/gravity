@@ -7,8 +7,8 @@ import SwiftUI
 enum NextWorkout {
     /// Ein Training läuft schon.
     case running
-    /// Nächster fälliger Tag des zuletzt genutzten Plans.
-    case planDay(Plan, PlanDay)
+    /// Nächster fälliger Tag des zuletzt genutzten Plans, bei festen Wochentagen mit Termin.
+    case planDay(UpNextPlanDay)
     /// Kein Plan: freies Training.
     case free
 }
@@ -18,8 +18,16 @@ enum NextWorkout {
 struct TrainingWeek {
     let days: [DayPillStrip.Day]
 
-    /// - Parameter upcoming: Name des nächsten fälligen Plan-Tags; steht blass unter dem ersten offenen Tag ab heute.
-    init(workouts: [Workout], restDays: PlannedRestDays = PlannedRestDays(), upcoming: String? = nil, now: Date = .now) {
+    /// - Parameters:
+    ///   - upcoming: Name des nächsten fälligen Plan-Tags; steht blass unter dem ersten offenen Tag ab heute.
+    ///   - schedule: Plan mit festen Wochentagen; dann steht unter jedem offenen Tag ab heute dessen Plan-Tag (Variante 2A).
+    init(
+        workouts: [Workout],
+        restDays: PlannedRestDays = PlannedRestDays(),
+        upcoming: String? = nil,
+        schedule: Plan? = nil,
+        now: Date = .now
+    ) {
         var calendar = Calendar(identifier: .gregorian)
         calendar.locale = GravityFormat.locale
         calendar.firstWeekday = 2
@@ -46,9 +54,28 @@ struct TrainingWeek {
                 isFuture: date > today,
                 isRestDay: restDays.contains(date, calendar: calendar),
                 hasHomeActivity: homeDays.contains(date),
-                label: done.map(Self.label(for:)) ?? (date == firstOpen ? upcoming.map(Self.shortName) : nil)
+                label: done.map(Self.label(for:)) ?? Self.plannedLabel(
+                    on: date, today: today, firstOpen: firstOpen, upcoming: upcoming, schedule: schedule, calendar: calendar
+                )
             )
         }
+    }
+
+    /// Blasse Vorschau an einem Tag ohne Training: mit festen Wochentagen der dort geplante Tag, sonst der nächste
+    /// fällige Tag am ersten offenen Tag.
+    private static func plannedLabel(
+        on date: Date,
+        today: Date,
+        firstOpen: Date?,
+        upcoming: String?,
+        schedule: Plan?,
+        calendar: Calendar
+    ) -> String? {
+        if let schedule {
+            guard date >= today else { return nil }
+            return schedule.scheduledDays(on: date, calendar: calendar).first.map { shortName($0.name) }
+        }
+        return date == firstOpen ? upcoming.map(shortName) : nil
     }
 
     /// Erstes Wort eines Plan-Tags („Pull · Tag B“ → „Pull“), sonst der Titel des Trainings.
@@ -150,23 +177,31 @@ struct NextWorkoutCard: View {
     }
 
     private var planDayID: UUID? {
-        if case .planDay(_, let day) = next { return day.id }
+        if case .planDay(let upNext) = next { return upNext.day.id }
         return nil
     }
 
     private var caption: String {
         switch next {
-        case .running: String(localized: "Läuft gerade")
-        case .planDay(let plan, _):
-            [String(localized: "Als Nächstes"), plan.name, plan.weekDescription].compactMap(\.self).joined(separator: " · ")
-        case .free: String(localized: "Heute")
+        case .running:
+            return String(localized: "Läuft gerade")
+        case .planDay(let upNext):
+            if let date = upNext.date {
+                // Feste Wochentage (Variante 2A): „Heute dran · Montag“ statt Plan-Name.
+                return [GravityFormat.upNextLead(scheduledFor: date, isDoneToday: upNext.doneToday != nil), upNext.plan.weekDescription]
+                    .compactMap(\.self).joined(separator: " · ")
+            }
+            return [String(localized: "Als Nächstes"), upNext.plan.name, upNext.plan.weekDescription]
+                .compactMap(\.self).joined(separator: " · ")
+        case .free:
+            return String(localized: "Heute")
         }
     }
 
     private var title: String {
         switch next {
         case .running: String(localized: "Training läuft")
-        case .planDay(_, let day): day.name
+        case .planDay(let upNext): upNext.day.name
         case .free: String(localized: "Freies Training")
         }
     }
@@ -175,8 +210,8 @@ struct NextWorkoutCard: View {
         switch next {
         case .running:
             return String(localized: "Mach da weiter, wo du aufgehört hast.")
-        case .planDay(_, let day):
-            let names = day.orderedExercises.compactMap { $0.exercise?.name }
+        case .planDay(let upNext):
+            let names = upNext.day.orderedExercises.compactMap { $0.exercise?.name }
             guard !names.isEmpty else { return String(localized: "Noch keine Übungen. Tippe auf den Plan, um welche hinzuzufügen.") }
             return String(localized: "\(GravityFormat.count(names.count, "Übung", "Übungen")) · \(names.joined(separator: ", "))")
         case .free:
@@ -187,7 +222,7 @@ struct NextWorkoutCard: View {
     private var buttonTitle: String {
         switch next {
         case .running: String(localized: "Fortsetzen")
-        case .planDay(_, let day): String(localized: "\(day.name) starten")
+        case .planDay(let upNext): String(localized: "\(upNext.day.name) starten")
         case .free: String(localized: "Training starten")
         }
     }
@@ -195,7 +230,7 @@ struct NextWorkoutCard: View {
     private var isStartable: Bool {
         switch next {
         case .running: true
-        case .planDay(_, let day): canStart && !day.orderedExercises.isEmpty
+        case .planDay(let upNext): canStart && !upNext.day.orderedExercises.isEmpty
         case .free: canStart
         }
     }
@@ -203,7 +238,7 @@ struct NextWorkoutCard: View {
     private func start() {
         switch next {
         case .running: onAction(.resumeWorkout)
-        case .planDay(_, let day): onAction(.startPlanDay(day.id))
+        case .planDay(let upNext): onAction(.startPlanDay(upNext.day.id))
         case .free: onAction(.startFreeWorkout)
         }
     }

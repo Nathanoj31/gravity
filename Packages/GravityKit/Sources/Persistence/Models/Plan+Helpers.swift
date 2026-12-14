@@ -138,8 +138,15 @@ public extension Plan {
             .max { $0.workout.startedAt < $1.workout.startedAt }
     }
 
-    /// Fälliger Trainingstag des Splits: der Tag nach dem zuletzt trainierten, sonst der erste (PL-02).
+    /// Fälliger Trainingstag des Splits (PL-02), jetzt.
     var nextDay: PlanDay? {
+        nextDay(now: .now)
+    }
+
+    /// Fälliger Trainingstag des Splits (PL-02). Mit festen Wochentagen der Tag für heute bzw. der nächste Termin
+    /// (`nextScheduledDay`), sonst der Tag nach dem zuletzt trainierten, ohne Training der erste.
+    func nextDay(now: Date, calendar: Calendar = .current) -> PlanDay? {
+        if let scheduled = nextScheduledDay(now: now, calendar: calendar) { return scheduled.day }
         let days = orderedDays
         guard !days.isEmpty else { return nil }
         guard let last = lastFinishedWorkout, let index = days.firstIndex(where: { $0.id == last.day.id }) else {
@@ -155,15 +162,22 @@ public struct UpNextPlanDay {
     public let day: PlanDay
     /// Heute schon trainierter Tag dieses Plans, z. B. „Push“, wenn danach „Pull“ dran ist.
     public let doneToday: PlanDay?
+    /// Termin von `day` bei festen Wochentagen (heute oder später); `nil`, wenn der Plan nur der Reihe nach läuft.
+    public let date: Date?
+    /// Gestern oder vorgestern verpasster fester Tag, solange seitdem nicht trainiert wurde (Variante 3C).
+    public let missed: ScheduledPlanDay?
 
     /// Zuletzt genutzter Plan mit mindestens einem Tag; `nil` ohne Pläne.
     public static func find(in plans: [Plan], now: Date = .now, calendar: Calendar = .current) -> UpNextPlanDay? {
         let sorted = plans.sorted { ($0.lastUsedAt ?? $0.createdAt) > ($1.lastUsedAt ?? $1.createdAt) }
         for plan in sorted where !plan.isArchived {
-            guard let day = plan.nextDay else { continue }
+            guard let day = plan.nextDay(now: now, calendar: calendar) else { continue }
             let last = plan.lastFinishedWorkout
             let doneToday = last.flatMap { calendar.isDate($0.workout.startedAt, inSameDayAs: now) ? $0.day : nil }
-            return UpNextPlanDay(plan: plan, day: day, doneToday: doneToday)
+            let scheduled = plan.nextScheduledDay(now: now, calendar: calendar)
+            // Ist der verpasste Tag ohnehin heute dran, gibt es nichts zu entscheiden.
+            let missed = plan.missedScheduledDay(now: now, calendar: calendar).flatMap { $0.day.id == day.id ? nil : $0 }
+            return UpNextPlanDay(plan: plan, day: day, doneToday: doneToday, date: scheduled?.date, missed: missed)
         }
         return nil
     }

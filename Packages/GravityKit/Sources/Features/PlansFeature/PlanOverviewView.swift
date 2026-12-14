@@ -44,6 +44,8 @@ struct PlanOverviewView: View {
                 ForEach(Array(days.enumerated()), id: \.element.id) { index, day in
                     PlanDayCard(day: day, isNext: day.id == nextDay?.id && days.count > 1) {
                         editingDay = day
+                    } onToggleWeekday: { weekday in
+                        toggle(weekday, of: day)
                     }
                     .contextMenu { dayMenu(day, index: index, count: days.count) }
                 }
@@ -62,7 +64,7 @@ struct PlanOverviewView: View {
                         .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
-                Text("Gravity schlägt immer den Tag nach dem zuletzt trainierten vor. Halte eine Karte gedrückt zum Sortieren.")
+                Text(scheduleHint)
                     .font(.gravity(.footnote))
                     .foregroundStyle(GravityColor.textTertiary)
                     .padding(.horizontal, GravitySpacing.xxSmall)
@@ -158,6 +160,36 @@ struct PlanOverviewView: View {
         Button("Löschen", systemImage: "trash", role: .destructive) { dayToDelete = day }
     }
 
+    /// Erklärt, wonach Gravity den nächsten Tag wählt: feste Wochentage oder der Reihe nach.
+    private var scheduleHint: String {
+        if plan.hasFixedWeekdays {
+            return [
+                String(localized: "Feste Tage: Gravity schlägt vor, was heute geplant ist."),
+                String(localized: "Ohne Wochentage läuft der Plan wieder der Reihe nach."),
+            ].joined(separator: " ")
+        }
+        return [
+            String(localized: "Gravity schlägt den Tag nach dem zuletzt trainierten vor."),
+            String(localized: "Tippe Wochentage an, um feste Tage festzulegen. Halte eine Karte gedrückt zum Sortieren."),
+        ].joined(separator: " ")
+    }
+
+    /// Ein Wochentag gehört nur einem Tag; das Repository nimmt ihn den anderen Tagen weg.
+    private func toggle(_ weekday: Int, of day: PlanDay) {
+        var weekdays = day.weekdays
+        if weekdays.contains(weekday) {
+            weekdays.remove(weekday)
+        } else {
+            weekdays.insert(weekday)
+        }
+        // Ohne `run`: Das würde die Seite neu aufbauen und nach oben springen; die Karten beobachten die Tage selbst.
+        do {
+            try repository.setWeekdays(weekdays, of: day)
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
     private func builder(for day: PlanDay) -> some View {
         DayBuilderView(day: day, repository: repository, exerciseRepository: exerciseRepository, library: library)
             .interactiveDismissDisabled()
@@ -177,63 +209,74 @@ struct PlanOverviewView: View {
     }
 }
 
-/// Karte eines Trainingstags: Name, Umfang und die Übungen mit Vorschaubildern.
+/// Karte eines Trainingstags: Name, Umfang, die Übungen mit Vorschaubildern und darunter die festen Wochentage
+/// als Kapseln (Variante 1B, 14.12.2026). Die Kapseln liegen außerhalb des Öffnen-Knopfs, damit beide Taps eindeutig sind.
 struct PlanDayCard: View {
     let day: PlanDay
     let isNext: Bool
     let onOpen: () -> Void
+    let onToggleWeekday: (Int) -> Void
 
     var body: some View {
+        VStack(alignment: .leading, spacing: GravitySpacing.small) {
+            Button(action: onOpen) {
+                content
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            WeekdayChipRow(selection: day.weekdays, onToggle: onToggleWeekday)
+                .padding(.top, GravitySpacing.xxSmall)
+        }
+        .padding(GravitySpacing.medium)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .panelSurface()
+    }
+
+    private var content: some View {
         let entries = day.orderedExercises
         let sets = entries.reduce(0) { $0 + $1.orderedSets.count }
-        Button(action: onOpen) {
-            VStack(alignment: .leading, spacing: GravitySpacing.small) {
-                HStack(alignment: .firstTextBaseline) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        if isNext {
-                            Text("Als Nächstes")
-                                .font(.gravity(.caption, weight: .semibold))
-                                .foregroundStyle(.tint)
-                        }
-                        Text(day.name)
-                            .font(.gravity(.title3, weight: .bold))
-                            .foregroundStyle(GravityColor.textPrimary)
+        return VStack(alignment: .leading, spacing: GravitySpacing.small) {
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 2) {
+                    if isNext {
+                        Text("Als Nächstes")
+                            .font(.gravity(.caption, weight: .semibold))
+                            .foregroundStyle(.tint)
                     }
-                    Spacer()
-                    Text("\(GravityFormat.count(entries.count, "Übung", "Übungen")) · \(GravityFormat.count(sets, "Satz", "Sätze"))")
-                        .font(.gravity(.subheadline))
-                        .foregroundStyle(GravityColor.textSecondary)
-                    Image(systemName: "chevron.right")
-                        .font(.gravity(.footnote, weight: .semibold))
-                        .foregroundStyle(GravityColor.textTertiary)
+                    Text(day.name)
+                        .font(.gravity(.title3, weight: .bold))
+                        .foregroundStyle(GravityColor.textPrimary)
                 }
-                if entries.isEmpty {
-                    Text("Noch leer – tippen, um Übungen hinzuzufügen")
-                        .font(.gravity(.subheadline))
-                        .foregroundStyle(GravityColor.textTertiary)
-                } else {
-                    VStack(spacing: GravitySpacing.xxSmall) {
-                        ForEach(SupersetBlock.blocks(Array(entries.prefix(6)))) { block in
-                            if block.isSuperset {
-                                SupersetBlockView(block: block)
-                            } else {
-                                ForEach(block.entries) { ExercisePreviewRow(entry: $0) }
-                            }
+                Spacer()
+                Text("\(GravityFormat.count(entries.count, "Übung", "Übungen")) · \(GravityFormat.count(sets, "Satz", "Sätze"))")
+                    .font(.gravity(.subheadline))
+                    .foregroundStyle(GravityColor.textSecondary)
+                Image(systemName: "chevron.right")
+                    .font(.gravity(.footnote, weight: .semibold))
+                    .foregroundStyle(GravityColor.textTertiary)
+            }
+            if entries.isEmpty {
+                Text("Noch leer – tippen, um Übungen hinzuzufügen")
+                    .font(.gravity(.subheadline))
+                    .foregroundStyle(GravityColor.textTertiary)
+            } else {
+                VStack(spacing: GravitySpacing.xxSmall) {
+                    ForEach(SupersetBlock.blocks(Array(entries.prefix(6)))) { block in
+                        if block.isSuperset {
+                            SupersetBlockView(block: block)
+                        } else {
+                            ForEach(block.entries) { ExercisePreviewRow(entry: $0) }
                         }
                     }
-                    if entries.count > 6 {
-                        Text("+ \(entries.count - 6) weitere")
-                            .font(.gravity(.footnote))
-                            .foregroundStyle(GravityColor.textTertiary)
-                    }
+                }
+                if entries.count > 6 {
+                    Text("+ \(entries.count - 6) weitere")
+                        .font(.gravity(.footnote))
+                        .foregroundStyle(GravityColor.textTertiary)
                 }
             }
-            .padding(GravitySpacing.medium)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .panelSurface()
-            .contentShape(.rect(cornerRadius: GravityRadius.tile))
         }
-        .buttonStyle(.plain)
     }
 }
 

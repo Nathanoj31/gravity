@@ -74,7 +74,8 @@ struct PlanRow: View {
     }
 
     private var footer: String {
-        [plan.weekDescription, plan.lastTrainedShort(now: now)].compactMap(\.self).joined(separator: " · ")
+        let schedule = plan.hasFixedWeekdays ? String(localized: "Feste Tage") : nil
+        return [schedule, plan.weekDescription, plan.lastTrainedShort(now: now)].compactMap(\.self).joined(separator: " · ")
     }
 
     @ViewBuilder

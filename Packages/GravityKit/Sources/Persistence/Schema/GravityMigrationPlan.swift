@@ -1,7 +1,7 @@
 import SwiftData
 
 /// Aktuelle Schema-Version. Beim Anlegen einer neuen Version hier umstellen.
-public typealias CurrentSchema = SchemaV5
+public typealias CurrentSchema = SchemaV6
 
 /// Migrationsplan für alle Schema-Versionen (NF-09).
 ///
@@ -12,11 +12,11 @@ public typealias CurrentSchema = SchemaV5
 /// 4. Migrationstest in `PersistenceTests` ergänzen.
 public enum GravityMigrationPlan: SchemaMigrationPlan {
     public static var schemas: [any VersionedSchema.Type] {
-        [SchemaV1.self, SchemaV2.self, SchemaV3.self, SchemaV4.self, SchemaV5.self]
+        [SchemaV1.self, SchemaV2.self, SchemaV3.self, SchemaV4.self, SchemaV5.self, SchemaV6.self]
     }
 
     public static var stages: [MigrationStage] {
-        [v1ToV2, v2ToV3, v3ToV4, v4ToV5]
+        [v1ToV2, v2ToV3, v3ToV4, v4ToV5, v5ToV6]
     }
 
     /// V2 ergänzt nur optionale Felder: Geräte-Gewichte je Variante und Teilwiederholungen je Satz.
@@ -38,5 +38,10 @@ public enum GravityMigrationPlan: SchemaMigrationPlan {
     /// V5 ergänzt nur optionale Felder: Trainingsart (Gym, Zuhause, GtG) und Kennung der Zuhause-Vorlage je Training.
     static var v4ToV5: MigrationStage {
         .lightweight(fromVersion: SchemaV4.self, toVersion: SchemaV5.self)
+    }
+
+    /// V6 ergänzt nur ein optionales Feld: feste Wochentage je Trainingstag eines Plans.
+    static var v5ToV6: MigrationStage {
+        .lightweight(fromVersion: SchemaV5.self, toVersion: SchemaV6.self)
     }
 }

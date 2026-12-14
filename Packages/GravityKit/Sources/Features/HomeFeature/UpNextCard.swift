@@ -12,6 +12,7 @@ import SwiftUI
 struct UpNextCard: View {
     let upNext: UpNextPlanDay
     let hasActiveWorkout: Bool
+    var now: Date = .now
     let onAction: @MainActor (HomeAction) -> Void
 
     var body: some View {
@@ -66,6 +67,10 @@ struct UpNextCard: View {
 
     private var caption: String {
         if hasActiveWorkout { return String(localized: "Läuft gerade") }
+        // Feste Wochentage (Variante 2A, 14.12.2026): „Heute dran · Montag“, an freien Tagen „Ruhetag · Freitag dran“.
+        if let date = upNext.date {
+            return GravityFormat.upNextLead(scheduledFor: date, isDoneToday: upNext.doneToday != nil, now: now)
+        }
         let lead = upNext.doneToday == nil ? String(localized: "Heute dran") : String(localized: "Als Nächstes")
         return "\(lead) · \(upNext.plan.name)"
     }
@@ -90,9 +95,11 @@ struct UpNextCard: View {
         hasActiveWorkout ? String(localized: "Fortsetzen") : String(localized: "\(upNext.day.name) starten")
     }
 
-    /// Nach einem Training am selben Tag tritt die Taste zurück.
+    /// Nach einem Training am selben Tag und an freien Tagen fester Pläne tritt die Taste zurück.
     private var isProminent: Bool {
-        hasActiveWorkout || upNext.doneToday == nil
+        if hasActiveWorkout { return true }
+        if let date = upNext.date, !Calendar.current.isDate(date, inSameDayAs: now) { return false }
+        return upNext.doneToday == nil
     }
 
     private func start() {

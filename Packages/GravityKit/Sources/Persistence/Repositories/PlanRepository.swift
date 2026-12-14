@@ -22,7 +22,11 @@ public protocol PlanRepository: AnyObject {
     func rename(_ day: PlanDay, to name: String) throws
     func delete(_ day: PlanDay) throws
     func move(_ day: PlanDay, to index: Int) throws
-    /// Nächster fälliger Tag im Split (PL-02): der Tag nach dem zuletzt trainierten.
+    /// Legt feste Wochentage für einen Tag fest (1 = Sonntag … 7 = Samstag); leer = nur der Reihe nach.
+    /// Ein Wochentag gehört immer nur einem Tag des Plans: Die anderen Tage geben ihn ab.
+    func setWeekdays(_ weekdays: Set<Int>, of day: PlanDay) throws
+    /// Nächster fälliger Tag im Split (PL-02): mit festen Wochentagen der von heute bzw. der nächste Termin,
+    /// sonst der Tag nach dem zuletzt trainierten.
     func nextDay(of plan: Plan) -> PlanDay?
 
     /// Hängt eine Übung an einen Tag oder eine Vorlage, mit drei Arbeitssätzen als Start.
@@ -132,6 +136,7 @@ public final class SwiftDataPlanRepository: PlanRepository {
             let day = PlanDay(name: source.name, order: source.order)
             context.insert(day)
             day.plan = copy
+            day.weekdaysRaw = source.weekdaysRaw
             for entry in source.orderedExercises {
                 let clone = makeEntry(exercise: entry.exercise, variant: entry.variant, order: entry.order)
                 clone.planDay = day
@@ -191,6 +196,15 @@ extension SwiftDataPlanRepository {
         var ordered = plan.orderedDays.filter { $0.id != day.id }
         ordered.insert(day, at: min(max(index, 0), ordered.count))
         renumber(ordered)
+        try context.save()
+    }
+
+    public func setWeekdays(_ weekdays: Set<Int>, of day: PlanDay) throws {
+        for sibling in day.plan?.orderedDays ?? [] where sibling.id != day.id {
+            let remaining = sibling.weekdays.subtracting(weekdays)
+            if remaining != sibling.weekdays { sibling.weekdays = remaining }
+        }
+        day.weekdays = weekdays
         try context.save()
     }
 

@@ -151,4 +151,33 @@ struct MigrationTests {
         #expect(workout.trainingKind == .gym)
         #expect(workout.routineID == nil)
     }
+
+    @Test func migratesV5StoreToV6() throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "gravity-migration-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appending(path: "Gravity.store")
+
+        do {
+            let schema = Schema(versionedSchema: SchemaV5.self)
+            let configuration = ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)
+            let container = try ModelContainer(for: schema, configurations: [configuration])
+            let plan = SchemaV5.Plan(name: "PPL")
+            let day = SchemaV5.PlanDay(name: "Push", order: 0)
+            container.mainContext.insert(plan)
+            container.mainContext.insert(day)
+            day.plan = plan
+            try container.mainContext.save()
+        }
+
+        let schema = Schema(versionedSchema: CurrentSchema.self)
+        let configuration = ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)
+        let container = try ModelContainer(for: schema, migrationPlan: GravityMigrationPlan.self, configurations: [configuration])
+        let day = try #require(try container.mainContext.fetch(FetchDescriptor<PlanDay>()).first)
+        #expect(day.name == "Push")
+        #expect(day.plan?.name == "PPL")
+        #expect(day.weekdaysRaw == nil)
+        #expect(day.weekdays.isEmpty)
+        #expect(day.plan?.hasFixedWeekdays == false)
+    }
 }

@@ -33,17 +33,21 @@ struct PlanDayRecord: Codable, Sendable, Equatable {
     var planID: UUID?
     var name: String
     var order: Int
+    /// Feste Wochentage (Schema V6); fehlt in älteren Sicherungen.
+    var weekdays: String?
 
     init(_ model: PlanDay) {
         id = model.id
         planID = model.plan?.id
         name = model.name
         order = model.order
+        weekdays = model.weekdaysRaw
     }
 
     func makeModel() -> PlanDay {
         let model = PlanDay(name: name, order: order)
         model.id = id
+        model.weekdaysRaw = weekdays
         return model
     }
 }
