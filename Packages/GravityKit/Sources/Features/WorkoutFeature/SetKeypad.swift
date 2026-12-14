@@ -89,6 +89,8 @@ struct SetKeypadSheet: View {
             index = fields.firstIndex { $0.field == startField } ?? 0
         }
         .sensoryFeedback(.selection, trigger: text)
+        // Nach unten wischen verliert nichts: Getipptes wird übernommen, der Satz bleibt offen.
+        .onDisappear { commit(fields) }
     }
 
     // MARK: Aufbau
@@ -185,22 +187,27 @@ struct SetKeypadSheet: View {
         return HStack(spacing: GravitySpacing.xSmall) {
             stepButton(fields, increase: false)
             stepButton(fields, increase: true)
-            Button {
-                commit(fields)
-                if isLast {
+            if isLast {
+                // Variante 2A: Eintragen (Satz bleibt offen) oder gleich abhaken.
+                SetSaveButton { save(fields) }
+                SetCompleteButton {
+                    commit(fields)
                     complete()
-                } else {
-                    index += 1
                 }
-            } label: {
-                Label(isLast ? "Abhaken" : "Weiter", systemImage: isLast ? "checkmark" : "arrow.right")
-                    .font(.gravity(.headline))
-                    .foregroundStyle(isLast ? Color.white : GravityColor.background)
-                    .frame(maxWidth: .infinity, minHeight: 52)
-                    .background(isLast ? GravityColor.Status.success : GravityColor.textPrimary, in: .capsule)
-                    .contentShape(.capsule)
+            } else {
+                Button {
+                    commit(fields)
+                    index += 1
+                } label: {
+                    Label("Weiter", systemImage: "arrow.right")
+                        .font(.gravity(.headline))
+                        .foregroundStyle(GravityColor.background)
+                        .frame(maxWidth: .infinity, minHeight: 52)
+                        .background(GravityColor.textPrimary, in: .capsule)
+                        .contentShape(.capsule)
+                }
+                .buttonStyle(.plain)
             }
-            .buttonStyle(.plain)
         }
     }
 
@@ -249,7 +256,7 @@ struct SetKeypadSheet: View {
 
     private func stepActionRow(_ fields: [KeypadField]) -> some View {
         SetStepActions {
-            withAnimation(.snappy) { style = .digits }
+            save(fields)
         } onComplete: {
             complete()
         }
@@ -330,6 +337,18 @@ struct SetKeypadSheet: View {
                 }
             }
         }
+    }
+
+    /// Übernimmt die Werte und schließt das Blatt, ohne abzuhaken (Werte vor dem Satz eintragen).
+    /// Felder, die nur den grauen Vorschlag zeigen, werden dabei mit dem Vorschlag gefüllt: Was man sieht, steht dann fest.
+    private func save(_ fields: [KeypadField]) {
+        commit(fields)
+        for field in fields where storedValue(field) == nil {
+            if let value = placeholderValue(field) {
+                write(value, to: field)
+            }
+        }
+        dismiss()
     }
 
     private func complete() {

@@ -21,6 +21,10 @@ public enum WorkoutPreferences {
     /// Wie Satzwerte eingetragen werden (`SetInputMode`). Standard: Ziffernblock.
     public static let setInputModeKey = "workout.setInputMode"
 
+    /// Nach Ende oder Überspringen der Pause das Eingabe-Blatt für den nächsten Satz öffnen (Variante 3A, 14.12.2026).
+    /// Standard: an.
+    public static let opensInputAfterRestKey = "workout.opensInputAfterRest"
+
     /// Aussehen des Eingabe-Blatts für einen Satz (`SetKeypadStyle`). Standard: Stufen.
     public static let keypadStyleKey = "workout.keypadStyle"
 }

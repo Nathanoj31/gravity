@@ -27,6 +27,8 @@ public final class WorkoutEditor {
     /// Zählt, wie oft der letzte offene Arbeitssatz abgehakt wurde. Die Oberfläche schlägt dann
     /// „Training beenden“ vor; eine Pause startet in dem Fall nicht mehr.
     public private(set) var allSetsDoneCount = 0
+    /// Bitte an die Oberfläche, das Eingabe-Blatt eines Satzes zu öffnen, z. B. nach der Pause.
+    public private(set) var inputRequest: SetInputRequest?
     /// Ändert sich bei jeder Änderung, damit Ansichten zuverlässig neu zeichnen.
     public private(set) var revision = 0
     /// Stange und Scheiben für den Plattenrechner (SE-03).
@@ -266,6 +268,12 @@ public final class WorkoutEditor {
         onGroupCompleted?(entry, group)
     }
 
+    /// Öffnet die Eingabe für den Satz, der als Nächstes dran ist (Variante 3A).
+    public func requestInputForNextSet() {
+        guard mode == .live, !isEverythingDone, let target = nextSetAfterCompletion() else { return }
+        inputRequest = SetInputRequest(entryID: target.entryID, order: target.order)
+    }
+
     /// Ob alle Arbeitssätze aller Übungen abgehakt sind. Offene Aufwärmsätze zählen nicht:
     /// Sie fallen beim Beenden ohnehin weg.
     public var isEverythingDone: Bool {
@@ -297,4 +305,12 @@ public final class WorkoutEditor {
     var bodyweightRepository: any BodyMeasurementRepository {
         bodyMeasurements
     }
+}
+
+/// Welcher Satz sein Eingabe-Blatt öffnen soll. Jede Bitte hat eine eigene ID, damit dieselbe Satzzeile
+/// auch zweimal hintereinander reagiert.
+public struct SetInputRequest: Equatable, Sendable {
+    public let id = UUID()
+    public let entryID: UUID
+    public let order: Int
 }

@@ -24,6 +24,8 @@ public struct LiveWorkoutView: View {
     @State private var isConfirmingFinish = false
     @State private var errorMessage: String?
     @AppStorage(WorkoutPreferences.keepsScreenAwakeKey) private var keepsScreenAwake = false
+    @AppStorage(WorkoutPreferences.opensInputAfterRestKey) private var opensInputAfterRest = true
+    @Environment(\.scenePhase) private var scenePhase
 
     public init(
         session: WorkoutSessionController,
@@ -95,6 +97,11 @@ public struct LiveWorkoutView: View {
             try? await Task.sleep(for: .seconds(1.2))
             guard !Task.isCancelled, editor.isEverythingDone else { return }
             isConfirmingFinish = true
+        }
+        // Pause vorbei oder übersprungen: Eingabe für den nächsten Satz mit Vorschlag öffnen (Variante 3A).
+        .onChange(of: session.restEndedCount) {
+            guard opensInputAfterRest, scenePhase == .active, !isConfirmingFinish else { return }
+            editor.requestInputForNextSet()
         }
         .sheet(isPresented: $isConfirmingFinish) {
             FinishWorkoutSheet(editor: editor) {

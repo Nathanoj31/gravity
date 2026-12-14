@@ -108,31 +108,56 @@ struct SetStepPicker: View {
     }
 }
 
-/// Untere Knopfzeile der Stufen-Eingabe: „Andere Zahl …“ wechselt zum Ziffernblock, „Abhaken“ trägt ein.
+/// Untere Knopfzeile des Eingabe-Blatts (Variante 2A, 14.12.2026): „Eintragen“ schließt und lässt den Satz
+/// offen, damit man Gewicht und Wdh. schon vor dem Satz festlegen kann. „Abhaken“ trägt ein und hakt ab.
+/// Zum Ziffernblock wechselt der Umschalter oben rechts im Blatt.
 struct SetStepActions: View {
-    let onDigits: @MainActor () -> Void
+    let onSave: @MainActor () -> Void
     let onComplete: @MainActor () -> Void
 
     var body: some View {
         HStack(spacing: GravitySpacing.xSmall) {
-            Button(action: onDigits) {
-                Text("Andere Zahl …")
-                    .font(.gravity(.headline))
-                    .foregroundStyle(GravityColor.textPrimary)
-                    .frame(maxWidth: .infinity, minHeight: 52)
-                    .outlineBackground(.capsule)
-                    .contentShape(.capsule)
-            }
-            .buttonStyle(.plain)
-            Button(action: onComplete) {
-                Label("Abhaken", systemImage: "checkmark")
-                    .font(.gravity(.headline))
-                    .foregroundStyle(Color.white)
-                    .frame(maxWidth: .infinity, minHeight: 52)
-                    .background(GravityColor.Status.success, in: .capsule)
-                    .contentShape(.capsule)
-            }
-            .buttonStyle(.plain)
+            SetSaveButton(action: onSave)
+            SetCompleteButton(action: onComplete)
         }
+    }
+}
+
+/// „Eintragen“: weiße Kontur, Satz bleibt offen.
+struct SetSaveButton: View {
+    let action: @MainActor () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text("Eintragen")
+                .font(.gravity(.headline))
+                .foregroundStyle(GravityColor.textPrimary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .frame(maxWidth: .infinity, minHeight: 52)
+                .outlineBackground(.capsule)
+                .contentShape(.capsule)
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint(Text("Speichert die Werte, ohne den Satz abzuhaken"))
+    }
+}
+
+/// „Abhaken“: grün gefüllt wie erledigte Sätze.
+struct SetCompleteButton: View {
+    let action: @MainActor () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Label("Abhaken", systemImage: "checkmark")
+                .font(.gravity(.headline))
+                .foregroundStyle(Color.white)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .frame(maxWidth: .infinity, minHeight: 52)
+                .background(GravityColor.Status.success, in: .capsule)
+                .contentShape(.capsule)
+        }
+        .buttonStyle(.plain)
     }
 }

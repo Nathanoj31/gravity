@@ -121,6 +121,26 @@ struct WorkoutSessionControllerTests {
         #expect(controller.restTimer == nil)
     }
 
+    @Test func endingRestCountsAndRequestsInputForNextSet() throws {
+        let controller = makeController()
+        let editor = try controller.start(lockerNumber: nil)
+        editor.add(try exercises.save(ExerciseDraft(name: "Rudern", restSeconds: 90), to: nil))
+        let entry = try #require(editor.exercises.first)
+        editor.addSet(to: entry)
+        controller.skipRest()
+        #expect(controller.restEndedCount == 0)
+
+        editor.apply(SetValues(weight: 60, reps: 10), to: try #require(entry.setGroups.first))
+        editor.toggleCompletion(of: try #require(entry.setGroups.first), in: entry)
+        controller.skipRest()
+        #expect(controller.restEndedCount == 1)
+
+        editor.requestInputForNextSet()
+        let request = try #require(editor.inputRequest)
+        #expect(request.entryID == entry.id)
+        #expect(request.order == entry.setGroups.last?.order)
+    }
+
     @Test func resumesWorkoutAndRestTimerAfterRestart() throws {
         let first = makeController()
         let editor = try first.start(lockerNumber: nil)
