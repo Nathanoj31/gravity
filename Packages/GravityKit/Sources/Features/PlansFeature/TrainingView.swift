@@ -75,12 +75,23 @@ public struct TrainingView: View {
 
     /// Nächster fälliger Plan-Tag für den Wochenstreifen.
     private var upcomingDayName: String? {
-        if case .planDay(_, let day) = nextWorkout { return day.name }
+        if case .planDay(let upNext) = nextWorkout { return upNext.day.name }
+        return nil
+    }
+
+    /// Plan mit festen Wochentagen, dessen Termine der Wochenstreifen zeigt.
+    private var fixedSchedule: Plan? {
+        if case .planDay(let upNext) = nextWorkout, upNext.plan.hasFixedWeekdays { return upNext.plan }
         return nil
     }
 
     @ViewBuilder private var page: some View {
-        let week = TrainingWeek(workouts: recentWorkouts, restDays: PlannedRestDays(storage: restDaysStorage), upcoming: upcomingDayName)
+        let week = TrainingWeek(
+            workouts: recentWorkouts,
+            restDays: PlannedRestDays(storage: restDaysStorage),
+            upcoming: upcomingDayName,
+            schedule: fixedSchedule
+        )
         GravityScreen("Training") {
             DayPillStrip(days: week.days) { selectedDay = $0 }
             NextWorkoutCard(next: nextWorkout, canStart: !hasActiveWorkout, weekSummary: week.summary, onAction: onAction)
@@ -140,7 +151,7 @@ public struct TrainingView: View {
     private var nextWorkout: NextWorkout {
         if hasActiveWorkout { return .running }
         // Dieselbe Regel wie die Karte „Heute“ auf Home.
-        if let upNext = UpNextPlanDay.find(in: plans) { return .planDay(upNext.plan, upNext.day) }
+        if let upNext = UpNextPlanDay.find(in: plans) { return .planDay(upNext) }
         return .free
     }
 
