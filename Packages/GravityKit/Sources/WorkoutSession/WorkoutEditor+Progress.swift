@@ -23,6 +23,21 @@ public enum SetPosition: Equatable, Sendable {
 }
 
 public extension WorkoutEditor {
+    /// Öffnet die Eingabe für den Satz, der als Nächstes dran ist (Variante 3A).
+    func requestInputForNextSet() {
+        guard mode == .live, !isEverythingDone, let target = nextSetAfterCompletion() else { return }
+        inputRequest = SetInputRequest(entryID: target.entryID, order: target.order)
+    }
+
+    /// Ob alle Arbeitssätze aller Übungen abgehakt sind. Offene Aufwärmsätze zählen nicht:
+    /// Sie fallen beim Beenden ohnehin weg.
+    var isEverythingDone: Bool {
+        let all = exercises
+        return !all.isEmpty && all.allSatisfy { entry in
+            entry.setGroups.allSatisfy { $0.isCompleted || $0.type == .warmup }
+        }
+    }
+
     /// Nächste offene Satzgruppe einer Übung.
     func nextOpenGroup(in entry: WorkoutExercise) -> SetGroup? {
         entry.setGroups.first { !$0.isCompleted }

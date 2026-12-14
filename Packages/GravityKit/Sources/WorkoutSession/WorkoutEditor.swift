@@ -28,7 +28,7 @@ public final class WorkoutEditor {
     /// „Training beenden“ vor; eine Pause startet in dem Fall nicht mehr.
     public private(set) var allSetsDoneCount = 0
     /// Bitte an die Oberfläche, das Eingabe-Blatt eines Satzes zu öffnen, z. B. nach der Pause.
-    public private(set) var inputRequest: SetInputRequest?
+    public internal(set) var inputRequest: SetInputRequest?
     /// Ändert sich bei jeder Änderung, damit Ansichten zuverlässig neu zeichnen.
     public private(set) var revision = 0
     /// Stange und Scheiben für den Plattenrechner (SE-03).
@@ -266,21 +266,6 @@ public final class WorkoutEditor {
             allSetsDoneCount += 1
         }
         onGroupCompleted?(entry, group)
-    }
-
-    /// Öffnet die Eingabe für den Satz, der als Nächstes dran ist (Variante 3A).
-    public func requestInputForNextSet() {
-        guard mode == .live, !isEverythingDone, let target = nextSetAfterCompletion() else { return }
-        inputRequest = SetInputRequest(entryID: target.entryID, order: target.order)
-    }
-
-    /// Ob alle Arbeitssätze aller Übungen abgehakt sind. Offene Aufwärmsätze zählen nicht:
-    /// Sie fallen beim Beenden ohnehin weg.
-    public var isEverythingDone: Bool {
-        let all = exercises
-        return !all.isEmpty && all.allSatisfy { entry in
-            entry.setGroups.allSatisfy { $0.isCompleted || $0.type == .warmup }
-        }
     }
 
     func clearCachedPerformance(for entry: WorkoutExercise) {
