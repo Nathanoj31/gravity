@@ -77,9 +77,47 @@ struct MusicBar: View {
     }
 }
 
+/// Musik in der kleinen Kopfleiste beim Scrollen (Mischung B, 14.12.2026): Cover, Titel und Interpret,
+/// Play/Pause und Weiter. Ohne Verbindung bleibt der Platz leer, damit die Leiste ruhig bleibt.
+struct CompactMusicControls: View {
+    let music: any MusicControlling
+
+    var body: some View {
+        switch music.state {
+        case .notConnected, .connecting:
+            EmptyView()
+        case .idle:
+            PlayPauseButton(isPlaying: false, size: 32) { music.togglePlayPause() }
+        case .playing(let track), .paused(let track):
+            HStack(spacing: GravitySpacing.xSmall) {
+                MusicArtwork(url: track.artworkURL, size: 30)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(track.title)
+                        .font(.gravity(.caption, weight: .semibold))
+                        .foregroundStyle(GravityColor.textPrimary)
+                    Text(track.artist)
+                        .font(.gravity(.caption2))
+                        .foregroundStyle(GravityColor.textTertiary)
+                }
+                .lineLimit(1)
+                .frame(maxWidth: 120, alignment: .leading)
+                PlayPauseButton(isPlaying: music.state.isPlaying, size: 32) { music.togglePlayPause() }
+                Button("Weiter", systemImage: "forward.fill") { music.skipToNext() }
+                    .labelStyle(.iconOnly)
+                    .font(.gravity(.body))
+                    .foregroundStyle(GravityColor.textPrimary)
+                    .frame(width: 32, height: 40)
+                    .contentShape(.rect)
+                    .buttonStyle(.plain)
+            }
+        }
+    }
+}
+
 /// Weißer runder Knopf für Abspielen/Pause, der einzige gefüllte Knopf der Musikzeile.
 private struct PlayPauseButton: View {
     let isPlaying: Bool
+    var size: CGFloat = 40
     let action: @MainActor () -> Void
 
     var body: some View {
@@ -88,7 +126,7 @@ private struct PlayPauseButton: View {
                 .font(.gravity(.body, weight: .bold))
                 .foregroundStyle(GravityColor.background)
                 .contentTransition(.symbolEffect(.replace))
-                .frame(width: 40, height: 40)
+                .frame(width: size, height: size)
                 .background(GravityColor.textPrimary, in: .circle)
                 .contentShape(.circle)
         }
@@ -99,9 +137,8 @@ private struct PlayPauseButton: View {
 
 /// Cover des laufenden Titels; ohne Cover eine ruhige Fläche mit Notensymbol.
 private struct MusicArtwork: View {
-    static let size: CGFloat = 44
-
     let url: URL?
+    var size: CGFloat = 44
 
     var body: some View {
         AsyncImage(url: url) { phase in
@@ -115,8 +152,8 @@ private struct MusicArtwork: View {
                     .background(GravityColor.surfaceElevated)
             }
         }
-        .frame(width: Self.size, height: Self.size)
-        .clipShape(.rect(cornerRadius: 10, style: .continuous))
+        .frame(width: size, height: size)
+        .clipShape(.rect(cornerRadius: size * 0.23, style: .continuous))
         .accessibilityHidden(true)
     }
 }

@@ -38,6 +38,8 @@ struct WorkoutSessionControllerTests {
         let editor = try controller.start(lockerNumber: "7")
         editor.add(try exercises.save(ExerciseDraft(name: "Bankdrücken", restSeconds: 180), to: nil))
         let entry = try #require(editor.exercises.first)
+        // Ein zweiter Satz, sonst wäre der erste der letzte und es gäbe keine Pause.
+        editor.addSet(to: entry)
         let group = try #require(entry.setGroups.first)
         editor.update(try #require(group.sets.first)) { values in
             values.weight = 80
@@ -59,6 +61,7 @@ struct WorkoutSessionControllerTests {
         let editor = try controller.start(lockerNumber: nil)
         editor.add(try exercises.save(ExerciseDraft(name: "Rudern", restSeconds: 90), to: nil))
         let entry = try #require(editor.exercises.first)
+        editor.addSet(to: entry)
         let openBefore = entry.setGroups.filter { !$0.isCompleted }.count
         editor.update(try #require(entry.setGroups.first?.sets.first)) { values in
             values.weight = 60
@@ -81,6 +84,7 @@ struct WorkoutSessionControllerTests {
         editor.add(try exercises.save(ExerciseDraft(name: "Trizepsdrücken"), to: nil))
         let first = editor.exercises[0]
         let second = editor.exercises[1]
+        editor.addSet(to: second)
         editor.toggleSuperset(first)
         #expect(editor.continuesSuperset(first))
 
@@ -92,6 +96,49 @@ struct WorkoutSessionControllerTests {
 
         editor.toggleSuperset(first)
         #expect(first.supersetGroup == nil && second.supersetGroup == nil)
+    }
+
+    @Test func lastSetStartsNoRestAndSuggestsFinishing() throws {
+        let controller = makeController()
+        let editor = try controller.start(lockerNumber: nil)
+        editor.add(try exercises.save(ExerciseDraft(name: "Bankdrücken", restSeconds: 120), to: nil))
+        let entry = try #require(editor.exercises.first)
+        editor.addSet(to: entry)
+        editor.addSet(to: entry)
+        editor.setType(.warmup, for: try #require(entry.setGroups.last))
+
+        editor.apply(SetValues(weight: 80, reps: 8), to: try #require(entry.setGroups.first { $0.type != .warmup }))
+        editor.toggleCompletion(of: try #require(entry.setGroups.first { $0.type != .warmup }), in: entry)
+        #expect(controller.restTimer != nil)
+        #expect(editor.allSetsDoneCount == 0)
+        controller.skipRest()
+
+        // Offene Aufwärmsätze zählen nicht: Der letzte Arbeitssatz beendet die Einheit.
+        let last = try #require(entry.setGroups.first { $0.type != .warmup && !$0.isCompleted })
+        editor.toggleCompletion(of: last, in: entry)
+        #expect(editor.isEverythingDone)
+        #expect(editor.allSetsDoneCount == 1)
+        #expect(controller.restTimer == nil)
+    }
+
+    @Test func endingRestCountsAndRequestsInputForNextSet() throws {
+        let controller = makeController()
+        let editor = try controller.start(lockerNumber: nil)
+        editor.add(try exercises.save(ExerciseDraft(name: "Rudern", restSeconds: 90), to: nil))
+        let entry = try #require(editor.exercises.first)
+        editor.addSet(to: entry)
+        controller.skipRest()
+        #expect(controller.restEndedCount == 0)
+
+        editor.apply(SetValues(weight: 60, reps: 10), to: try #require(entry.setGroups.first))
+        editor.toggleCompletion(of: try #require(entry.setGroups.first), in: entry)
+        controller.skipRest()
+        #expect(controller.restEndedCount == 1)
+
+        editor.requestInputForNextSet()
+        let request = try #require(editor.inputRequest)
+        #expect(request.entryID == entry.id)
+        #expect(request.order == entry.setGroups.last?.order)
     }
 
     @Test func resumesWorkoutAndRestTimerAfterRestart() throws {

@@ -153,7 +153,39 @@ public extension WorkoutEditor {
         if groups[index].type != .warmup, let target = targetValues(for: entry) {
             return target
         }
-        return lastPerformance(for: entry).values(at: index, side: set.side) ?? plannedValues(at: index, in: entry)
+        return lastPerformance(for: entry).values(at: index, side: set.side)
+            ?? plannedValues(at: index, in: entry)
+            ?? lastPerformanceOnAnyDevice(for: entry).values(at: index, side: set.side)
+            ?? repRangeValues(for: entry, kind: kind)
+    }
+
+    /// Letzte Ausführung der Übung auf irgendeinem Gerät. Fallback, wenn es auf dem gewählten Gerät noch
+    /// keinen Verlauf gibt (z. B. neues Gerät angelegt): Das Gewicht ist dann wenigstens ein Anhaltspunkt.
+    func lastPerformanceOnAnyDevice(for entry: WorkoutExercise) -> LastPerformance {
+        cachedAnyDevicePerformance(for: entry) {
+            guard let exercise = entry.exercise else { return .none }
+            let previous = (exercise.workoutExercises ?? [])
+                .filter { candidate in
+                    guard let other = candidate.workout, other.id != workout.id, other.endedAt != nil,
+                          other.startedAt < workout.startedAt else { return false }
+                    return (candidate.sets ?? []).contains(where: \.isCompleted)
+                }
+                .max { ($0.workout?.startedAt ?? .distantPast) < ($1.workout?.startedAt ?? .distantPast) }
+            guard let previous else { return .none }
+            let groups = previous.setGroups.compactMap { group -> [SetSide: SetValues]? in
+                let sets = group.sets.filter { $0.isCompleted && $0.participant == .user }
+                guard !sets.isEmpty else { return nil }
+                return Dictionary(sets.map { ($0.side, $0.values) }) { first, _ in first }
+            }
+            return LastPerformance(date: previous.workout?.startedAt, groups: groups)
+        }
+    }
+
+    /// Ganz ohne Verlauf und Plan-Werte: wenigstens die untere Wdh.-Grenze aus Plan bzw. Übung,
+    /// damit beim ersten Mal nicht nur Striche dastehen.
+    private func repRangeValues(for entry: WorkoutExercise, kind: ExerciseKind) -> SetValues? {
+        guard kind != .cardio, kind != .duration, let range = target(for: entry).repRange else { return nil }
+        return SetValues(reps: range.lower)
     }
 
     /// Werte desselben Satzes beim letzten Mal (WO-31), z. B. für „Letztes Mal 80 kg × 8“. Nur Arbeitssätze von Jonathan.

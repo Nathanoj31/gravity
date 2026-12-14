@@ -91,6 +91,12 @@ struct SetGroupRow: View {
         .sheet(item: $keypadStart) { field in
             SetKeypadSheet(editor: editor, entry: entry, order: group.order, startField: field)
         }
+        // Nach der Pause öffnet sich hier die Eingabe, wenn dieser Satz als Nächstes dran ist.
+        .onChange(of: editor.inputRequest) { _, request in
+            guard let request, request.entryID == entry.id, request.order == group.order,
+                  usesKeypad, !group.isCompleted, keypadStart == nil else { return }
+            keypadStart = .load
+        }
         .fullScreenCover(isPresented: $isHolding) {
             HoldTimerView(
                 title: entry.exercise?.name ?? "",

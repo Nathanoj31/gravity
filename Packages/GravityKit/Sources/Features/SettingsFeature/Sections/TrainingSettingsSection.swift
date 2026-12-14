@@ -15,6 +15,7 @@ struct WorkoutPreferencesSection: View {
     @AppStorage(WorkoutPreferences.keypadStyleKey) private var keypadStyle = SetKeypadStyle.steps
     @AppStorage(WorkoutPreferences.addsWarmupsKey) private var addsWarmups = true
     @AppStorage(WorkoutPreferences.showsSetComparisonKey) private var showsSetComparison = true
+    @AppStorage(WorkoutPreferences.opensInputAfterRestKey) private var opensInputAfterRest = true
     @AppStorage(GravityHaptic.isEnabledKey) private var isHapticsEnabled = true
 
     var body: some View {
@@ -74,6 +75,13 @@ struct WorkoutPreferencesSection: View {
                 systemImage: "arrow.up.arrow.down",
                 tint: GravityColor.Data.comparison,
                 isOn: $showsSetComparison
+            )
+            PanelToggleRow(
+                title: "Eingabe nach der Pause öffnen",
+                subtitle: "Nächster Satz mit Vorschlag, zum Prüfen vor dem Satz",
+                systemImage: "keyboard.fill",
+                tint: GravityColor.accent,
+                isOn: $opensInputAfterRest
             )
             PanelToggleRow(
                 title: "Display anlassen",

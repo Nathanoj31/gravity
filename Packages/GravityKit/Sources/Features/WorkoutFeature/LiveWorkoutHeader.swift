@@ -1,5 +1,6 @@
 import DesignSystem
 import Domain
+import MusicService
 import Persistence
 import SwiftUI
 import WorkoutSession
@@ -160,7 +161,7 @@ struct LiveWorkoutHeader: View {
 
 /// Je Satz ein kurzer Strich, erledigte grün. Bei sehr vielen Sätzen ein durchgehender Balken,
 /// damit die Striche nicht zu Punkten schrumpfen.
-private struct SetProgressStrokes: View {
+struct SetProgressStrokes: View {
     private static let maxStrokes = 24
 
     let total: Int
@@ -225,5 +226,49 @@ struct CircleIconLabel: View {
             .frame(width: size, height: size)
             .outlineBackground(.circle)
             .contentShape(.circle)
+    }
+}
+
+/// Kleine Kopfleiste, sobald der große Kopf weggescrollt ist (Mischung B, 14.12.2026): links die Dauer und
+/// darunter grün „5 von 12 Sätzen“, rechts die Musik mit Songtitel, unten je Satz ein Strich.
+/// So bleiben Zeit, Fortschritt und Spotify auch unten bei den Übungen sichtbar.
+struct CompactWorkoutBar: View {
+    let editor: WorkoutEditor
+    let music: (any MusicControlling)?
+
+    var body: some View {
+        let groups = editor.exercises.flatMap(\.setGroups)
+        let done = groups.count(where: \.isCompleted)
+        VStack(spacing: GravitySpacing.xSmall) {
+            HStack(spacing: GravitySpacing.small) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(editor.workout.startedAt, style: .timer)
+                        .font(.gravity(size: 22, weight: .bold, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundStyle(GravityColor.textPrimary)
+                    if !groups.isEmpty {
+                        Text("\(done) von \(GravityFormat.count(groups.count, String(localized: "Satz"), String(localized: "Sätzen")))")
+                            .font(.gravity(.caption, weight: .semibold).monospacedDigit())
+                            .foregroundStyle(GravityColor.Status.success)
+                            .contentTransition(.numericText())
+                            .animation(.snappy, value: done)
+                    }
+                }
+                .lineLimit(1)
+                Spacer(minLength: GravitySpacing.xSmall)
+                if let music {
+                    CompactMusicControls(music: music)
+                }
+            }
+            if !groups.isEmpty {
+                SetProgressStrokes(total: groups.count, done: done)
+            }
+        }
+        .padding(.horizontal, GravitySpacing.screenHorizontal)
+        .padding(.top, GravitySpacing.xxSmall)
+        .padding(.bottom, GravitySpacing.xSmall)
+        .background {
+            GravityColor.background.ignoresSafeArea(edges: .top)
+        }
     }
 }

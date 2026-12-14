@@ -24,6 +24,11 @@ public final class WorkoutEditor {
     public var errorMessage: String?
     /// Zählt abgehakte Sätze, damit die Oberfläche Haptik auslösen kann (WO-19).
     public private(set) var completedSetCount = 0
+    /// Zählt, wie oft der letzte offene Arbeitssatz abgehakt wurde. Die Oberfläche schlägt dann
+    /// „Training beenden“ vor; eine Pause startet in dem Fall nicht mehr.
+    public private(set) var allSetsDoneCount = 0
+    /// Bitte an die Oberfläche, das Eingabe-Blatt eines Satzes zu öffnen, z. B. nach der Pause.
+    public internal(set) var inputRequest: SetInputRequest?
     /// Ändert sich bei jeder Änderung, damit Ansichten zuverlässig neu zeichnen.
     public private(set) var revision = 0
     /// Stange und Scheiben für den Plattenrechner (SE-03).
@@ -42,6 +47,7 @@ public final class WorkoutEditor {
     let workouts: any WorkoutRepository
     private let bodyMeasurements: any BodyMeasurementRepository
     @ObservationIgnored private var lastTimeCache: [UUID: LastPerformance] = [:]
+    @ObservationIgnored private var anyDeviceCache: [UUID: LastPerformance] = [:]
     /// Arbeitssätze früherer Einheiten je Übung und Gerät. Der Verlauf ändert sich während des Trainings nicht,
     /// die Karten zeichnen aber nach jedem Tipp neu: ohne Cache liefe jedes Mal der ganze Übungsverlauf durch.
     @ObservationIgnored var recentResultsCache: [String: [[WorkingSetResult]]] = [:]
@@ -256,11 +262,15 @@ public final class WorkoutEditor {
     func markCompleted(_ group: SetGroup, in entry: WorkoutExercise) {
         lastCompletedEntryID = entry.id
         completedSetCount += 1
+        if mode == .live, isEverythingDone {
+            allSetsDoneCount += 1
+        }
         onGroupCompleted?(entry, group)
     }
 
     func clearCachedPerformance(for entry: WorkoutExercise) {
         lastTimeCache[entry.id] = nil
+        anyDeviceCache[entry.id] = nil
     }
 
     func cachedLastPerformance(for entry: WorkoutExercise, compute: () -> LastPerformance) -> LastPerformance {
@@ -270,7 +280,22 @@ public final class WorkoutEditor {
         return value
     }
 
+    func cachedAnyDevicePerformance(for entry: WorkoutExercise, compute: () -> LastPerformance) -> LastPerformance {
+        if let cached = anyDeviceCache[entry.id] { return cached }
+        let value = compute()
+        anyDeviceCache[entry.id] = value
+        return value
+    }
+
     var bodyweightRepository: any BodyMeasurementRepository {
         bodyMeasurements
     }
+}
+
+/// Welcher Satz sein Eingabe-Blatt öffnen soll. Jede Bitte hat eine eigene ID, damit dieselbe Satzzeile
+/// auch zweimal hintereinander reagiert.
+public struct SetInputRequest: Equatable, Sendable {
+    public let id = UUID()
+    public let entryID: UUID
+    public let order: Int
 }

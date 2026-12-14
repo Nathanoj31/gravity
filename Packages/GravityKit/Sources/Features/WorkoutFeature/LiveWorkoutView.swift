@@ -22,8 +22,12 @@ public struct LiveWorkoutView: View {
 
     @State private var summary: WorkoutSummary?
     @State private var isConfirmingFinish = false
+    /// Der große Kopf ist weggescrollt: Oben steht dann die kleine Leiste mit Zeit und Musik.
+    @State private var isHeaderHidden = false
     @State private var errorMessage: String?
     @AppStorage(WorkoutPreferences.keepsScreenAwakeKey) private var keepsScreenAwake = false
+    @AppStorage(WorkoutPreferences.opensInputAfterRestKey) private var opensInputAfterRest = true
+    @Environment(\.scenePhase) private var scenePhase
 
     public init(
         session: WorkoutSessionController,
@@ -77,6 +81,13 @@ public struct LiveWorkoutView: View {
                     }
                 }
         }
+        .overlay(alignment: .top) {
+            if isHeaderHidden {
+                CompactWorkoutBar(editor: editor, music: music)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            }
+        }
+        .animation(.snappy(duration: 0.25), value: isHeaderHidden)
         .overlay(alignment: .bottom) {
             UndoBar(editor: editor)
                 .padding(.horizontal, GravitySpacing.screenHorizontal)
@@ -88,6 +99,19 @@ public struct LiveWorkoutView: View {
                 .padding(.bottom, GravitySpacing.xSmall)
         }
         .toolbar(.hidden, for: .navigationBar)
+        // Letzter Satz abgehakt: keine Pause, sondern gleich „Training beenden“ vorschlagen. Kurz warten,
+        // damit der grüne Haken zu sehen ist und ein offenes Eingabe-Blatt zu ist.
+        .task(id: editor.allSetsDoneCount) {
+            guard editor.allSetsDoneCount > 0 else { return }
+            try? await Task.sleep(for: .seconds(1.2))
+            guard !Task.isCancelled, editor.isEverythingDone else { return }
+            isConfirmingFinish = true
+        }
+        // Pause vorbei oder übersprungen: Eingabe für den nächsten Satz mit Vorschlag öffnen (Variante 3A).
+        .onChange(of: session.restEndedCount) {
+            guard opensInputAfterRest, scenePhase == .active, !isConfirmingFinish else { return }
+            editor.requestInputForNextSet()
+        }
         .sheet(isPresented: $isConfirmingFinish) {
             FinishWorkoutSheet(editor: editor) {
                 isConfirmingFinish = false
@@ -126,6 +150,12 @@ public struct LiveWorkoutView: View {
             }
         }
         .scrollIndicators(.hidden)
+        // Ab hier ist die große Dauer aus dem Bild (Variante 1A).
+        .onScrollGeometryChange(for: Bool.self) { geometry in
+            geometry.contentOffset.y + geometry.contentInsets.top > 110
+        } action: { _, isHidden in
+            isHeaderHidden = isHidden
+        }
         .scrollDismissesKeyboard(.interactively)
         .floatingControlsInset()
         // Nur der Hintergrund der Seite: Den Kopf färbt `HeroBackground`, der mitscrollt und nach oben

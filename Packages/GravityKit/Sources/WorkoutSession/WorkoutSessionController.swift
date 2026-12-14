@@ -18,6 +18,9 @@ public final class WorkoutSessionController {
     public private(set) var restTimer: RestTimer?
     /// Zählt beendete Pausen, damit die Oberfläche Haptik auslösen kann (WO-19).
     public private(set) var restFinishedCount = 0
+    /// Zählt Pausen, die abgelaufen sind oder übersprungen wurden. Danach öffnet die Oberfläche auf Wunsch
+    /// die Eingabe für den nächsten Satz. Rückgängig gemachte Haken zählen nicht.
+    public private(set) var restEndedCount = 0
     /// Smarte Pausen nach Übungsart und Satztyp (WO-12).
     public var restPolicy = SmartRestPolicy()
     /// Voreinstellungen aus den Einstellungen (SE-03).
@@ -120,7 +123,11 @@ public final class WorkoutSessionController {
     }
 
     public func skipRest() {
+        let wasResting = restTimer != nil
         clearRest()
+        if wasResting {
+            restEndedCount += 1
+        }
     }
 
     /// Übernimmt geänderte Einstellungen, auch für ein laufendes Training (SE-03).
@@ -148,6 +155,8 @@ public final class WorkoutSessionController {
         editor.addsWarmupsAutomatically = WorkoutPreferences.addsWarmups(in: preferences)
         editor.onGroupCompleted = { [weak self, weak editor] entry, group in
             guard let self, let editor else { return }
+            // Nach dem letzten Satz keine Pause mehr: Die Oberfläche schlägt stattdessen das Beenden vor.
+            guard !editor.isEverythingDone else { return }
             if let seconds = editor.restSeconds(after: group, in: entry, policy: restPolicy) {
                 startRest(seconds: seconds)
             }
@@ -195,5 +204,6 @@ public final class WorkoutSessionController {
         restTimer = nil
         restStore.save(nil)
         restFinishedCount += 1
+        restEndedCount += 1
     }
 }
