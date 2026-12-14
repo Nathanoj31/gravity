@@ -261,7 +261,10 @@ struct SetKeypadSheet: View {
             complete()
         }
     }
+}
 
+/// Werte lesen und schreiben, getrennt vom Aufbau des Blatts.
+extension SetKeypadSheet {
     // MARK: Werte
 
     private func metric(for field: SetField) -> MetricKind {
