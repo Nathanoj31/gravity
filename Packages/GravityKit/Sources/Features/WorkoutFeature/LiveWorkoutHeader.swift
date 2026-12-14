@@ -1,5 +1,6 @@
 import DesignSystem
 import Domain
+import MusicService
 import Persistence
 import SwiftUI
 import WorkoutSession
@@ -225,5 +226,48 @@ struct CircleIconLabel: View {
             .frame(width: size, height: size)
             .outlineBackground(.circle)
             .contentShape(.circle)
+    }
+}
+
+/// Kleine Kopfleiste, sobald der große Kopf weggescrollt ist (Variante 1A, 14.12.2026): links Dauer und
+/// Trainingsname mit Spind, rechts die Musik. So bleiben Zeit und Spotify auch unten bei den Übungen erreichbar.
+struct CompactWorkoutBar: View {
+    let editor: WorkoutEditor
+    let music: (any MusicControlling)?
+
+    var body: some View {
+        HStack(spacing: GravitySpacing.small) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(editor.workout.startedAt, style: .timer)
+                    .font(.gravity(size: 22, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(GravityColor.textPrimary)
+                Text(caption)
+                    .font(.gravity(.caption, weight: .medium))
+                    .foregroundStyle(GravityColor.textTertiary)
+            }
+            .lineLimit(1)
+            Spacer(minLength: GravitySpacing.xSmall)
+            if let music {
+                CompactMusicControls(music: music)
+            }
+        }
+        .padding(.horizontal, GravitySpacing.screenHorizontal)
+        .padding(.vertical, GravitySpacing.xxSmall)
+        .frame(minHeight: 48)
+        .background {
+            GravityColor.background
+                .ignoresSafeArea(edges: .top)
+                .overlay(alignment: .bottom) {
+                    Rectangle().fill(GravityColor.gridLine).frame(height: 1)
+                }
+        }
+    }
+
+    /// „Push · Spind 50“.
+    private var caption: String {
+        let title = editor.workout.displayTitle
+        guard let locker = editor.workout.lockerNumber else { return title }
+        return String(localized: "\(title) · Spind \(locker)")
     }
 }

@@ -22,6 +22,8 @@ public struct LiveWorkoutView: View {
 
     @State private var summary: WorkoutSummary?
     @State private var isConfirmingFinish = false
+    /// Der große Kopf ist weggescrollt: Oben steht dann die kleine Leiste mit Zeit und Musik.
+    @State private var isHeaderHidden = false
     @State private var errorMessage: String?
     @AppStorage(WorkoutPreferences.keepsScreenAwakeKey) private var keepsScreenAwake = false
     @AppStorage(WorkoutPreferences.opensInputAfterRestKey) private var opensInputAfterRest = true
@@ -79,6 +81,13 @@ public struct LiveWorkoutView: View {
                     }
                 }
         }
+        .overlay(alignment: .top) {
+            if isHeaderHidden {
+                CompactWorkoutBar(editor: editor, music: music)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            }
+        }
+        .animation(.snappy(duration: 0.25), value: isHeaderHidden)
         .overlay(alignment: .bottom) {
             UndoBar(editor: editor)
                 .padding(.horizontal, GravitySpacing.screenHorizontal)
@@ -141,6 +150,12 @@ public struct LiveWorkoutView: View {
             }
         }
         .scrollIndicators(.hidden)
+        // Ab hier ist die große Dauer aus dem Bild (Variante 1A).
+        .onScrollGeometryChange(for: Bool.self) { geometry in
+            geometry.contentOffset.y + geometry.contentInsets.top > 110
+        } action: { _, isHidden in
+            isHeaderHidden = isHidden
+        }
         .scrollDismissesKeyboard(.interactively)
         .floatingControlsInset()
         // Nur der Hintergrund der Seite: Den Kopf färbt `HeroBackground`, der mitscrollt und nach oben
