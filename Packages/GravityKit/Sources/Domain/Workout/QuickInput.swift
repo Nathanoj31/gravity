@@ -1,4 +1,4 @@
-// Bausteine der schnellen Eingabe (WO-04). Stepper und Scroll-Rad stecken im DesignSystem (`MetricKind`).
+// Bausteine der schnellen Eingabe (WO-04). Stepper und Ziffernfeld stecken im DesignSystem (`MetricKind`).
 
 /// Vorschlag, der die Werte eines Satzes mit einem Tipp füllt (WO-04, WO-06).
 public struct SetSuggestion: Hashable, Sendable {

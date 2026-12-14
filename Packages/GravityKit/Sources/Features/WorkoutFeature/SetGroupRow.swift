@@ -143,7 +143,7 @@ struct SetGroupRow: View {
         }
     }
 
-    /// Ein Tipp öffnet auf Jonathans Felder den Ziffernblock; Partnerwerte behalten das Scroll-Rad.
+    /// Ein Tipp öffnet auf Jonathans Felder den Ziffernblock; Partnerwerte bekommen das einfache Ziffernfeld.
     private func keypadAction(for set: SetEntry) -> (@MainActor (SetField) -> Void)? {
         guard usesKeypad, set.participant == .user else { return nil }
         return { field in keypadStart = field }

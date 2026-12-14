@@ -21,7 +21,7 @@ struct SetInputs: View {
     var isCompleted = false
     /// Satz, an dem das Training gerade steht: Felder mit weißer Kontur.
     var isCurrent = false
-    /// Gewichte des Geräts: Das Scroll-Rad zeigt nur diese Stufen (EX-07).
+    /// Gewichte des Geräts: Grundlage für ± und Hinweise auf unpassende Gewichte (EX-07).
     var weights: AvailableWeights?
     /// Ein Tipp öffnet den Ziffernblock für den ganzen Satz bei diesem Feld (WO-04).
     var onTapField: (@MainActor (SetField) -> Void)?

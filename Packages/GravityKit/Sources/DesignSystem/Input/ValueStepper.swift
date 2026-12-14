@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Schnelle Eingabe eines Werts (WO-04): − und + in Gerätschritten, Tipp auf die Zahl öffnet
-/// Scroll-Rad und Zahlentastatur. Ein leerer Wert zeigt den Platzhalter (z. B. letztes Mal) grau an.
+/// das Ziffernfeld. Ein leerer Wert zeigt den Platzhalter (z. B. letztes Mal) grau an.
 public struct ValueStepper: View {
     private let kind: MetricKind
     private let value: Double?
@@ -39,7 +39,7 @@ public struct ValueStepper: View {
         .outlineBackground(.rect(cornerRadius: GravityRadius.icon, style: .continuous))
         .sheet(isPresented: $isEditing) {
             ValueEntrySheet(kind: kind, value: value ?? placeholder, onCommit: onChange)
-                .presentationDetents([.height(360)])
+                .presentationDetents([.height(520)])
                 .gravityTheme()
         }
     }
@@ -66,58 +66,37 @@ public struct ValueStepper: View {
     }
 }
 
-/// Scroll-Rad plus Zahlentastatur als Fallback (WO-04).
+/// Eingabe eines einzelnen Werts über das eigene Ziffernfeld (14.12.2026, ersetzt das Scroll-Rad).
+///
+/// Oben groß die Zahl mit Einheit, darunter `DecimalKeypad`. Der bisherige Wert steht grau als Platzhalter;
+/// „Fertig“ ohne Eingabe behält ihn. Zeiten tippt man wie bei einer Eieruhr: „1230“ = 12:30.
+/// Das Scroll-Rad ist weg: Bei feinen Schritten (Gewichtsschritt 0,25 kg) hatte es 1.600 Zeilen und
+/// hängte die App so lange auf, dass iOS sie beendete (Absturz 14.12.2026).
 struct ValueEntrySheet: View {
     let kind: MetricKind
     let value: Double?
-    /// Feste Stufen des Geräts für das Scroll-Rad; `nil` = alle Schritte der Größe.
-    var customWheelValues: [Double]?
     let onCommit: @MainActor (Double?) -> Void
-    /// Einmal beim Öffnen berechnet. Vorher entstand die Liste für jede Zeile des Rads neu; bei feinen
-    /// Schritten (Gewichtsschritt 0,25 kg) hing die App so lange, dass iOS sie beendete (Absturz 14.12.2026).
-    private let wheelValues: [Double]
-    /// Beschriftungen der Zeilen, ebenfalls nur einmal erzeugt.
-    private let wheelLabels: [String]
-
-    init(kind: MetricKind, value: Double?, wheelValues: [Double]? = nil, onCommit: @escaping @MainActor (Double?) -> Void) {
-        self.kind = kind
-        self.value = value
-        self.customWheelValues = wheelValues.flatMap { $0.isEmpty ? nil : $0 }
-        self.onCommit = onCommit
-        let values = customWheelValues ?? kind.wheelValues
-        self.wheelValues = values
-        let unit = kind.unit
-        self.wheelLabels = values.map { "\(kind.format($0)) \(unit)" }
-    }
 
     @Environment(\.dismiss) private var dismiss
-    @State private var wheelIndex = 0
     @State private var text = ""
-    @FocusState private var isTextFocused: Bool
+
+    init(kind: MetricKind, value: Double?, onCommit: @escaping @MainActor (Double?) -> Void) {
+        self.kind = kind
+        self.value = value
+        self.onCommit = onCommit
+    }
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: GravitySpacing.small) {
-                Picker(kind.title, selection: $wheelIndex) {
-                    ForEach(wheelValues.indices, id: \.self) { index in
-                        Text(wheelLabels[index]).tag(index)
-                    }
-                }
-                .pickerStyle(.wheel)
-                .frame(height: 150)
-
-                TextField(kind == .seconds ? "mm:ss oder Minuten" : "Wert eintippen", text: $text)
-                    .keyboardType(kind == .seconds ? .numbersAndPunctuation : .decimalPad)
-                    .focused($isTextFocused)
-                    .multilineTextAlignment(.center)
-                    .padding(GravitySpacing.xSmall)
-                    .outlineBackground(.rect(cornerRadius: GravityRadius.icon))
+            VStack(spacing: GravitySpacing.medium) {
+                BigValueDisplay(text: shownText, unit: kind == .seconds ? "" : kind.unit, placeholder: placeholderText)
+                DecimalKeypad(text: $text, maxIntegerDigits: maxIntegerDigits, maxFractionDigits: maxFractionDigits)
             }
             .padding(.horizontal, GravitySpacing.screenHorizontal)
+            .padding(.bottom, GravitySpacing.small)
             .navigationTitle(kind.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }
-            .onAppear(perform: selectInitialValue)
         }
     }
 
@@ -130,16 +109,52 @@ struct ValueEntrySheet: View {
         }
         ToolbarItem(placement: .confirmationAction) {
             Button("Fertig") {
-                onCommit(kind.parse(text) ?? (wheelValues.indices.contains(wheelIndex) ? wheelValues[wheelIndex] : nil))
+                if let typed = typedValue {
+                    onCommit(typed)
+                }
                 dismiss()
             }
         }
     }
 
-    private func selectInitialValue() {
-        guard let value else { return }
-        let closest = wheelValues.indices.min { abs(wheelValues[$0] - value) < abs(wheelValues[$1] - value) }
-        wheelIndex = closest ?? 0
+    // MARK: Eingabe
+
+    /// Bisheriger Wert grau, solange nichts getippt ist.
+    private var placeholderText: String {
+        guard let value else { return "0" }
+        return kind.format(value)
+    }
+
+    /// Getippter Text; bei Zeiten als Uhr, z. B. „1230“ → „12:30“.
+    private var shownText: String {
+        guard kind == .seconds, !text.isEmpty else { return text }
+        let digits = text.count <= 2 ? text : String(text.dropLast(2)) + ":" + String(text.suffix(2))
+        return digits
+    }
+
+    /// Getippter Wert in Speichereinheit, `nil` ohne Eingabe.
+    private var typedValue: Double? {
+        guard !text.isEmpty else { return nil }
+        if kind == .seconds {
+            let number = Int(text) ?? 0
+            return Double(number / 100 * 60 + number % 100)
+        }
+        return kind.parse(text)
+    }
+
+    private var maxIntegerDigits: Int {
+        switch kind {
+        case .seconds, .watts: 4
+        default: 3
+        }
+    }
+
+    private var maxFractionDigits: Int {
+        switch kind {
+        case .weight, .meters: 2
+        case .incline, .speed: 1
+        case .reps, .level, .watts, .seconds: 0
+        }
     }
 }
 
