@@ -120,6 +120,48 @@ struct FileBackupManagerTests {
         #expect(try container.mainContext.fetchCount(FetchDescriptor<SetEntry>()) == 2)
     }
 
+    @Test func resetDeletesTrainingDataButKeepsPlansAndExercises() async throws {
+        let context = container.mainContext
+        let exercises = try context.fetchCount(FetchDescriptor<Exercise>())
+        let plans = try context.fetchCount(FetchDescriptor<Plan>())
+        let goal = TrainingGoal(exerciseID: UUID(), exerciseName: "Bankdrücken", metric: .load(reps: 1), target: 100, achievedAt: .now)
+        defaults.set(TrainingGoals([goal]).rawValue, forKey: TrainingGoals.storageKey)
+
+        await #expect(throws: BackupError.workoutRunning) {
+            try await makeManager(isWorkoutActive: true).resetTrainingData()
+        }
+
+        let summary = try await makeManager().resetTrainingData()
+        #expect(summary.workoutCount == 1)
+        #expect(summary.setCount == 2)
+        #expect(try files().contains { $0.hasPrefix("Vor-Testdaten-Loeschen-") })
+        #expect(try context.fetchCount(FetchDescriptor<Workout>()) == 0)
+        #expect(try context.fetchCount(FetchDescriptor<SetEntry>()) == 0)
+        #expect(try context.fetchCount(FetchDescriptor<BodyMeasurement>()) == 0)
+        #expect(try context.fetchCount(FetchDescriptor<Exercise>()) == exercises)
+        #expect(try context.fetchCount(FetchDescriptor<Plan>()) == plans)
+        let reopened = try #require(defaults.string(forKey: TrainingGoals.storageKey).flatMap(TrainingGoals.init(rawValue:)))
+        #expect(reopened.items.count == 1)
+        #expect(reopened.items.first?.isAchieved == false)
+    }
+
+    @Test func resetEverythingEmptiesDatabaseAndSettingsButKeepsBackupSetup() async throws {
+        let context = container.mainContext
+        defaults.set(true, forKey: "onboarding.completed")
+        let manager = makeManager()
+        manager.isAutomaticBackupEnabled = false
+
+        try await manager.resetEverything()
+
+        #expect(try files().contains { $0.hasPrefix("Vor-Komplett-Reset-") })
+        #expect(try context.fetchCount(FetchDescriptor<Workout>()) == 0)
+        #expect(try context.fetchCount(FetchDescriptor<Exercise>()) == 0)
+        #expect(try context.fetchCount(FetchDescriptor<Plan>()) == 0)
+        #expect(try context.fetchCount(FetchDescriptor<BodyMeasurement>()) == 0)
+        #expect(defaults.object(forKey: "onboarding.completed") == nil)
+        #expect(makeManager().isAutomaticBackupEnabled == false)
+    }
+
     @Test func csvExportHasSetsAndBody() throws {
         let files = try makeManager().makeCSVExport()
         #expect(files.map(\.kind) == [.csv, .csv])

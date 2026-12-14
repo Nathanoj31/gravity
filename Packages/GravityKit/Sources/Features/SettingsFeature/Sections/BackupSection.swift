@@ -1,12 +1,15 @@
 import DataTransfer
 import DesignSystem
+import HealthService
 import SwiftUI
 import UniformTypeIdentifiers
 
 /// Datensicherung in den Einstellungen (DA-08): Backup erstellen und einspielen,
 /// CSV-Export, das tägliche automatische Backup und seine Kopie in einem Ordner außerhalb der App.
+/// Ganz unten „Testdaten löschen“ und „App komplett zurücksetzen“, um nach dem Ausprobieren sauber anzufangen.
 struct BackupSection: View {
     let backups: any BackupManaging
+    let health: HealthSyncManager
     let onRestored: () -> Void
 
     @State private var exportFiles: [ExportFile] = []
@@ -66,6 +69,7 @@ struct BackupSection: View {
                     picking = .backup
                 }
             }
+            DataResetPanel(backups: backups, health: health, onRestored: onRestored)
         }
         .disabled(isWorking)
         .fileExporter(

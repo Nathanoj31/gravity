@@ -44,6 +44,13 @@ public protocol BackupManaging: AnyObject {
     func inspect(_ data: Data) async throws -> BackupSummary
     /// Ersetzt alle Daten durch das Backup. Vorher wird der aktuelle Stand automatisch gesichert.
     func restore(_ data: Data) async throws -> BackupSummary
+    /// Löscht Trainings, Körperwerte und Schmerznotizen; Pläne, Übungen und Einstellungen bleiben.
+    /// Vorher wird der aktuelle Stand automatisch gesichert.
+    func resetTrainingData() async throws -> TrainingDataResetSummary
+    /// Setzt Gravity auf den ersten Start zurück: löscht die ganze Datenbank und alle Einstellungen.
+    /// Nur die Backup-Einstellungen (automatisch sichern, Ordner außerhalb der App) bleiben.
+    /// Vorher wird der aktuelle Stand automatisch gesichert. Danach muss die App neu starten.
+    func resetEverything() async throws
     /// Schreibt ein automatisches Backup, wenn es eingeschaltet und das letzte älter als einen Tag ist.
     func runAutomaticBackupIfDue() async
     /// Wählt den Ordner außerhalb der App und legt dort sofort ein Backup ab.

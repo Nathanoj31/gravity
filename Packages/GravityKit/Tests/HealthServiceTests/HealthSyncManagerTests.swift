@@ -249,6 +249,35 @@ struct HealthSyncManagerTests {
         #expect(store.allSamples.count == 2)
     }
 
+    @Test func resetDeletesOwnHealthDataAndImportsScaleWeightsAgain() async throws {
+        store.addExternalSample(HealthQuantitySample(healthID: "scale-1", kind: .bodyMass, value: 81.2, date: start.addingTimeInterval(-3_600)))
+        let manager = makeManager()
+        await manager.enable()
+        _ = try finishedWorkout(at: start.addingTimeInterval(60))
+        let body = SwiftDataBodyMeasurementRepository(context: container.mainContext)
+        _ = try body.add(.bodyWeight, value: 82, at: start.addingTimeInterval(120))
+        await manager.sync()
+        #expect(store.savedWorkouts.count == 1)
+
+        // Wie „Testdaten löschen“: Gravity leert seine Datenbank, danach räumt Health auf.
+        let context = container.mainContext
+        for workout in try context.fetch(FetchDescriptor<Workout>()) {
+            context.delete(workout)
+        }
+        for measurement in try context.fetch(FetchDescriptor<BodyMeasurement>()) {
+            context.delete(measurement)
+        }
+        try context.save()
+
+        let deleted = try await manager.resetAfterDataReset(deletingGravityData: true)
+        #expect(deleted == 2)
+        #expect(store.savedWorkouts.isEmpty)
+        let healthIDs = store.allSamples.map { $0.healthID }
+        #expect(healthIDs == ["scale-1"])
+        let weights = try body.measurements(of: .bodyWeight).map { $0.healthKitID }
+        #expect(weights == ["scale-1"])
+    }
+
     @Test func metricsNeedEnabledSync() async throws {
         let workout = try finishedWorkout(at: start)
         let manager = makeManager()

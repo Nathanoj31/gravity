@@ -8,7 +8,7 @@ import Foundation
 struct ExternalBackupFolder {
     private let defaults: UserDefaults
 
-    private enum Keys {
+    enum Keys {
         static let bookmark = "backup.external.bookmark"
     }
 

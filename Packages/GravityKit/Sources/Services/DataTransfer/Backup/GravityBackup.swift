@@ -158,7 +158,7 @@ public enum BackupError: LocalizedError, Equatable {
         case .damaged(let detail):
             "Das Backup ist beschädigt und wurde nicht eingespielt. (\(detail))"
         case .workoutRunning:
-            "Beende zuerst das laufende Training, dann kannst du ein Backup einspielen."
+            "Beende zuerst das laufende Training, dann kannst du ein Backup einspielen oder Daten löschen."
         }
     }
 }
