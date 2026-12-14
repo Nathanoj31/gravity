@@ -73,12 +73,21 @@ struct ValueEntrySheet: View {
     /// Feste Stufen des Geräts für das Scroll-Rad; `nil` = alle Schritte der Größe.
     var customWheelValues: [Double]?
     let onCommit: @MainActor (Double?) -> Void
+    /// Einmal beim Öffnen berechnet. Vorher entstand die Liste für jede Zeile des Rads neu; bei feinen
+    /// Schritten (Gewichtsschritt 0,25 kg) hing die App so lange, dass iOS sie beendete (Absturz 14.12.2026).
+    private let wheelValues: [Double]
+    /// Beschriftungen der Zeilen, ebenfalls nur einmal erzeugt.
+    private let wheelLabels: [String]
 
     init(kind: MetricKind, value: Double?, wheelValues: [Double]? = nil, onCommit: @escaping @MainActor (Double?) -> Void) {
         self.kind = kind
         self.value = value
         self.customWheelValues = wheelValues.flatMap { $0.isEmpty ? nil : $0 }
         self.onCommit = onCommit
+        let values = customWheelValues ?? kind.wheelValues
+        self.wheelValues = values
+        let unit = kind.unit
+        self.wheelLabels = values.map { "\(kind.format($0)) \(unit)" }
     }
 
     @Environment(\.dismiss) private var dismiss
@@ -86,16 +95,12 @@ struct ValueEntrySheet: View {
     @State private var text = ""
     @FocusState private var isTextFocused: Bool
 
-    private var wheelValues: [Double] {
-        customWheelValues ?? kind.wheelValues
-    }
-
     var body: some View {
         NavigationStack {
             VStack(spacing: GravitySpacing.small) {
                 Picker(kind.title, selection: $wheelIndex) {
                     ForEach(wheelValues.indices, id: \.self) { index in
-                        Text("\(kind.format(wheelValues[index])) \(kind.unit)").tag(index)
+                        Text(wheelLabels[index]).tag(index)
                     }
                 }
                 .pickerStyle(.wheel)
@@ -125,7 +130,7 @@ struct ValueEntrySheet: View {
         }
         ToolbarItem(placement: .confirmationAction) {
             Button("Fertig") {
-                onCommit(kind.parse(text) ?? wheelValues[wheelIndex])
+                onCommit(kind.parse(text) ?? (wheelValues.indices.contains(wheelIndex) ? wheelValues[wheelIndex] : nil))
                 dismiss()
             }
         }

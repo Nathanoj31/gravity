@@ -42,6 +42,15 @@ struct MetricKindTests {
         #expect(values.last == 400)
         #expect(values.count == 161)
     }
+
+    /// Gewichtsschritt 0,25 kg hätte 1.601 Zeilen: Das Rad hängte die App auf (Absturz 14.12.2026).
+    @Test func fineStepsAreCoarsenedForTheWheel() {
+        let values = MetricKind.weight(step: 0.25).wheelValues
+        #expect(values.count <= MetricKind.maxWheelCount + 1)
+        #expect(values.first == 0)
+        #expect(values.last == 400)
+        #expect(MetricKind.seconds.wheelValues.count == 721)
+    }
 }
 
 struct FormatTests {

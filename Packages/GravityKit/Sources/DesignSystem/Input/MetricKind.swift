@@ -116,10 +116,23 @@ public enum MetricKind: Hashable, Sendable {
     }
 
     /// Werte für das Scroll-Rad in Speichereinheit.
+    ///
+    /// Höchstens `maxWheelCount` Einträge: Bei feinen Schritten (z. B. 0,25 kg bis 400 kg wären 1.600 Zeilen)
+    /// wird der Abstand vergrößert, damit das Rad flüssig bleibt. Genaue Werte gehen über das Textfeld.
     public var wheelValues: [Double] {
+        let range = range
+        var step = step
+        while (range.upperBound - range.lowerBound) / step > Double(Self.maxWheelCount) {
+            step *= 2
+        }
         let count = Int((range.upperBound - range.lowerBound) / step) + 1
-        return (0..<count).map { toStored(range.lowerBound + Double($0) * step) }
+        // Einheit nur einmal lesen statt für jede Zeile (UserDefaults).
+        let factor = toStored(1)
+        return (0..<count).map { (range.lowerBound + Double($0) * step) * factor }
     }
+
+    /// Obergrenze für die Zeilen im Scroll-Rad.
+    public static let maxWheelCount = 1_000
 
     private static func snap(_ value: Double?, step: Double, increase: Bool) -> Double {
         guard let value else { return increase ? step : 0 }
