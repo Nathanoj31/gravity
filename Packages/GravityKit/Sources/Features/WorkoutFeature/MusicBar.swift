@@ -77,8 +77,8 @@ struct MusicBar: View {
     }
 }
 
-/// Musik in der kleinen Kopfleiste beim Scrollen (Variante 1A, 14.12.2026): Cover, Play/Pause und Weiter.
-/// Ohne Verbindung bleibt nur das Cover-Symbol weg, damit die Leiste ruhig bleibt.
+/// Musik in der kleinen Kopfleiste beim Scrollen (Mischung B, 14.12.2026): Cover, Titel und Interpret,
+/// Play/Pause und Weiter. Ohne Verbindung bleibt der Platz leer, damit die Leiste ruhig bleibt.
 struct CompactMusicControls: View {
     let music: any MusicControlling
 
@@ -91,6 +91,16 @@ struct CompactMusicControls: View {
         case .playing(let track), .paused(let track):
             HStack(spacing: GravitySpacing.xSmall) {
                 MusicArtwork(url: track.artworkURL, size: 30)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(track.title)
+                        .font(.gravity(.caption, weight: .semibold))
+                        .foregroundStyle(GravityColor.textPrimary)
+                    Text(track.artist)
+                        .font(.gravity(.caption2))
+                        .foregroundStyle(GravityColor.textTertiary)
+                }
+                .lineLimit(1)
+                .frame(maxWidth: 120, alignment: .leading)
                 PlayPauseButton(isPlaying: music.state.isPlaying, size: 32) { music.togglePlayPause() }
                 Button("Weiter", systemImage: "forward.fill") { music.skipToNext() }
                     .labelStyle(.iconOnly)
