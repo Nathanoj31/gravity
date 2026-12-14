@@ -54,28 +54,17 @@ struct TrainingWeek {
                 isFuture: date > today,
                 isRestDay: restDays.contains(date, calendar: calendar),
                 hasHomeActivity: homeDays.contains(date),
-                label: done.map(Self.label(for:)) ?? Self.plannedLabel(
-                    on: date, today: today, firstOpen: firstOpen, upcoming: upcoming, schedule: schedule, calendar: calendar
-                )
+                label: done.map(Self.label(for:))
+                    ?? Self.scheduledLabel(on: date, today: today, schedule: schedule, calendar: calendar)
+                    ?? (schedule == nil && date == firstOpen ? upcoming.map(Self.shortName) : nil)
             )
         }
     }
 
-    /// Blasse Vorschau an einem Tag ohne Training: mit festen Wochentagen der dort geplante Tag, sonst der nächste
-    /// fällige Tag am ersten offenen Tag.
-    private static func plannedLabel(
-        on date: Date,
-        today: Date,
-        firstOpen: Date?,
-        upcoming: String?,
-        schedule: Plan?,
-        calendar: Calendar
-    ) -> String? {
-        if let schedule {
-            guard date >= today else { return nil }
-            return schedule.scheduledDays(on: date, calendar: calendar).first.map { shortName($0.name) }
-        }
-        return date == firstOpen ? upcoming.map(shortName) : nil
+    /// Blasse Vorschau bei festen Wochentagen: der an diesem Tag (ab heute) geplante Plan-Tag.
+    private static func scheduledLabel(on date: Date, today: Date, schedule: Plan?, calendar: Calendar) -> String? {
+        guard let schedule, date >= today else { return nil }
+        return schedule.scheduledDays(on: date, calendar: calendar).first.map { shortName($0.name) }
     }
 
     /// Erstes Wort eines Plan-Tags („Pull · Tag B“ → „Pull“), sonst der Titel des Trainings.

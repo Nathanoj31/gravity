@@ -22,8 +22,14 @@ struct PlanScheduleTests {
         return calendar.date(bySettingHour: hour, minute: 0, second: 0, of: start) ?? start
     }
 
+    private struct Fixture {
+        let plans: SwiftDataPlanRepository
+        let workouts: SwiftDataWorkoutRepository
+        let plan: Plan
+    }
+
     /// PPL mit Push Mo/Fr, Pull Di, Legs Mi.
-    private func makePlan() throws -> (SwiftDataPlanRepository, SwiftDataWorkoutRepository, Plan) {
+    private func makePlan() throws -> Fixture {
         let container = try GravityModelContainer.make(.inMemory)
         let plans = SwiftDataPlanRepository(context: container.mainContext)
         let workouts = SwiftDataWorkoutRepository(context: container.mainContext)
@@ -33,7 +39,7 @@ struct PlanScheduleTests {
         try plans.setWeekdays([2, 6], of: days[0])
         try plans.setWeekdays([3], of: days[1])
         try plans.setWeekdays([4], of: days[2])
-        return (plans, workouts, plan)
+        return Fixture(plans: plans, workouts: workouts, plan: plan)
     }
 
     private func train(_ day: PlanDay, at date: Date, workouts: SwiftDataWorkoutRepository) throws {
@@ -43,7 +49,9 @@ struct PlanScheduleTests {
     }
 
     @Test func storesWeekdaysAndKeepsEachWeekdayOnOneDay() throws {
-        let (plans, _, plan) = try makePlan()
+        let fixture = try makePlan()
+        let plans = fixture.plans
+        let plan = fixture.plan
         let days = plan.orderedDays
         #expect(days[0].weekdays == [2, 6])
         #expect(days[0].weekdaysRaw == "2,6")
@@ -60,7 +68,9 @@ struct PlanScheduleTests {
     }
 
     @Test func followsTheCalendarInsteadOfTheOrder() throws {
-        let (_, workouts, plan) = try makePlan()
+        let fixture = try makePlan()
+        let workouts = fixture.workouts
+        let plan = fixture.plan
         let days = plan.orderedDays
         #expect(plan.nextDay(now: day(0), calendar: calendar)?.name == "Push")
         #expect(plan.nextDay(now: day(1), calendar: calendar)?.name == "Pull")
@@ -78,7 +88,9 @@ struct PlanScheduleTests {
     }
 
     @Test func remembersAMissedDayUntilTheNextTraining() throws {
-        let (_, workouts, plan) = try makePlan()
+        let fixture = try makePlan()
+        let workouts = fixture.workouts
+        let plan = fixture.plan
         let days = plan.orderedDays
         try train(days[0], at: day(-7), workouts: workouts)
 
