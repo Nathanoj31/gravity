@@ -22,7 +22,9 @@ struct PlanScheduleTests {
         return calendar.date(bySettingHour: hour, minute: 0, second: 0, of: start) ?? start
     }
 
+    /// Hält den Container, sonst setzt SwiftData den Kontext zurück und die Modelle sind unbrauchbar.
     private struct Fixture {
+        let container: ModelContainer
         let plans: SwiftDataPlanRepository
         let workouts: SwiftDataWorkoutRepository
         let plan: Plan
@@ -39,7 +41,7 @@ struct PlanScheduleTests {
         try plans.setWeekdays([2, 6], of: days[0])
         try plans.setWeekdays([3], of: days[1])
         try plans.setWeekdays([4], of: days[2])
-        return Fixture(plans: plans, workouts: workouts, plan: plan)
+        return Fixture(container: container, plans: plans, workouts: workouts, plan: plan)
     }
 
     private func train(_ day: PlanDay, at date: Date, workouts: SwiftDataWorkoutRepository) throws {
