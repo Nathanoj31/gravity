@@ -88,6 +88,14 @@ public struct LiveWorkoutView: View {
                 .padding(.bottom, GravitySpacing.xSmall)
         }
         .toolbar(.hidden, for: .navigationBar)
+        // Letzter Satz abgehakt: keine Pause, sondern gleich „Training beenden“ vorschlagen. Kurz warten,
+        // damit der grüne Haken zu sehen ist und ein offenes Eingabe-Blatt zu ist.
+        .task(id: editor.allSetsDoneCount) {
+            guard editor.allSetsDoneCount > 0 else { return }
+            try? await Task.sleep(for: .seconds(1.2))
+            guard !Task.isCancelled, editor.isEverythingDone else { return }
+            isConfirmingFinish = true
+        }
         .sheet(isPresented: $isConfirmingFinish) {
             FinishWorkoutSheet(editor: editor) {
                 isConfirmingFinish = false

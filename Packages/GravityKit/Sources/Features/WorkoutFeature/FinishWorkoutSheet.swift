@@ -54,7 +54,11 @@ struct FinishWorkoutSheet: View {
             Text("Training fertigstellen?")
                 .font(.gravity(.title2, weight: .bold))
                 .foregroundStyle(GravityColor.textPrimary)
-            if isEmpty {
+            if editor.isEverythingDone {
+                Text("Alle Sätze erledigt. Starke Einheit!")
+                    .font(.gravity(.subheadline))
+                    .foregroundStyle(GravityColor.textSecondary)
+            } else if isEmpty {
                 Text("Noch kein Satz abgehakt. Ein leeres Training zählt nicht und wird nicht gesichert.")
                     .font(.gravity(.subheadline))
                     .foregroundStyle(GravityColor.textSecondary)

@@ -148,6 +148,8 @@ public final class WorkoutSessionController {
         editor.addsWarmupsAutomatically = WorkoutPreferences.addsWarmups(in: preferences)
         editor.onGroupCompleted = { [weak self, weak editor] entry, group in
             guard let self, let editor else { return }
+            // Nach dem letzten Satz keine Pause mehr: Die Oberfläche schlägt stattdessen das Beenden vor.
+            guard !editor.isEverythingDone else { return }
             if let seconds = editor.restSeconds(after: group, in: entry, policy: restPolicy) {
                 startRest(seconds: seconds)
             }
