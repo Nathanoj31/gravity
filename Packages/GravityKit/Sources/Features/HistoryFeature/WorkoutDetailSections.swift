@@ -58,6 +58,13 @@ enum SessionScoreStyle {
 struct SessionScorePanel: View {
     let score: Int
     let records: Int
+    /// Übungen gegenüber dem letzten Mal, z. B. „2 besser · 3 gleich“.
+    var progress: String?
+
+    private var footnote: String {
+        guard let progress else { return String(localized: "Aus Fortschritt je Übung, Plan und Regelmäßigkeit.") }
+        return String(localized: "Übungen: \(progress)")
+    }
 
     var body: some View {
         let color = SessionScoreStyle.color(for: score)
@@ -89,11 +96,10 @@ struct SessionScorePanel: View {
                     )
                     .font(.gravity(.subheadline, weight: .semibold))
                     .foregroundStyle(GravityColor.highlight)
-                } else {
-                    Text("Aus Volumen, Plan, Rekorden und Regelmäßigkeit.")
-                        .font(.gravity(.footnote))
-                        .foregroundStyle(GravityColor.textTertiary)
                 }
+                Text(footnote)
+                    .font(.gravity(.footnote))
+                    .foregroundStyle(GravityColor.textTertiary)
             }
             Spacer(minLength: 0)
         }

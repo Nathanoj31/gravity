@@ -1,5 +1,6 @@
 import Domain
 import Foundation
+import StrengthEngine
 
 /// Kennzahlen eines abgeschlossenen Trainings: die Eingabe aller Auswertungen.
 public struct WorkoutDigest: Hashable, Sendable, Identifiable {
@@ -12,6 +13,8 @@ public struct WorkoutDigest: Hashable, Sendable, Identifiable {
     /// Gewichtete Sätze je Muskel (primär 1, sekundär 0,5).
     public var setsPerMuscle: [MuscleGroup: Double]
     public var personalRecords: Int
+    /// Je Übung, wie sie im Vergleich zu ihrer letzten Einheit lief (Session-Score).
+    public var exerciseProgress: [ExerciseProgress]
     /// Plan-Tag, falls das Training aus einem Plan kam (für „gleiche Trainingstage“).
     public var planDayID: UUID?
     /// Im Gym trainiert; nur solche Trainings zählen für Kalender und Streak (AN-05).
@@ -25,6 +28,7 @@ public struct WorkoutDigest: Hashable, Sendable, Identifiable {
         workingSets: Int,
         setsPerMuscle: [MuscleGroup: Double] = [:],
         personalRecords: Int = 0,
+        exerciseProgress: [ExerciseProgress] = [],
         planDayID: UUID? = nil,
         isGymSession: Bool = true
     ) {
@@ -35,8 +39,26 @@ public struct WorkoutDigest: Hashable, Sendable, Identifiable {
         self.workingSets = workingSets
         self.setsPerMuscle = setsPerMuscle
         self.personalRecords = personalRecords
+        self.exerciseProgress = exerciseProgress
         self.planDayID = planDayID
         self.isGymSession = isGymSession
+    }
+
+    /// Kurzfassung des Übungsvergleichs für die Anzeige, z. B. „2 besser · 3 gleich“.
+    /// Neue Übungen zählen als „neu“; `nil`, wenn es keine Übung zum Vergleichen gab.
+    public var progressSummary: String? {
+        guard !exerciseProgress.isEmpty else { return nil }
+        let parts: [(ExerciseProgress, String)] = [
+            (.better, String(localized: "besser")),
+            (.same, String(localized: "gleich")),
+            (.worse, String(localized: "schwächer")),
+            (.new, String(localized: "neu")),
+        ]
+        return parts.compactMap { kind, label in
+            let count = exerciseProgress.count(where: { $0 == kind })
+            return count > 0 ? "\(count) \(label)" : nil
+        }
+        .joined(separator: " · ")
     }
 
     /// Unter dieser Dauer gilt ein Training als Kurz- bzw. Testeinheit.

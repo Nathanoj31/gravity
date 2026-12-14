@@ -8,7 +8,7 @@
 //   Persistence         → Domain
 //   DesignSystem        → Domain
 //   NotificationService → Domain (Erinnerungs-Regeln), sonst nur Systemframeworks
-//   Engines             → Domain (ProgressionEngine zusätzlich → StrengthEngine)
+//   Engines             → Domain (ProgressionEngine und InsightsEngine zusätzlich → StrengthEngine)
 //   DataTransfer        → Domain, Persistence
 //   HealthService       → Domain, Persistence (HealthKit nur hier)
 //   GymOccupancyService → (nur Foundation; inoffizielle Website-Schnittstelle bleibt hier isoliert)
@@ -71,7 +71,7 @@ let engines: KeyValuePairs<String, [Target.Dependency]> = [
     "StrengthEngine": [],
     "ProgressionEngine": ["StrengthEngine"],
     "RecoveryEngine": [],
-    "InsightsEngine": [],
+    "InsightsEngine": ["StrengthEngine"],
 ]
 
 let engineNames = engines.map(\.key)

@@ -1,54 +1,54 @@
+import Foundation
+import StrengthEngine
+
 /// Session-Score 0–100 (requirements.md 4.7, AN-08).
 ///
-/// Bestandteile, jeweils 0–1: Volumen gegenüber dem Schnitt der letzten 4 gleichen Trainingstage,
-/// erfüllte Plan-Sätze, erreichte Bestleistungen und Overload-Ziele, Regelmäßigkeit in der Woche.
+/// Bestandteile, jeweils 0–1:
+/// - **Fortschritt je Übung** (50 %): jede Übung gegen ihr letztes Mal. Besser 1, gleich 0,8, schwächer 0,6.
+///   Eine neue Übung zählt wie „gleich“, damit das erste Training nicht bestraft wird. Bestleistungen stecken
+///   automatisch im „besser“.
+/// - **Plan-Sätze** (35 %): geschaffte Arbeitssätze des Plan-Tags.
+/// - **Konstanz im Soll** (15 %): Trainingstage dieser Woche gegen das, was nach dem Wochentag fällig ist.
+///   Montag mit einem Training ist voll im Soll.
+///
 /// Fehlt ein Bestandteil (z. B. freies Training ohne Plan), wird sein Gewicht auf die übrigen verteilt.
 public struct SessionScore: Sendable {
     public struct Weights: Hashable, Sendable {
-        public var volume: Double
+        public var progress: Double
         public var plannedSets: Double
-        public var achievements: Double
         public var consistency: Double
 
-        public init(volume: Double = 0.4, plannedSets: Double = 0.25, achievements: Double = 0.25, consistency: Double = 0.1) {
-            self.volume = volume
+        public init(progress: Double = 0.5, plannedSets: Double = 0.35, consistency: Double = 0.15) {
+            self.progress = progress
             self.plannedSets = plannedSets
-            self.achievements = achievements
             self.consistency = consistency
         }
     }
 
     public struct Input: Hashable, Sendable {
-        public var volume: Double
-        /// Volumen der letzten bis zu 4 gleichen Trainingstage.
-        public var previousVolumes: [Double]
+        /// Je Übung, wie sie im Vergleich zum letzten Mal lief.
+        public var exerciseProgress: [ExerciseProgress]
         public var plannedSets: Int?
         public var completedPlannedSets: Int?
-        public var personalRecords: Int
-        public var overloadTargets: Int
-        public var overloadTargetsHit: Int
-        public var workoutsThisWeek: Int
+        /// Trainingstage dieser Woche bis einschließlich heute.
+        public var trainingDaysThisWeek: Int
+        /// Tag der Woche, 1 = Montag … 7 = Sonntag.
+        public var dayOfWeek: Int
         public var weeklyTarget: Int
 
         public init(
-            volume: Double,
-            previousVolumes: [Double] = [],
+            exerciseProgress: [ExerciseProgress] = [],
             plannedSets: Int? = nil,
             completedPlannedSets: Int? = nil,
-            personalRecords: Int = 0,
-            overloadTargets: Int = 0,
-            overloadTargetsHit: Int = 0,
-            workoutsThisWeek: Int = 1,
+            trainingDaysThisWeek: Int = 1,
+            dayOfWeek: Int = 1,
             weeklyTarget: Int = 3
         ) {
-            self.volume = volume
-            self.previousVolumes = previousVolumes
+            self.exerciseProgress = exerciseProgress
             self.plannedSets = plannedSets
             self.completedPlannedSets = completedPlannedSets
-            self.personalRecords = personalRecords
-            self.overloadTargets = overloadTargets
-            self.overloadTargetsHit = overloadTargetsHit
-            self.workoutsThisWeek = workoutsThisWeek
+            self.trainingDaysThisWeek = trainingDaysThisWeek
+            self.dayOfWeek = dayOfWeek
             self.weeklyTarget = weeklyTarget
         }
     }
@@ -61,9 +61,8 @@ public struct SessionScore: Sendable {
 
     public func score(_ input: Input) -> Int {
         let parts: [(weight: Double, value: Double?)] = [
-            (weights.volume, volumePart(input)),
+            (weights.progress, progressPart(input)),
             (weights.plannedSets, plannedPart(input)),
-            (weights.achievements, achievementPart(input)),
             (weights.consistency, consistencyPart(input)),
         ]
         let available = parts.compactMap { part in part.value.map { (part.weight, $0) } }
@@ -73,13 +72,19 @@ public struct SessionScore: Sendable {
         return Int((score * 100).rounded())
     }
 
-    /// 100 % des Durchschnitts ergibt 0,8; 125 % und mehr ergeben 1.
-    func volumePart(_ input: Input) -> Double? {
-        let previous = input.previousVolumes.suffix(4)
-        guard !previous.isEmpty else { return nil }
-        let average = previous.reduce(0, +) / Double(previous.count)
-        guard average > 0 else { return nil }
-        return min(input.volume / average * 0.8, 1)
+    /// Punkte einer Übung im Vergleich zum letzten Mal.
+    public static func points(for progress: ExerciseProgress) -> Double {
+        switch progress {
+        case .better: 1
+        case .same, .new: 0.8
+        case .worse: 0.6
+        }
+    }
+
+    func progressPart(_ input: Input) -> Double? {
+        guard !input.exerciseProgress.isEmpty else { return nil }
+        let total = input.exerciseProgress.reduce(0) { $0 + Self.points(for: $1) }
+        return total / Double(input.exerciseProgress.count)
     }
 
     func plannedPart(_ input: Input) -> Double? {
@@ -87,16 +92,10 @@ public struct SessionScore: Sendable {
         return min(Double(input.completedPlannedSets ?? 0) / Double(planned), 1)
     }
 
-    /// Jede Bestleistung zählt wie ein erreichtes Overload-Ziel; ohne Ziele reicht eine Bestleistung für die Hälfte.
-    func achievementPart(_ input: Input) -> Double {
-        if input.overloadTargets > 0 {
-            let hit = Double(input.overloadTargetsHit + input.personalRecords)
-            return min(hit / Double(input.overloadTargets), 1)
-        }
-        return min(Double(input.personalRecords) * 0.5, 1)
-    }
-
+    /// Fällig sind bis zum heutigen Wochentag `Wochenziel × Tag / 7` Trainingstage, mindestens einer.
     func consistencyPart(_ input: Input) -> Double {
-        min(Double(input.workoutsThisWeek) / Double(max(input.weeklyTarget, 1)), 1)
+        let day = min(max(input.dayOfWeek, 1), 7)
+        let due = max(Double(max(input.weeklyTarget, 1)) * Double(day) / 7, 1)
+        return min(Double(input.trainingDaysThisWeek) / due, 1)
     }
 }

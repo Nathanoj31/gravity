@@ -87,7 +87,7 @@ public struct WorkoutDetailView: View {
                 }
             }
             if let score, !workout.isShortSession {
-                SessionScorePanel(score: score, records: digest?.personalRecords ?? 0)
+                SessionScorePanel(score: score, records: digest?.personalRecords ?? 0, progress: digest?.progressSummary)
             }
             if let digest, !digest.setsPerMuscle.isEmpty {
                 MuscleSetsPanel(setsPerMuscle: digest.setsPerMuscle)
