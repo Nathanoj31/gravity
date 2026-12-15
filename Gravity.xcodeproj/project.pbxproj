@@ -35,6 +35,10 @@
 		5A140346C762AC36769498FC /* Analytics in Frameworks */ = {isa = PBXBuildFile; productRef = 1292FF2C317F74F250FD0CFA /* Analytics */; };
 		068832A0FB8EE53D173EAE38 /* HomeWidgetService in Frameworks */ = {isa = PBXBuildFile; productRef = 243F3D6624250E4B5EB4EDDD /* HomeWidgetService */; };
 		6BE12ACEA921E6C4925566CB /* GymOccupancyService in Frameworks */ = {isa = PBXBuildFile; productRef = 5AFA7D5B557B1BBCC7D2F467 /* GymOccupancyService */; };
+		7FF463441AF6A9D19CC630B1 /* GravityWatchWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = F9AD0E70F3DABED3D69F4508 /* GravityWatchWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		6EE917485433E849740E1FF2 /* WatchLink in Frameworks */ = {isa = PBXBuildFile; productRef = C58B26AB380FA92DC33F902A /* WatchLink */; };
+		AF829D6BDF78B5C4B7D01DD4 /* GymOccupancyService in Frameworks */ = {isa = PBXBuildFile; productRef = 7865E320E5D65B5126E7A1F8 /* GymOccupancyService */; };
+		D713B66197E8341576CE3DE6 /* GymOccupancyService in Frameworks */ = {isa = PBXBuildFile; productRef = EC4BC3219B3DD7764D3EBF35 /* GymOccupancyService */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -51,6 +55,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = 6BBF46984C7D7CBFAB74C65B;
 			remoteInfo = GravityWatch;
+		};
+		16510903621D4C411D28D1DA /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 922777AAE45D45BE3025A166 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 0476AE2C1A3F40B6225D9AE1;
+			remoteInfo = GravityWatchWidgets;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -77,6 +88,17 @@
 			name = "Embed Watch Content";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		E73312E4D155F5BB395CC093 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				7FF463441AF6A9D19CC630B1 /* GravityWatchWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
@@ -92,6 +114,9 @@
 		DA29F30A22A680432DE2792B /* GravityWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = GravityWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		9ABB37FFBDD441BFE552F32E /* GravityWatch-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "GravityWatch-Info.plist"; sourceTree = "<group>"; };
 		8C211A7AA2553E3A66A932FD /* GravityWatch.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = GravityWatch.entitlements; sourceTree = "<group>"; };
+		F9AD0E70F3DABED3D69F4508 /* GravityWatchWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = GravityWatchWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		D0DDD087708098A39D05014D /* GravityWatchWidgets-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "GravityWatchWidgets-Info.plist"; sourceTree = "<group>"; };
+		2337FB10E2E71FB2BC014AD1 /* GravityWatch-AppGroup.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "GravityWatch-AppGroup.entitlements"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -110,6 +135,18 @@
 			isa = PBXFileSystemSynchronizedRootGroup;
 			name = GravityWatch;
 			path = Watch/GravityWatch;
+			sourceTree = "<group>";
+		};
+		5298302EFF24A9C9D1983E07 /* WatchShared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			name = WatchShared;
+			path = Watch/Shared;
+			sourceTree = "<group>";
+		};
+		D566BD26C94930C7B55D8253 /* GravityWatchWidgets */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			name = GravityWatchWidgets;
+			path = Watch/GravityWatchWidgets;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -159,6 +196,16 @@
 			files = (
 				87B67607CDE6FA45343D14AC /* WatchLink in Frameworks */,
 				53A5895E86FE9EA371AB73D7 /* Domain in Frameworks */,
+				D713B66197E8341576CE3DE6 /* GymOccupancyService in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		CCA892725402DEB94EE8932A /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				6EE917485433E849740E1FF2 /* WatchLink in Frameworks */,
+				AF829D6BDF78B5C4B7D01DD4 /* GymOccupancyService in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -170,6 +217,8 @@
 			children = (
 				7EBBD7577E811C4051C96459 /* GravityLiveActivity */,
 				83143908663B0DB3ECB4F53A /* GravityWatch */,
+				D566BD26C94930C7B55D8253 /* GravityWatchWidgets */,
+				5298302EFF24A9C9D1983E07 /* WatchShared */,
 				252C6B4D0FB4FC96CB17E416 /* App */,
 				EF28E192A013121096B223AC /* Packages */,
 				BCA05D41BA3FCE77A5AEC71F /* Config */,
@@ -183,6 +232,8 @@
 				7D72484D8EEC44CA3CC07F4D /* GravityLiveActivity-Info.plist */,
 				9ABB37FFBDD441BFE552F32E /* GravityWatch-Info.plist */,
 				8C211A7AA2553E3A66A932FD /* GravityWatch.entitlements */,
+				2337FB10E2E71FB2BC014AD1 /* GravityWatch-AppGroup.entitlements */,
+				D0DDD087708098A39D05014D /* GravityWatchWidgets-Info.plist */,
 				6FF8B66293F98F30CB3A0770 /* Base.xcconfig */,
 				F680C20BE496F87BCD4A49C9 /* Local.example.xcconfig */,
 				B4C84B766AF1C87DF467CAD5 /* Info.plist */,
@@ -205,6 +256,7 @@
 			children = (
 				037742C4C98D611D4897938E /* GravityLiveActivity.appex */,
 				DA29F30A22A680432DE2792B /* GravityWatch.app */,
+				F9AD0E70F3DABED3D69F4508 /* GravityWatchWidgets.appex */,
 				C977A45005EC62E4A059467C /* Gravity.app */,
 			);
 			name = Products;
@@ -292,22 +344,51 @@
 				2EA67C512F783CB79F218C20 /* Sources */,
 				BD9091429572D0BF61FA9126 /* Frameworks */,
 				62E3EC9F2BB08900BCD248A8 /* Resources */,
+				E73312E4D155F5BB395CC093 /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				C7E37DE6F4F3C92400423B6F /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				83143908663B0DB3ECB4F53A /* GravityWatch */,
+				5298302EFF24A9C9D1983E07 /* WatchShared */,
+			);
+			name = GravityWatch;
+			packageProductDependencies = (
+				BD4C4A8B568E8A8F481ECC9B /* WatchLink */,
+				836C7159E661AE4AC33171B3 /* Domain */,
+				EC4BC3219B3DD7764D3EBF35 /* GymOccupancyService */,
+			);
+			productName = GravityWatch;
+			productReference = DA29F30A22A680432DE2792B /* GravityWatch.app */;
+			productType = "com.apple.product-type.application";
+		};
+		0476AE2C1A3F40B6225D9AE1 /* GravityWatchWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 89D54EA293BC90445F7968C0 /* Build configuration list for PBXNativeTarget "GravityWatchWidgets" */;
+			buildPhases = (
+				FFB7CC12A423AA9CEE2DC4F0 /* Sources */,
+				CCA892725402DEB94EE8932A /* Frameworks */,
+				D41E00E32F3146D3ADFA3040 /* Resources */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
-				83143908663B0DB3ECB4F53A /* GravityWatch */,
+				D566BD26C94930C7B55D8253 /* GravityWatchWidgets */,
+				5298302EFF24A9C9D1983E07 /* WatchShared */,
 			);
-			name = GravityWatch;
+			name = GravityWatchWidgets;
 			packageProductDependencies = (
-				BD4C4A8B568E8A8F481ECC9B /* WatchLink */,
-				836C7159E661AE4AC33171B3 /* Domain */,
+				C58B26AB380FA92DC33F902A /* WatchLink */,
+				7865E320E5D65B5126E7A1F8 /* GymOccupancyService */,
 			);
-			productName = GravityWatch;
-			productReference = DA29F30A22A680432DE2792B /* GravityWatch.app */;
-			productType = "com.apple.product-type.application";
+			productName = GravityWatchWidgets;
+			productReference = F9AD0E70F3DABED3D69F4508 /* GravityWatchWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -326,6 +407,9 @@
 						CreatedOnToolsVersion = 26.0;
 					};
 					6BBF46984C7D7CBFAB74C65B = {
+						CreatedOnToolsVersion = 26.0;
+					};
+					0476AE2C1A3F40B6225D9AE1 = {
 						CreatedOnToolsVersion = 26.0;
 					};
 				};
@@ -347,6 +431,7 @@
 				EFCCDB2AF418F0746D571AE8 /* Gravity */,
 				4EB6C2FF6812F5CB254AD4A5 /* GravityLiveActivity */,
 				6BBF46984C7D7CBFAB74C65B /* GravityWatch */,
+				0476AE2C1A3F40B6225D9AE1 /* GravityWatchWidgets */,
 			);
 		};
 /* End PBXProject section */
@@ -367,6 +452,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		62E3EC9F2BB08900BCD248A8 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D41E00E32F3146D3ADFA3040 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -397,6 +489,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		FFB7CC12A423AA9CEE2DC4F0 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -409,6 +508,11 @@
 			isa = PBXTargetDependency;
 			target = 6BBF46984C7D7CBFAB74C65B /* GravityWatch */;
 			targetProxy = 663F4222A0B45A7C198FA886 /* PBXContainerItemProxy */;
+		};
+		C7E37DE6F4F3C92400423B6F /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 0476AE2C1A3F40B6225D9AE1 /* GravityWatchWidgets */;
+			targetProxy = 16510903621D4C411D28D1DA /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -662,7 +766,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_ENTITLEMENTS = Config/GravityWatch.entitlements;
+				CODE_SIGN_ENTITLEMENTS = "$(GRAVITY_WATCH_ENTITLEMENTS)";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
@@ -695,7 +799,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_ENTITLEMENTS = Config/GravityWatch.entitlements;
+				CODE_SIGN_ENTITLEMENTS = "$(GRAVITY_WATCH_ENTITLEMENTS)";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
@@ -711,6 +815,64 @@
 				);
 				MARKETING_VERSION = 0.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(GRAVITY_BUNDLE_ID).watchkitapp";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_EXISTENTIAL_ANY = YES;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 26.0;
+			};
+			name = Release;
+		};
+		7B05D0791E5A337206735B09 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 6FF8B66293F98F30CB3A0770 /* Base.xcconfig */;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = "$(GRAVITY_EXTENSION_ENTITLEMENTS)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/GravityWatchWidgets-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Gravity;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(GRAVITY_BUNDLE_ID).watchkitapp.widgets";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_EXISTENTIAL_ANY = YES;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 26.0;
+			};
+			name = Debug;
+		};
+		DAD97E0459FEE667CB3E5339 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 6FF8B66293F98F30CB3A0770 /* Base.xcconfig */;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = "$(GRAVITY_EXTENSION_ENTITLEMENTS)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/GravityWatchWidgets-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Gravity;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(GRAVITY_BUNDLE_ID).watchkitapp.widgets";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
 				SKIP_INSTALL = YES;
@@ -757,6 +919,15 @@
 			buildConfigurations = (
 				1525508E9EE39C856B516094 /* Debug */,
 				B1530F0718BF3306074FE900 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		89D54EA293BC90445F7968C0 /* Build configuration list for PBXNativeTarget "GravityWatchWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7B05D0791E5A337206735B09 /* Debug */,
+				DAD97E0459FEE667CB3E5339 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
@@ -865,6 +1036,18 @@
 			productName = HomeWidgetService;
 		};
 		5AFA7D5B557B1BBCC7D2F467 /* GymOccupancyService */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = GymOccupancyService;
+		};
+		C58B26AB380FA92DC33F902A /* WatchLink */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = WatchLink;
+		};
+		7865E320E5D65B5126E7A1F8 /* GymOccupancyService */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = GymOccupancyService;
+		};
+		EC4BC3219B3DD7764D3EBF35 /* GymOccupancyService */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = GymOccupancyService;
 		};

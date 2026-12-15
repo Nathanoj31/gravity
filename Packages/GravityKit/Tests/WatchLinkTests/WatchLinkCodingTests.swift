@@ -34,6 +34,7 @@ struct WatchLinkCodingTests {
             .extendRest,
             .heartRate(beatsPerMinute: 132, date: Date(timeIntervalSince1970: 2_000)),
             .requestState,
+            .startPlanDay(id: id),
         ]
         for command in commands {
             #expect(WatchLinkCoding.command(from: WatchLinkCoding.message(for: command)) == command)

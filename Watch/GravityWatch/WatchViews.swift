@@ -1,16 +1,6 @@
 import SwiftUI
 import WatchLink
 
-/// Farben wie in der iPhone-App; die Watch bindet das DesignSystem nicht ein, damit sie klein bleibt.
-enum WatchColor {
-    static let accent = Color(red: 1, green: 48 / 255, blue: 48 / 255)
-    static let success = Color(red: 48 / 255, green: 209 / 255, blue: 88 / 255)
-    static let heart = Color(red: 1, green: 55 / 255, blue: 95 / 255)
-    static let tile = Color.white.opacity(0.12)
-    /// `GravityColor.Data.strength` für GtG.
-    static let strength = Color(red: 234 / 255, green: 121 / 255, blue: 77 / 255)
-}
-
 /// Wählt die passende Ansicht: kein Training, Pause, aktueller Satz oder fertig.
 struct WatchRootView: View {
     let model: WatchWorkoutModel
@@ -18,10 +8,9 @@ struct WatchRootView: View {
     var body: some View {
         NavigationStack {
             Group {
-                if !model.state.isActive, let gtg = model.gtg, gtg.isEnabled {
-                    GtGWatchView(model: model, gtg: gtg)
-                } else if !model.state.isActive {
-                    IdleView(heartRate: model.heartRate)
+                if !model.state.isActive {
+                    // Ohne Training: Seiten Heute, Woche, Gym, GtG und letztes Training (Krone blättert).
+                    WatchHomePager(model: model)
                 } else if let rest = model.state.restInterval() {
                     RestView(model: model, interval: rest)
                 } else if model.current != nil {
@@ -169,27 +158,6 @@ private struct RestView: View {
         }
         .navigationTitle(model.state.title)
         .navigationBarTitleDisplayMode(.inline)
-    }
-}
-
-private struct IdleView: View {
-    let heartRate: Int?
-
-    var body: some View {
-        VStack(spacing: 8) {
-            Image(systemName: "dumbbell.fill")
-                .font(.title)
-                .foregroundStyle(WatchColor.accent)
-            Text("Kein Training aktiv")
-                .font(.headline)
-            Text("Starte ein Training auf dem iPhone, dann erscheint es hier.")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-            if let heartRate {
-                HeartRateLabel(value: heartRate)
-            }
-        }
     }
 }
 
