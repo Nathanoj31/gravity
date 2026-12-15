@@ -206,6 +206,7 @@ public struct OnboardingView: View {
             }
             if [Step.name, .bodyWeight, .health, .notifications].contains(step) {
                 PrimaryActionButton(String(localized: "Überspringen"), isProminent: false) { next() }
+                    .disabled(isWorking)
             }
         }
     }
