@@ -14,6 +14,13 @@ struct UpNextCard: View {
     let hasActiveWorkout: Bool
     var now: Date = .now
     let onAction: @MainActor (HomeAction) -> Void
+    /// Selbst gewählter Plan-Tag (Variante A, 15.12.2026): „Pull ⌄“ öffnet die Auswahl, z. B. nochmal Push.
+    @State private var chosenDayID: UUID?
+
+    /// Der Vorschlag oder der selbst gewählte Tag desselben Plans.
+    private var shown: UpNextPlanDay {
+        upNext.choosing(dayID: chosenDayID)
+    }
 
     var body: some View {
         HStack(spacing: GravitySpacing.medium) {
@@ -24,11 +31,7 @@ struct UpNextCard: View {
                     .textCase(.uppercase)
                     .foregroundStyle(GravityColor.textSecondary)
                     .lineLimit(1)
-                Text(title)
-                    .font(.gravity(.title3, weight: .bold))
-                    .foregroundStyle(GravityColor.textPrimary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
+                titleView
                 Text(detail)
                     .font(.gravity(.footnote, weight: isDoneToday ? .semibold : .regular))
                     .foregroundStyle(isDoneToday ? GravityColor.Status.success : GravityColor.textSecondary)
@@ -36,6 +39,27 @@ struct UpNextCard: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             startButton
+        }
+    }
+
+    @ViewBuilder private var titleView: some View {
+        let font = Font.gravity(.title3, weight: .bold)
+        if hasActiveWorkout {
+            Text(title)
+                .font(font)
+                .foregroundStyle(GravityColor.textPrimary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+        } else {
+            TitleMenu(title, font: font, options: dayOptions) { id in
+                withAnimation(.snappy) { chosenDayID = id == upNext.day.id ? nil : id }
+            }
+        }
+    }
+
+    private var dayOptions: [TitleMenuOption] {
+        shown.plan.orderedDays.map { day in
+            TitleMenuOption(id: day.id, title: day.name, lastDone: day.lastFinishedAt, isSelected: day.id == shown.day.id, now: now)
         }
     }
 
@@ -58,32 +82,33 @@ struct UpNextCard: View {
     }
 
     private var isDoneToday: Bool {
-        upNext.doneToday != nil && !hasActiveWorkout
+        shown.doneToday != nil && !hasActiveWorkout && !shown.isChosen
     }
 
     private var isEmpty: Bool {
-        !hasActiveWorkout && upNext.day.orderedExercises.isEmpty
+        !hasActiveWorkout && shown.day.orderedExercises.isEmpty
     }
 
     private var caption: String {
         if hasActiveWorkout { return String(localized: "Läuft gerade") }
+        if shown.isChosen { return [String(localized: "Ausgewählt"), shown.plan.name].joined(separator: " · ") }
         // Feste Wochentage (Variante 2A, 14.12.2026): „Heute dran · Montag“, an freien Tagen „Ruhetag · Freitag dran“.
-        if let date = upNext.date {
-            return GravityFormat.upNextLead(scheduledFor: date, isDoneToday: upNext.doneToday != nil, now: now)
+        if let date = shown.date {
+            return GravityFormat.upNextLead(scheduledFor: date, isDoneToday: shown.doneToday != nil, now: now)
         }
-        let lead = upNext.doneToday == nil ? String(localized: "Heute dran") : String(localized: "Als Nächstes")
-        return "\(lead) · \(upNext.plan.name)"
+        let lead = shown.doneToday == nil ? String(localized: "Heute dran") : String(localized: "Als Nächstes")
+        return "\(lead) · \(shown.plan.name)"
     }
 
     private var title: String {
-        hasActiveWorkout ? String(localized: "Training läuft") : upNext.day.name
+        hasActiveWorkout ? String(localized: "Training läuft") : shown.day.name
     }
 
     /// „5 Übungen · 17 Sätze“, nach einem Training am selben Tag „Push erledigt“.
     private var detail: String {
         if hasActiveWorkout { return String(localized: "Tippe zum Fortsetzen") }
-        if let done = upNext.doneToday { return String(localized: "\(done.name) erledigt") }
-        let exercises = upNext.day.orderedExercises
+        if !shown.isChosen, let done = shown.doneToday { return String(localized: "\(done.name) erledigt") }
+        let exercises = shown.day.orderedExercises
         guard !exercises.isEmpty else { return String(localized: "Noch keine Übungen") }
         let sets = exercises.reduce(0) { $0 + $1.workingSetCount }
         let exerciseText = GravityFormat.count(exercises.count, "Übung", "Übungen")
@@ -92,17 +117,19 @@ struct UpNextCard: View {
     }
 
     private var buttonTitle: String {
-        hasActiveWorkout ? String(localized: "Fortsetzen") : String(localized: "\(upNext.day.name) starten")
+        hasActiveWorkout ? String(localized: "Fortsetzen") : String(localized: "\(shown.day.name) starten")
     }
 
     /// Nach einem Training am selben Tag und an freien Tagen fester Pläne tritt die Taste zurück.
     private var isProminent: Bool {
-        if hasActiveWorkout { return true }
-        if let date = upNext.date, !Calendar.current.isDate(date, inSameDayAs: now) { return false }
-        return upNext.doneToday == nil
+        if hasActiveWorkout || shown.isChosen { return true }
+        if let date = shown.date, !Calendar.current.isDate(date, inSameDayAs: now) { return false }
+        return shown.doneToday == nil
     }
 
     private func start() {
-        onAction(hasActiveWorkout ? .resumeWorkout : .startPlanDay(upNext.day.id))
+        onAction(hasActiveWorkout ? .resumeWorkout : .startPlanDay(shown.day.id))
+        // Nach dem Start gilt wieder Gravitys Vorschlag.
+        chosenDayID = nil
     }
 }

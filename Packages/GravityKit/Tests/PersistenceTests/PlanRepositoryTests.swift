@@ -201,4 +201,35 @@ struct UpNextPlanDayTests {
         #expect(tomorrow.day.name == "Pull")
         #expect(tomorrow.doneToday == nil)
     }
+
+    /// Variante A (15.12.2026): Nach Push schlägt Gravity Pull vor, man kann trotzdem nochmal Push wählen.
+    @Test func choosingAnotherDayKeepsThePlanAndDropsTheSchedule() throws {
+        let container = try GravityModelContainer.make(.inMemory)
+        let plans = SwiftDataPlanRepository(context: container.mainContext)
+        let workouts = SwiftDataWorkoutRepository(context: container.mainContext)
+        let now = Date(timeIntervalSince1970: 1_764_756_000)
+        let ppl = try plans.createPlan(name: "PPL", dayNames: ["Push", "Pull", "Beine"])
+        let push = ppl.orderedDays[0]
+        let start = now.addingTimeInterval(-86_400)
+        let workout = try workouts.createPastWorkout(start: start, end: start.addingTimeInterval(3_600))
+        workout.planDay = push
+        try workouts.save()
+
+        let suggestion = try #require(UpNextPlanDay.find(in: [ppl], now: now))
+        #expect(suggestion.day.name == "Pull")
+        #expect(!suggestion.isChosen)
+        #expect(push.lastFinishedAt == start)
+        #expect(ppl.orderedDays[2].lastFinishedAt == nil)
+
+        let chosen = suggestion.choosing(dayID: push.id)
+        #expect(chosen.day.name == "Push")
+        #expect(chosen.isChosen)
+        #expect(chosen.plan.name == "PPL")
+        #expect(chosen.date == nil)
+
+        // Der Vorschlag selbst oder eine fremde ID ändern nichts.
+        #expect(!suggestion.choosing(dayID: suggestion.day.id).isChosen)
+        #expect(suggestion.choosing(dayID: UUID()).day.name == "Pull")
+        #expect(suggestion.choosing(dayID: nil).day.name == "Pull")
+    }
 }
