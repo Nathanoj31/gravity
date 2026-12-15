@@ -81,7 +81,9 @@ enum WatchWidgetRelevance {
         guard isTrainingDay else { return TimelineEntryRelevance(score: 0.1) }
         // Offen und wenig los: guter Moment; voll: etwas weniger dringend.
         guard let gym, gym.isOpen else { return TimelineEntryRelevance(score: 0.3) }
-        let quiet = 1 - Float(min(gym.percentage ?? 50, 100)) / 100
+        // Auslastung unbekannt: neutral, ohne eine erfundene Zahl.
+        guard let percentage = gym.percentage else { return TimelineEntryRelevance(score: 0.6, duration: 3_600) }
+        let quiet = 1 - Float(min(percentage, 100)) / 100
         return TimelineEntryRelevance(score: 0.5 + quiet * 0.5, duration: 3_600)
     }
 }

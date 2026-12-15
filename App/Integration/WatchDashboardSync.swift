@@ -3,6 +3,7 @@ import DesignSystem
 import Domain
 import Foundation
 import GymOccupancyService
+import OSLog
 import Persistence
 import SwiftData
 import WatchLink
@@ -23,9 +24,11 @@ extension AppContainer {
         let week = WatchDashboardMapper.week(analytics: analytics)
         let lastWorkout = WatchDashboardMapper.lastWorkout(analytics: analytics)
         let openingHours = openingHours
-        let watch = watch
-        Task {
+        // Laufende Aktualisierung abbrechen, damit kein älterer Stand nach einem neueren ankommt.
+        watchDashboardTask?.cancel()
+        watchDashboardTask = Task { [watch] in
             let hours = await openingHours.openingHours(forceRefresh: false)
+            guard !Task.isCancelled else { return }
             let gym = WatchDashboardMapper.gym(hours: hours)
             watch.send(WatchDashboard(today: today, week: week, gym: gym, lastWorkout: lastWorkout))
         }
@@ -35,7 +38,12 @@ extension AppContainer {
     /// Läuft schon eines, bleibt es; die Watch zeigt dann einfach das laufende.
     func startWorkoutFromWatch(planDayID: UUID) {
         guard !session.isActive, let day = try? plans.planDay(withID: planDayID) else { return }
-        _ = try? session.start(lockerNumber: nil, blueprint: WorkoutBlueprint(day: day))
+        do {
+            _ = try session.start(lockerNumber: nil, blueprint: WorkoutBlueprint(day: day))
+        } catch {
+            // Die Watch setzt „Startet …“ nach 15 s selbst zurück; hier nur festhalten, warum.
+            Logger(subsystem: "Gravity", category: "Watch").error("Start von der Watch fehlgeschlagen: \(error.localizedDescription)")
+        }
     }
 }
 

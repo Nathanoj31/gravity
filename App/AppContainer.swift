@@ -50,6 +50,8 @@ final class AppContainer {
     let heartRate: any HeartRateMonitoring = HealthKitHeartRateMonitor()
     /// Verbindung zur Gravity-App auf der Apple Watch.
     let watch = WatchConnector()
+    /// Laufende Aktualisierung des Watch-Dashboards (WatchDashboardSync).
+    var watchDashboardTask: Task<Void, Never>?
     /// GtG „+1 Satz“ aus App, Widgets, Live Activity und Watch.
     private(set) lazy var gtg = GtGCoordinator(
         logger: GtGLogger(

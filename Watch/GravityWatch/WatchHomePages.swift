@@ -352,7 +352,7 @@ struct WatchGymPage: View {
         }
         .navigationTitle("Gym")
         .navigationBarTitleDisplayMode(.inline)
-        .task(id: gym?.clubID) {
+        .task(id: "\(gym?.clubID ?? "")-\(gym?.showsOccupancy == true)") {
             guard let gym, gym.showsOccupancy else { return }
             let loaded = await WatchOccupancyLoader.load(clubID: gym.clubID)
             if let loaded {

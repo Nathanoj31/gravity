@@ -172,7 +172,8 @@ public struct WatchDashboard: Codable, Equatable, Sendable {
         public var isClosed: Bool { closes <= opens }
 
         public static func clock(_ minutes: Int) -> String {
-            String(format: "%d:%02d", minutes / 60, minutes % 60)
+            let wrapped = minutes % 1_440
+            return String(format: "%d:%02d", wrapped / 60, wrapped % 60)
         }
 
         public var opensText: String { Self.clock(opens) }
