@@ -235,6 +235,7 @@ struct StreakTile: DashboardTile {
 
     func makeView(_ data: DashboardData) -> AnyView {
         let streak = data.streaks
+        let calendar = data.analytics.calendar
         let weeks = data.analytics.weeklyValues(weeks: 8, now: data.now) { Double(PeriodStats($0, calendar: calendar).trainingDays) }
         return AnyView(GravityTile(
             title: title,

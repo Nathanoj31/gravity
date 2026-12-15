@@ -5,7 +5,8 @@ import SwiftUI
 
 /// Zeile „Heute dran: Pull“ im Home-Kopf: welcher Tag des Splits dran ist, mit rundem roten Start-Knopf (PL-02).
 ///
-/// Seit Runde 4 (5B) ohne eigene Fläche direkt unter der Begrüßung: Plan, Tag und Umfang links, rechts nur die Taste. Die Übungsliste
+/// Seit Runde 4 (5B) ohne eigene Fläche direkt unter der Begrüßung: Plan, Tag und Umfang links, rechts nur die Taste,
+/// darunter seit dem Design-Review 15.12.2026 (8D) der Schnellzugriff als zwei Chips. Die Übungsliste
 /// steht im Training-Tab. Gleiche Regel wie „Als Nächstes“ dort (`UpNextPlanDay`). Wurde heute schon
 /// ein Tag des Plans trainiert, nennt die Karte ihn und die Taste tritt zurück, damit Home nicht zu einem
 /// zweiten Training am selben Tag drängt.

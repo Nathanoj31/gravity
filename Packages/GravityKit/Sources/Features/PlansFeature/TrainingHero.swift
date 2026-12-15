@@ -122,9 +122,10 @@ struct WeekPlanCard: View {
             return week.days.first(where: \.isToday)?.id
         case .planDay(let upNext):
             guard let date = upNext.date else { return week.focusDate }
-            // Schon trainiert (z. B. heute Push erledigt): Start in den nächsten offenen Tag.
+            // Schon trainiert (z. B. heute Push erledigt): Der Tag behält seinen Haken, der Start steht als
+            // „Als Nächstes“ unter der Woche statt an einem Wochentag, an dem dieser Plan-Tag nicht geplant ist.
             guard let day = week.days.first(where: { Calendar.current.isDate($0.id, inSameDayAs: date) }) else { return nil }
-            return day.workouts > 0 ? week.focusDate : day.id
+            return day.workouts > 0 ? nil : day.id
         case .free:
             return week.focusDate
         }
@@ -205,7 +206,7 @@ struct WeekPlanCard: View {
     /// Zeile mit dem nächsten Training: Plan-Tag als Auswahl, darunter der Umfang, rechts der Start-Knopf.
     private func focusRow(weekday: String?, isToday: Bool) -> some View {
         HStack(alignment: .center, spacing: GravitySpacing.small) {
-            weekdayText(weekday ?? "", isToday: true)
+            weekdayText(weekday ?? "", isToday: isToday || weekday == nil)
             VStack(alignment: .leading, spacing: 2) {
                 if weekday == nil || isChosen {
                     Text(caption)
