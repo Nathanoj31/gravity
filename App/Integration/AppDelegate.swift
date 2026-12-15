@@ -18,38 +18,86 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         return true
     }
 
+    // Wichtig (Absturz 15.12.2026, Watchdog 0x8BADF00D „scene-update“): Tippt man eine Mitteilung an, hält iOS
+    // den Wechsel in den Vordergrund an, bis der Completion-Handler kommt – und der muss auf dem Main-Thread laufen.
+    // Die frühere `async`-Variante rief ihn aus einem Hintergrund-Thread auf; laut Absturzprotokoll stand der
+    // Main-Thread still, während iOS wartete, bis es Gravity nach 10 Sekunden beendete. Deshalb hier die Variante mit Handler, die ihn immer auf dem Main-Thread und
+    // sofort aufruft. Die eigentliche Arbeit (Start-Dialog, Erinnerung abhaken) läuft danach weiter.
     nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
-        didReceive response: UNNotificationResponse
-    ) async {
+        didReceive response: UNNotificationResponse,
+        withCompletionHandler completionHandler: @escaping () -> Void
+    ) {
+        // iOS ruft den Delegate auf dem Main-Thread; der Handler wird nur dort aufgerufen.
+        nonisolated(unsafe) let completion = completionHandler
         let content = response.notification.request.content
         let category = content.categoryIdentifier
-        guard response.actionIdentifier != UNNotificationDismissActionIdentifier else { return }
-        if let kind = ReminderNotification.kind(from: content.userInfo) {
-            let action = response.actionIdentifier
-            await ReminderResponses.handle(action, kind: kind)
-            return
-        }
-        switch category {
-        case CheckInNotification.categoryIdentifier:
-            await MainActor.run { LaunchRequests.shared.requestWorkout() }
-        case WeekStoryNotification.categoryIdentifier:
-            await MainActor.run { LaunchRequests.shared.requestWeekStory() }
-        default:
-            break
+        let action = response.actionIdentifier
+        let reminderKind = ReminderNotification.kind(from: content.userInfo)
+        Self.onMain {
+            guard action != UNNotificationDismissActionIdentifier else {
+                completion()
+                return
+            }
+            if let reminderKind {
+                guard Self.runsInBackground(action) else {
+                    // Antippen oder „Starten“: Gravity kommt nach vorne. Erst iOS antworten, dann reagieren.
+                    completion()
+                    Task { await ReminderResponses.handle(action, kind: reminderKind) }
+                    return
+                }
+                // „Erledigt“ / „Später“ laufen ohne Vordergrund: Arbeit abwarten, damit iOS die App
+                // nicht vorher anhält. Der Handler kommt trotzdem auf dem Main-Thread.
+                Task {
+                    await ReminderResponses.handle(action, kind: reminderKind)
+                    completion()
+                }
+                return
+            }
+            completion()
+            switch category {
+            case CheckInNotification.categoryIdentifier:
+                LaunchRequests.shared.requestWorkout()
+            case WeekStoryNotification.categoryIdentifier:
+                LaunchRequests.shared.requestWeekStory()
+            default:
+                break
+            }
         }
     }
 
     /// Im Vordergrund zeigen Erinnerungen, Check-in und Wochen-Rückblick ein Banner; das Pausenende meldet die App selbst.
     nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
-        willPresent notification: UNNotification
-    ) async -> UNNotificationPresentationOptions {
+        willPresent notification: UNNotification,
+        withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
+    ) {
+        nonisolated(unsafe) let completion = completionHandler
         let content = notification.request.content
-        if ReminderNotification.kind(from: content.userInfo) != nil { return [.banner, .sound] }
-        switch content.categoryIdentifier {
-        case CheckInNotification.categoryIdentifier, WeekStoryNotification.categoryIdentifier: return [.banner, .sound]
-        default: return []
+        let options: UNNotificationPresentationOptions
+        if ReminderNotification.kind(from: content.userInfo) != nil {
+            options = [.banner, .sound]
+        } else {
+            switch content.categoryIdentifier {
+            case CheckInNotification.categoryIdentifier, WeekStoryNotification.categoryIdentifier: options = [.banner, .sound]
+            default: options = []
+            }
+        }
+        Self.onMain { completion(options) }
+    }
+
+    /// Knöpfe ohne `.foreground` (Abhaken, Später) – die App bleibt dabei im Hintergrund.
+    private static func runsInBackground(_ action: String) -> Bool {
+        action == ReminderNotification.checkAction || action == ReminderNotification.snoozeAction
+    }
+
+    /// Führt den Block auf dem Main-Thread aus: sofort, wenn iOS den Delegate schon dort aufruft (der Normalfall),
+    /// sonst so bald wie möglich.
+    private nonisolated static func onMain(_ work: @escaping @MainActor @Sendable () -> Void) {
+        if Thread.isMainThread {
+            MainActor.assumeIsolated { work() }
+        } else {
+            DispatchQueue.main.async { work() }
         }
     }
 }
