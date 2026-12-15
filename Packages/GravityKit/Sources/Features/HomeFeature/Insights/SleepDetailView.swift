@@ -215,7 +215,7 @@ struct SleepDetailView: View {
                     "Noch zu wenig Trainings für einen Vergleich: Es braucht je mindestens 2 nach gutem und nach kurzem Schlaf. "
                         + "Ein längerer Zeitraum hilft."
                 )
-                .font(.gravity(.subheadline))
+                .font(SleepDetailFont.note)
                 .foregroundStyle(GravityColor.textSecondary)
             }
         }
@@ -230,7 +230,7 @@ struct SleepDetailView: View {
         let top = max(rested, short, 1)
         return VStack(alignment: .leading, spacing: GravitySpacing.xSmall) {
             Text(title)
-                .font(.gravity(.subheadline, weight: .medium))
+                .font(SleepDetailFont.rowTitle)
                 .foregroundStyle(GravityColor.textSecondary)
             comparisonBar("≥ 7 h", value: rested, share: rested / top, opacity: 1, format: format)
             comparisonBar("< 7 h", value: short, share: short / top, opacity: 0.55, format: format)
@@ -251,7 +251,7 @@ struct SleepDetailView: View {
                 .frame(width: 40, alignment: .leading)
             GoalBar(share: share, color: GravityColor.Data.strength.opacity(opacity))
             Text(format(value))
-                .font(.gravity(.subheadline, weight: .semibold).monospacedDigit())
+                .font(SleepDetailFont.value)
                 .frame(width: 76, alignment: .trailing)
         }
     }
@@ -353,4 +353,12 @@ extension SleepDetailView {
         }
         .padding(.vertical, GravitySpacing.xxSmall)
     }
+}
+
+/// Schriften der Schlaf-Detailseite mit ausdrücklichem Typ. Manche Xcode-Versionen wählen bei
+/// `.font(.gravity(.subheadline))` sonst fälschlich `gravity(size:)` und brechen den Build ab.
+private enum SleepDetailFont {
+    static let note: Font = Font.gravity(Font.TextStyle.subheadline)
+    static let rowTitle: Font = Font.gravity(Font.TextStyle.subheadline, weight: .medium)
+    static let value: Font = Font.gravity(Font.TextStyle.subheadline, weight: .semibold).monospacedDigit()
 }
