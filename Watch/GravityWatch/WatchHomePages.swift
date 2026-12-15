@@ -346,7 +346,8 @@ struct WatchGymPage: View {
             } else if gym == nil {
                 WaitingForPhone()
             } else {
-                WatchGymStatusView(status: WatchGymStatus(occupancy: occupancy, gym: gym))
+                // Auslastung am iPhone aus: auch keine zuvor geladenen Balken mehr zeigen.
+                WatchGymStatusView(status: WatchGymStatus(occupancy: gym?.showsOccupancy == true ? occupancy : nil, gym: gym))
             }
         }
         .navigationTitle("Gym")

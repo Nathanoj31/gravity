@@ -34,11 +34,15 @@ public extension WorkoutAnalytics {
         guard let index = workouts.firstIndex(where: { $0.id == workoutID }) else { return nil }
         let workout = workouts[index]
         let earlier = workouts[..<index]
+        let dayID = workout.planDay?.id
         var history: [UUID: [ExerciseSession]] = [:]
+        // Letzte Einheit der Übung am selben Plan-Tag (passt zu `comparedTo`); Rekorde zählen über alle Trainings.
+        var sameDay: [UUID: ExerciseSession] = [:]
         for previous in earlier {
             for entry in previous.orderedExercises {
                 guard let id = entry.exercise?.id, let session = entry.exerciseSession, !session.countedSets.isEmpty else { continue }
                 history[id, default: []].append(session)
+                if dayID != nil, previous.planDay?.id == dayID { sameDay[id] = session }
             }
         }
         let finder = PersonalRecordFinder()
@@ -47,12 +51,7 @@ public extension WorkoutAnalytics {
         for entry in workout.orderedExercises {
             guard let exercise = entry.exercise, let session = entry.exerciseSession, !session.countedSets.isEmpty else { continue }
             let previous = history[exercise.id, default: []]
-            let trend: WorkoutReview.Trend = switch comparer.progress(of: session, previous: previous.last) {
-            case .better: .better
-            case .same: .same
-            case .worse: .worse
-            case .new: .new
-            }
+            let trend = Self.trend(comparer.progress(of: session, previous: sameDay[exercise.id] ?? previous.last))
             items.append(WorkoutReview.Item(
                 exerciseName: exercise.name,
                 kind: exercise.kind,
@@ -61,9 +60,17 @@ public extension WorkoutAnalytics {
                 isRecord: !finder.newRecords(in: session, history: previous).isEmpty
             ))
         }
-        let dayID = workout.planDay?.id
         let comparedTo = dayID.flatMap { id in earlier.last { $0.planDay?.id == id }?.startedAt }
         return WorkoutReview(items: items, comparedTo: comparedTo)
+    }
+
+    private static func trend(_ progress: ExerciseProgress) -> WorkoutReview.Trend {
+        switch progress {
+        case .better: .better
+        case .same: .same
+        case .worse: .worse
+        case .new: .new
+        }
     }
 
     /// Satz mit der höchsten geschätzten Leistung: Last mal Wdh.-Faktor (Epley), sonst Wdh. bzw. Dauer.

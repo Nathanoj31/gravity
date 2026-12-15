@@ -153,7 +153,8 @@ public struct WatchDashboard: Codable, Equatable, Sendable {
         }
     }
 
-    /// Öffnungszeit eines Tages in Minuten nach Mitternacht.
+    /// Öffnungszeit eines Tages in Minuten nach Mitternacht, wie `GymOccupancyService.DayHours`:
+    /// Schließen nach Mitternacht steht als Wert über 1440, `closes <= opens` heißt geschlossen.
     public struct DayHours: Codable, Equatable, Sendable {
         public var day: Date
         public var opens: Int

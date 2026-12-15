@@ -106,7 +106,7 @@ struct WatchTodayComplication: View {
                             Text("\(minutes) Min").font(.watch(.caption2)).foregroundStyle(WatchColor.tertiary)
                         }
                     }
-                    Text(today.isRestDay(at: entry.date) ? line : "\(today.day.name) · \(today.day.exercises.count) Übungen")
+                    Text(today.isRestDay(at: entry.date) ? line : "\(today.day.name) · \(WatchCount.exercises(today.day.exercises.count))")
                         .font(.watch(.headline, weight: .bold))
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
@@ -147,12 +147,12 @@ struct WatchWeekComplication: View {
                             .tint(WatchColor.accent)
                     }
             case .accessoryInline:
-                Label("\(week.streakWeeks) Wochen · \(entry.weekText)", systemImage: "flame.fill")
+                Label("\(WatchCount.weeks(week.streakWeeks)) · \(entry.weekText)", systemImage: "flame.fill")
             default:
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 4) {
                         Image(systemName: "flame.fill").foregroundStyle(WatchColor.streak)
-                        Text("\(week.streakWeeks) Wochen").font(.watch(.headline, weight: .bold))
+                        Text(WatchCount.weeks(week.streakWeeks)).font(.watch(.headline, weight: .bold))
                         Spacer()
                         Text(entry.weekText).font(.watch(.caption, weight: .bold)).monospacedDigit()
                     }
@@ -261,5 +261,16 @@ struct WatchOverviewComplication: View {
         } else {
             NoDataComplication()
         }
+    }
+}
+
+/// Zahl mit Einzahl/Mehrzahl, z. B. „1 Woche“ / „3 Wochen“.
+enum WatchCount {
+    static func weeks(_ count: Int) -> String {
+        count == 1 ? String(localized: "1 Woche") : String(localized: "\(count) Wochen")
+    }
+
+    static func exercises(_ count: Int) -> String {
+        count == 1 ? String(localized: "1 Übung") : String(localized: "\(count) Übungen")
     }
 }
