@@ -4,10 +4,19 @@ import SwiftUI
 
 /// Musiksteuerung im Live-Workout (WO-23), offen ohne Kasten: Cover, Titel und Interpret, rechts zurück,
 /// ein weißer runder Play/Pause-Knopf und weiter.
+///
+/// Ohne Anmeldung bleibt die Leiste weg: Die Spotify-Client-ID läuft im Entwicklungsmodus und lässt nur eingetragene
+/// Nutzer zu. Wer Spotify will, meldet sich unter Einstellungen › Verbindungen an; danach erscheint die Leiste.
 struct MusicBar: View {
     let music: any MusicControlling
 
     var body: some View {
+        if music.state != .notConnected {
+            bar
+        }
+    }
+
+    private var bar: some View {
         HStack(spacing: GravitySpacing.small) {
             MusicArtwork(url: music.state.track?.artworkURL)
             switch music.state {

@@ -48,6 +48,7 @@ public struct SettingsView: View {
     @AppStorage(GymBag.storageKey) private var bagData = Data()
     @AppStorage(GymSettings.isOccupancyEnabledKey) private var showsOccupancy = true
     @AppStorage(GtGSettings.storageKey) private var gtgData = Data()
+    @AppStorage(HomeCalisthenics.enabledKey) private var isCalisthenicsOn = false
 
     /// - Parameter onRestored: Wird nach dem Einspielen eines Backups aufgerufen, damit die App
     ///   Navigation und laufendes Training neu lädt.
@@ -107,6 +108,7 @@ public struct SettingsView: View {
                 health: health,
                 bodyMeasurements: bodyMeasurements,
                 notifications: notifications,
+                reminders: reminders,
                 isReplay: true
             ) {
                 isShowingIntro = false
@@ -136,12 +138,17 @@ public struct SettingsView: View {
     }
 
     private var generalEntries: [MenuEntry] {
+        // GtG gehört zu „Calisthenics zuhause“ (Einstellungen › Training).
+        allGeneralEntries.filter { isCalisthenicsOn || $0.title != "GtG" }
+    }
+
+    private var allGeneralEntries: [MenuEntry] {
         [
             entry("Darstellung", value: unitsSummary, systemImage: "circle.lefthalf.filled", tint: GravityColor.occupancy) {
                 PreferencesSection()
             },
             entry("Training", value: weeklyTargetSummary, systemImage: "dumbbell.fill", tint: GravityColor.Data.strength) {
-                WorkoutPreferencesSection()
+                WorkoutPreferencesSection(reminders: reminders)
             },
             entry("Erinnerungen", value: remindersSummary, systemImage: "bell.fill", tint: GravityColor.highlight) {
                 RemindersSection(reminders: reminders, notifications: notifications)

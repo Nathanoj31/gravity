@@ -37,7 +37,8 @@ struct RootView: View {
             OnboardingView(
                 health: container.health,
                 bodyMeasurements: container.bodyMeasurements,
-                notifications: container.notifications
+                notifications: container.notifications,
+                reminders: container.reminders
             ) {
                 hasCompletedOnboarding = true
             }

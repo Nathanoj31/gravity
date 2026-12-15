@@ -52,6 +52,7 @@ public struct TrainingView: View {
     @AppStorage(PlannedRestDays.storageKey) private var restDaysStorage = ""
     @AppStorage(WeeklyGoalPlan.storageKey) private var goalStorage = ""
     @AppStorage(WeeklyGoalPlan.legacyGymTargetKey) private var legacyGymTarget = 3
+    @AppStorage(HomeCalisthenics.enabledKey) private var showsHomeRoutines = false
 
     public init(
         hasActiveWorkout: Bool,
@@ -97,12 +98,14 @@ public struct TrainingView: View {
             NextWorkoutCard(next: nextWorkout, canStart: !hasActiveWorkout, weekSummary: week.summary, onAction: onAction)
         } content: {
             plansSection
-            HomeRoutinesSection(
-                workouts: recentWorkouts,
-                plan: WeeklyGoalPlan(storage: goalStorage, legacyGymTarget: legacyGymTarget),
-                canStart: !hasActiveWorkout
-            ) { routine in
-                onAction(.startHomeRoutine(routine.id))
+            if showsHomeRoutines {
+                HomeRoutinesSection(
+                    workouts: recentWorkouts,
+                    plan: WeeklyGoalPlan(storage: goalStorage, legacyGymTarget: legacyGymTarget),
+                    canStart: !hasActiveWorkout
+                ) { routine in
+                    onAction(.startHomeRoutine(routine.id))
+                }
             }
             if !templates.isEmpty {
                 templatesSection

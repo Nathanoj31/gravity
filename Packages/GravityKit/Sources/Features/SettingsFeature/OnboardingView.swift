@@ -1,42 +1,50 @@
 import DesignSystem
+import Domain
 import HealthService
 import NotificationService
 import Persistence
 import SwiftUI
 
-/// Einstieg beim ersten Start (SE-06): Einheiten, Körpergewicht, Apple Health, Mitteilungen
-/// und optional der Import aus Health. Jeder Schritt lässt sich überspringen.
+/// Einstieg beim ersten Start (SE-06): Name, Einheiten, Körpergewicht, Wochenziel, Apple Health, Mitteilungen,
+/// Erinnerungen und optional der Import aus Health. Optionale Schritte lassen sich überspringen.
+///
+/// Name, Wochenziel und Erinnerungen fragt das Intro, damit Gravity auch für andere als Jonathan von Anfang an passt.
 public struct OnboardingView: View {
     public static let completedKey = "onboarding.completed"
 
     private let health: HealthSyncManager
     private let bodyMeasurements: any BodyMeasurementRepository
     private let notifications: any NotificationScheduling
+    private let reminders: ReminderCenter
     /// Aus den Einstellungen erneut gestartet: lässt sich jederzeit schließen.
     private let isReplay: Bool
     private let onFinish: @MainActor () -> Void
 
     @AppStorage(GravityUnits.weightKey) private var weightUnit = WeightUnit.kilograms
     @AppStorage(GravityUnits.distanceKey) private var distanceUnit = DistanceUnit.kilometers
+    @AppStorage(ProfileSettings.nameKey) private var name = ""
+    @AppStorage(HomeCalisthenics.enabledKey) private var isCalisthenicsOn = false
     @State private var step = Step.welcome
     @State private var bodyWeight: Double?
     @State private var isWorking = false
     @State private var importText: String?
 
     private enum Step: Int, CaseIterable {
-        case welcome, units, bodyWeight, health, notifications, done
+        case welcome, name, units, bodyWeight, weeklyGoal, health, notifications, reminders, done
     }
 
     public init(
         health: HealthSyncManager,
         bodyMeasurements: any BodyMeasurementRepository,
         notifications: any NotificationScheduling,
+        reminders: ReminderCenter,
         isReplay: Bool = false,
         onFinish: @escaping @MainActor () -> Void
     ) {
         self.health = health
         self.bodyMeasurements = bodyMeasurements
         self.notifications = notifications
+        self.reminders = reminders
         self.isReplay = isReplay
         self.onFinish = onFinish
     }
@@ -54,10 +62,17 @@ public struct OnboardingView: View {
                         .background(GravityColor.surface, in: .circle)
                 }
             }
-            Spacer(minLength: 0)
-            content
-                .frame(maxWidth: .infinity, alignment: .leading)
-            Spacer(minLength: 0)
+            // Mittig wie bisher; längere Schritte (Wochenziel, Erinnerungen) lassen sich scrollen.
+            GeometryReader { proxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: GravitySpacing.large) {
+                        content
+                    }
+                    .frame(maxWidth: .infinity, minHeight: proxy.size.height, alignment: .leading)
+                }
+                .scrollBounceBehavior(.basedOnSize)
+                .scrollDismissesKeyboard(.interactively)
+            }
             buttons
         }
         .padding(GravitySpacing.large)
@@ -84,6 +99,14 @@ public struct OnboardingView: View {
                 systemImage: "dumbbell.fill",
                 text: "Kraft, Cardio und Körpergewicht in einer App. Ein paar Fragen, dann geht’s los."
             )
+        case .name:
+            page("Wie heißt du?", systemImage: "person.fill", text: "Für die Begrüßung auf Home. Optional.")
+            TextField("Vorname", text: $name)
+                .textContentType(.givenName)
+                .submitLabel(.next)
+                .font(.gravity(.title, weight: .semibold))
+                .padding(GravitySpacing.medium)
+                .panelSurface()
         case .units:
             page("Einheiten", systemImage: "ruler", text: "Du kannst das später in den Einstellungen ändern.")
             GravityPanel {
@@ -113,6 +136,28 @@ public struct OnboardingView: View {
             }
             .padding(GravitySpacing.medium)
             .panelSurface()
+        case .weeklyGoal:
+            page(
+                "Wochenziel",
+                systemImage: "target",
+                text: "Tipp die Tage an, an denen du trainieren willst. Das Ziel ist die Zahl der Tage."
+            )
+            GravityPanel(
+                footer: String(localized: """
+                    Handstand, Samstagseinheit, GtG und Max-Test für Training zuhause. Später unter Einstellungen › Training.
+                    """)
+            ) {
+                PanelToggleRow(
+                    title: String(localized: "Calisthenics zuhause"),
+                    systemImage: "figure.gymnastics",
+                    tint: GravityColor.Data.home,
+                    isOn: Binding(
+                        get: { isCalisthenicsOn },
+                        set: { HomeCalisthenicsSwitch.set($0, reminders: reminders) }
+                    )
+                )
+            }
+            WeeklyGoalEditor(showsStreakRules: false)
         case .health:
             OnboardingIllustration(kind: .health)
             page(
@@ -126,6 +171,13 @@ public struct OnboardingView: View {
         case .notifications:
             OnboardingIllustration(kind: .notification)
             page("Mitteilungen", systemImage: "bell.badge.fill", text: "Damit du das Pausenende auch bei gesperrtem iPhone mitbekommst.")
+        case .reminders:
+            page(
+                "Erinnerungen",
+                systemImage: "bell.fill",
+                text: "Woran soll Gravity dich erinnern? Uhrzeiten änderst du später unter Einstellungen › Erinnerungen."
+            )
+            OnboardingReminderList(reminders: reminders, isCalisthenicsOn: isCalisthenicsOn)
         case .done:
             OnboardingIllustration(kind: .ready)
             page("Alles bereit", systemImage: "checkmark.seal.fill", text: "Du kannst jetzt dein erstes Training starten.")
@@ -151,7 +203,7 @@ public struct OnboardingView: View {
             PrimaryActionButton(primaryTitle, isWorking: isWorking) {
                 Task { await advance() }
             }
-            if step == .bodyWeight || step == .health || step == .notifications {
+            if [Step.name, .bodyWeight, .health, .notifications].contains(step) {
                 PrimaryActionButton(String(localized: "Überspringen"), isProminent: false) { next() }
             }
         }
@@ -176,7 +228,7 @@ public struct OnboardingView: View {
         case .health: String(localized: "Health verbinden")
         case .notifications: String(localized: "Mitteilungen erlauben")
         case .done: String(localized: "Fertig")
-        case .units, .bodyWeight: String(localized: "Weiter")
+        case .name, .units, .bodyWeight, .weeklyGoal, .reminders: String(localized: "Weiter")
         }
     }
 
@@ -214,7 +266,7 @@ public struct OnboardingView: View {
             UserDefaults.standard.set(true, forKey: Self.completedKey)
             onFinish()
             return
-        case .welcome, .units:
+        case .welcome, .name, .units, .weeklyGoal, .reminders:
             break
         }
         next()
