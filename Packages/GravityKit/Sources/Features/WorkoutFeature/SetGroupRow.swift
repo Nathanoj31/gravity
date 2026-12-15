@@ -134,6 +134,7 @@ struct SetGroupRow: View {
                 weightStep: entry.exercise?.weightStep(for: entry.variant) ?? 2.5,
                 isCompleted: group.isCompleted,
                 isCurrent: isActive,
+                isPerHand: set.participant == .user && editor.isWeightPerHand(entry),
                 weights: editor.availableWeights(for: entry),
                 onTapField: keypadAction(for: set),
                 onHoldTimer: holdTimerAction(for: set)

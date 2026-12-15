@@ -156,6 +156,7 @@ public extension SetEntry {
             values.watts = watts
             values.level = level
             values.partialReps = partialReps
+            values.implementCount = implementCount
             return values
         }
         set {
@@ -171,6 +172,7 @@ public extension SetEntry {
             watts = newValue.watts
             level = newValue.level
             partialReps = newValue.partialReps
+            implementCount = newValue.implementCount
         }
     }
 

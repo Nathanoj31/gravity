@@ -21,6 +21,8 @@ struct SetInputs: View {
     var isCompleted = false
     /// Satz, an dem das Training gerade steht: Felder mit weißer Kontur.
     var isCurrent = false
+    /// Kurzhantel „je Hand“ (Variante 3A, 15.12.2026): Vor dem Gewicht steht „2×“.
+    var isPerHand = false
     /// Gewichte des Geräts: Grundlage für ± und Hinweise auf unpassende Gewichte (EX-07).
     var weights: AvailableWeights?
     /// Ein Tipp öffnet den Ziffernblock für den ganzen Satz bei diesem Feld (WO-04).
@@ -32,7 +34,7 @@ struct SetInputs: View {
     var body: some View {
         switch kind {
         case .weightReps:
-            pair(field(.weight(step: weightStep), \.weight, tap: .load), field(.reps, \.reps))
+            pair(field(.weight(step: weightStep), \.weight, prefix: isPerHand ? "2×" : nil, tap: .load), field(.reps, \.reps))
         case .bodyweight:
             field(.reps, \.reps)
         case .weightedBodyweight:

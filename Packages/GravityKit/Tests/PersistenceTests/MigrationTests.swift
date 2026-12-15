@@ -180,4 +180,30 @@ struct MigrationTests {
         #expect(day.weekdays.isEmpty)
         #expect(day.plan?.hasFixedWeekdays == false)
     }
+
+    @Test func migratesV6StoreToV7() throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "gravity-migration-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appending(path: "Gravity.store")
+
+        do {
+            let schema = Schema(versionedSchema: SchemaV6.self)
+            let configuration = ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)
+            let container = try ModelContainer(for: schema, configurations: [configuration])
+            let set = SchemaV6.SetEntry(order: 0)
+            set.weight = 20
+            set.reps = 10
+            container.mainContext.insert(set)
+            try container.mainContext.save()
+        }
+
+        let schema = Schema(versionedSchema: CurrentSchema.self)
+        let configuration = ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)
+        let container = try ModelContainer(for: schema, migrationPlan: GravityMigrationPlan.self, configurations: [configuration])
+        let set = try #require(try container.mainContext.fetch(FetchDescriptor<SetEntry>()).first)
+        #expect(set.weight == 20)
+        #expect(set.implementCount == nil)
+        #expect(set.values.implementCount == nil)
+    }
 }
