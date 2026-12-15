@@ -9,17 +9,19 @@ struct GymSection: View {
 
     @AppStorage(GymSettings.isOccupancyEnabledKey) private var showsOccupancy = true
     @AppStorage(GymSettings.clubIDKey) private var clubID = GymSettings.defaultClubID
+    @AppStorage(GymSettings.clubSlugKey) private var clubSlug = GymSettings.defaultClubSlug
     @State private var isReminderOn = false
     @State private var location: GymLocation?
     @State private var isWorking = false
     @State private var errorMessage: String?
+    @State private var isEnteringAddress = false
 
     var body: some View {
         GravityPanel(
             footer: """
-            Die Auslastung kommt von der Website deines Gyms (Standard: Fitness First Ettlingen). \
+            Auslastung und Öffnungszeiten kommen von der Website deines Gyms (Standard: Fitness First Ettlingen). \
             Die Erinnerung fragt nur „Training starten?“, sobald du beim Gym ankommst. Ein Training startet nie von selbst. \
-            Speichere den Standort am besten direkt im Gym.
+            Speichere den Standort direkt im Gym oder gib die Adresse ein.
             """
         ) {
             PanelToggleRow(
@@ -38,6 +40,15 @@ struct GymSection: View {
                         .frame(maxWidth: 140)
                 }
             }
+            // Öffnungszeiten und Feiertage kommen von fitnessfirst.de/clubs/<Club-Seite>.
+            PanelItem("Club-Seite", subtitle: "Für die Öffnungszeiten", systemImage: "clock", tint: GravityColor.occupancy) {
+                TextField(GymSettings.defaultClubSlug, text: $clubSlug)
+                    .multilineTextAlignment(.trailing)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .foregroundStyle(GravityColor.textSecondary)
+                    .frame(maxWidth: 140)
+            }
             PanelToggleRow(
                 title: "Check-in-Erinnerung",
                 subtitle: "Mitteilung, wenn du beim Gym ankommst",
@@ -48,13 +59,22 @@ struct GymSection: View {
             .disabled(isWorking)
             PanelButtonRow(
                 title: location == nil ? "Standort als Gym speichern" : "Gym-Standort neu setzen",
-                subtitle: location.map { "Gespeichert: \(coordinateText($0))" },
+                subtitle: location.map { "Gespeichert: \($0.address ?? coordinateText($0))" },
                 systemImage: "location.fill",
                 tint: GravityColor.body,
                 isWorking: isWorking
             ) {
                 Task { await captureLocation() }
             }
+            PanelButtonRow(
+                title: "Adresse eingeben",
+                subtitle: "Statt des aktuellen Standorts",
+                systemImage: "mappin.and.ellipse",
+                tint: GravityColor.body
+            ) {
+                isEnteringAddress = true
+            }
+            .disabled(isWorking)
             if let errorMessage {
                 PanelNote(text: errorMessage, systemImage: "exclamationmark.triangle", color: GravityColor.warning)
             }
@@ -62,6 +82,11 @@ struct GymSection: View {
         .onAppear {
             isReminderOn = checkIn.isEnabled
             location = checkIn.location
+        }
+        .sheet(isPresented: $isEnteringAddress) {
+            GymAddressSheet(checkIn: checkIn, initialAddress: location?.address ?? "") { picked in
+                Task { await apply(picked) }
+            }
         }
     }
 
@@ -103,11 +128,25 @@ struct GymSection: View {
         isWorking = true
         defer { isWorking = false }
         do {
-            let current = try await checkIn.currentLocation()
-            location = current
-            if isReminderOn {
-                try await checkIn.enable(at: current)
-            }
+            try await use(checkIn.currentLocation())
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    /// Speichert den neuen Standort; bei eingeschalteter Erinnerung gilt sie sofort für ihn.
+    private func use(_ newLocation: GymLocation) async throws {
+        checkIn.save(newLocation)
+        location = newLocation
+        if isReminderOn {
+            try await checkIn.enable(at: newLocation)
+        }
+    }
+
+    private func apply(_ newLocation: GymLocation) async {
+        errorMessage = nil
+        do {
+            try await use(newLocation)
         } catch {
             errorMessage = error.localizedDescription
         }

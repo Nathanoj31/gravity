@@ -12,6 +12,7 @@ public extension ReminderKind {
         case .phoneAway: GravityColor.Data.occupancy
         case .maxTest: GravityColor.Data.records
         case .protein: GravityColor.Status.success
+        case .gymHours: GravityColor.Status.warning
         }
     }
 }

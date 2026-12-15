@@ -147,4 +147,28 @@ struct ReminderPlannerTests {
         let times = items.map { $0.time }
         #expect(times == times.sorted())
     }
+
+    @Test func gymHoursComeTheEveningBefore() throws {
+        let now = wednesday(8)
+        // Freitag, 11.12.: Push geplant, Gym nur bis 14:00.
+        let friday = try #require(Self.calendar.date(from: DateComponents(year: 2026, month: 12, day: 11)))
+        var context = ReminderContext()
+        context.gymShortDays = [GymShortDay(day: friday, closesAt: 14 * 60, workoutName: "Push", typicalMinutes: 90)]
+        let hints = planner(context: context).plan(now: now).filter { $0.kind == .gymHours }
+        #expect(hints.count == 1)
+        let hint = try #require(hints.first)
+        // Donnerstag 20:00.
+        #expect(Self.calendar.component(.day, from: hint.fireDate) == 10)
+        #expect(Self.calendar.component(.hour, from: hint.fireDate) == 20)
+        #expect(hint.title == "Morgen schließt das Gym um 14:00")
+        #expect(hint.body == "Push ist geplant. Fang am besten bis 12:30 an.")
+    }
+
+    @Test func gymClosedAllDay() throws {
+        let thursday = try #require(Self.calendar.date(from: DateComponents(year: 2026, month: 12, day: 10)))
+        var context = ReminderContext()
+        context.gymShortDays = [GymShortDay(day: thursday, closesAt: nil, workoutName: nil)]
+        let hint = planner(context: context).plan(now: wednesday(8)).first { $0.kind == .gymHours }
+        #expect(hint?.title == "Morgen ist das Gym geschlossen")
+    }
 }

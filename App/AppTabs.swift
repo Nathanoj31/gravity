@@ -24,6 +24,7 @@ struct HomeTab: View {
     var body: some View {
         HomeView(
             occupancy: container.occupancy,
+            openingHours: container.openingHours,
             notifications: container.notifications,
             reminders: container.reminders,
             canStartReminder: AppRouter.canStartReminder,

@@ -46,6 +46,11 @@ struct GymOccupancyCard: View {
                         .minimumScaleFactor(0.8)
                 }
             }
+            if let line = model.openingLine(now: now) {
+                Text(line.text)
+                    .font(.gravity(.footnote, weight: line.isSpecial ? .semibold : .regular))
+                    .foregroundStyle(line.isSpecial ? GravityColor.Status.warning : GravityColor.textSecondary)
+            }
             if let week = model.week, week.current != nil {
                 let day = GymWeekday(date: now)
                 OccupancyBars(week: week, day: day, now: now)

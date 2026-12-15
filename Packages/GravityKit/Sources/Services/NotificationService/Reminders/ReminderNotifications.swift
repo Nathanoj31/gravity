@@ -39,7 +39,7 @@ public enum ReminderNotification {
                 let title = kind == .creatine ? String(localized: "✓ Genommen") : String(localized: "✓ Erledigt")
                 actions.append(UNNotificationAction(identifier: checkAction, title: title))
             }
-            if kind != .protein {
+            if kind.isSnoozable {
                 actions.append(snooze)
             }
             return UNNotificationCategory(identifier: categoryIdentifier(for: kind), actions: actions, intentIdentifiers: [])

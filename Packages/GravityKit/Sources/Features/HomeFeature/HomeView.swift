@@ -50,6 +50,7 @@ public struct HomeView: View {
     /// - Parameter hasActiveWorkout: Die Karte „Heute“ bietet dann „Fortsetzen“ statt eines neuen Starts.
     public init(
         occupancy: any GymOccupancyProviding,
+        openingHours: (any GymOpeningHoursProviding)? = nil,
         notifications: (any NotificationScheduling)? = nil,
         reminders: ReminderCenter? = nil,
         canStartReminder: @escaping @MainActor (ReminderKind) -> Bool = { _ in false },
@@ -57,7 +58,7 @@ public struct HomeView: View {
         loadFitness: @escaping @MainActor ([Workout]) async -> FitnessHealthData? = { _ in nil },
         onAction: @escaping @MainActor (HomeAction) -> Void
     ) {
-        _occupancy = State(initialValue: GymOccupancyModel(provider: occupancy))
+        _occupancy = State(initialValue: GymOccupancyModel(provider: occupancy, openingHours: openingHours))
         self.notifications = notifications
         self.reminders = reminders
         self.canStartReminder = canStartReminder

@@ -1,5 +1,6 @@
 import CoreLocation
 import Foundation
+import MapKit
 import UserNotifications
 
 /// Check-in-Erinnerung über eine ortsbasierte Mitteilung (`UNLocationNotificationTrigger`).
@@ -45,6 +46,29 @@ public final class LocationCheckInReminder: CheckInReminding {
         return GymLocation(latitude: best.coordinate.latitude, longitude: best.coordinate.longitude)
     }
 
+    public func locations(forAddress address: String) async throws -> [GymLocation] {
+        let trimmed = address.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, let request = MKGeocodingRequest(addressString: trimmed) else {
+            throw CheckInError.addressNotFound
+        }
+        let items = (try? await request.mapItems) ?? []
+        let results = items.prefix(5).map { item in
+            GymLocation(
+                latitude: item.location.coordinate.latitude,
+                longitude: item.location.coordinate.longitude,
+                address: item.address?.shortAddress ?? item.address?.fullAddress ?? item.name ?? trimmed
+            )
+        }
+        guard !results.isEmpty else { throw CheckInError.addressNotFound }
+        return Array(results)
+    }
+
+    public func save(_ location: GymLocation) {
+        if let data = try? JSONEncoder().encode(location) {
+            defaults.set(data, forKey: Self.locationKey)
+        }
+    }
+
     public func enable(at location: GymLocation) async throws {
         let center = UNUserNotificationCenter.current()
         let granted = (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
@@ -53,7 +77,7 @@ public final class LocationCheckInReminder: CheckInReminding {
             _ = try await currentLocation()
         }
 
-        defaults.set(try JSONEncoder().encode(location), forKey: Self.locationKey)
+        save(location)
         defaults.set(true, forKey: Self.enabledKey)
         Self.registerCategory()
 

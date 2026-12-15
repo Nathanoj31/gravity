@@ -71,6 +71,7 @@ public struct ReminderSetting: Codable, Hashable, Sendable, Identifiable {
         case .maxTest: ReminderSetting(kind: kind, times: [ReminderTime(10)])
         case .saturdaySession: ReminderSetting(kind: kind, times: [ReminderTime(10)], weekdays: [7])
         case .protein: ReminderSetting(kind: kind, times: [ReminderTime(20)])
+        case .gymHours: ReminderSetting(kind: kind, times: [ReminderTime(20)])
         }
     }
 }

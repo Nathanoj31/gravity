@@ -15,7 +15,7 @@ struct HomeCalisthenicsTests {
     @Test func withoutSwitchOnlyGymAndGeneralReminders() {
         #expect(HomeCalisthenics.goalActivities(isEnabled: false) == [.gym])
         #expect(HomeCalisthenics.goalActivities(isEnabled: true) == GoalActivity.all)
-        #expect(HomeCalisthenics.reminderKinds(isEnabled: false) == [.creatine, .phoneAway, .protein])
+        #expect(HomeCalisthenics.reminderKinds(isEnabled: false) == [.creatine, .phoneAway, .protein, .gymHours])
         #expect(HomeCalisthenics.reminderKinds(isEnabled: true) == ReminderKind.allCases)
     }
 

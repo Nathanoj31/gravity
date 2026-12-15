@@ -41,6 +41,8 @@ final class AppContainer {
     let backups: FileBackupManager
     let health: HealthSyncManager
     let occupancy: any GymOccupancyProviding = FitnessFirstOccupancyService()
+    /// Öffnungszeiten inkl. Feiertagen von der Clubseite (Home, Erinnerung „Gym schließt früher“).
+    let openingHours: any GymOpeningHoursProviding = FitnessFirstOpeningHoursService()
     let checkIn: any CheckInReminding = LocationCheckInReminder()
     let liveActivity: any LiveActivityControlling = ActivityKitLiveActivityController()
     let music: any MusicControlling = AppContainer.makeMusicController()
@@ -123,6 +125,17 @@ final class AppContainer {
             return ProteinStatus(grams: grams, goal: NutritionGoals.proteinGoal())
         }
         reminders.completedToday = { Self.remindersCompletedToday(workouts: workouts) }
+        let plans = plans
+        let openingHours = openingHours
+        reminders.gymShortDays = {
+            // Stiller Fehler: Ohne lesbare Clubseite gibt es einfach keinen Hinweis.
+            guard let hours = await openingHours.openingHours(forceRefresh: false) else { return [] }
+            return GymShortDays.upcoming(
+                hours: hours,
+                plans: (try? plans.plans()) ?? [],
+                recentWorkouts: (try? workouts.recentWorkouts(limit: 30)) ?? []
+            )
+        }
         let gtgLogger = gtg.logger
         reminders.gtgSetTimes = { gtgLogger.progress(on: $0).setTimes }
         gtg.onSetLogged = { reminders.activityLogged(.gtg, at: $0) }
