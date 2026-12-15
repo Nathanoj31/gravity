@@ -182,6 +182,9 @@ extension ReminderKind {
             String(localized: "Kommt nur, wenn du die Samstagseinheit heute noch nicht eingetragen hast.")
         case .protein:
             String(localized: "Kommt nur, wenn du laut Apple Health unter ca. 70 % deines Protein-Ziels liegst.")
+        case .gymHours:
+            String(localized: "Kommt am Abend vorher, wenn das Gym an einem Trainingstag früher schließt als sonst, z. B. an Heiligabend.")
+                + " " + String(localized: "Die Zeiten kommen von der Clubseite.")
         }
     }
 }

@@ -41,7 +41,7 @@ public struct ExerciseSession: Hashable, Sendable {
     public var volume: Double {
         countedSets.reduce(0) { total, set in
             guard let weight = normalizedWeight(of: set), let reps = set.values.reps else { return total }
-            return total + weight * Double(reps)
+            return total + weight * Double(reps) * SetLoad.volumeFactor(kind: set.kind, values: set.values)
         }
     }
 }

@@ -24,7 +24,12 @@ public struct LiveWorkoutView: View {
     @State private var isConfirmingFinish = false
     /// Der große Kopf ist weggescrollt: Oben steht dann die kleine Leiste mit Zeit und Musik.
     @State private var isHeaderHidden = false
+    /// Ob der Finger gerade scrollt: Nur ein echtes Herunterziehen minimiert, kein Zurückfedern.
+    @State private var isDragging = false
+    /// Verhindert, dass ein langes Herunterziehen das Training mehrfach minimiert.
+    @State private var didPullToMinimize = false
     @State private var errorMessage: String?
+    @State private var pullHaptic = 0
     @AppStorage(WorkoutPreferences.keepsScreenAwakeKey) private var keepsScreenAwake = false
     @AppStorage(WorkoutPreferences.opensInputAfterRestKey) private var opensInputAfterRest = true
     @Environment(\.scenePhase) private var scenePhase
@@ -68,6 +73,7 @@ public struct LiveWorkoutView: View {
         .onAppear { UIApplication.shared.isIdleTimerDisabled = keepsScreenAwake }
         .onChange(of: keepsScreenAwake) { _, isOn in UIApplication.shared.isIdleTimerDisabled = isOn }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
+        .gravityHaptic(.selection, trigger: pullHaptic)
     }
 
     private func content(_ editor: WorkoutEditor) -> some View {
@@ -81,12 +87,7 @@ public struct LiveWorkoutView: View {
                     }
                 }
         }
-        .overlay(alignment: .top) {
-            if isHeaderHidden {
-                CompactWorkoutBar(editor: editor, music: music)
-                    .transition(.move(edge: .top).combined(with: .opacity))
-            }
-        }
+        .overlay(alignment: .top) { compactBar(editor) }
         .animation(.snappy(duration: 0.25), value: isHeaderHidden)
         .overlay(alignment: .bottom) {
             UndoBar(editor: editor)
@@ -123,6 +124,21 @@ public struct LiveWorkoutView: View {
         }
     }
 
+    /// Kleine Leiste mit Zeit und Musik, sobald der große Kopf weggescrollt ist.
+    @ViewBuilder
+    private func compactBar(_ editor: WorkoutEditor) -> some View {
+        if isHeaderHidden {
+            CompactWorkoutBar(editor: editor, music: music)
+                // Auf der kleinen Leiste nach unten wischen minimiert wie der Pfeil oben rechts.
+                .simultaneousGesture(
+                    DragGesture(minimumDistance: 20).onEnded { value in
+                        if PullToMinimize.isSwipeDown(value.translation) { minimize() }
+                    }
+                )
+                .transition(.move(edge: .top).combined(with: .opacity))
+        }
+    }
+
     private func scrollContent(_ editor: WorkoutEditor) -> some View {
         ScrollView {
             VStack(spacing: 0) {
@@ -150,6 +166,18 @@ public struct LiveWorkoutView: View {
             }
         }
         .scrollIndicators(.hidden)
+        // Ganz oben weiter nach unten ziehen minimiert das Training wie der Pfeil oben rechts.
+        .onScrollPhaseChange { _, phase in
+            isDragging = phase == .interacting
+        }
+        .onScrollGeometryChange(for: CGFloat.self) { geometry in
+            -(geometry.contentOffset.y + geometry.contentInsets.top)
+        } action: { _, pull in
+            if pull < PullToMinimize.resetDistance { didPullToMinimize = false }
+            guard isDragging, !didPullToMinimize, pull > PullToMinimize.triggerDistance else { return }
+            didPullToMinimize = true
+            minimize()
+        }
         // Ab hier ist die große Dauer aus dem Bild (Variante 1A).
         .onScrollGeometryChange(for: Bool.self) { geometry in
             geometry.contentOffset.y + geometry.contentInsets.top > 110
@@ -162,6 +190,11 @@ public struct LiveWorkoutView: View {
         // bis unter die Statusleiste reicht. Ein fester heller Streifen hier lag sonst als Kasten hinter
         // der Musikleiste.
         .background(GravityColor.background.ignoresSafeArea())
+    }
+
+    private func minimize() {
+        pullHaptic += 1
+        onClose()
     }
 
     private func finish() {
@@ -179,6 +212,20 @@ public struct LiveWorkoutView: View {
         } catch {
             errorMessage = error.localizedDescription
         }
+    }
+}
+
+/// Schwellen für „nach unten wischen = minimieren“ (Ideenliste 15.12.2026, Punkt 1).
+enum PullToMinimize {
+    /// So weit muss man ganz oben über den Rand hinaus ziehen. Groß genug, damit normales Scrollen nach oben
+    /// mit Schwung nicht auslöst (das ist kein Ziehen mit dem Finger).
+    static let triggerDistance: CGFloat = 90
+    /// Erst wenn die Liste wieder fast oben anliegt, darf erneut ausgelöst werden.
+    static let resetDistance: CGFloat = 10
+
+    /// Wisch auf der kleinen Leiste: deutlich nach unten und mehr senkrecht als waagrecht.
+    static func isSwipeDown(_ translation: CGSize) -> Bool {
+        translation.height > 40 && translation.height > abs(translation.width) * 1.5
     }
 }
 

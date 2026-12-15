@@ -187,7 +187,7 @@ final class AppRouter {
             startHomeRoutine(HomeRoutine.handstand.id)
         case .saturdaySession:
             startHomeRoutine(HomeRoutine.saturday.id)
-        case .gtg, .creatine, .phoneAway, .protein:
+        case .gtg, .creatine, .phoneAway, .protein, .gymHours:
             selectedTab = .home
         }
     }

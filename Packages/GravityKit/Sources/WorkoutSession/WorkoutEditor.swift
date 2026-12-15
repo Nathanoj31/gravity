@@ -43,6 +43,8 @@ public final class WorkoutEditor {
     @ObservationIgnored public var addsWarmupsAutomatically = false
     /// Übungen, bei denen der Progressions-Vorschlag weggetippt wurde. Gilt nur für dieses Training.
     public internal(set) var declinedProgressionOffers: Set<UUID> = []
+    /// Zählt Wechsel „je Hand / gesamt“, damit Satzzeilen und Eingabe-Blatt neu zeichnen.
+    public internal(set) var perHandRevision = 0
 
     let workouts: any WorkoutRepository
     private let bodyMeasurements: any BodyMeasurementRepository

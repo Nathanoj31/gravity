@@ -102,6 +102,8 @@ struct SetEntryRecord: Codable, Sendable, Equatable {
     var level: Int?
     /// Seit Schema V2; fehlt in älteren Backups.
     var partialReps: Int?
+    /// Seit Schema V7: 2 = Gewicht je Hand bei zwei Hanteln.
+    var implementCount: Int?
     /// Griff, Sauberkeit, Band und Weste, seit Schema V4; fehlen in älteren Backups.
     var grip: String?
     var repQuality: String?
@@ -129,6 +131,7 @@ struct SetEntryRecord: Codable, Sendable, Equatable {
         watts = model.watts
         level = model.level
         partialReps = model.partialReps
+        implementCount = model.implementCount
         grip = model.gripRaw
         repQuality = model.repQualityRaw
         band = model.bandRaw
@@ -155,6 +158,7 @@ struct SetEntryRecord: Codable, Sendable, Equatable {
         model.watts = watts
         model.level = level
         model.partialReps = partialReps
+        model.implementCount = implementCount
         model.gripRaw = grip
         model.repQualityRaw = repQuality
         model.bandRaw = band

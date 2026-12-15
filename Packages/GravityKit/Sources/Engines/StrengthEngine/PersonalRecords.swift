@@ -113,14 +113,16 @@ public struct PersonalRecordFinder: Sendable {
             guard let reps = set.values.reps, reps > 0 else { continue }
             let key = (weight * 100).rounded() / 100
             records.mostRepsByWeight[key] = max(records.mostRepsByWeight[key] ?? 0, reps)
-            records.bestSetVolume = Self.maximum(records.bestSetVolume, weight * Double(reps))
+            records.bestSetVolume = Self.maximum(
+                records.bestSetVolume, weight * Double(reps) * SetLoad.volumeFactor(kind: set.kind, values: set.values)
+            )
             if let estimate = oneRepMax.estimate(weight: weight, reps: reps) {
                 records.bestOneRepMax = Self.maximum(records.bestOneRepMax, estimate)
             }
         }
         let volume = sets.reduce(0) { total, set in
             guard let weight = session.normalizedWeight(of: set), let reps = set.values.reps else { return total }
-            return total + weight * Double(reps)
+            return total + weight * Double(reps) * SetLoad.volumeFactor(kind: set.kind, values: set.values)
         }
         if volume > 0 {
             records.bestSessionVolume = Self.maximum(records.bestSessionVolume, volume)

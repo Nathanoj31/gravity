@@ -18,6 +18,9 @@ public struct SetValues: Hashable, Codable, Sendable {
     public var level: Int?
     /// Teilwiederholungen nach den vollen Wdh., z. B. „8 + 2“. Zählen weder ins Volumen noch ins 1RM.
     public var partialReps: Int?
+    /// Anzahl Hanteln, für die `weight` je Stück gilt: 2 = Kurzhanteln „je Hand“ (2 × 20 kg), `nil` = Gewicht gesamt.
+    /// Zählt nur fürs Volumen; Gewicht, Vorschläge und Bestwerte bleiben beim eingetragenen Wert.
+    public var implementCount: Int?
 
     public init(
         weight: Double? = nil,
@@ -65,6 +68,7 @@ public struct SetValues: Hashable, Codable, Sendable {
         result.speedMetersPerSecond = speedMetersPerSecond ?? fallback.speedMetersPerSecond
         result.watts = watts ?? fallback.watts
         result.level = level ?? fallback.level
+        result.implementCount = implementCount ?? fallback.implementCount
         return result
     }
 

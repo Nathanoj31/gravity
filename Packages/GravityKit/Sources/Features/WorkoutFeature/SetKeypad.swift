@@ -54,6 +54,12 @@ struct SetKeypadSheet: View {
         let current = fields.indices.contains(index) ? fields[index] : nil
         VStack(spacing: GravitySpacing.medium) {
             header
+            if hasPerHandSwitch {
+                PerHandSwitch(isPerHand: Binding(
+                    get: { editor.isWeightPerHand(entry) },
+                    set: { editor.setWeightPerHand($0, for: entry) }
+                ))
+            }
             HStack(spacing: GravitySpacing.xSmall) {
                 ForEach(Array(fields.enumerated()), id: \.offset) { offset, field in
                     fieldBox(field, isSelected: offset == index) {
@@ -80,7 +86,7 @@ struct SetKeypadSheet: View {
         .padding(.horizontal, GravitySpacing.screenHorizontal)
         .padding(.top, GravitySpacing.large)
         .padding(.bottom, GravitySpacing.small)
-        .presentationDetents([.height(style == .steps ? 530 : 500)])
+        .presentationDetents([.height((style == .steps ? 530 : 500) + (hasPerHandSwitch ? 52 : 0))])
         .presentationDragIndicator(.visible)
         .gravityTheme()
         .onAppear {
@@ -91,6 +97,11 @@ struct SetKeypadSheet: View {
         .sensoryFeedback(.selection, trigger: text)
         // Nach unten wischen verliert nichts: Getipptes wird übernommen, der Satz bleibt offen.
         .onDisappear { commit(fields) }
+    }
+
+    /// Schalter „je Hand / gesamt“ nur bei Übungen mit zwei Hanteln (Kurzhantel, Kettlebell).
+    private var hasPerHandSwitch: Bool {
+        editor.supportsPerHandWeight(entry)
     }
 
     // MARK: Aufbau
@@ -279,7 +290,8 @@ extension SetKeypadSheet {
         switch field.field {
         case .load:
             let prefix = kind == .weightedBodyweight ? "+" : (kind == .assistedBodyweight ? "−" : "")
-            return side + prefix + metric(for: .load).unit
+            let perHand = kind == .weightReps && editor.isWeightPerHand(entry) ? " " + String(localized: "je Hand") : ""
+            return side + prefix + metric(for: .load).unit + perHand
         case .reps:
             return side + String(localized: "Wdh.")
         }
@@ -400,5 +412,33 @@ struct UnavailableWeightHint: View {
             }
             .tint(GravityColor.textPrimary)
         }
+    }
+}
+
+/// Umschalter „je Hand | gesamt“ für Kurzhanteln (Variante 3A, 15.12.2026). „je Hand“ zählt im Volumen doppelt.
+private struct PerHandSwitch: View {
+    @Binding var isPerHand: Bool
+
+    var body: some View {
+        HStack(spacing: 0) {
+            segment(String(localized: "je Hand"), isOn: isPerHand) { isPerHand = true }
+            segment(String(localized: "gesamt"), isOn: !isPerHand) { isPerHand = false }
+        }
+        .padding(3)
+        .overlay(Capsule().strokeBorder(GravityColor.textTertiary, lineWidth: 1.5))
+        .sensoryFeedback(.selection, trigger: isPerHand)
+    }
+
+    private func segment(_ title: String, isOn: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.gravity(.subheadline, weight: .semibold))
+                .foregroundStyle(isOn ? Color.black : GravityColor.textSecondary)
+                .frame(maxWidth: .infinity, minHeight: 34)
+                .background { if isOn { Capsule().fill(Color.white) } }
+                .contentShape(.capsule)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 }

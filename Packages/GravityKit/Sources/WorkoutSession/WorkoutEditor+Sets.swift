@@ -98,6 +98,7 @@ public extension WorkoutEditor {
                 if let kind = entry.exercise?.kind {
                     normalizeHiddenLoad(of: set, kind: kind)
                 }
+                stampImplementCount(on: set, in: entry)
                 set.completedAt = completionDate
             }
             try workouts.save()

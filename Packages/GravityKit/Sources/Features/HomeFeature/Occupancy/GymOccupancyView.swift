@@ -175,6 +175,10 @@ struct GymOccupancyView: View {
             }
         }
 
+        if let hours = model.openingHours {
+            OpeningHoursPanel(hours: hours)
+        }
+
         GravityPanel("Woche im Überblick", footer: "Quelle: Website des Gyms · Herunterziehen zum Aktualisieren") {
             ForEach(GymWeekday.allCases) { weekday in
                 WeekOverviewRow(

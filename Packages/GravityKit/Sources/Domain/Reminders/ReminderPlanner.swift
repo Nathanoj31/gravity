@@ -18,6 +18,37 @@ public struct ProteinStatus: Hashable, Sendable {
     }
 }
 
+/// Ein Trainingstag, an dem das Gym früher schließt als sonst (oder ganz zu ist).
+public struct GymShortDay: Hashable, Sendable {
+    /// Tagesbeginn.
+    public let day: Date
+    /// Schluss in Minuten seit Mitternacht; `nil` = ganzer Tag geschlossen.
+    public let closesAt: Int?
+    /// Geplantes Training, z. B. „Push“; `nil`, wenn nur das Wochenziel den Tag als Gym-Tag kennt.
+    public let workoutName: String?
+    /// Übliche Trainingsdauer in Minuten, für „Fang am besten bis … an“.
+    public let typicalMinutes: Int
+
+    public init(day: Date, closesAt: Int?, workoutName: String?, typicalMinutes: Int = 75) {
+        self.day = day
+        self.closesAt = closesAt
+        self.workoutName = workoutName
+        self.typicalMinutes = typicalMinutes
+    }
+
+    /// „14:00“.
+    public var closingText: String? {
+        closesAt.map { String(format: "%d:%02d", $0 / 60, $0 % 60) }
+    }
+
+    /// Spätester sinnvoller Beginn: Schluss minus übliche Dauer, auf 15 Minuten abgerundet.
+    public var latestStartText: String? {
+        guard let closesAt else { return nil }
+        let start = max(((closesAt - typicalMinutes) / 15) * 15, 0)
+        return String(format: "%d:%02d", start / 60, start % 60)
+    }
+}
+
 /// Angaben von außerhalb, die über „erledigt“ und den Text entscheiden.
 public struct ReminderContext: Hashable, Sendable {
     /// GtG-Sätze pro Tag. Ist es erreicht, entfallen alle restlichen GtG-Erinnerungen des Tages.
@@ -31,6 +62,8 @@ public struct ReminderContext: Hashable, Sendable {
     /// Die echten GtG-Sätze eines Tages aus der Datenbank. Gesetzt, zählen für diesen Tag nur sie statt der
     /// Einträge im `ReminderLog` (der kann nach „−1“ aus älteren Versionen zu viele haben).
     public var gtgSets: GtGDaySets?
+    /// Trainingstage der nächsten Tage, an denen das Gym früher schließt (aus Plan und Öffnungszeiten).
+    public var gymShortDays: [GymShortDay] = []
 
     public init(gtgDailyTarget: Int = 5, protein: ProteinStatus? = nil, maxTestDue: Date? = nil, completedToday: Set<ReminderKind> = []) {
         self.gtgDailyTarget = max(gtgDailyTarget, 1)
@@ -168,6 +201,10 @@ public struct ReminderPlanner: Sendable {
             return [Slot(time: time, isDone: !protein.isBehind)]
         case .gtg:
             return gtgSlots(setting, on: day)
+        case .gymHours:
+            // Am Abend vorher (Variante 2B), damit man den Tag noch planen kann.
+            guard gymShortDay(after: day) != nil, let time = setting.times.first?.date(on: day, calendar: calendar) else { return [] }
+            return [Slot(time: time, isDone: false)]
         case .handstand, .saturdaySession, .creatine, .phoneAway:
             guard setting.isScheduled(on: day, calendar: calendar) else { return [] }
             let isDone = log.isLogged(setting.kind, on: day, calendar: calendar)
@@ -182,6 +219,12 @@ public struct ReminderPlanner: Sendable {
             return sets.times
         }
         return log.entries(.gtg, on: day, calendar: calendar)
+    }
+
+    /// Kürzerer Gym-Tag am Tag nach `day`.
+    private func gymShortDay(after day: Date) -> GymShortDay? {
+        guard let next = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: day)) else { return nil }
+        return context.gymShortDays.first { calendar.isDate($0.day, inSameDayAs: next) }
     }
 
     /// Ein Satz streicht den nächsten Termin nach ihm; ist das Tagesziel erreicht, sind alle erledigt.
@@ -242,7 +285,22 @@ public struct ReminderPlanner: Sendable {
                 String(localized: "Protein: \(Int(protein.grams)) von \(Int(protein.goal)) g"),
                 String(localized: "Dir fehlen noch \(Int(max(protein.goal - protein.grams, 0))) g für heute.")
             )
+        case .gymHours:
+            return gymHoursText(on: day)
         }
+    }
+
+    /// Am Vorabend (Variante 2B): „Morgen schließt das Gym um 14:00“ · „Push ist geplant. Fang am besten bis 12:30 an.“
+    private func gymHoursText(on day: Date) -> (title: String, body: String) {
+        guard let short = gymShortDay(after: day) else { return (ReminderKind.gymHours.title, "") }
+        let planned = short.workoutName.map { String(localized: "\($0) ist geplant.") } ?? String(localized: "Morgen ist ein Gym-Tag.")
+        guard let closing = short.closingText, let start = short.latestStartText else {
+            return (String(localized: "Morgen ist das Gym geschlossen"), planned)
+        }
+        return (
+            String(localized: "Morgen schließt das Gym um \(closing)"),
+            String(localized: "\(planned) Fang am besten bis \(start) an.")
+        )
     }
 
     /// Stand für die Tagesleiste, z. B. „3 von 5 Sätzen“.
@@ -256,6 +314,10 @@ public struct ReminderPlanner: Sendable {
         case .handstand, .saturdaySession:
             let streak = log.streak(kind, before: day, calendar: calendar) + (log.isLogged(kind, on: day, calendar: calendar) ? 1 : 0)
             return streak >= 2 ? String(localized: "Serie \(streak) Tage") : nil
+        case .gymHours:
+            return gymShortDay(after: day).map { short in
+                short.closingText.map { String(localized: "Morgen nur bis \($0)") } ?? String(localized: "Morgen geschlossen")
+            }
         case .creatine, .phoneAway, .maxTest:
             return log.entries(kind, on: day, calendar: calendar).last.map { $0.formatted(date: .omitted, time: .shortened) }
         }

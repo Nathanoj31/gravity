@@ -11,6 +11,8 @@ public enum ReminderKind: String, CaseIterable, Codable, Sendable {
     case maxTest
     case saturdaySession
     case protein
+    /// Das Gym schließt an einem Trainingstag früher als sonst (Feiertage, Ideenliste 15.12.2026).
+    case gymHours
 }
 
 /// Meldet, dass etwas eingetragen wurde, das eine Erinnerung erledigt (Zuhause-Einheit, GtG-Satz, Creatin …).
@@ -30,6 +32,7 @@ public extension ReminderKind {
         case .maxTest: String(localized: "Max-Test")
         case .saturdaySession: String(localized: "Samstagseinheit")
         case .protein: String(localized: "Protein")
+        case .gymHours: String(localized: "Gym schließt früher")
         }
     }
 
@@ -43,6 +46,7 @@ public extension ReminderKind {
         case .maxTest: "flag.checkered"
         case .saturdaySession: "figure.core.training"
         case .protein: "fork.knife"
+        case .gymHours: "clock.badge.exclamationmark"
         }
     }
 
@@ -57,12 +61,18 @@ public extension ReminderKind {
     }
 
     /// Der Max-Test richtet sich nach dem letzten Test (alle n Wochen), nicht nach Wochentagen.
+    /// Max-Test und Gym-Zeiten richten sich nach anderen Daten (letzter Test, Trainingstage), nicht nach Wochentagen.
     var usesWeekdays: Bool {
-        self != .maxTest
+        self != .maxTest && self != .gymHours
     }
 
     /// Ob die Mitteilung einen Knopf zum Starten hat (Halte-Timer, Einheit, Max-Test).
     var isStartable: Bool {
         self == .handstand || self == .saturdaySession || self == .maxTest
+    }
+
+    /// Hat einen Knopf „In 30 Min erinnern“. Bei Protein und Gym-Zeiten ergibt das keinen Sinn.
+    var isSnoozable: Bool {
+        self != .protein && self != .gymHours
     }
 }

@@ -27,6 +27,8 @@ public final class ReminderCenter: ReminderActivityLogging {
     @ObservationIgnored public var maxTestDue: @MainActor () -> Date? = { nil }
     /// Was die gespeicherten Trainings heute schon erledigen (Handstand, Samstagseinheit).
     @ObservationIgnored public var completedToday: @MainActor () -> Set<ReminderKind> = { [] }
+    /// Trainingstage der nächsten Tage, an denen das Gym früher schließt (Öffnungszeiten + Plan).
+    @ObservationIgnored public var gymShortDays: @MainActor () async -> [GymShortDay] = { [] }
 
     private let store: any ReminderStoring
     private let notifier: any ReminderNotifying
@@ -143,12 +145,14 @@ public final class ReminderCenter: ReminderActivityLogging {
     }
 
     private func performRefresh() async {
-        context = ReminderContext(
+        var context = ReminderContext(
             gtgDailyTarget: gtgDailyTarget(),
             protein: await proteinToday(),
             maxTestDue: maxTestDue(),
             completedToday: completedToday()
         )
+        context.gymShortDays = await gymShortDays()
+        self.context = context
         let finished = finishedSinceRefresh
         finishedSinceRefresh = []
         await notifier.replace(with: planner.plan(now: now()), clearingSnoozes: finished)

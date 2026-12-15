@@ -18,10 +18,16 @@ public enum SetLoad {
         }
     }
 
-    /// Volumen in kg (Last × Wdh.) oder `nil`, wenn es nicht berechnet werden kann.
+    /// Volumen in kg (Last × Wdh. × Hanteln) oder `nil`, wenn es nicht berechnet werden kann.
     public static func volume(kind: ExerciseKind, values: SetValues, bodyweight: Double?) -> Double? {
         guard let reps = values.reps,
               let weight = effectiveWeight(kind: kind, values: values, bodyweight: bodyweight) else { return nil }
-        return weight * Double(reps)
+        return weight * Double(reps) * volumeFactor(kind: kind, values: values)
+    }
+
+    /// Faktor fürs Volumen: Kurzhanteln „je Hand“ zählen doppelt (2 × 20 kg = 40 kg), sonst 1.
+    public static func volumeFactor(kind: ExerciseKind, values: SetValues) -> Double {
+        guard kind == .weightReps, let count = values.implementCount else { return 1 }
+        return Double(min(max(count, 1), 2))
     }
 }
