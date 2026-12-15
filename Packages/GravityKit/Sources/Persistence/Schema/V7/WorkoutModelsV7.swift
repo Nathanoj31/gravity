@@ -21,8 +21,6 @@ extension SchemaV7 {
         public var healthKitID: String?
         /// Angelegte Weste oder Gürtel, gilt für alle folgenden Bodyweight-Sätze (`WornLoad`, z. B. `vest:10`). Seit V4.
         public var wornLoadRaw: String?
-        /// Anzahl Hanteln, für die `weight` je Stück gilt (2 = Kurzhanteln „je Hand“); `nil` = Gewicht gesamt. Seit V7.
-        public var implementCount: Int?
         /// Trainingsart (`TrainingKind`); `nil` = vor V5 angelegt, gilt als Gym. Seit V5.
         public var trainingKindRaw: String?
         /// Kennung der Zuhause-Vorlage (`HomeRoutine`, z. B. `handstand`), nur bei Zuhause-Einheiten. Seit V5.
@@ -106,6 +104,8 @@ extension SchemaV7 {
         public var bandRaw: String?
         /// Herkunft des Zusatzgewichts (`WornLoadKind`); die kg stehen in `addedWeight`. Seit V4.
         public var wornLoadRaw: String?
+        /// Anzahl Hanteln, für die `weight` je Stück gilt (2 = Kurzhanteln „je Hand“); `nil` = Gewicht gesamt. Seit V7.
+        public var implementCount: Int?
         /// `nil`, solange der Satz nicht abgehakt ist.
         public var completedAt: Date?
 
