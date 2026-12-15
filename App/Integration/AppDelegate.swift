@@ -93,7 +93,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
 
     /// Führt den Block auf dem Main-Thread aus: sofort, wenn iOS den Delegate schon dort aufruft (der Normalfall),
     /// sonst so bald wie möglich.
-    private nonisolated static func onMain(_ work: @escaping @MainActor @Sendable () -> Void) {
+    nonisolated private static func onMain(_ work: @escaping @MainActor @Sendable () -> Void) {
         if Thread.isMainThread {
             MainActor.assumeIsolated { work() }
         } else {
