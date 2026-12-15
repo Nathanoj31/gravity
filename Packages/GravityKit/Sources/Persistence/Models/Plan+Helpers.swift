@@ -126,6 +126,13 @@ public extension Exercise {
 
 // MARK: - Nächster Plan-Tag
 
+public extension PlanDay {
+    /// Beginn des zuletzt abgeschlossenen Trainings dieses Tags, `nil` wenn noch nie trainiert.
+    var lastFinishedAt: Date? {
+        (workouts ?? []).filter { $0.endedAt != nil }.map(\.startedAt).max()
+    }
+}
+
 public extension Plan {
     /// Zuletzt abgeschlossenes Training aus diesem Plan, samt Trainingstag.
     var lastFinishedWorkout: (day: PlanDay, workout: Workout)? {
@@ -166,6 +173,21 @@ public struct UpNextPlanDay {
     public let date: Date?
     /// Gestern oder vorgestern verpasster fester Tag, solange seitdem nicht trainiert wurde (Variante 3C).
     public let missed: ScheduledPlanDay?
+    /// `day` hat der Nutzer selbst gewählt (z. B. nochmal Push statt Pull), nicht Gravity vorgeschlagen.
+    public var isChosen = false
+
+    /// Derselbe Plan mit einem selbst gewählten Tag. Termin und verpasster Tag gelten dann nicht mehr;
+    /// der Vorschlag selbst bleibt unverändert, wenn `chosen` ohnehin dran ist.
+    public func choosing(_ chosen: PlanDay) -> UpNextPlanDay {
+        guard chosen.id != day.id else { return self }
+        return UpNextPlanDay(plan: plan, day: chosen, doneToday: doneToday, date: nil, missed: nil, isChosen: true)
+    }
+
+    /// Wie `choosing(_:)`, über die ID eines Tags dieses Plans; unbekannte IDs lassen den Vorschlag stehen.
+    public func choosing(dayID: UUID?) -> UpNextPlanDay {
+        guard let dayID, let chosen = plan.orderedDays.first(where: { $0.id == dayID }) else { return self }
+        return choosing(chosen)
+    }
 
     /// Zuletzt genutzter Plan mit mindestens einem Tag; `nil` ohne Pläne.
     public static func find(in plans: [Plan], now: Date = .now, calendar: Calendar = .current) -> UpNextPlanDay? {

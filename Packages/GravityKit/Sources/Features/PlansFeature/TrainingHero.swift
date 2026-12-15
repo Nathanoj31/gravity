@@ -97,6 +97,15 @@ struct NextWorkoutCard: View {
     /// Stand der Woche, z. B. „1 Trainingstag diese Woche“; steht als Fußzeile in der Karte statt lose unter den Pillen.
     let weekSummary: String
     let onAction: @MainActor (TrainingAction) -> Void
+    var now: Date = .now
+    /// Selbst gewählter Plan-Tag (Variante A, 15.12.2026): „Pull ⌄“ öffnet die Auswahl, z. B. nochmal Push.
+    @State private var chosenDayID: UUID?
+
+    /// Was die Karte zeigt: der Vorschlag oder der selbst gewählte Tag desselben Plans.
+    private var shown: NextWorkout {
+        if case .planDay(let upNext) = next { return .planDay(upNext.choosing(dayID: chosenDayID)) }
+        return next
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: GravitySpacing.small) {
@@ -104,11 +113,7 @@ struct NextWorkoutCard: View {
                 .font(.gravity(.subheadline, weight: .semibold))
                 .foregroundStyle(GravityColor.textSecondary)
                 .lineLimit(1)
-            Text(title)
-                .font(.gravity(.title, weight: .bold))
-                .foregroundStyle(GravityColor.textPrimary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
+            titleView
             Text(detail)
                 .font(.gravity(.subheadline))
                 .foregroundStyle(GravityColor.textSecondary)
@@ -126,6 +131,32 @@ struct NextWorkoutCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(GravitySpacing.medium)
         .panelSurface()
+    }
+
+    @ViewBuilder private var titleView: some View {
+        let font = Font.gravity(.title, weight: .bold)
+        if case .planDay(let upNext) = shown {
+            TitleMenu(title, font: font, options: dayOptions(upNext)) { id in
+                withAnimation(.snappy) { chosenDayID = id == suggestedDayID ? nil : id }
+            }
+        } else {
+            Text(title)
+                .font(font)
+                .foregroundStyle(GravityColor.textPrimary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+        }
+    }
+
+    private func dayOptions(_ upNext: UpNextPlanDay) -> [TitleMenuOption] {
+        upNext.plan.orderedDays.map { day in
+            TitleMenuOption(id: day.id, title: day.name, lastDone: day.lastFinishedAt, isSelected: day.id == upNext.day.id, now: now)
+        }
+    }
+
+    private var suggestedDayID: UUID? {
+        if case .planDay(let upNext) = next { return upNext.day.id }
+        return nil
     }
 
     /// Fußzeile mit dem Wochenstand, durch eine feine Linie von den Knöpfen getrennt.
@@ -161,20 +192,23 @@ struct NextWorkoutCard: View {
 
     /// Die Gym-Tasche gilt vor dem Training, nicht während es läuft.
     private var showsGymBag: Bool {
-        if case .running = next { return false }
+        if case .running = shown { return false }
         return true
     }
 
     private var planDayID: UUID? {
-        if case .planDay(let upNext) = next { return upNext.day.id }
+        if case .planDay(let upNext) = shown { return upNext.day.id }
         return nil
     }
 
     private var caption: String {
-        switch next {
+        switch shown {
         case .running:
             return String(localized: "Läuft gerade")
         case .planDay(let upNext):
+            if upNext.isChosen {
+                return [String(localized: "Ausgewählt"), upNext.plan.name].joined(separator: " · ")
+            }
             if let date = upNext.date {
                 // Feste Wochentage (Variante 2A): „Heute dran · Montag“ statt Plan-Name.
                 return [GravityFormat.upNextLead(scheduledFor: date, isDoneToday: upNext.doneToday != nil), upNext.plan.weekDescription]
@@ -188,7 +222,7 @@ struct NextWorkoutCard: View {
     }
 
     private var title: String {
-        switch next {
+        switch shown {
         case .running: String(localized: "Training läuft")
         case .planDay(let upNext): upNext.day.name
         case .free: String(localized: "Freies Training")
@@ -196,7 +230,7 @@ struct NextWorkoutCard: View {
     }
 
     private var detail: String {
-        switch next {
+        switch shown {
         case .running:
             return String(localized: "Mach da weiter, wo du aufgehört hast.")
         case .planDay(let upNext):
@@ -209,7 +243,7 @@ struct NextWorkoutCard: View {
     }
 
     private var buttonTitle: String {
-        switch next {
+        switch shown {
         case .running: String(localized: "Fortsetzen")
         case .planDay(let upNext): String(localized: "\(upNext.day.name) starten")
         case .free: String(localized: "Training starten")
@@ -217,7 +251,7 @@ struct NextWorkoutCard: View {
     }
 
     private var isStartable: Bool {
-        switch next {
+        switch shown {
         case .running: true
         case .planDay(let upNext): canStart && !upNext.day.orderedExercises.isEmpty
         case .free: canStart
@@ -225,11 +259,13 @@ struct NextWorkoutCard: View {
     }
 
     private func start() {
-        switch next {
+        switch shown {
         case .running: onAction(.resumeWorkout)
         case .planDay(let upNext): onAction(.startPlanDay(upNext.day.id))
         case .free: onAction(.startFreeWorkout)
         }
+        // Nach dem Start gilt wieder Gravitys Vorschlag.
+        chosenDayID = nil
     }
 }
 
