@@ -55,7 +55,7 @@ public enum MetricKind: Hashable, Sendable {
         }
     }
 
-    /// Wertebereich des Scroll-Rads in Anzeigeeinheiten.
+    /// Wertebereich in Anzeigeeinheiten (Obergrenze für ±).
     public var range: ClosedRange<Double> {
         switch self {
         case .weight: GravityUnits.weight == .pounds ? 0...900 : 0...400
@@ -113,12 +113,6 @@ public enum MetricKind: Hashable, Sendable {
         let display = stored.map(toDisplay)
         let next = Self.snap(display, step: step, increase: increase)
         return toStored(min(next, range.upperBound))
-    }
-
-    /// Werte für das Scroll-Rad in Speichereinheit.
-    public var wheelValues: [Double] {
-        let count = Int((range.upperBound - range.lowerBound) / step) + 1
-        return (0..<count).map { toStored(range.lowerBound + Double($0) * step) }
     }
 
     private static func snap(_ value: Double?, step: Double, increase: Bool) -> Double {

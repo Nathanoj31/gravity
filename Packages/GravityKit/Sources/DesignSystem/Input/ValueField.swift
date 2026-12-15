@@ -3,9 +3,9 @@ import SwiftUI
 
 /// Ruhiges Eingabefeld für einen Satzwert, z. B. „80 kg“ oder „8 Wdh.“ (WO-04).
 ///
-/// Zeigt Wert und Einheit groß in einer Kapsel. Ein Tipp öffnet Scroll-Rad und Zahlentastatur
+/// Zeigt Wert und Einheit groß in einer Kapsel. Ein Tipp öffnet das Ziffernfeld
 /// (oder, mit `onTap`, eine eigene Eingabe wie den Satz-Ziffernblock).
-/// Gewichte im Scroll-Rad sind nur Stufen, die es am Gerät gibt (`weights`).
+/// `weights` = Stufen des Geräts (z. B. für die Satz-Eingabe), im Eingabe-Blatt nicht mehr als Rad.
 /// Ein leerer Wert zeigt den Platzhalter (z. B. letztes Mal) grau an und wird beim Abhaken übernommen.
 /// Feld mit Kontur ohne Fläche (Runde 4, 10B); abgehakte Sätze färben Kontur und Wert grün (`GravityColor.Status.success`).
 /// Der aktuelle Satz bekommt analog dazu eine weiße Kontur und hellere Werte (`isCurrent`).
@@ -91,8 +91,8 @@ public struct ValueField: View {
         .accessibilityValue(valueText)
         .accessibilityHint(Text("Öffnet die Eingabe"))
         .sheet(isPresented: $isEditing) {
-            ValueEntrySheet(kind: kind, value: value ?? placeholder, wheelValues: weights?.weights, onCommit: onChange)
-                .presentationDetents([.height(360)])
+            ValueEntrySheet(kind: kind, value: value ?? placeholder, onCommit: onChange)
+                .presentationDetents([.height(520)])
                 .gravityTheme()
         }
     }

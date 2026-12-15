@@ -35,13 +35,6 @@ struct MetricKindTests {
         #expect(MetricKind.seconds.parse("1::2") == nil)
         #expect(MetricKind.weight(step: 2.5).parse("") == nil)
     }
-
-    @Test func wheelCoversRangeInSteps() {
-        let values = MetricKind.weight(step: 2.5).wheelValues
-        #expect(values.first == 0)
-        #expect(values.last == 400)
-        #expect(values.count == 161)
-    }
 }
 
 struct FormatTests {
