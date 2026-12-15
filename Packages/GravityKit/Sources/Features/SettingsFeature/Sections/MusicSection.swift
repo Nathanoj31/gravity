@@ -12,7 +12,10 @@ struct MusicSection: View {
             footer: """
             Einmal anmelden genügt: Gravity bleibt angemeldet und steuert Spotify, auch wenn es im Hintergrund \
             schläft. Läuft Spotify gar nicht, öffnet „Abspielen“ es kurz. Spotify braucht Premium. \
-            „Abmelden“ löscht die Anmeldung in Gravity.
+            „Abmelden“ löscht die Anmeldung in Gravity. Im Training erscheint Spotify erst nach der Anmeldung.
+
+            Anmelden klappt nur mit einem Spotify-Konto, das für Gravity freigeschaltet ist (Spotify erlaubt \
+            nur wenige Nutzer je App). Frag dafür, wer dir Gravity gegeben hat.
             """
         ) {
             PanelItem(music.serviceName, subtitle: statusText, systemImage: "music.note", tint: GravityColor.recovery) {

@@ -4,17 +4,29 @@ import SwiftUI
 
 /// Musiksteuerung im Live-Workout (WO-23), offen ohne Kasten: Cover, Titel und Interpret, rechts zurück,
 /// ein weißer runder Play/Pause-Knopf und weiter.
+///
+/// Ohne Anmeldung bleibt die Leiste weg: Die Spotify-Client-ID läuft im Entwicklungsmodus und lässt nur eingetragene
+/// Nutzer zu. Wer Spotify will, meldet sich unter Einstellungen › Verbindungen an; danach erscheint die Leiste.
 struct MusicBar: View {
     let music: any MusicControlling
 
     var body: some View {
+        if music.state != .notConnected {
+            bar
+        }
+    }
+
+    private var bar: some View {
         HStack(spacing: GravitySpacing.small) {
             MusicArtwork(url: music.state.track?.artworkURL)
             switch music.state {
             case .notConnected, .connecting:
-                trackText(music.serviceName, music.state == .connecting ? String(localized: "Verbinde…") : String(localized: "Nicht verbunden"))
+                // Ohne Anmeldung ist die Leiste ausgeblendet (`body`); hier bleibt nur „Verbinde…“.
+                trackText(music.serviceName, String(localized: "Verbinde…"))
                 Spacer(minLength: 0)
-                connectButton
+                ProgressView()
+                    .tint(GravityColor.textSecondary)
+                    .frame(width: 44, height: 36)
             case .idle:
                 trackText(music.serviceName, String(localized: "Bereit · nichts läuft"))
                 Spacer(minLength: 0)
@@ -38,28 +50,6 @@ struct MusicBar: View {
                 .foregroundStyle(GravityColor.textSecondary)
         }
         .lineLimit(1)
-    }
-
-    /// Schlichte Kapsel wie die übrigen Knöpfe im Training; kein Glas-Knopf, der auf der Karte hell absteht.
-    @ViewBuilder private var connectButton: some View {
-        if music.state == .connecting {
-            ProgressView()
-                .tint(GravityColor.textSecondary)
-                .frame(width: 44, height: 36)
-        } else {
-            Button {
-                music.connect()
-            } label: {
-                Text("Verbinden")
-                    .font(.gravity(.subheadline, weight: .semibold))
-                    .foregroundStyle(GravityColor.textPrimary)
-                    .padding(.horizontal, GravitySpacing.small)
-                    .frame(height: 36)
-                    .outlineBackground(.capsule)
-                    .contentShape(.capsule)
-            }
-            .buttonStyle(.plain)
-        }
     }
 
     private var controls: some View {

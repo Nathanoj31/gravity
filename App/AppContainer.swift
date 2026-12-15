@@ -109,6 +109,7 @@ final class AppContainer {
     /// Angaben von außen für die Erinnerungen und die Knöpfe ihrer Mitteilungen.
     private func connectReminders() {
         Self.migrateMaxTestIntervalIfNeeded()
+        HomeCalisthenicsSwitch.migrateIfNeeded(reminders: reminders)
         let exercises = exercises
         let workouts = workouts
         let health = health

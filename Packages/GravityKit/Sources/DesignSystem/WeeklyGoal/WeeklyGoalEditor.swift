@@ -9,8 +9,13 @@ import SwiftUI
 public struct WeeklyGoalEditor: View {
     @AppStorage(WeeklyGoalPlan.storageKey) private var storage = ""
     @AppStorage(WeeklyGoalPlan.legacyGymTargetKey) private var legacyGymTarget = 3
+    @AppStorage(HomeCalisthenics.enabledKey) private var isCalisthenicsOn = false
+    private let showsStreakRules: Bool
 
-    public init() {}
+    /// - Parameter showsStreakRules: Regel für die Serie darunter (im Intro aus).
+    public init(showsStreakRules: Bool = true) {
+        self.showsStreakRules = showsStreakRules
+    }
 
     public var body: some View {
         let plan = WeeklyGoalPlan(storage: storage, legacyGymTarget: legacyGymTarget)
@@ -18,7 +23,7 @@ public struct WeeklyGoalEditor: View {
             String(localized: "Meine Woche"),
             footer: String(localized: "Die Tage sind ein Plan, keine Pflicht. Gezählt wird, wie oft du etwas in der Woche erledigst.")
         ) {
-            WeeklyGoalGrid(plan: plan) { activity, weekday in
+            WeeklyGoalGrid(plan: plan, activities: HomeCalisthenics.goalActivities(isEnabled: isCalisthenicsOn)) { activity, weekday in
                 var changed = plan
                 changed.toggle(activity, weekday: weekday)
                 save(changed, previous: plan)
@@ -28,6 +33,13 @@ public struct WeeklyGoalEditor: View {
             PanelNote(text: String(localized: "Ergibt: \(plan.summary)"))
         }
 
+        // Ohne Zuhause-Bausteine zählt für die Serie nur das Gym-Ziel.
+        if showsStreakRules && isCalisthenicsOn {
+            streakRules(plan)
+        }
+    }
+
+    private func streakRules(_ plan: WeeklyGoalPlan) -> some View {
         GravityPanel(
             String(localized: "Serie"),
             footer: String(localized: """
@@ -76,6 +88,7 @@ public struct WeeklyGoalEditorScreen: View {
 /// Raster Bausteine × Wochentage mit Punkten in der Farbe des Bausteins.
 struct WeeklyGoalGrid: View {
     let plan: WeeklyGoalPlan
+    let activities: [GoalActivity]
     let onToggle: (GoalActivity, Int) -> Void
 
     private let labels = ["M", "D", "M", "D", "F", "S", "S"]
@@ -91,7 +104,7 @@ struct WeeklyGoalGrid: View {
                         .frame(maxWidth: .infinity)
                 }
             }
-            ForEach(GoalActivity.all) { activity in
+            ForEach(activities) { activity in
                 GridRow {
                     VStack(alignment: .leading, spacing: 1) {
                         Text(activity.shortName)

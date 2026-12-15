@@ -12,10 +12,11 @@ struct RemindersSection: View {
     let notifications: any NotificationScheduling
 
     @AppStorage(MaxTestReminder.intervalKey) private var maxTestWeeks = MaxTestReminder.defaultIntervalWeeks
+    @AppStorage(HomeCalisthenics.enabledKey) private var showsCalisthenics = false
 
     var body: some View {
         TileGrid {
-            ForEach(reminders.settings.all) { setting in
+            ForEach(HomeCalisthenics.reminderKinds(isEnabled: showsCalisthenics).map { reminders.setting($0) }) { setting in
                 NavigationLink {
                     ReminderDetailView(reminders: reminders, kind: setting.kind)
                 } label: {
