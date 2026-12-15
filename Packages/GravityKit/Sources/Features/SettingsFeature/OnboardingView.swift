@@ -104,6 +104,7 @@ public struct OnboardingView: View {
             TextField("Vorname", text: $name)
                 .textContentType(.givenName)
                 .submitLabel(.next)
+                .onSubmit { next() }
                 .font(.gravity(.title, weight: .semibold))
                 .padding(GravitySpacing.medium)
                 .panelSurface()
