@@ -26,9 +26,7 @@ struct UpNextCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: GravitySpacing.small) {
             mainRow
-            if !hasActiveWorkout {
-                quickActions
-            }
+            quickActions
         }
     }
 
@@ -56,17 +54,24 @@ struct UpNextCard: View {
     /// andere Trainingsarten hinter einem Menü, Gewicht direkt.
     private var quickActions: some View {
         HStack(spacing: GravitySpacing.xSmall) {
-            Menu {
-                Button("Freies Training", systemImage: "bolt.fill") { onAction(.startFreeWorkout) }
-                Button("Cardio", systemImage: "figure.run") { onAction(.startCardio) }
-                Button("Alle Pläne", systemImage: "list.bullet.rectangle") { onAction(.openPlans) }
-            } label: {
-                chip(String(localized: "Anderes Training"), systemImage: "chevron.down")
+            // Läuft ein Training, gibt es kein zweites; Gewicht eintragen geht trotzdem.
+            if !hasActiveWorkout {
+                otherWorkoutMenu
             }
             Button { onAction(.logBodyWeight) } label: {
                 chip(String(localized: "Gewicht"), systemImage: "scalemass")
             }
             .buttonStyle(.plain)
+        }
+    }
+
+    private var otherWorkoutMenu: some View {
+        Menu {
+            Button("Freies Training", systemImage: "bolt.fill") { onAction(.startFreeWorkout) }
+            Button("Cardio", systemImage: "figure.run") { onAction(.startCardio) }
+            Button("Alle Pläne", systemImage: "list.bullet.rectangle") { onAction(.openPlans) }
+        } label: {
+            chip(String(localized: "Anderes Training"), systemImage: "chevron.down")
         }
     }
 

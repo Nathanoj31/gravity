@@ -160,10 +160,16 @@ struct SplitBalanceTile: DashboardTile {
         guard balance.total > 0 else {
             return PendingTile(title: title, headline: "Nach dem 1. Training", detail: "Push, Pull und Beine im Vergleich", progress: 0)
         }
-        let missing = balance.share(of: .pull) == 0 ? MovementPattern.pull : MovementPattern.push
+        let noPush = balance.share(of: .push) == 0
+        let noPull = balance.share(of: .pull) == 0
+        let headline = switch (noPush, noPull) {
+        case (true, true): String(localized: "Noch kein Push und Pull")
+        case (_, true): String(localized: "Noch kein Pull")
+        default: String(localized: "Noch kein Push")
+        }
         return PendingTile(
             title: title,
-            headline: String(localized: "Noch kein \(missing.title)"),
+            headline: headline,
             detail: "dann siehst du Push zu Pull",
             progress: 0.5
         )
