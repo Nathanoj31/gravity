@@ -20,8 +20,8 @@ public struct OnboardingView: View {
     private let isReplay: Bool
     private let onFinish: @MainActor () -> Void
 
-    @AppStorage(GravityUnits.weightKey) private var weightUnit = WeightUnit.kilograms
-    @AppStorage(GravityUnits.distanceKey) private var distanceUnit = DistanceUnit.kilometers
+    @AppStorage(GravityUnits.weightKey) private var weightUnit = DesignSystem.WeightUnit.kilograms
+    @AppStorage(GravityUnits.distanceKey) private var distanceUnit = DesignSystem.DistanceUnit.kilometers
     @AppStorage(ProfileSettings.nameKey) private var name = ""
     @AppStorage(HomeCalisthenics.enabledKey) private var isCalisthenicsOn = false
     @State private var step = Step.welcome
@@ -112,14 +112,14 @@ public struct OnboardingView: View {
             GravityPanel {
                 PanelItem("Gewicht", systemImage: "scalemass.fill", tint: GravityColor.strength) {
                     Picker("Gewicht", selection: $weightUnit) {
-                        ForEach(WeightUnit.allCases) { Text($0.symbol).tag($0) }
+                        ForEach(DesignSystem.WeightUnit.allCases) { Text($0.symbol).tag($0) }
                     }
                     .pickerStyle(.segmented)
                     .fixedSize()
                 }
                 PanelItem("Distanz", systemImage: "point.topleft.down.to.point.bottomright.curvepath.fill", tint: GravityColor.cardio) {
                     Picker("Distanz", selection: $distanceUnit) {
-                        ForEach(DistanceUnit.allCases) { Text($0.symbol).tag($0) }
+                        ForEach(DesignSystem.DistanceUnit.allCases) { Text($0.symbol).tag($0) }
                     }
                     .pickerStyle(.segmented)
                     .fixedSize()
