@@ -1,11 +1,15 @@
 import Analytics
 import DesignSystem
 import Domain
+import NotificationService
 import SwiftUI
 import WorkoutSession
 
 /// Ablauf im Training: Wochenziel, Wochen-Rückblick, Spindnummer, Aufwärmsätze, Display, Haptik.
 struct WorkoutPreferencesSection: View {
+    let reminders: ReminderCenter
+
+    @AppStorage(HomeCalisthenics.enabledKey) private var isCalisthenicsOn = false
     @AppStorage(WeeklyGoalPlan.storageKey) private var goalStorage = ""
     @AppStorage(AnalyticsSettings.weeklyTargetKey) private var weeklyTarget = AnalyticsSettings.defaultWeeklyTarget
     @AppStorage(WeekStorySettings.isReminderEnabledKey) private var isWeekStoryReminderOn = true
@@ -48,6 +52,16 @@ struct WorkoutPreferencesSection: View {
             ) {
                 WeeklyGoalEditorScreen()
             }
+            PanelToggleRow(
+                title: "Calisthenics zuhause",
+                subtitle: "Handstand, Samstagseinheit, GtG und Max-Test im Training-Tab, Wochenziel und bei den Erinnerungen",
+                systemImage: "figure.gymnastics",
+                tint: GravityColor.Data.home,
+                isOn: Binding(
+                    get: { isCalisthenicsOn },
+                    set: { HomeCalisthenicsSwitch.set($0, reminders: reminders) }
+                )
+            )
             PanelToggleRow(
                 title: "Wochen-Rückblick am Sonntag",
                 subtitle: "Mitteilung um \(WeekStorySettings.reminderHour) Uhr mit deiner Woche als Story",
