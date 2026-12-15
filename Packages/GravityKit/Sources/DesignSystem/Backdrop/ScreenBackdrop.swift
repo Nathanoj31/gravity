@@ -31,17 +31,20 @@ public extension EnvironmentValues {
 /// Zeichnet einen `ScreenBackdrop` bis unter die Ränder des Bildschirms.
 public struct ScreenBackground: View {
     private let backdrop: ScreenBackdrop
+    private let scrollOffset: CGFloat
     @Environment(\.showsStarField) private var showsStarField
 
-    public init(_ backdrop: ScreenBackdrop) {
+    /// - Parameter scrollOffset: Wie weit der Inhalt davor gescrollt ist; die Sterne wandern mit.
+    public init(_ backdrop: ScreenBackdrop, scrollOffset: CGFloat = 0) {
         self.backdrop = backdrop
+        self.scrollOffset = scrollOffset
     }
 
     public var body: some View {
         ZStack {
             GravityColor.background
             if backdrop.showsStars(setting: showsStarField) {
-                StarField()
+                StarField(scrollOffset: scrollOffset)
                     .transition(.opacity)
             }
         }
@@ -51,7 +54,29 @@ public struct ScreenBackground: View {
 
 public extension View {
     /// Legt den Seitenhintergrund hinter den Inhalt, z. B. hinter eine eigene `ScrollView` oder `List`.
+    ///
+    /// Direkt an die `ScrollView`/`List` hängen: Dann scrollt der Sternenhimmel mit dem Inhalt mit
+    /// (ein Stern bleibt hinter demselben Text) und geht nach unten endlos weiter.
     func screenBackground(_ backdrop: ScreenBackdrop = .overview) -> some View {
-        background { ScreenBackground(backdrop) }
+        modifier(ScreenBackgroundModifier(backdrop: backdrop))
+    }
+}
+
+/// Merkt sich, wie weit gescrollt ist, und gibt das an die Sterne weiter. Nur mit Sternen, sonst
+/// würde jede Scroll-Bewegung die Seite unnötig neu auswerten.
+private struct ScreenBackgroundModifier: ViewModifier {
+    let backdrop: ScreenBackdrop
+    @Environment(\.showsStarField) private var showsStarField
+    @State private var scrollOffset: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        let tracksScroll = backdrop.showsStars(setting: showsStarField)
+        content
+            .onScrollGeometryChange(for: CGFloat.self) { geometry in
+                tracksScroll ? geometry.contentOffset.y + geometry.contentInsets.top : 0
+            } action: { _, newValue in
+                scrollOffset = newValue
+            }
+            .background { ScreenBackground(backdrop, scrollOffset: scrollOffset) }
     }
 }
