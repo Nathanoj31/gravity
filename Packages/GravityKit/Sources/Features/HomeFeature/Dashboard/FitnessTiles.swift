@@ -45,7 +45,7 @@ struct ActiveEnergyTile: DashboardTile {
         return AnyView(GravityTile(
             title: title,
             value: "\(GravityFormat.number(progress.total.rounded(), maxFractionDigits: 0)) kcal",
-            subtitle: progress.subtitle(fallback: "Letzte 7 Tage"),
+            subtitle: progress.subtitle(fallback: "Letzte 7 Tage") { "\(GravityFormat.number($0.rounded(), maxFractionDigits: 0)) kcal" },
             subtitleColor: GravityColor.textSecondary,
             accent: GravityColor.Data.energy,
             showsDisclosure: false,

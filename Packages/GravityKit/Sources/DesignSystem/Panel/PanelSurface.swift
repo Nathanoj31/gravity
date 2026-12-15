@@ -12,8 +12,8 @@ struct PanelSurface: ViewModifier {
         content
             .background(highlight ?? .clear, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
             .overlay {
-                CornerMarks(lineWidth: 1.5)
-                    .stroke(GravityColor.cornerMark, style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
+                CornerMarks(lineWidth: 1.8)
+                    .stroke(GravityColor.cornerMark, style: StrokeStyle(lineWidth: 1.8, lineCap: .round))
                     .allowsHitTesting(false)
             }
     }

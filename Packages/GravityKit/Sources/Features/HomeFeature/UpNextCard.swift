@@ -5,7 +5,8 @@ import SwiftUI
 
 /// Zeile „Heute dran: Pull“ im Home-Kopf: welcher Tag des Splits dran ist, mit rundem roten Start-Knopf (PL-02).
 ///
-/// Seit Runde 4 (5B) ohne eigene Fläche direkt unter der Begrüßung: Plan, Tag und Umfang links, rechts nur die Taste. Die Übungsliste
+/// Seit Runde 4 (5B) ohne eigene Fläche direkt unter der Begrüßung: Plan, Tag und Umfang links, rechts nur die Taste,
+/// darunter seit dem Design-Review 15.12.2026 (8D) der Schnellzugriff als zwei Chips. Die Übungsliste
 /// steht im Training-Tab. Gleiche Regel wie „Als Nächstes“ dort (`UpNextPlanDay`). Wurde heute schon
 /// ein Tag des Plans trainiert, nennt die Karte ihn und die Taste tritt zurück, damit Home nicht zu einem
 /// zweiten Training am selben Tag drängt.
@@ -23,6 +24,13 @@ struct UpNextCard: View {
     }
 
     var body: some View {
+        VStack(alignment: .leading, spacing: GravitySpacing.small) {
+            mainRow
+            quickActions
+        }
+    }
+
+    private var mainRow: some View {
         HStack(spacing: GravitySpacing.medium) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(caption)
@@ -40,6 +48,46 @@ struct UpNextCard: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             startButton
         }
+    }
+
+    /// Schnellzugriff in der Karte statt eigener Kreis-Reihe (Design-Review 15.12.2026, Variante 8D):
+    /// andere Trainingsarten hinter einem Menü, Gewicht direkt.
+    private var quickActions: some View {
+        HStack(spacing: GravitySpacing.xSmall) {
+            // Läuft ein Training, gibt es kein zweites; Gewicht eintragen geht trotzdem.
+            if !hasActiveWorkout {
+                otherWorkoutMenu
+            }
+            Button { onAction(.logBodyWeight) } label: {
+                chip(String(localized: "Gewicht"), systemImage: "scalemass")
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    private var otherWorkoutMenu: some View {
+        Menu {
+            Button("Freies Training", systemImage: "bolt.fill") { onAction(.startFreeWorkout) }
+            Button("Cardio", systemImage: "figure.run") { onAction(.startCardio) }
+            Button("Alle Pläne", systemImage: "list.bullet.rectangle") { onAction(.openPlans) }
+        } label: {
+            chip(String(localized: "Anderes Training"), systemImage: "chevron.down")
+        }
+    }
+
+    private func chip(_ title: String, systemImage: String) -> some View {
+        HStack(spacing: GravitySpacing.xxSmall) {
+            Text(title)
+            Image(systemName: systemImage)
+                .font(.gravity(.caption, weight: .bold))
+                .accessibilityHidden(true)
+        }
+        .font(.gravity(.footnote, weight: .semibold))
+        .foregroundStyle(GravityColor.textPrimary)
+        .lineLimit(1)
+        .padding(.horizontal, GravitySpacing.small)
+        .frame(minHeight: 34)
+        .outlineBackground(Capsule())
     }
 
     @ViewBuilder private var titleView: some View {

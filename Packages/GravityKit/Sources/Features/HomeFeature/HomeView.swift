@@ -129,7 +129,10 @@ public struct HomeView: View {
                     onUndoGtG: { onAction(.undoGtGSet) }
                 )
             }
-            quickAccess
+            // Mit „Heute dran“ sitzt der Schnellzugriff in der Karte (Variante 8D); ohne Plan bleibt die Kreis-Reihe.
+            if UpNextPlanDay.find(in: plans, now: data.now) == nil {
+                quickAccess
+            }
             if showsOccupancy {
                 NavigationLink(value: HomeRoute.gymOccupancy) {
                     GymOccupancyCard(model: occupancy)
@@ -146,26 +149,9 @@ public struct HomeView: View {
                     .font(.gravity(.footnote))
                     .foregroundStyle(GravityColor.textSecondary)
             }
-            ForEach(layout.orderedSections.filter { !layout.hiddenSections.contains($0) }) { section in
-                let tiles = layout.tiles(in: section, from: DashboardTiles.all)
-                if !tiles.isEmpty {
-                    VStack(alignment: .leading, spacing: GravitySpacing.small) {
-                        // Kein „Bearbeiten“ je Abschnitt: Anpassen geht zentral über den Knopf unten.
-                        SectionHeader(section.title)
-                        // Breite Kacheln stehen über dem Raster, der Rest zu zweit nebeneinander.
-                        ForEach(tiles.filter(\.isWide), id: \.id) { tile in
-                            tileView(tile, data: data)
-                        }
-                        let regular = tiles.filter { !$0.isWide }
-                        if !regular.isEmpty {
-                            TileGrid {
-                                ForEach(regular, id: \.id) { tile in
-                                    tileView(tile, data: data)
-                                }
-                            }
-                        }
-                    }
-                }
+            // Bereiche als Reiter statt aller Kacheln untereinander (Design-Review 15.12.2026, Variante 1C).
+            DashboardSectionTabs(sections: visibleSections) { tile in
+                tileView(tile, data: data)
             }
             Button("Dashboard anpassen", systemImage: "slider.horizontal.3") { isEditing = true }
                 .font(.gravity(.subheadline, weight: .medium))
@@ -208,6 +194,14 @@ public struct HomeView: View {
             ActionCircle("Gewicht", systemImage: "scalemass.fill", color: GravityColor.Data.body) { onAction(.logBodyWeight) }
             ActionCircle("Cardio", systemImage: "figure.run", color: GravityColor.Data.cardio) { onAction(.startCardio) }
         }
+    }
+
+    /// Sichtbare Bereiche mit mindestens einer Kachel, in der Reihenfolge aus „Dashboard anpassen“.
+    private var visibleSections: [(section: DashboardSection, tiles: [any DashboardTile])] {
+        layout.orderedSections
+            .filter { !layout.hiddenSections.contains($0) }
+            .map { (section: $0, tiles: layout.tiles(in: $0, from: DashboardTiles.all)) }
+            .filter { !$0.tiles.isEmpty }
     }
 
     @ViewBuilder

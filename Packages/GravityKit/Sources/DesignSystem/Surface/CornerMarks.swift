@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Zwei Eckmarken (oben links, unten rechts) als Rahmen jeder Fläche (gewählt 13.12.2026, Runde 4, 4C).
 struct CornerMarks: Shape {
-    var length: CGFloat = 14
+    var length: CGFloat = 20
     var radius: CGFloat = 6
 
     /// Strichstärke; die Marken liegen ganz innerhalb der Fläche, damit ein `clipShape` sie nicht anschneidet.

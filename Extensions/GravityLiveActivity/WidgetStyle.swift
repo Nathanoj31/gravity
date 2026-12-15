@@ -15,7 +15,7 @@ enum WidgetColor {
     /// `GravityColor.outline`: Kontur von Zweitknöpfen.
     static let outline = Color.white.opacity(0.3)
     /// `GravityColor.cornerMark`
-    static let cornerMark = Color.white.opacity(0.22)
+    static let cornerMark = Color.white.opacity(0.45)
     /// `GravityColor.Data.strength`
     static let strength = Color(red: 1, green: 106 / 255, blue: 43 / 255)
     /// `GravityColor.Status.warning` (Serie)
@@ -99,7 +99,7 @@ struct WidgetBackdrop: View {
             Color.black
             WidgetStars()
             WidgetCornerMarks()
-                .stroke(WidgetColor.cornerMark, style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
+                .stroke(WidgetColor.cornerMark, style: StrokeStyle(lineWidth: 1.8, lineCap: .round))
                 .padding(inset)
         }
     }
@@ -133,7 +133,7 @@ struct WidgetStars: View {
 
 /// Eckmarken oben links und unten rechts, wie `CornerMarks` im DesignSystem.
 struct WidgetCornerMarks: Shape {
-    var length: CGFloat = 14
+    var length: CGFloat = 20
     var radius: CGFloat = 6
 
     func path(in rect: CGRect) -> Path {
