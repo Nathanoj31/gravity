@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Auswahl als Reihe von Pillen: die gewählte weiß gefüllt, die übrigen grau.
+/// Auswahl als Reihe von Pillen: die gewählte weiß gefüllt, die übrigen mit Kontur (wie alle Chips seit Runde 5).
 /// Ersetzt segmentierte Picker in Übersichten, z. B. „Regeneration | Belastung“ oder Suchfilter.
 /// Läuft die Reihe über, scrollt sie seitlich.
 public struct PillSelector<Value: Hashable>: View {
@@ -38,8 +38,7 @@ public struct PillSelector<Value: Hashable>: View {
                 .foregroundStyle(isSelected ? Color.black : GravityColor.textPrimary)
                 .padding(.horizontal, GravitySpacing.medium)
                 .frame(minHeight: 36)
-                .background(isSelected ? Color.white : GravityColor.surface, in: .capsule)
-                .contentShape(.capsule)
+                .selectableOutlineBackground(isSelected, in: Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isSelected ? .isSelected : [])

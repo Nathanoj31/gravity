@@ -39,8 +39,9 @@ public enum GravityColor {
     public static var panelBorder: Color { .white.opacity(0.035) }
     /// Kontur von Zweitknöpfen, runden Symbol-Knöpfen und Chips (Variante 3C).
     public static var outline: Color { .white.opacity(0.3) }
-    /// Eckmarken jeder Fläche (`panelSurface()`), etwas heller als Linien, damit sie auf Schwarz klar stehen.
-    public static var cornerMark: Color { .white.opacity(0.22) }
+    /// Eckmarken jeder Fläche (`panelSurface()`). Seit dem Design-Review 15.12.2026 (6B) 45 % statt 22 %, damit man auf
+    /// Schwarz und Sternen sieht, wo eine Kachel anfängt.
+    public static var cornerMark: Color { .white.opacity(0.45) }
     /// Linien und Eckmarken des Rasters, wenn Kacheln keine eigene Fläche haben (`panelSurface()`).
     public static var gridLine: Color { .white.opacity(0.13) }
 

@@ -158,6 +158,18 @@ Gewählt: 1B, 2B, 3B, 4A, 5A, 6B, 7B, 8B, 9B, 10B, 11B, 12A.
 - Verlauf: Kalender als Sternkarte (Trainingstage leuchten, `HeatmapColor.glow`), jede Einheit als eigene Zeile mit Eckmarken.
 - Bewegung: Kennzahlen zählen beim ersten Erscheinen hoch (`CountUpText`), Linien laufen von links ein (`.drawOnAppear()`); beides aus bei „Bewegung reduzieren“.
 
+### Design-Review 15.12.2026 (Runde 6)
+
+Bilder: project-files/eigenes-design/runde-6. Gewählt: 1C, 2A, 3B, 4C, 5C, 6B, 7C, 8D.
+- **Home als Reiter (1C):** Unter dem Heute-Teil wählt eine Pillen-Reihe (`PillSelector`) den Bereich, darunter stehen nur dessen Kacheln (`DashboardSectionTabs`). Seitlich wischen wechselt den Bereich, die Wahl bleibt gespeichert (`dashboard.selectedSection`). Die Bereitschaft steht immer über den Reitern. Reihenfolge und Ausblenden weiter über „Dashboard anpassen“.
+- **Kacheln immer gefüllt (3B):** `MiniBarChart` zeichnet leere Zeiträume als grauen Stummel; Session-Score mit nur einem Training zeigt einen Balken auf der 0–100-Skala.
+- **Vorwert statt Legende (4C):** Wochenvergleich-Kacheln schreiben „davor 530 kg“ in die Unterzeile (`WeekProgress.subtitle(fallback:format:)`), nicht mehr „Grau = 7 Tage davor“.
+- **Kacheln ohne Daten (5C):** `PendingTile` statt „–“: sagt, ab wann es losgeht („Nach dem 1. Training“, „Ab 1. Januar“, „Noch kein Pull“), mit weißem Fortschrittsbalken.
+- **Eckmarken (6B):** 45 % Weiß, 20 pt lang, 1,8 pt breit (`GravityColor.cornerMark`, `CornerMarks`, Widgets in `WidgetStyle.swift` gleich halten).
+- **Training-Tab (7C):** `WeekPlanCard` zeigt die Woche als Liste Mo–So (erledigt mit Haken, Ruhetag grau, geplanter Plan-Tag). Der nächste offene Tag trägt „Pull ⌄“ und „Starten“; ist die Woche voll, steht er als „Als Nächstes“ darunter. Leere Tage antippen plant einen Ruhetag.
+- **Schnellzugriff (8D):** In „Heute dran“ zwei Kontur-Chips: „Anderes Training ⌄“ (Frei, Cardio, Pläne) und „Gewicht“. Die Kreis-Reihe erscheint nur noch ohne Plan.
+- `PillSelector` folgt jetzt auch der Kontur-Regel (ungewählt nur Rand).
+
 ### Kacheln (`GravityTile`, `TileGrid`)
 
 Vorbild ist Bevels Fitness-Übersicht. Nachgebaut wird nur der Stil; keine Bevel-Logos, -Namen oder -Grafiken.

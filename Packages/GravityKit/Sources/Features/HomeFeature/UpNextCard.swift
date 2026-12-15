@@ -23,6 +23,15 @@ struct UpNextCard: View {
     }
 
     var body: some View {
+        VStack(alignment: .leading, spacing: GravitySpacing.small) {
+            mainRow
+            if !hasActiveWorkout {
+                quickActions
+            }
+        }
+    }
+
+    private var mainRow: some View {
         HStack(spacing: GravitySpacing.medium) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(caption)
@@ -40,6 +49,39 @@ struct UpNextCard: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             startButton
         }
+    }
+
+    /// Schnellzugriff in der Karte statt eigener Kreis-Reihe (Design-Review 15.12.2026, Variante 8D):
+    /// andere Trainingsarten hinter einem Menü, Gewicht direkt.
+    private var quickActions: some View {
+        HStack(spacing: GravitySpacing.xSmall) {
+            Menu {
+                Button("Freies Training", systemImage: "bolt.fill") { onAction(.startFreeWorkout) }
+                Button("Cardio", systemImage: "figure.run") { onAction(.startCardio) }
+                Button("Alle Pläne", systemImage: "list.bullet.rectangle") { onAction(.openPlans) }
+            } label: {
+                chip(String(localized: "Anderes Training"), systemImage: "chevron.down")
+            }
+            Button { onAction(.logBodyWeight) } label: {
+                chip(String(localized: "Gewicht"), systemImage: "scalemass")
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    private func chip(_ title: String, systemImage: String) -> some View {
+        HStack(spacing: GravitySpacing.xxSmall) {
+            Text(title)
+            Image(systemName: systemImage)
+                .font(.gravity(.caption, weight: .bold))
+                .accessibilityHidden(true)
+        }
+        .font(.gravity(.footnote, weight: .semibold))
+        .foregroundStyle(GravityColor.textPrimary)
+        .lineLimit(1)
+        .padding(.horizontal, GravitySpacing.small)
+        .frame(minHeight: 34)
+        .outlineBackground(Capsule())
     }
 
     @ViewBuilder private var titleView: some View {

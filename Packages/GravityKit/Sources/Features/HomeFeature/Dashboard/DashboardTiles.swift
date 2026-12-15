@@ -59,7 +59,7 @@ struct VolumeTile: DashboardTile {
         return AnyView(GravityTile(
             title: title,
             value: GravityFormat.volume(progress.total),
-            subtitle: progress.subtitle(fallback: "Letzte 7 Tage"),
+            subtitle: progress.subtitle(fallback: "Letzte 7 Tage") { GravityFormat.volume($0) },
             subtitleColor: GravityColor.textSecondary,
             accent: GravityColor.Data.strength,
             change: progress.trend
@@ -97,7 +97,12 @@ struct OneRepMaxTile: DashboardTile {
 
     func makeView(_ data: DashboardData) -> AnyView {
         guard let exercise = topExercise(data) else {
-            return AnyView(GravityTile(title: title, value: "–", subtitle: "Noch keine Kraftübung", accent: GravityColor.strength))
+            return AnyView(PendingTile(
+                title: "Geschätztes 1RM",
+                headline: "Nach dem 1. Training",
+                detail: "mit Gewicht und Wiederholungen",
+                progress: 0
+            ))
         }
         let series = ExerciseHistory(exercise: exercise).oneRepMaxSeries.map(\.value)
         let best = series.dropLast().max()
@@ -139,15 +144,22 @@ struct SessionScoreTile: DashboardTile {
         let scores = data.analytics.digests.suffix(8).compactMap {
             data.analytics.sessionScore(for: $0.id, weeklyTarget: data.weeklyTarget).map { Double($0) }
         }
+        guard let last = scores.last else {
+            return AnyView(PendingTile(title: title, headline: "Nach dem 1. Training", detail: "0 bis 100 je Training", progress: 0))
+        }
         // Skala und Bezug stehen direkt dabei; die Bewertung in Worten zeigt die Trainingsseite mit Erklärung.
+        // Mit nur einem Training zeigt ein Balken den Wert auf der Skala, damit die Kachel nicht leer ist (Variante 3B).
         return AnyView(GravityTile(
             title: title,
-            value: scores.last.map { "\(Int($0)) / 100" } ?? "–",
-            subtitle: scores.isEmpty ? "Noch kein Training" : "Letztes Training",
+            value: "\(Int(last)) / 100",
+            subtitle: "Letztes Training",
             accent: GravityColor.Data.strength
         ) {
             if scores.count < 2 {
-                TileChartHint("Volumen, Plan, Rekorde, Regelmäßigkeit")
+                VStack {
+                    Spacer()
+                    MiniProgressBar(fraction: last / 100, color: GravityColor.Data.strength)
+                }
             } else {
                 MiniBarChart(values: scores, color: GravityColor.Data.strength)
             }
@@ -223,7 +235,6 @@ struct StreakTile: DashboardTile {
 
     func makeView(_ data: DashboardData) -> AnyView {
         let streak = data.streaks
-        let calendar = data.analytics.calendar
         let weeks = data.analytics.weeklyValues(weeks: 8, now: data.now) { Double(PeriodStats($0, calendar: calendar).trainingDays) }
         return AnyView(GravityTile(
             title: title,
@@ -250,10 +261,13 @@ struct TrainingTimeTile: DashboardTile {
     func makeView(_ data: DashboardData) -> AnyView {
         let month = data.analytics.stats(in: data.analytics.month(containing: data.now))
         let durations = data.analytics.digests.suffix(10).map { $0.duration / 60 }
+        guard month.workouts > 0 else {
+            return AnyView(PendingTile(title: title, headline: "Diesen Monat noch keins", detail: "Ø Dauer je Training", progress: 0))
+        }
         return AnyView(GravityTile(
             title: title,
-            value: month.workouts > 0 ? GravityFormat.duration(month.averageDuration) : "–",
-            subtitle: month.workouts > 0 ? "Ø je Training im Monat" : "Diesen Monat noch keins",
+            value: GravityFormat.duration(month.averageDuration),
+            subtitle: "Ø je Training im Monat",
             accent: GravityColor.cardio
         ) {
             MiniBarChart(values: durations, color: GravityColor.cardio)
@@ -275,24 +289,30 @@ struct ComparisonTile: DashboardTile {
     func makeView(_ data: DashboardData) -> AnyView {
         let period = ComparisonPeriod.month
         let comparison = period.comparison(in: data.analytics, now: data.now)
-        let change = comparison.volumeChange
+        guard let change = comparison.volumeChange else {
+            return AnyView(pending(comparison, data: data))
+        }
         return AnyView(GravityTile(
             title: title,
-            value: change.map(DashboardFormat.percentChange) ?? "–",
-            subtitle: change == nil ? emptySubtitle(comparison, data: data) : "Volumen zum Vormonat",
-            subtitleColor: change.map(DashboardFormat.changeColor),
+            value: DashboardFormat.percentChange(change),
+            subtitle: "Volumen zum Vormonat",
+            subtitleColor: DashboardFormat.changeColor(change),
             accent: GravityColor.strength
         ) {
             MiniBarChart(values: [comparison.previous.volume, comparison.current.volume], color: GravityColor.strength)
         })
     }
 
-    /// Warum es noch keinen Vergleich gibt: ohne Volumen im Vormonat ab dem nächsten Monat.
-    private func emptySubtitle(_ comparison: Comparison, data: DashboardData) -> String {
-        guard comparison.current.volume > 0 else { return String(localized: "Noch kein Volumen") }
-        let next = data.analytics.calendar.date(byAdding: .month, value: 1, to: data.now) ?? data.now
-        let name = next.formatted(.dateTime.month(.wide).locale(GravityFormat.locale))
-        return String(localized: "Vergleich ab \(name)")
+    /// Warum es noch keinen Vergleich gibt (Variante 5C): ohne Volumen im Vormonat ab dem nächsten Monat,
+    /// der Balken zeigt, wie weit der laufende Monat schon ist.
+    private func pending(_ comparison: Comparison, data: DashboardData) -> PendingTile {
+        guard comparison.current.volume > 0 else {
+            return PendingTile(title: title, headline: "Nach dem 1. Training", detail: "Monat gegen Vormonat", progress: 0)
+        }
+        let month = data.analytics.month(containing: data.now)
+        let elapsed = data.now.timeIntervalSince(month.start) / max(month.duration, 1)
+        let name = month.end.formatted(.dateTime.day().month(.wide).locale(GravityFormat.locale))
+        return PendingTile(title: title, headline: String(localized: "Ab \(name)"), detail: "Monat gegen Vormonat", progress: elapsed)
     }
 }
 

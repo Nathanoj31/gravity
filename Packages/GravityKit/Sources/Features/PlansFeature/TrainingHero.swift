@@ -17,6 +17,9 @@ enum NextWorkout {
 /// Es zählen dieselben Trainings wie in Kalender, Serie und Home (`countsAsTraining`): Gym-Trainings mit mindestens einem Satz.
 struct TrainingWeek {
     let days: [DayPillStrip.Day]
+    /// Erster Tag ab heute ohne Training und ohne Ruhetag: Dort sitzt in der Wochenliste der Start-Knopf.
+    /// `nil`, wenn die Woche schon voll ist.
+    let focusDate: Date?
 
     /// - Parameters:
     ///   - upcoming: Name des nächsten fälligen Plan-Tags; steht blass unter dem ersten offenen Tag ab heute.
@@ -42,6 +45,7 @@ struct TrainingWeek {
         let firstOpen = (0..<7).lazy
             .compactMap { calendar.date(byAdding: .day, value: $0, to: start) }
             .first { $0 >= today && counts[$0] == nil && !restDays.contains($0, calendar: calendar) }
+        focusDate = firstOpen
         days = (0..<7).map { offset in
             let date = calendar.date(byAdding: .day, value: offset, to: start) ?? start
             let done = byDay[date]?.first
@@ -89,14 +93,17 @@ struct TrainingWeek {
     }
 }
 
-/// Große Karte „Als Nächstes“: nächster Plan-Tag mit Übungen und Start-Knopf,
-/// sonst laufendes oder freies Training (PL-02, WO-01).
-struct NextWorkoutCard: View {
+/// Training-Tab oben (Design-Review 15.12.2026, Variante 7C): die Woche als Liste Mo bis So statt Tages-Pillen
+/// und eigener Karte. Erledigte Tage mit Haken, Ruhetage grau, geplante Tage mit ihrem Plan-Tag. Der erste offene
+/// Tag ab heute trägt den nächsten Plan-Tag als Auswahl („Pull ⌄“) und den Start-Knopf; ist die Woche voll,
+/// steht er in einer Zeile „Als Nächstes“ darunter. So zeigt der Tab, was Home nicht zeigt: die ganze Woche.
+struct WeekPlanCard: View {
     let next: NextWorkout
+    let week: TrainingWeek
     let canStart: Bool
-    /// Stand der Woche, z. B. „1 Trainingstag diese Woche“; steht als Fußzeile in der Karte statt lose unter den Pillen.
-    let weekSummary: String
     let onAction: @MainActor (TrainingAction) -> Void
+    /// Antippen eines leeren Tages: Ruhetag planen.
+    let onSelectDay: @MainActor (DayPillStrip.Day) -> Void
     var now: Date = .now
     /// Selbst gewählter Plan-Tag (Variante A, 15.12.2026): „Pull ⌄“ öffnet die Auswahl, z. B. nochmal Push.
     @State private var chosenDayID: UUID?
@@ -107,34 +114,150 @@ struct NextWorkoutCard: View {
         return next
     }
 
+    /// Tag mit dem Start-Knopf: läuft ein Training, heute; bei festen Wochentagen der geplante Tag;
+    /// sonst der erste offene Tag. `nil`, wenn der Tag nicht mehr in dieser Woche liegt.
+    private var focusDate: Date? {
+        switch next {
+        case .running:
+            return week.days.first(where: \.isToday)?.id
+        case .planDay(let upNext):
+            guard let date = upNext.date else { return week.focusDate }
+            // Schon trainiert (z. B. heute Push erledigt): Start in den nächsten offenen Tag.
+            guard let day = week.days.first(where: { Calendar.current.isDate($0.id, inSameDayAs: date) }) else { return nil }
+            return day.workouts > 0 ? week.focusDate : day.id
+        case .free:
+            return week.focusDate
+        }
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: GravitySpacing.small) {
-            Text(caption)
-                .font(.gravity(.subheadline, weight: .semibold))
-                .foregroundStyle(GravityColor.textSecondary)
-                .lineLimit(1)
-            titleView
-            Text(detail)
-                .font(.gravity(.subheadline))
-                .foregroundStyle(GravityColor.textSecondary)
-                .lineLimit(2)
-                .fixedSize(horizontal: false, vertical: true)
+        VStack(alignment: .leading, spacing: 0) {
+            header
+            ForEach(week.days) { day in
+                Rectangle()
+                    .fill(GravityColor.hairline)
+                    .frame(height: 1)
+                if day.id == focusDate {
+                    focusRow(weekday: day.weekday, isToday: day.isToday)
+                } else {
+                    dayRow(day)
+                }
+            }
+            if focusDate == nil {
+                Rectangle()
+                    .fill(GravityColor.hairline)
+                    .frame(height: 1)
+                focusRow(weekday: nil, isToday: false)
+            }
             if showsGymBag {
                 GymBagChecklist(planDayID: planDayID)
+                    .padding(.top, GravitySpacing.small)
             }
-            PrimaryActionButton(buttonTitle, systemImage: "play.fill", action: start)
-                .disabled(!isStartable)
-                .padding(.top, GravitySpacing.xxSmall)
             secondaryActions
-            weekFooter
+                .padding(.top, GravitySpacing.small)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(GravitySpacing.medium)
         .panelSurface()
     }
 
+    private var header: some View {
+        HStack(alignment: .firstTextBaseline) {
+            SectionTitle(String(localized: "Diese Woche"))
+            Spacer(minLength: GravitySpacing.small)
+            Text(week.summary)
+                .font(.gravity(.caption))
+                .foregroundStyle(GravityColor.textTertiary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+        }
+        .padding(.bottom, GravitySpacing.small)
+    }
+
+    /// Erledigter, freier oder geplanter Tag. Leere Tage lassen sich antippen, um einen Ruhetag zu planen.
+    @ViewBuilder
+    private func dayRow(_ day: DayPillStrip.Day) -> some View {
+        let row = HStack(spacing: GravitySpacing.small) {
+            weekdayText(day.weekday, isToday: day.isToday)
+            Text(dayTitle(day))
+                .font(.gravity(.subheadline, weight: day.isToday ? .semibold : .regular))
+                .foregroundStyle(dayColor(day))
+                .lineLimit(1)
+            Spacer(minLength: GravitySpacing.small)
+            if day.workouts > 0 || day.hasHomeActivity {
+                Image(systemName: "checkmark")
+                    .font(.gravity(.footnote, weight: .bold))
+                    .foregroundStyle(GravityColor.Status.success)
+                    .accessibilityLabel(Text("Erledigt"))
+            }
+        }
+        .padding(.vertical, GravitySpacing.small)
+        .contentShape(.rect)
+        if day.workouts == 0, !day.hasHomeActivity {
+            Button { onSelectDay(day) } label: { row }
+                .buttonStyle(.plain)
+                .accessibilityHint("Ruhetag planen; geplante Ruhetage brechen die Serie nicht")
+        } else {
+            row
+        }
+    }
+
+    /// Zeile mit dem nächsten Training: Plan-Tag als Auswahl, darunter der Umfang, rechts der Start-Knopf.
+    private func focusRow(weekday: String?, isToday: Bool) -> some View {
+        HStack(alignment: .center, spacing: GravitySpacing.small) {
+            weekdayText(weekday ?? "", isToday: true)
+            VStack(alignment: .leading, spacing: 2) {
+                if weekday == nil || isChosen {
+                    Text(caption)
+                        .font(.gravity(.caption, weight: .semibold))
+                        .foregroundStyle(GravityColor.textSecondary)
+                        .lineLimit(1)
+                }
+                titleView
+                Text(detail)
+                    .font(.gravity(.footnote))
+                    .foregroundStyle(GravityColor.textSecondary)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: GravitySpacing.small)
+            Button(buttonTitle, action: start)
+                .font(.gravity(.subheadline, weight: .bold))
+                .foregroundStyle(GravityColor.textPrimary)
+                .padding(.horizontal, GravitySpacing.medium)
+                .frame(minHeight: 38)
+                .background(GravityColor.Action.primary, in: .capsule)
+                .contentShape(.capsule)
+                .buttonStyle(.plain)
+                .disabled(!isStartable)
+                .opacity(isStartable ? 1 : 0.4)
+                .accessibilityLabel(Text(accessibilityStartTitle))
+        }
+        .padding(.vertical, GravitySpacing.small)
+    }
+
+    private func weekdayText(_ weekday: String, isToday: Bool) -> some View {
+        Text(weekday)
+            .font(.gravity(.footnote, weight: isToday ? .bold : .regular))
+            .foregroundStyle(isToday ? GravityColor.textPrimary : GravityColor.textSecondary)
+            .frame(width: 28, alignment: .leading)
+    }
+
+    private func dayTitle(_ day: DayPillStrip.Day) -> String {
+        if day.workouts > 1 { return String(localized: "\(day.label ?? String(localized: "Gym")) + \(day.workouts - 1)") }
+        if day.workouts == 1 { return day.label ?? String(localized: "Gym") }
+        if day.hasHomeActivity { return String(localized: "Zuhause") }
+        if day.isRestDay { return String(localized: "Ruhetag") }
+        return day.label ?? "–"
+    }
+
+    private func dayColor(_ day: DayPillStrip.Day) -> Color {
+        if day.workouts > 0 || day.hasHomeActivity { return GravityColor.textPrimary }
+        if day.label != nil, !day.isRestDay { return GravityColor.textSecondary }
+        return GravityColor.textTertiary
+    }
+
     @ViewBuilder private var titleView: some View {
-        let font = Font.gravity(.title, weight: .bold)
+        let font = Font.gravity(.headline, weight: .bold)
         if case .planDay(let upNext) = shown {
             TitleMenu(title, font: font, options: dayOptions(upNext)) { id in
                 withAnimation(.snappy) { chosenDayID = id == suggestedDayID ? nil : id }
@@ -159,21 +282,6 @@ struct NextWorkoutCard: View {
         return nil
     }
 
-    /// Fußzeile mit dem Wochenstand, durch eine feine Linie von den Knöpfen getrennt.
-    private var weekFooter: some View {
-        VStack(alignment: .leading, spacing: GravitySpacing.small) {
-            Rectangle()
-                .fill(GravityColor.hairline)
-                .frame(height: 1)
-            Label(weekSummary, systemImage: "calendar")
-                .font(.gravity(.footnote))
-                .foregroundStyle(GravityColor.textSecondary)
-                .lineLimit(2)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .padding(.top, GravitySpacing.xxSmall)
-    }
-
     /// Weitere Wege zu einem Training, bewusst leiser als der Start-Knopf und ohne Scrollen.
     @ViewBuilder
     private var secondaryActions: some View {
@@ -188,6 +296,11 @@ struct NextWorkoutCard: View {
                 SecondaryActionButton("Nachtragen") { onAction(.addPastWorkout) }
             }
         }
+    }
+
+    private var isChosen: Bool {
+        if case .planDay(let upNext) = shown { return upNext.isChosen }
+        return false
     }
 
     /// Die Gym-Tasche gilt vor dem Training, nicht während es läuft.
@@ -242,7 +355,13 @@ struct NextWorkoutCard: View {
         }
     }
 
+    /// Kurz, weil der Knopf in der Zeile steht; VoiceOver hört den ganzen Titel.
     private var buttonTitle: String {
+        if case .running = shown { return String(localized: "Fortsetzen") }
+        return String(localized: "Starten")
+    }
+
+    private var accessibilityStartTitle: String {
         switch shown {
         case .running: String(localized: "Fortsetzen")
         case .planDay(let upNext): String(localized: "\(upNext.day.name) starten")

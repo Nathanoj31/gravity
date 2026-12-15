@@ -40,9 +40,17 @@ struct WeekProgress {
         )
     }
 
-    /// Unterzeile: erklärt die graue Linie; ohne Vergleich der Zeitraum.
-    func subtitle(fallback: String) -> String {
-        change == nil ? fallback : String(localized: "Grau = 7 Tage davor")
+    /// Wert der 7 Tage davor bis zum selben Tag, also das Ende der grauen Linie; `nil` ohne Vergleich.
+    var previousTotal: Double? {
+        guard change != nil else { return nil }
+        return previous[current.count - 1]
+    }
+
+    /// Unterzeile (Design-Review 15.12.2026, Variante 4C): der echte Vorwert („davor 530 kg“) erklärt die graue Linie
+    /// und gibt eine Zahl; ohne Vergleich der Zeitraum.
+    func subtitle(fallback: String, format: (Double) -> String) -> String {
+        guard let previousTotal else { return fallback }
+        return String(localized: "davor \(format(previousTotal))")
     }
 
     @ViewBuilder
@@ -75,7 +83,7 @@ struct TotalSetsTile: DashboardTile {
         return AnyView(GravityTile(
             title: title,
             value: GravityFormat.count(Int(progress.total), "Satz", "Sätze"),
-            subtitle: progress.subtitle(fallback: "Letzte 7 Tage"),
+            subtitle: progress.subtitle(fallback: "Letzte 7 Tage") { GravityFormat.count(Int($0), "Satz", "Sätze") },
             subtitleColor: GravityColor.textSecondary,
             accent: GravityColor.Data.strength,
             change: progress.trend
@@ -132,17 +140,33 @@ struct SplitBalanceTile: DashboardTile {
             (.pull, GravityColor.Data.cardio),
             (.legs, GravityColor.Data.body),
         ]
-        let value = balance.pushPullRatio.map { "\(GravityFormat.number($0, maxFractionDigits: 1)) : 1" } ?? "–"
+        guard let ratio = balance.pushPullRatio else {
+            return AnyView(pending(balance))
+        }
         return AnyView(GravityTile(
             title: title,
-            value: value,
-            subtitle: balance.total > 0 ? "Push zu Pull · 4 Wochen" : "Noch keine Sätze",
+            value: "\(GravityFormat.number(ratio, maxFractionDigits: 1)) : 1",
+            subtitle: "Push zu Pull · 4 Wochen",
             accent: GravityColor.Data.strength
         ) {
             MiniShareBars(patterns.map { pattern, color in
                 MiniShareBars.Share(title: pattern.title, fraction: balance.share(of: pattern), color: color)
             })
         })
+    }
+
+    /// Ohne Verhältnis (Variante 5C): sagt, welche Seite noch fehlt.
+    private func pending(_ balance: SplitBalance) -> PendingTile {
+        guard balance.total > 0 else {
+            return PendingTile(title: title, headline: "Nach dem 1. Training", detail: "Push, Pull und Beine im Vergleich", progress: 0)
+        }
+        let missing = balance.share(of: .pull) == 0 ? MovementPattern.pull : MovementPattern.push
+        return PendingTile(
+            title: title,
+            headline: String(localized: "Noch kein \(missing.title)"),
+            detail: "dann siehst du Push zu Pull",
+            progress: 0.5
+        )
     }
 }
 
@@ -166,7 +190,7 @@ struct ActiveDurationTile: DashboardTile {
         return AnyView(GravityTile(
             title: title,
             value: progress.total > 0 ? GravityFormat.duration(progress.total) : "–",
-            subtitle: progress.subtitle(fallback: "Letzte 7 Tage"),
+            subtitle: progress.subtitle(fallback: "Letzte 7 Tage") { GravityFormat.duration($0) },
             subtitleColor: GravityColor.textSecondary,
             accent: GravityColor.Data.cardio,
             change: progress.trend
