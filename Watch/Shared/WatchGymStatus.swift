@@ -74,8 +74,8 @@ struct WatchGymStatus: Equatable, Sendable {
             let slots = occupancy?.slots(on: day) ?? []
             bars = slots.map { Bar(hour: $0.hour, percentage: $0.percentage, phase: .typical) }
             let peak = slots.max { $0.percentage < $1.percentage }
-            let label = next?.isToday == true ? String(localized: "heute") : String(localized: "morgen")
-            footnote = peak.map { String(localized: "Ø \(label) · voll ab ca. \($0.hour) Uhr") }
+            let label = next?.dayText ?? String(localized: "morgen")
+            footnote = peak.map { String(localized: "Ø \(label) · am vollsten ca. \($0.hour) Uhr") }
         }
     }
 
@@ -85,7 +85,7 @@ struct WatchGymStatus: Equatable, Sendable {
         now: Date,
         minute: Int,
         calendar: Calendar
-    ) -> (text: String, day: Date, isToday: Bool)? {
+    ) -> (text: String, day: Date, dayText: String)? {
         guard let gym else { return nil }
         for hours in gym.hours where !hours.isClosed {
             let isToday = calendar.isDate(hours.day, inSameDayAs: now)
@@ -101,7 +101,7 @@ struct WatchGymStatus: Equatable, Sendable {
             }
             var text = String(localized: "Öffnet \(dayText) \(hours.opensText)")
             if hours.isSpecial { text += String(localized: " · nur bis \(hours.closesText)") }
-            return (text, hours.day, isToday)
+            return (text, hours.day, dayText)
         }
         return nil
     }

@@ -90,7 +90,8 @@ public final class WatchConnector: NSObject {
 
     // MARK: Watch → iPhone
 
-    /// Schickt einen Befehl. Ist das iPhone gerade nicht erreichbar, wird er nachgereicht (außer Puls).
+    /// Schickt einen Befehl. Ist das iPhone gerade nicht erreichbar, wird er nachgereicht.
+    /// Puls und Trainingsstart nicht: Später nachgereicht wären sie falsch (alter Puls, Start Stunden nach dem Tipp).
     public func send(_ command: WatchCommand) {
         guard WCSession.isSupported() else { return }
         let session = WCSession.default
@@ -99,10 +100,10 @@ public final class WatchConnector: NSObject {
         if session.isReachable {
             session.sendMessage(message, replyHandler: nil) { _ in
                 // Fehlgeschlagen: als Warteschlangen-Eintrag nachreichen, damit kein Haken verloren geht.
-                if case .heartRate = command { return }
+                guard !Self.isOnlyUsefulNow(command) else { return }
                 WCSession.default.transferUserInfo(WatchLinkCoding.message(for: command))
             }
-        } else if case .heartRate = command {
+        } else if Self.isOnlyUsefulNow(command) {
             return
         } else {
             session.transferUserInfo(message)
@@ -110,6 +111,13 @@ public final class WatchConnector: NSObject {
     }
 
     // MARK: Intern
+
+    nonisolated private static func isOnlyUsefulNow(_ command: WatchCommand) -> Bool {
+        switch command {
+        case .heartRate, .startPlanDay: true
+        default: false
+        }
+    }
 
     private func canReachCounterpart(_ session: WCSession) -> Bool {
         #if os(iOS)

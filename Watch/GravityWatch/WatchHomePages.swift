@@ -333,6 +333,8 @@ struct WatchWeekPage: View {
 struct WatchGymPage: View {
     let gym: WatchDashboard.Gym?
     @State private var occupancy: GymWeekOccupancy?
+    /// Studio, zu dem `occupancy` gehört: Nach einem Wechsel keine Balken des alten zeigen.
+    @State private var occupancyClubID: String?
 
     var body: some View {
         Group {
@@ -351,7 +353,13 @@ struct WatchGymPage: View {
         .navigationBarTitleDisplayMode(.inline)
         .task(id: gym?.clubID) {
             guard let gym, gym.showsOccupancy else { return }
-            occupancy = await WatchOccupancyLoader.load(clubID: gym.clubID) ?? occupancy
+            let loaded = await WatchOccupancyLoader.load(clubID: gym.clubID)
+            if let loaded {
+                occupancy = loaded
+            } else if occupancyClubID != gym.clubID {
+                occupancy = nil
+            }
+            occupancyClubID = gym.clubID
         }
     }
 }
@@ -606,7 +614,7 @@ enum WatchDates {
 
     /// „6,2 t“ ab einer Tonne, sonst „850 kg“.
     static func volume(_ kilograms: Double) -> String {
-        if kilograms >= 1_000 {
+        if kilograms.rounded() >= 1_000 {
             return (kilograms / 1_000).formatted(.number.precision(.fractionLength(1))) + " t"
         }
         return kilograms.formatted(.number.precision(.fractionLength(0))) + " kg"

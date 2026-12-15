@@ -13,7 +13,9 @@ private extension WatchWidgetEntry {
     var dayLine: String? {
         guard let today else { return nil }
         if today.isRestDay(at: date) {
-            let weekday = today.scheduledDate.map { $0.formatted(.dateTime.weekday(.abbreviated)) } ?? ""
+            guard let weekday = today.scheduledDate?.formatted(.dateTime.weekday(.abbreviated)) else {
+                return String(localized: "Ruhetag · \(today.day.name)")
+            }
             return String(localized: "Ruhetag · \(weekday) \(today.day.name)")
         }
         return today.day.name
