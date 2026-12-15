@@ -87,18 +87,7 @@ public struct LiveWorkoutView: View {
                     }
                 }
         }
-        .overlay(alignment: .top) {
-            if isHeaderHidden {
-                CompactWorkoutBar(editor: editor, music: music)
-                    // Auf der kleinen Leiste nach unten wischen minimiert wie der Pfeil oben rechts.
-                    .simultaneousGesture(
-                        DragGesture(minimumDistance: 20).onEnded { value in
-                            if PullToMinimize.isSwipeDown(value.translation) { minimize() }
-                        }
-                    )
-                    .transition(.move(edge: .top).combined(with: .opacity))
-            }
-        }
+        .overlay(alignment: .top) { compactBar(editor) }
         .animation(.snappy(duration: 0.25), value: isHeaderHidden)
         .overlay(alignment: .bottom) {
             UndoBar(editor: editor)
@@ -132,6 +121,21 @@ public struct LiveWorkoutView: View {
                 isConfirmingFinish = false
                 discard()
             }
+        }
+    }
+
+    /// Kleine Leiste mit Zeit und Musik, sobald der große Kopf weggescrollt ist.
+    @ViewBuilder
+    private func compactBar(_ editor: WorkoutEditor) -> some View {
+        if isHeaderHidden {
+            CompactWorkoutBar(editor: editor, music: music)
+                // Auf der kleinen Leiste nach unten wischen minimiert wie der Pfeil oben rechts.
+                .simultaneousGesture(
+                    DragGesture(minimumDistance: 20).onEnded { value in
+                        if PullToMinimize.isSwipeDown(value.translation) { minimize() }
+                    }
+                )
+                .transition(.move(edge: .top).combined(with: .opacity))
         }
     }
 

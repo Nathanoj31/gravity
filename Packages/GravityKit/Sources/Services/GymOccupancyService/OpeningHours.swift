@@ -104,8 +104,9 @@ public struct GymOpeningHours: Codable, Hashable, Sendable {
         var groups: [(days: [GymWeekday], hours: DayHours)] = []
         for weekday in GymWeekday.allCases {
             guard let hours = regularHours(on: weekday) else { continue }
-            if let last = groups.last, last.hours == hours,
-               let previous = last.days.last, GymWeekday.allCases.firstIndex(of: previous).map({ $0 + 1 }) == GymWeekday.allCases.firstIndex(of: weekday) {
+            let all = GymWeekday.allCases
+            if let last = groups.last, last.hours == hours, let previous = last.days.last,
+               all.firstIndex(of: previous).map({ $0 + 1 }) == all.firstIndex(of: weekday) {
                 groups[groups.count - 1].days.append(weekday)
             } else {
                 groups.append(([weekday], hours))

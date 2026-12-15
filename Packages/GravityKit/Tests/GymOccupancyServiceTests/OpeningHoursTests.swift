@@ -5,7 +5,8 @@ import Testing
 /// Ausschnitt der echten Clubseite (Fitness First Ettlingen, 15.12.2026), gekürzt.
 private func entry(_ label: String, _ value: String) -> String {
     """
-    <article >  <div class="coh-container" > <div class="coh-row coh-row-xs coh-row-visible-xs" data-coh-row-match-heights="{&quot;xs&quot;:{&quot;target&quot;:&quot;none&quot;}}">
+    <article >  <div class="coh-container" > <div class="coh-row coh-row-xs coh-row-visible-xs"
+    data-coh-row-match-heights="{&quot;xs&quot;:{&quot;target&quot;:&quot;none&quot;}}">
     <div class="coh-row-inner date-item ff-coh-row-inner"> <div class="coh-column coh-col-xs coh-col-xs-push-0">
     <p class="coh-paragraph">\(label)</p> </div> <div class="coh-column coh-ce-3e97b0a8 coh-col-xs">
     <p class="coh-paragraph">\(value)</p> </div> </div> </div> </div> </article>
@@ -92,11 +93,11 @@ struct OpeningHoursServiceTests {
     @Test func loadsAndCaches() async {
         let store = defaults()
         let counter = Counter()
-        let service = FitnessFirstOpeningHoursService(slug: { "ettlingen" }, defaults: store) { request in
+        let service = FitnessFirstOpeningHoursService(slug: { "ettlingen" }, defaults: store, loader: { request in
             await counter.increment()
             #expect(request.url?.absoluteString == "https://www.fitnessfirst.de/clubs/ettlingen")
             return (Data(sampleHTML.utf8), URLResponse())
-        }
+        })
         let first = await service.openingHours(forceRefresh: false)
         let second = await service.openingHours(forceRefresh: false)
         #expect(first?.special.count == 6)
@@ -107,17 +108,17 @@ struct OpeningHoursServiceTests {
 
     @Test func failureKeepsOldValue() async {
         let store = defaults()
-        let good = FitnessFirstOpeningHoursService(slug: { "ettlingen" }, defaults: store) { _ in
+        let good = FitnessFirstOpeningHoursService(slug: { "ettlingen" }, defaults: store, loader: { _ in
             (Data(sampleHTML.utf8), URLResponse())
-        }
+        })
         let saved = await good.openingHours(forceRefresh: false)
-        let broken = FitnessFirstOpeningHoursService(slug: { "ettlingen" }, defaults: store) { _ in
+        let broken = FitnessFirstOpeningHoursService(slug: { "ettlingen" }, defaults: store, loader: { _ in
             (Data("<html>neu</html>".utf8), URLResponse())
-        }
+        })
         #expect(await broken.openingHours(forceRefresh: true) == saved)
-        let offline = FitnessFirstOpeningHoursService(slug: { "ettlingen" }, defaults: defaults()) { _ in
+        let offline = FitnessFirstOpeningHoursService(slug: { "ettlingen" }, defaults: defaults(), loader: { _ in
             throw URLError(.notConnectedToInternet)
-        }
+        })
         #expect(await offline.openingHours(forceRefresh: false) == nil)
     }
 }

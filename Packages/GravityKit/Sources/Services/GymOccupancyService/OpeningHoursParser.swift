@@ -21,8 +21,9 @@ public struct OpeningHoursParser: Sendable {
         }
         var special: [SpecialHours] = []
         for (label, value) in pairs(in: block(Self.holidaysBlockID, in: html)) {
-            guard let hours = Self.hours(from: value), let date = Self.date(in: label) else { continue }
-            special.append(SpecialHours(year: date.year, month: date.month, day: date.day, hours: hours))
+            guard let hours = Self.hours(from: value), let date = Self.date(in: label),
+                  let year = date.year, let month = date.month, let day = date.day else { continue }
+            special.append(SpecialHours(year: year, month: month, day: day, hours: hours))
         }
         guard !weekly.isEmpty || !special.isEmpty else { throw GymOccupancyError.unexpectedFormat }
         return GymOpeningHours(fetchedAt: fetchedAt, weekly: weekly, special: special)
@@ -95,9 +96,9 @@ public struct OpeningHoursParser: Sendable {
             .sorted { $0.0 < $1.0 }
             .map(\.1)
         guard found.count == 2, lower.contains("-") || lower.contains("–") || lower.contains(" bis "),
-              let from = GymWeekday.allCases.firstIndex(of: found[0]),
-              let to = GymWeekday.allCases.firstIndex(of: found[1]), from < to else { return found }
-        return Array(GymWeekday.allCases[from...to])
+              let first = GymWeekday.allCases.firstIndex(of: found[0]),
+              let last = GymWeekday.allCases.firstIndex(of: found[1]), first < last else { return found }
+        return Array(GymWeekday.allCases[first...last])
     }
 
     private static let timeRange = try? NSRegularExpression(pattern: #"(\d{1,2})[:.](\d{2})\s*(?:-|–|bis)\s*(\d{1,2})[:.](\d{2})"#)
@@ -113,12 +114,12 @@ public struct OpeningHoursParser: Sendable {
         return DayHours(opens: parts[0] * 60 + parts[1], closes: parts[2] * 60 + parts[3])
     }
 
-    /// „Donnerstag, 24.12.2026“ → (2026, 12, 24).
-    static func date(in text: String) -> (year: Int, month: Int, day: Int)? {
+    /// „Donnerstag, 24.12.2026“ → Jahr 2026, Monat 12, Tag 24.
+    static func date(in text: String) -> DateComponents? {
         guard let dateFormat,
               let match = dateFormat.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) else { return nil }
         let parts = (1...3).compactMap { Range(match.range(at: $0), in: text).flatMap { Int(text[$0]) } }
         guard parts.count == 3, (1...31).contains(parts[0]), (1...12).contains(parts[1]) else { return nil }
-        return (parts[2], parts[1], parts[0])
+        return DateComponents(year: parts[2], month: parts[1], day: parts[0])
     }
 }
