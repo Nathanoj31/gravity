@@ -16,20 +16,21 @@ public actor FitnessFirstOpeningHoursService: GymOpeningHoursProviding {
 
     private let slug: @Sendable () -> String
     private let loader: Loader
-    private let defaults: UserDefaults
+    /// `UserDefaults` ist nicht `Sendable`: darum nur der Name der Suite (`nil` = Standard).
+    private let suiteName: String?
     private let maxAge: TimeInterval
     private let now: @Sendable () -> Date
     private let parser = OpeningHoursParser()
 
     public init(
         slug: @escaping @Sendable () -> String = { FitnessFirstOpeningHoursService.storedSlug },
-        defaults: UserDefaults = .standard,
+        suiteName: String? = nil,
         maxAge: TimeInterval = 12 * 60 * 60,
         now: @escaping @Sendable () -> Date = { .now },
         loader: @escaping Loader = { try await URLSession.shared.data(for: $0) }
     ) {
         self.slug = slug
-        self.defaults = defaults
+        self.suiteName = suiteName
         self.maxAge = maxAge
         self.now = now
         self.loader = loader
@@ -63,6 +64,10 @@ public actor FitnessFirstOpeningHoursService: GymOpeningHoursProviding {
             defaults.set(data, forKey: Self.cacheKey)
         }
         return fresh
+    }
+
+    private var defaults: UserDefaults {
+        suiteName.flatMap(UserDefaults.init(suiteName:)) ?? .standard
     }
 
     private func cache(for slug: String) -> Cache? {

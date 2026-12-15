@@ -85,15 +85,14 @@ struct OpeningHoursParserTests {
 }
 
 struct OpeningHoursServiceTests {
-    private func defaults() -> UserDefaults {
-        let name = "opening-hours-\(UUID().uuidString)"
-        return UserDefaults(suiteName: name) ?? .standard
+    private func defaults() -> String {
+        "opening-hours-\(UUID().uuidString)"
     }
 
     @Test func loadsAndCaches() async {
         let store = defaults()
         let counter = Counter()
-        let service = FitnessFirstOpeningHoursService(slug: { "ettlingen" }, defaults: store, loader: { request in
+        let service = FitnessFirstOpeningHoursService(slug: { "ettlingen" }, suiteName: store, loader: { request in
             await counter.increment()
             #expect(request.url?.absoluteString == "https://www.fitnessfirst.de/clubs/ettlingen")
             return (Data(sampleHTML.utf8), URLResponse())
@@ -108,15 +107,15 @@ struct OpeningHoursServiceTests {
 
     @Test func failureKeepsOldValue() async {
         let store = defaults()
-        let good = FitnessFirstOpeningHoursService(slug: { "ettlingen" }, defaults: store, loader: { _ in
+        let good = FitnessFirstOpeningHoursService(slug: { "ettlingen" }, suiteName: store, loader: { _ in
             (Data(sampleHTML.utf8), URLResponse())
         })
         let saved = await good.openingHours(forceRefresh: false)
-        let broken = FitnessFirstOpeningHoursService(slug: { "ettlingen" }, defaults: store, loader: { _ in
+        let broken = FitnessFirstOpeningHoursService(slug: { "ettlingen" }, suiteName: store, loader: { _ in
             (Data("<html>neu</html>".utf8), URLResponse())
         })
         #expect(await broken.openingHours(forceRefresh: true) == saved)
-        let offline = FitnessFirstOpeningHoursService(slug: { "ettlingen" }, defaults: defaults(), loader: { _ in
+        let offline = FitnessFirstOpeningHoursService(slug: { "ettlingen" }, suiteName: defaults(), loader: { _ in
             throw URLError(.notConnectedToInternet)
         })
         #expect(await offline.openingHours(forceRefresh: false) == nil)
