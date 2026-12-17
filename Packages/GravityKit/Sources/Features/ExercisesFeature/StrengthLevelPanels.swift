@@ -40,12 +40,26 @@ struct StrengthLevelPanel: View {
         guard let next = rating.nextLevel, let missing = rating.toNextLevel else {
             return String(localized: "Höchste Stufe erreicht.")
         }
-        let amount = GravityFormat.weight(max(missing, 0.5).rounded(.up))
-        return String(localized: "Noch +\(amount) beim geschätzten 1RM bis „\(next.displayName)“.")
+        // Körpergewichtsübungen: in Wiederholungen statt kg, weil sie meist ohne Zusatz trainiert werden.
+        if let reps = report.repsForNextLevel {
+            let name = next.displayName
+            let amount = Self.amount(missing)
+            if let best = report.bestBodyweightReps, best > 0 {
+                return String(localized: "\(reps) saubere Wdh. ohne Zusatz bis „\(name)“ (dein Bestwert: \(best)) – oder +\(amount) beim 1RM.")
+            }
+            return String(localized: "\(reps) saubere Wdh. ohne Zusatz bis „\(name)“ – oder +\(amount) beim geschätzten 1RM.")
+        }
+        return String(localized: "Noch +\(Self.amount(missing)) beim geschätzten 1RM bis „\(next.displayName)“.")
+    }
+
+    private static func amount(_ missing: Double) -> String {
+        GravityFormat.weight(max(missing, 0.5).rounded(.up))
     }
 
     private var footer: String {
-        var text = String(localized: "Bestes geschätztes 1RM der letzten 90 Tage pro kg Körpergewicht")
+        var text = report.repsForNextLevel != nil || report.bestBodyweightReps != nil
+            ? String(localized: "Gesamtlast (Körpergewicht + Zusatz) und Wiederholungen der letzten 90 Tage, als 1RM pro kg Körpergewicht")
+            : String(localized: "Bestes geschätztes 1RM der letzten 90 Tage pro kg Körpergewicht")
         if let weight = report.currentBodyWeight {
             text += String(localized: " (\(GravityFormat.weight(weight)))")
         }

@@ -243,6 +243,19 @@ struct WorkoutAnalyticsTests {
         #expect(report.rating?.level == .intermediate)
     }
 
+    @Test func bodyweightRepsCountForStrengthLevel() {
+        // 15 Klimmzüge ohne Zusatz und ohne Körpergewicht am Satz: Messwert vom Tag (63 kg) gilt,
+        // und die hohe Wdh.-Zahl fließt ein (früher ab 13 Wdh. ignoriert).
+        let session = ExerciseSession(date: monday, sets: [
+            LoggedSet(kind: .bodyweight, values: SetValues(reps: 15)),
+            LoggedSet(kind: .weightedBodyweight, values: SetValues(reps: 5, addedWeight: 10), bodyweight: 63),
+        ])
+        let best = ExerciseHistory.bestOneRepMax(in: session, fallbackBodyWeight: 63)
+        #expect(abs((best ?? 0) - 63 * 1.5) < 0.001)
+        #expect(ExerciseHistory.bestBodyweightReps(in: session) == 15)
+        #expect(ExerciseHistory.bestOneRepMax(in: session, fallbackBodyWeight: nil).map { abs($0 - 73 * (1 + 5.0 / 30)) < 0.001 } == true)
+    }
+
     @Test func exerciseHistoryNormalizesVariants() throws {
         let machine = ExerciseVariant(name: "Maschine")
         context.insert(machine)

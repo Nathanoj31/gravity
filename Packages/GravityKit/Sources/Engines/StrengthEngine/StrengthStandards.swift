@@ -110,3 +110,18 @@ public extension StrengthLift {
         return StrengthRating(level: level, position: Double(index) + fraction, ratio: ratio, toNextLevel: toNext)
     }
 }
+
+public extension StrengthLift {
+    /// Saubere Wdh. ohne Zusatzgewicht, deren geschätztes 1RM (Epley mit Gesamtlast = Körpergewicht) die
+    /// Schwelle von `level` erreicht. `nil`, wenn dafür mehr als `maxReps` Wdh. nötig wären oder die Stufe
+    /// keine Schwelle hat. Bei Klimmzügen zeigt das z. B. „12 Klimmzüge bis Stark“ statt kg.
+    func repsAtBodyweight(for level: StrengthLevel, bodyWeight: Double, sex: HealthSex? = .male, maxReps: Int = 30) -> Int? {
+        let marks = thresholds(for: sex)
+        let index = level.rawValue - 1
+        guard bodyWeight > 0, marks.indices.contains(index) else { return nil }
+        let ratio = marks[index]
+        if ratio <= 1 { return 1 }
+        let reps = Int((30 * (ratio - 1)).rounded(.up))
+        return reps <= maxReps ? max(reps, 1) : nil
+    }
+}
