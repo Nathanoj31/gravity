@@ -43,6 +43,9 @@ struct RemindersSection: View {
 
     /// Große Angabe der Kachel: Uhrzeit, bei GtG die Anzahl, beim Max-Test der Rhythmus.
     private func value(for setting: ReminderSetting) -> String {
+        if setting.usesWakeAnchor, let anchor = setting.wakeAnchor {
+            return String(localized: "☀︎ +\(anchor.offsetMinutes)′")
+        }
         switch setting.kind {
         case .gtg:
             return "\(setting.times.count)×"

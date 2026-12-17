@@ -39,6 +39,16 @@ struct SleepInsightsTests {
         #expect(nights[1].start == date(day: 3, hour: 0, minute: 15))
     }
 
+    @Test func wakeUpIsTheEndOfTodaysNight() {
+        let intervals = [
+            DateInterval(start: date(day: 1, hour: 23), end: date(day: 2, hour: 3)),
+            DateInterval(start: date(day: 2, hour: 3, minute: 20), end: date(day: 2, hour: 7, minute: 12)),
+        ]
+        #expect(SleepNight.wakeUp(from: intervals, now: date(day: 2, hour: 7, minute: 30), calendar: calendar) == date(day: 2, hour: 7, minute: 12))
+        // Am Vortag gibt es noch kein Aufwachen von heute.
+        #expect(SleepNight.wakeUp(from: intervals, now: date(day: 3, hour: 6), calendar: calendar) == nil)
+    }
+
     @Test func regularityHandlesMidnight() throws {
         let nights = [
             night(day: 1, bedHour: 23, bedMinute: 30, wakeHour: 7),

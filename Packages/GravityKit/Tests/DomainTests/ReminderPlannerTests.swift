@@ -171,4 +171,63 @@ struct ReminderPlannerTests {
         let hint = planner(context: context).plan(now: wednesday(8)).first { $0.kind == .gymHours }
         #expect(hint?.title == "Morgen ist das Gym geschlossen")
     }
+
+    // MARK: - Nach dem Aufwachen (Variante 6A)
+
+    private func wakeSettings(offset: Int = 30, latest: ReminderTime = ReminderTime(10)) -> ReminderSettings {
+        var settings = ReminderSettings()
+        var creatine = settings[.creatine]
+        creatine.wakeAnchor = WakeAnchor(offsetMinutes: offset, latest: latest)
+        settings[.creatine] = creatine
+        return settings
+    }
+
+    private func creatineTime(_ planner: ReminderPlanner, now: Date) -> Date? {
+        planner.plan(now: now).first { $0.kind == .creatine && Self.calendar.isDate($0.fireDate, inSameDayAs: now) }?.fireDate
+    }
+
+    @Test func withoutWakeUpTheLatestTimeApplies() {
+        let now = wednesday(6)
+        #expect(creatineTime(planner(settings: wakeSettings()), now: now) == wednesday(10))
+    }
+
+    @Test func reminderComesAfterWakingUp() {
+        var context = ReminderContext()
+        context.wake = WakeEvent(wokeAt: wednesday(7, 12), noticedAt: wednesday(7, 14))
+        let now = wednesday(7, 15)
+        #expect(creatineTime(planner(context: context, settings: wakeSettings()), now: now) == wednesday(7, 42))
+    }
+
+    @Test func lateSleepDataFiresOnceShortlyAfterNoticing() {
+        var context = ReminderContext()
+        // Aufgewacht 7:00, das iPhone erfährt es erst um 8:10 (gesperrt).
+        context.wake = WakeEvent(wokeAt: wednesday(7), noticedAt: wednesday(8, 10))
+        let time = creatineTime(planner(context: context, settings: wakeSettings()), now: wednesday(8, 10))
+        #expect(time == wednesday(8, 11))
+        // Späteres Neuplanen plant sie nicht noch einmal.
+        #expect(creatineTime(planner(context: context, settings: wakeSettings()), now: wednesday(8, 12)) == nil)
+    }
+
+    @Test func latestTimeCapsTheWakeReminder() {
+        var context = ReminderContext()
+        context.wake = WakeEvent(wokeAt: wednesday(9, 50), noticedAt: wednesday(9, 51))
+        #expect(creatineTime(planner(context: context, settings: wakeSettings()), now: wednesday(9, 52)) == wednesday(10))
+    }
+
+    @Test func tomorrowUsesTheLatestTimeUntilWakingUp() {
+        var context = ReminderContext()
+        context.wake = WakeEvent(wokeAt: wednesday(7), noticedAt: wednesday(7))
+        let tomorrow = Self.calendar.date(byAdding: .day, value: 1, to: wednesday(10)) ?? .now
+        let plan = planner(context: context, settings: wakeSettings()).plan(now: wednesday(12))
+        #expect(plan.contains { $0.kind == .creatine && $0.fireDate == tomorrow })
+    }
+
+    @Test func wakeAnchorIsIgnoredForEveningReminders() {
+        var settings = ReminderSettings()
+        var phone = settings[.phoneAway]
+        phone.wakeAnchor = WakeAnchor()
+        settings[.phoneAway] = phone
+        #expect(!settings[.phoneAway].usesWakeAnchor)
+        #expect(planner(settings: settings).times(of: .phoneAway, on: wednesday(12)) == [wednesday(23, 30)])
+    }
 }

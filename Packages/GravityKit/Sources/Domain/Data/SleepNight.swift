@@ -41,6 +41,21 @@ public struct SleepNight: Hashable, Sendable {
         .sorted { $0.end < $1.end }
     }
 
+    /// Aufwachen heute: Ende der Nacht, die heute zwischen 3 und 14 Uhr endet und schon vorbei ist.
+    /// `nil`, solange die Uhr noch keine Schlafdaten für die Nacht geliefert hat.
+    public static func wakeUp(from intervals: [DateInterval], now: Date, calendar: Calendar = .current) -> Date? {
+        nights(from: intervals, calendar: calendar)
+            .last { night in
+                calendar.isDate(night.end, inSameDayAs: now)
+                    && night.end <= now
+                    && wakeHours.contains(calendar.component(.hour, from: night.end))
+            }?
+            .end
+    }
+
+    /// Zu diesen Stunden gilt das Ende einer Nacht als Aufwachen am Morgen.
+    static let wakeHours = 3..<14
+
     /// Verschmilzt überlappende Abschnitte, sortiert nach Beginn.
     private static func merge(_ intervals: [DateInterval]) -> [DateInterval] {
         var merged: [DateInterval] = []

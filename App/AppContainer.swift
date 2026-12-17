@@ -138,6 +138,9 @@ final class AppContainer {
                 recentWorkouts: (try? workouts.recentWorkouts(limit: 30)) ?? []
             )
         }
+        reminders.wakeUpToday = { await health.wakeUpToday() }
+        // Neue Schlafdaten wecken die App auch im Hintergrund: Erinnerungen „nach dem Aufwachen“ neu planen.
+        health.observeSleep { await reminders.refresh() }
         let gtgLogger = gtg.logger
         reminders.gtgSetTimes = { gtgLogger.progress(on: $0).setTimes }
         gtg.onSetLogged = { reminders.activityLogged(.gtg, at: $0) }

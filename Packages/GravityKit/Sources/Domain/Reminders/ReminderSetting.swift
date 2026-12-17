@@ -27,6 +27,25 @@ public struct ReminderTime: Codable, Hashable, Comparable, Sendable {
     }
 }
 
+/// „X Minuten nach dem Aufwachen, spätestens um …“ (Variante 6A, 17.12.2026).
+///
+/// Das Aufwachen kommt aus den Schlafdaten der Apple Watch in Apple Health. Kommt bis zur spätesten
+/// Uhrzeit kein Aufwachen an (Uhr nicht getragen, iPhone gesperrt), gilt die späteste Uhrzeit.
+public struct WakeAnchor: Codable, Hashable, Sendable {
+    /// Minuten nach dem Aufwachen, 0…240.
+    public var offsetMinutes: Int
+    /// Ersatz-Uhrzeit und Obergrenze.
+    public var latest: ReminderTime
+
+    public init(offsetMinutes: Int = 30, latest: ReminderTime = ReminderTime(10)) {
+        self.offsetMinutes = min(max(offsetMinutes, 0), Self.maximumOffset)
+        self.latest = latest
+    }
+
+    public static let maximumOffset = 240
+    public static let step = 5
+}
+
 /// Einstellung einer Erinnerung: an/aus, Uhrzeiten und Wochentage.
 public struct ReminderSetting: Codable, Hashable, Sendable, Identifiable {
     public let kind: ReminderKind
@@ -35,8 +54,16 @@ public struct ReminderSetting: Codable, Hashable, Sendable, Identifiable {
     public private(set) var times: [ReminderTime]
     /// Wochentage wie `Calendar.component(.weekday:)`: 1 = Sonntag … 7 = Samstag.
     public var weekdays: Set<Int>
+    /// Gesetzt: kommt X Minuten nach dem Aufwachen statt zur festen Uhrzeit. Nur bei
+    /// `ReminderKind.supportsWakeAnchor`; ältere gespeicherte Einstellungen haben keinen Wert.
+    public var wakeAnchor: WakeAnchor?
 
     public var id: ReminderKind { kind }
+
+    /// Ob die Erinnerung gerade am Aufwachen hängt.
+    public var usesWakeAnchor: Bool {
+        kind.supportsWakeAnchor && wakeAnchor != nil
+    }
 
     public init(kind: ReminderKind, isEnabled: Bool = true, times: [ReminderTime], weekdays: Set<Int> = ReminderSetting.everyDay) {
         self.kind = kind

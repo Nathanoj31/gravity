@@ -143,6 +143,14 @@ public protocol HealthStoring: Sendable {
     /// Löscht alles, was Gravity selbst nach Health geschrieben hat (Trainings, Körperwerte, Puls- und
     /// Energie-Kopien), und gibt die Anzahl gelöschter Einträge zurück. Daten anderer Apps bleiben.
     func deleteGravityData() async throws -> Int
+    /// Meldet neue Schlafdaten, auch wenn die App im Hintergrund ist (Erinnerung nach dem Aufwachen).
+    /// `onChange` läuft zu Ende, bevor Health die Meldung als verarbeitet ansieht.
+    func observeSleep(_ onChange: @escaping @Sendable () async -> Void)
+}
+
+public extension HealthStoring {
+    /// Standard ohne Beobachtung (Previews, Tests).
+    func observeSleep(_ onChange: @escaping @Sendable () async -> Void) {}
 }
 
 /// Ernährungswerte, die Gravity aus Apple Health liest (z. B. aus einer Tracking-App).
