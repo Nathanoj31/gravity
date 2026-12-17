@@ -43,6 +43,9 @@ public enum CheckInError: LocalizedError, Equatable {
 public protocol CheckInReminding: AnyObject {
     var location: GymLocation? { get }
     var isEnabled: Bool { get }
+    /// Prüft Gravity bei Ankunft die genaue Position (Standortzugriff „Immer“)? Sonst kann die
+    /// Erinnerung bei grober Position auch weit weg vom Gym kommen.
+    var checksExactPosition: Bool { get }
     /// Bestimmt den aktuellen Standort, z. B. „Standort übernehmen“ im Gym.
     func currentLocation() async throws -> GymLocation
     /// Sucht Orte zu einer eingegebenen Adresse, z. B. „Pforzheimer Str. 50, Ettlingen“ (bester Treffer zuerst).
@@ -66,6 +69,7 @@ public enum CheckInNotification {
 public final class PreviewCheckInReminder: CheckInReminding {
     public private(set) var location: GymLocation?
     public private(set) var isEnabled = false
+    public var checksExactPosition = true
 
     public init(location: GymLocation? = nil, isEnabled: Bool = false) {
         self.location = location

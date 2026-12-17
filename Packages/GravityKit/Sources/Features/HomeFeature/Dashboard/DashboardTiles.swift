@@ -319,12 +319,12 @@ struct ComparisonTile: DashboardTile {
 
 // MARK: - Körper
 
-/// Körpergewicht mit 7-Tage-Trend (AN-11).
+/// Körpergewicht: großer Wert = letzte Messung, Linie = 7-Tage-Trend (AN-11).
 struct BodyWeightTile: DashboardTile {
     let id = "bodyWeight"
     let title = "Gewicht"
     let section = DashboardSection.body
-    let summary = "Geglätteter Trend deines Körpergewichts und die Veränderung in 30 Tagen."
+    let summary = "Dein zuletzt gemessenes Körpergewicht, der geglättete Trend und die Veränderung in 30 Tagen."
 
     func destination(_ data: DashboardData) -> DashboardDestination? {
         .action(.openBody)
@@ -334,10 +334,11 @@ struct BodyWeightTile: DashboardTile {
         let trend = BodyWeightTrend()
         let smoothed = trend.smoothed(data.bodyWeights)
         let change = trend.change(data.bodyWeights, overDays: 30)
+        let latest = BodyWeightTrend.latest(data.bodyWeights)
         let unit = GravityUnits.weight
         return AnyView(GravityTile(
             title: title,
-            value: smoothed.last.map { GravityFormat.weight(($0.value * 10).rounded() / 10) } ?? "–",
+            value: latest.map { GravityFormat.weight(($0.value * 10).rounded() / 10) } ?? "–",
             subtitle: change.map { "\(DashboardFormat.signed($0 * unit.perKilogram)) \(unit.symbol) in 30 Tagen" } ?? "Ø 7 Tage",
             accent: GravityColor.body
         ) {

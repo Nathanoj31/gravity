@@ -15,6 +15,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         UNUserNotificationCenter.current().setNotificationCategories(
             ReminderNotification.categories.union([LocationCheckInReminder.category])
         )
+        // Check-in am Gym: Monitor sofort wieder öffnen, falls iOS Gravity wegen der Ankunft geweckt hat.
+        Task { await LocationCheckInReminder.resumeAtLaunch() }
         return true
     }
 

@@ -1,3 +1,4 @@
+import Domain
 import Foundation
 
 /// Ein Körperwert zu einem Zeitpunkt, z. B. ein Wiegen.
@@ -22,9 +23,20 @@ public struct BodyWeightTrend: Sendable {
         self.windowDays = max(windowDays, 1)
     }
 
+    /// Messwerte nach Datum, älteste zuerst; doppelte Werte (gleicher Wert zur gleichen Zeit,
+    /// z. B. aus zwei Apps in Apple Health) zählen nur einmal.
+    public static func unique(_ values: [DatedValue]) -> [DatedValue] {
+        MeasurementDuplicates.unique(values.sorted { $0.date < $1.date }, value: \.value, date: \.date)
+    }
+
+    /// Der zuletzt gemessene Wert, ungeglättet. Ihn zeigt die große Zahl (Gewicht „heute“).
+    public static func latest(_ values: [DatedValue]) -> DatedValue? {
+        values.max { $0.date < $1.date }
+    }
+
     /// Geglättete Werte, ein Punkt je Messung, älteste zuerst.
     public func smoothed(_ values: [DatedValue]) -> [DatedValue] {
-        let sorted = values.sorted { $0.date < $1.date }
+        let sorted = Self.unique(values)
         let window = TimeInterval(windowDays) * 86_400
         return sorted.map { point in
             let inWindow = sorted.filter { $0.date <= point.date && point.date.timeIntervalSince($0.date) < window }
