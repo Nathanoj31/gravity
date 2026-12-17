@@ -79,16 +79,14 @@ public struct BodyView: View {
 
     // MARK: - Kopfbereich
 
-    /// Körpergewicht groß = zuletzt gemessener Wert (nicht der Durchschnitt). Veränderung rechts,
-    /// Diagramm und Durchschnittslinie beziehen sich auf die letzten 30 Tage. Antippen öffnet den Verlauf.
+    /// Körpergewicht groß = zuletzt gemessener Wert. Veränderung rechts, Diagramm (echte Messwerte, nicht geglättet)
+    /// und Durchschnittslinie beziehen sich auf die letzten 30 Tage. Antippen öffnet den Verlauf.
     private var weightHero: some View {
         let series = MeasurementSeries.kind(.bodyWeight)
         let points = BodyWeightTrend.unique(values(of: series).map { DatedValue(date: $0.date, value: $0.value) })
-        let trend = BodyWeightTrend()
-        let smoothed = trend.smoothed(points)
         let latest = BodyWeightTrend.latest(points)
         let interval = TimeRange.month.interval()
-        let shown = smoothed
+        let shown = points
             .filter { interval.contains($0.date) }
             .map { DetailChartPoint(date: $0.date, value: $0.value) }
         return NavigationLink(value: BodyRoute.series(series)) {
@@ -96,7 +94,7 @@ public struct BodyView: View {
                 DetailHeader(
                     value: latest.map { series.format($0.value) } ?? "–",
                     caption: latest.map { weightCaption(for: $0.date) } ?? String(localized: "Noch kein Gewicht eingetragen"),
-                    rating: trend.change(points, overDays: 30).map { series.formatChange($0) },
+                    rating: BodyWeightTrend.measuredChange(points, overDays: 30).map { series.formatChange($0) },
                     ratingColor: GravityColor.Data.body
                 )
                 if !shown.isEmpty {
@@ -129,7 +127,7 @@ public struct BodyView: View {
     private var weightLegend: some View {
         HStack(spacing: GravitySpacing.medium) {
             Label {
-                Text("Trend (Ø 7 Tage), Punkt = heute")
+                Text("Messwerte, Punkt = letzter Wert")
             } icon: {
                 Capsule().fill(GravityColor.Data.body).frame(width: 14, height: 3)
             }
@@ -204,7 +202,7 @@ public struct BodyView: View {
         let entries = values(of: series)
         if let last = entries.last {
             let points = entries.map { DatedValue(date: $0.date, value: $0.value) }
-            let change = BodyWeightTrend().change(points, overDays: 30).map { String(localized: "\(series.formatChange($0)) / 30 T") }
+            let change = BodyWeightTrend.measuredChange(points, overDays: 30).map { String(localized: "\(series.formatChange($0)) / 30 T") }
             NavigationLink(value: BodyRoute.series(series)) {
                 GravityTile(
                     title: series.title,

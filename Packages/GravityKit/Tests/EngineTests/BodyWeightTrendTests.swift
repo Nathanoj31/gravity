@@ -36,4 +36,12 @@ struct BodyWeightTrendTests {
         let last = try #require(smoothed.last)
         #expect(abs(last.value - 63.1) < 1e-9)
     }
+
+    /// Diagramm und Veränderung nutzen die echten Werte: 63,0 → 63,2 = +0,2 (nicht +0,1 aus dem Ø).
+    @Test func measuredChangeUsesRealValues() throws {
+        let values = [value(0, 63), value(7, 63.2), value(7, 63.2)]
+        let change = try #require(BodyWeightTrend.measuredChange(values, overDays: 30))
+        #expect(abs(change - 0.2) < 1e-9)
+        #expect(BodyWeightTrend.measuredChange([value(0, 63)], overDays: 30) == nil)
+    }
 }

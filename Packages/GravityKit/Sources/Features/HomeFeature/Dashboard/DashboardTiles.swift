@@ -319,33 +319,32 @@ struct ComparisonTile: DashboardTile {
 
 // MARK: - Körper
 
-/// Körpergewicht: großer Wert = letzte Messung, Linie = 7-Tage-Trend (AN-11).
+/// Körpergewicht: großer Wert = letzte Messung, Linie = echte Messwerte (AN-11).
 struct BodyWeightTile: DashboardTile {
     let id = "bodyWeight"
     let title = "Gewicht"
     let section = DashboardSection.body
-    let summary = "Dein zuletzt gemessenes Körpergewicht, der geglättete Trend und die Veränderung in 30 Tagen."
+    let summary = "Dein zuletzt gemessenes Körpergewicht, deine Messwerte und die Veränderung in 30 Tagen."
 
     func destination(_ data: DashboardData) -> DashboardDestination? {
         .action(.openBody)
     }
 
     func makeView(_ data: DashboardData) -> AnyView {
-        let trend = BodyWeightTrend()
-        let smoothed = trend.smoothed(data.bodyWeights)
-        let change = trend.change(data.bodyWeights, overDays: 30)
-        let latest = BodyWeightTrend.latest(data.bodyWeights)
+        let measured = BodyWeightTrend.unique(data.bodyWeights)
+        let change = BodyWeightTrend.measuredChange(measured, overDays: 30)
+        let latest = BodyWeightTrend.latest(measured)
         let unit = GravityUnits.weight
         return AnyView(GravityTile(
             title: title,
             value: latest.map { GravityFormat.weight(($0.value * 10).rounded() / 10) } ?? "–",
-            subtitle: change.map { "\(DashboardFormat.signed($0 * unit.perKilogram)) \(unit.symbol) in 30 Tagen" } ?? "Ø 7 Tage",
+            subtitle: change.map { "\(DashboardFormat.signed($0 * unit.perKilogram)) \(unit.symbol) in 30 Tagen" } ?? "Letzte Messung",
             accent: GravityColor.body
         ) {
-            if smoothed.count < 2 {
+            if measured.count < 2 {
                 TileChartHint("Verlauf ab dem 2. Wert")
             } else {
-                MiniLineChart(values: smoothed.suffix(20).map(\.value), color: GravityColor.body)
+                MiniLineChart(values: measured.suffix(20).map(\.value), color: GravityColor.body)
             }
         })
     }
