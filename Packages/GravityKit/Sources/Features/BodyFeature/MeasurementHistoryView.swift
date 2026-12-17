@@ -1,13 +1,12 @@
 import DesignSystem
 import Domain
-import InsightsEngine
 import Persistence
 import SwiftData
 import SwiftUI
 
 /// Verlauf einer Messreihe: großer Wert, Diagramm mit Zeitraum und Vergleich zum vorherigen Zeitraum,
 /// Kennzahlen und alle Einträge (BO-01, BO-02).
-/// Beim Körpergewicht zeigt das Diagramm den gleitenden 7-Tage-Durchschnitt; die große Zahl bleibt der letzte Messwert.
+/// Diagramm und Kennzahlen zeigen die echten Messwerte (keine Glättung), damit z. B. „Höchster Wert“ zur Liste passt.
 struct MeasurementHistoryView: View {
     let series: MeasurementSeries
     let repository: any BodyMeasurementRepository
@@ -21,10 +20,6 @@ struct MeasurementHistoryView: View {
     /// Einträge der Reihe, älteste zuerst; doppelte Werte (gleicher Wert zur gleichen Zeit aus zwei Apps) nur einmal.
     private var entries: [BodyMeasurement] {
         MeasurementDuplicates.unique(all.filter { series.contains($0) }, value: \.value, date: \.date)
-    }
-
-    private var showsTrend: Bool {
-        series == .kind(.bodyWeight)
     }
 
     var body: some View {
@@ -86,11 +81,9 @@ struct MeasurementHistoryView: View {
 
     // MARK: - Daten
 
-    /// Beim Körpergewicht der geglättete Trend, sonst die Einträge selbst.
+    /// Die Einträge selbst (ohne Doppel), älteste zuerst.
     private func chartPoints(_ entries: [BodyMeasurement]) -> [DetailChartPoint] {
-        let values = entries.map { DatedValue(date: $0.date, value: $0.value) }
-        let shown = showsTrend ? BodyWeightTrend().smoothed(values) : values
-        return shown.map { DetailChartPoint(date: $0.date, value: $0.value) }
+        entries.map { DetailChartPoint(date: $0.date, value: $0.value) }
     }
 
     // MARK: - Abschnitte

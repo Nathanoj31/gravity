@@ -45,6 +45,18 @@ public struct BodyWeightTrend: Sendable {
         }
     }
 
+    /// Veränderung der echten Messwerte über `days` Tage bis zur letzten Messung (ohne Glättung),
+    /// z. B. 63,0 → 63,2 kg = +0,2 kg. Doppelte Werte zählen einmal. `nil` ohne älteren Wert.
+    public static func measuredChange(_ values: [DatedValue], overDays days: Int) -> Double? {
+        let measured = unique(values)
+        guard let last = measured.last else { return nil }
+        let start = last.date.addingTimeInterval(-TimeInterval(days) * 86_400)
+        guard let reference = measured.last(where: { $0.date <= start }) ?? measured.first, reference.date < last.date else {
+            return nil
+        }
+        return last.value - reference.value
+    }
+
     /// Veränderung des geglätteten Werts über `days` Tage bis zum letzten Wert, z. B. „−0,4 kg in 30 Tagen“.
     /// `nil`, wenn es vor dem Zeitraum keinen Wert gibt.
     public func change(_ values: [DatedValue], overDays days: Int) -> Double? {
