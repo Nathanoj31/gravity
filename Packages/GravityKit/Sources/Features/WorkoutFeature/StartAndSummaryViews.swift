@@ -220,6 +220,12 @@ struct WorkoutSummaryView: View {
             let perSet = summary.duration / Double(totals.workingSets)
             stats.append(ReportStat(label: "ZEIT JE SATZ", value: GravityFormat.clock(perSet)))
         }
+        return stats + energyAndCardioStats(totals)
+    }
+
+    /// kcal von der Watch (9C), Cardio-Dauer und Distanz.
+    private func energyAndCardioStats(_ totals: WorkoutTotals) -> [ReportStat] {
+        var stats: [ReportStat] = []
         if let activeEnergy, activeEnergy >= 1 {
             stats.append(ReportStat(label: "KCAL", value: "\(Int(activeEnergy.rounded()))", color: GravityColor.Data.strength))
         }

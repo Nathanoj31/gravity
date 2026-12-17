@@ -19,7 +19,7 @@ public enum HealthServiceError: LocalizedError, Equatable {
 ///
 /// `HKHealthStore` ist laut Apple thread-sicher; daher `@unchecked Sendable`.
 public final class HealthKitStore: HealthStoring, @unchecked Sendable {
-    private let store = HKHealthStore()
+    let store = HKHealthStore()
 
     public init() {}
 
@@ -292,24 +292,6 @@ public final class HealthKitStore: HealthStoring, @unchecked Sendable {
         }
     }
 
-    public func observeSleep(_ onChange: @escaping @Sendable () async -> Void) {
-        let type = HKCategoryType(.sleepAnalysis)
-        let query = HKObserverQuery(sampleType: type, predicate: nil) { _, completion, error in
-            let done = ObserverCompletion(call: completion)
-            guard error == nil else {
-                done.call()
-                return
-            }
-            Task {
-                await onChange()
-                done.call()
-            }
-        }
-        store.execute(query)
-        // Weckt die App, sobald die Uhr die Nacht ans iPhone gibt (Entitlement „Background Delivery“).
-        store.enableBackgroundDelivery(for: type, frequency: .immediate) { _, _ in }
-    }
-
     public func sleepIntervals(since start: Date) async throws -> [DateInterval] {
         let asleep = Set(HKCategoryValueSleepAnalysis.allAsleepValues.map(\.rawValue))
         let predicate = HKSamplePredicate.categorySample(
@@ -393,9 +375,4 @@ enum HealthActivityNames {
         if let name = cardio[type] { return (name, true) }
         return (other[type] ?? "Training", false)
     }
-}
-
-/// Der Abschluss-Handler einer Observer-Query ist laut Apple aus jedem Thread aufrufbar.
-private struct ObserverCompletion: @unchecked Sendable {
-    let call: () -> Void
 }

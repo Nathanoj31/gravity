@@ -209,20 +209,29 @@ final class AppContainer {
         let gtg = gtg
         watch.onCommand = { [weak self] command in
             switch command {
-            case let .completeSet(setID, load, reps): session.editor?.completeSet(id: setID, load: load, reps: reps)
-            case .skipRest: session.skipRest()
-            case .extendRest: session.adjustRest(by: RestTimer.adjustmentStep)
+            case .completeSet, .skipRest, .extendRest, .startExercise:
+                Self.handleWorkout(command, session: session)
             case let .heartRate(beatsPerMinute, date): heartRate.receive(HeartRateReading(beatsPerMinute: beatsPerMinute, date: date))
+            case .activeEnergy(let kilocalories): heartRate.receiveEnergy(kilocalories)
             case .requestState:
                 Task { await gtg.handle(watch: command) }
                 self?.refreshWatchDashboard()
             case .logGtGSet, .undoGtGSet: Task { await gtg.handle(watch: command) }
             case .startPlanDay(let id): self?.startWorkoutFromWatch(planDayID: id)
-            case .startExercise(let id): session.editor?.startNow(entryID: id)
-            case .activeEnergy(let kilocalories): heartRate.receiveEnergy(kilocalories)
             }
         }
         watch.activate()
+    }
+
+    /// Watch-Befehle, die das laufende Training ändern.
+    private static func handleWorkout(_ command: WatchCommand, session: WorkoutSessionController) {
+        switch command {
+        case let .completeSet(setID, load, reps): session.editor?.completeSet(id: setID, load: load, reps: reps)
+        case .skipRest: session.skipRest()
+        case .extendRest: session.adjustRest(by: RestTimer.adjustmentStep)
+        case .startExercise(let id): session.editor?.startNow(entryID: id)
+        default: break
+        }
     }
 
     /// iCloud-Sync ist eingeschaltet, wenn `GRAVITY_ICLOUD = YES` in Config/Local.xcconfig steht.
