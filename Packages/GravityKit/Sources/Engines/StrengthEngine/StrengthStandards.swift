@@ -121,7 +121,8 @@ public extension StrengthLift {
         guard bodyWeight > 0, marks.indices.contains(index) else { return nil }
         let ratio = marks[index]
         if ratio <= 1 { return 1 }
-        let reps = Int((30 * (ratio - 1)).rounded(.up))
+        // Kleiner Abzug gegen Rundungsfehler: 30 × 0,3 ergibt sonst 9,000…01 und damit 10.
+        let reps = Int((30 * (ratio - 1) - 1e-9).rounded(.up))
         return reps <= maxReps ? max(reps, 1) : nil
     }
 }
