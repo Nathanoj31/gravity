@@ -40,9 +40,9 @@ final class AppContainer {
     let reminders = ReminderCenter()
     let backups: FileBackupManager
     let health: HealthSyncManager
-    let occupancy: any GymOccupancyProviding = FitnessFirstOccupancyService()
+    let occupancy: any GymOccupancyProviding = FitnessFirstOccupancyService(store: .appGroup)
     /// Öffnungszeiten inkl. Feiertagen von der Clubseite (Home, Erinnerung „Gym schließt früher“).
-    let openingHours: any GymOpeningHoursProviding = FitnessFirstOpeningHoursService()
+    let openingHours: any GymOpeningHoursProviding = FitnessFirstOpeningHoursService(suiteName: FitnessFirstStore.appGroup.suiteName)
     let checkIn: any CheckInReminding = LocationCheckInReminder()
     let liveActivity: any LiveActivityControlling = ActivityKitLiveActivityController()
     let music: any MusicControlling = AppContainer.makeMusicController()

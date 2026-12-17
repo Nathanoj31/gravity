@@ -107,7 +107,8 @@ struct WatchGymStatus: Equatable, Sendable {
     }
 }
 
-/// Lädt die Auslastung auf der Uhr; ein Abruf höchstens alle fünf Minuten (Zwischenspeicher im Dienst).
+/// Lädt die Auslastung auf der Uhr; App und Komplikationen teilen sich über die App Group einen
+/// Zwischenspeicher (15 Minuten) und die Pause nach einer Sperre der Website.
 enum WatchOccupancyLoader {
     private static let services = ServiceCache()
 
@@ -121,7 +122,7 @@ enum WatchOccupancyLoader {
 
         func service(for clubID: String) -> FitnessFirstOccupancyService {
             if let service = services[clubID] { return service }
-            let service = FitnessFirstOccupancyService(clubID: { clubID })
+            let service = FitnessFirstOccupancyService(clubID: { clubID }, store: .appGroup)
             services[clubID] = service
             return service
         }

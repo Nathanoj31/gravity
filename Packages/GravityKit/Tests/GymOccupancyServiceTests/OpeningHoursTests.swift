@@ -120,6 +120,28 @@ struct OpeningHoursServiceTests {
         })
         #expect(await offline.openingHours(forceRefresh: false) == nil)
     }
+
+    /// Ein gescheiterter Abruf wird nicht bei jedem Aufruf wiederholt, und nach einer Sperre ruht er ganz.
+    @Test func waitsAfterFailureAndBlock() async {
+        let counter = Counter()
+        let offline = FitnessFirstOpeningHoursService(slug: { "ettlingen" }, suiteName: defaults(), loader: { _ in
+            await counter.increment()
+            throw URLError(.notConnectedToInternet)
+        })
+        _ = await offline.openingHours(forceRefresh: false)
+        _ = await offline.openingHours(forceRefresh: false)
+        #expect(await counter.value == 1)
+
+        let blockedCounter = Counter()
+        let blocked = FitnessFirstOpeningHoursService(slug: { "ettlingen" }, suiteName: defaults(), loader: { request in
+            await blockedCounter.increment()
+            let response = HTTPURLResponse(url: request.url!, statusCode: 403, httpVersion: nil, headerFields: nil)!
+            return (Data(), response)
+        })
+        #expect(await blocked.openingHours(forceRefresh: true) == nil)
+        #expect(await blocked.openingHours(forceRefresh: true) == nil)
+        #expect(await blockedCounter.value == 1)
+    }
 }
 
 private actor Counter {

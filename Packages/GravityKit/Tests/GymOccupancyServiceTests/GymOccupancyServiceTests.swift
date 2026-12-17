@@ -67,7 +67,8 @@ struct GymOccupancyServiceTests {
     @Test func cachesAndReportsHTTPErrors() async throws {
         let body = Data(sample.utf8)
         let counter = Counter()
-        let service = FitnessFirstOccupancyService(clubID: { "123" }, loader: { request in
+        let clock = Clock()
+        let service = FitnessFirstOccupancyService(clubID: { "123" }, now: { clock.now }, loader: { request in
             await counter.increment()
             let response = HTTPURLResponse(url: try #require(request.url), statusCode: 200, httpVersion: nil, headerFields: nil)
             return (body, try #require(response))
@@ -75,6 +76,10 @@ struct GymOccupancyServiceTests {
         _ = try await service.weekOccupancy(forceRefresh: false)
         _ = try await service.weekOccupancy(forceRefresh: false)
         #expect(await counter.value == 1)
+        // Neu laden direkt danach nutzt noch den Stand, nach über einer Minute fragt es wirklich ab.
+        _ = try await service.weekOccupancy(forceRefresh: true)
+        #expect(await counter.value == 1)
+        clock.advance(by: 90)
         _ = try await service.weekOccupancy(forceRefresh: true)
         #expect(await counter.value == 2)
 
@@ -87,6 +92,41 @@ struct GymOccupancyServiceTests {
         }
     }
 
+    /// Nach einer Sperre (403) ruht jeder Abruf zwölf Stunden, auch in anderen Prozessen mit demselben Speicher.
+    @Test func pausesAfterBlockAndSharesCache() async throws {
+        let store = FitnessFirstStore(suiteName: "fitnessfirst-\(UUID().uuidString)")
+        let body = Data(sample.utf8)
+        let counter = Counter()
+        let clock = Clock()
+        let status = StatusBox(200)
+        let loader: FitnessFirstOccupancyService.Loader = { request in
+            await counter.increment()
+            let code = status.value
+            let response = HTTPURLResponse(url: try #require(request.url), statusCode: code, httpVersion: nil, headerFields: nil)
+            return (body, try #require(response))
+        }
+        let app = FitnessFirstOccupancyService(clubID: { "123" }, store: store, now: { clock.now }, loader: loader)
+        let first = try await app.weekOccupancy(forceRefresh: false)
+        // Ein Widget (eigener Dienst, gleicher Speicher) nimmt den Stand der App, ohne abzufragen.
+        let widget = FitnessFirstOccupancyService(clubID: { "123" }, store: store, now: { clock.now }, loader: loader)
+        #expect(try await widget.weekOccupancy(forceRefresh: false) == first)
+        #expect(await counter.value == 1)
+
+        status.value = 403
+        clock.advance(by: 20 * 60)
+        // Gesperrt: Der Stand von heute bleibt, danach wird nicht mehr gefragt.
+        #expect(try await widget.weekOccupancy(forceRefresh: false) == first)
+        #expect(await counter.value == 2)
+        #expect(store.isPaused(at: clock.now))
+        clock.advance(by: 2 * 60 * 60)
+        _ = try? await app.weekOccupancy(forceRefresh: true)
+        #expect(await counter.value == 2)
+
+        status.value = 200
+        clock.advance(by: 11 * 60 * 60)
+        _ = try await app.weekOccupancy(forceRefresh: false)
+        #expect(await counter.value == 3)
+    }
     @Test func previewHasCurrentHourOnlyWhenOpen() throws {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = try #require(TimeZone(identifier: "Europe/Berlin"))
@@ -95,6 +135,23 @@ struct GymOccupancyServiceTests {
         let week = PreviewOccupancyService.sample(now: date, calendar: calendar)
         #expect(GymWeekday(date: date, calendar: calendar) == .thu)
         #expect(week.current != nil)
+    }
+}
+
+private final class Clock: @unchecked Sendable {
+    private let lock = NSLock()
+    private var date = Date(timeIntervalSince1970: 1_796_310_000)
+    var now: Date { lock.withLock { date } }
+    func advance(by seconds: TimeInterval) { lock.withLock { date += seconds } }
+}
+
+private final class StatusBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var code: Int
+    init(_ code: Int) { self.code = code }
+    var value: Int {
+        get { lock.withLock { code } }
+        set { lock.withLock { code = newValue } }
     }
 }
 
