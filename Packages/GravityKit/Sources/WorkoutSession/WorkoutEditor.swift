@@ -135,6 +135,15 @@ public final class WorkoutEditor {
         }
     }
 
+    /// Macht diese Übung als Nächstes (Tipp in der Übungsliste der Watch, wie „Jetzt machen“ am iPhone).
+    /// Erledigte Übungen und die aktuelle bleiben, wo sie sind.
+    public func startNow(entryID: UUID) {
+        guard let entry = exercises.first(where: { $0.id == entryID }), nextOpenGroup(in: entry) != nil,
+              let current = currentExercise, current.id != entry.id else { return }
+        lastCompletedEntryID = nil
+        move(entry, before: current)
+    }
+
     /// Schiebt eine Übung ans Ende der Liste (Drag auf „Übung hinzufügen“ bzw. ans Listenende).
     public func moveToEnd(_ entry: WorkoutExercise) {
         perform {

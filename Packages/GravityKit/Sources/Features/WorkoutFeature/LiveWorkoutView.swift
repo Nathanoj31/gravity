@@ -54,7 +54,7 @@ public struct LiveWorkoutView: View {
         NavigationStack {
             Group {
                 if let summary {
-                    WorkoutSummaryView(summary: summary, onDone: onClose)
+                    WorkoutSummaryView(summary: summary, activeEnergy: heartRate?.activeEnergy, onDone: onClose)
                 } else if let editor = session.editor {
                     // Das Vollbild fährt sofort hoch; die Übungskarten folgen im nächsten Frame.
                     SkeletonGate(.cards) {

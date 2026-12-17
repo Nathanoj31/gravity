@@ -94,7 +94,11 @@ struct WorkoutObservers: View {
             .gravityHaptic(.restFinished, trigger: container.session.restFinishedCount)
             // Live Activity nur bei Zustandswechseln aktualisieren (SY-01, SY-02).
             .onChange(
-                of: WorkoutActivityMapper.snapshot(for: container.session, heartRate: container.heartRate.latest),
+                of: WorkoutActivityMapper.snapshot(
+                    for: container.session,
+                    heartRate: container.heartRate.latest,
+                    activeEnergy: container.heartRate.activeEnergy
+                ),
                 initial: true
             ) { _, snapshot in
                 container.liveActivity.sync(snapshot)

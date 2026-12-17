@@ -25,6 +25,8 @@ public struct WorkoutActivityAttributes: ActivityAttributes {
         public var nextExerciseSet: String?
         /// Letzter frischer Pulswert von der Apple Watch.
         public var heartRate: Int?
+        /// Aktive kcal seit Trainingsbeginn, von der Apple Watch (Ideenliste 15.12., 9C).
+        public var activeEnergy: Int?
         public var lockerNumber: String?
 
         public init(
@@ -40,6 +42,7 @@ public struct WorkoutActivityAttributes: ActivityAttributes {
             nextExerciseName: String? = nil,
             nextExerciseSet: String? = nil,
             heartRate: Int? = nil,
+            activeEnergy: Int? = nil,
             lockerNumber: String? = nil
         ) {
             self.exerciseName = exerciseName
@@ -54,6 +57,7 @@ public struct WorkoutActivityAttributes: ActivityAttributes {
             self.nextExerciseName = nextExerciseName
             self.nextExerciseSet = nextExerciseSet
             self.heartRate = heartRate
+            self.activeEnergy = activeEnergy
             self.lockerNumber = lockerNumber
         }
 

@@ -34,6 +34,8 @@ enum WidgetColor {
 enum ActivityColor {
     static let accent = WidgetColor.accent
     static let heart = Color(red: 1, green: 77 / 255, blue: 109 / 255)
+    /// Aktive kcal, wie `GravityColor.Data.strength`.
+    static let energy = Color(red: 1, green: 106 / 255, blue: 43 / 255)
     static let secondary = Color.white.opacity(0.62)
     static let tertiary = Color.white.opacity(0.38)
     static let muted = Color.white.opacity(0.18)

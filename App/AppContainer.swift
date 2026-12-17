@@ -189,7 +189,11 @@ final class AppContainer {
             }
             // Im Hintergrund zeichnet SwiftUI nicht neu: Den neuen Stand (z. B. die Pause nach dem Haken)
             // direkt an die Live Activity geben, bevor iOS die App wieder anhält.
-            await liveActivity.syncNow(WorkoutActivityMapper.snapshot(for: session, heartRate: heartRate.latest))
+            await liveActivity.syncNow(WorkoutActivityMapper.snapshot(
+                for: session,
+                heartRate: heartRate.latest,
+                activeEnergy: heartRate.activeEnergy
+            ))
         }
         let gtg = gtg
         // GtG-Knöpfe in Widgets und Live Activity (`LogGtGSetIntent`, `UndoGtGSetIntent`).
@@ -214,6 +218,8 @@ final class AppContainer {
                 self?.refreshWatchDashboard()
             case .logGtGSet, .undoGtGSet: Task { await gtg.handle(watch: command) }
             case .startPlanDay(let id): self?.startWorkoutFromWatch(planDayID: id)
+            case .startExercise(let id): session.editor?.startNow(entryID: id)
+            case .activeEnergy(let kilocalories): heartRate.receiveEnergy(kilocalories)
             }
         }
         watch.activate()

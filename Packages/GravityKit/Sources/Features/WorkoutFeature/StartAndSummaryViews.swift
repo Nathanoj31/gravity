@@ -114,6 +114,8 @@ public struct StartWorkoutView: View {
 /// Bestleistungen, sondern zeigen einen neutralen Hinweis.
 struct WorkoutSummaryView: View {
     let summary: WorkoutSummary
+    /// Aktive kcal, live gemessen von der Apple Watch (9C); `nil` ohne Watch.
+    var activeEnergy: Double?
     let onDone: @MainActor () -> Void
     @State private var didAppear = false
     @Query(GravityQueries.finishedWorkouts) private var workouts: [Workout]
@@ -217,6 +219,9 @@ struct WorkoutSummaryView: View {
         if totals.workingSets > 0, summary.duration > 0 {
             let perSet = summary.duration / Double(totals.workingSets)
             stats.append(ReportStat(label: "ZEIT JE SATZ", value: GravityFormat.clock(perSet)))
+        }
+        if let activeEnergy, activeEnergy >= 1 {
+            stats.append(ReportStat(label: "KCAL", value: "\(Int(activeEnergy.rounded()))", color: GravityColor.Data.strength))
         }
         if totals.cardioSeconds > 0 {
             stats.append(ReportStat(label: "CARDIO", value: GravityFormat.duration(totals.cardioSeconds)))

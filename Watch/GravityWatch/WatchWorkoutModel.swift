@@ -23,6 +23,10 @@ final class WatchWorkoutModel {
     private var editedReps: Int?
     var focus: Field = .reps
     private(set) var heartRate: Int?
+    /// Aktive kcal im laufenden Training, gemessen auf der Watch.
+    private(set) var activeEnergy: Double?
+    /// Zuletzt ans iPhone geschickter kcal-Wert; geschickt wird erst ab 5 kcal Unterschied.
+    @ObservationIgnored private var sentEnergy: Double = 0
     /// Zählt Haken für die Bestätigungs-Animation.
     private(set) var completedCount = 0
     /// GtG-Stand vom iPhone; `nil`, bis das iPhone ihn einmal geschickt hat.
@@ -59,6 +63,9 @@ final class WatchWorkoutModel {
         heartRateSession.onReading = { [weak self] beatsPerMinute, date in
             self?.heartRate = beatsPerMinute
             self?.connector.send(.heartRate(beatsPerMinute: beatsPerMinute, date: date))
+        }
+        heartRateSession.onEnergy = { [weak self] kilocalories in
+            self?.receiveEnergy(kilocalories)
         }
         connector.activate()
     }
@@ -105,6 +112,13 @@ final class WatchWorkoutModel {
         connector.send(.completeSet(setID: current.setID, load: current.hasLoad ? load : nil, reps: reps))
         completedCount += 1
         WKInterfaceDevice.current().play(.success)
+    }
+
+    /// Diese Übung als Nächstes machen (Übungsliste auf der Übersichtsseite).
+    func startExercise(_ id: UUID) {
+        guard id != state.currentExerciseID else { return }
+        connector.send(.startExercise(id: id))
+        WKInterfaceDevice.current().play(.click)
     }
 
     func skipRest() {
@@ -161,6 +175,13 @@ final class WatchWorkoutModel {
 
     // MARK: Intern
 
+    private func receiveEnergy(_ kilocalories: Double) {
+        activeEnergy = kilocalories
+        guard abs(kilocalories - sentEnergy) >= 5 else { return }
+        sentEnergy = kilocalories
+        connector.send(.activeEnergy(kilocalories: kilocalories))
+    }
+
     private func beginEditing(_ current: WatchWorkoutState.CurrentSet) {
         guard editedSetID != current.setID else { return }
         editedSetID = current.setID
@@ -183,6 +204,8 @@ final class WatchWorkoutModel {
         } else if !newState.isActive, wasActive {
             heartRateSession.stop()
             heartRate = nil
+            activeEnergy = nil
+            sentEnergy = 0
         }
         scheduleRestAlarm()
     }
