@@ -71,6 +71,15 @@ public extension ReminderKind {
         self == .handstand || self == .saturdaySession || self == .maxTest
     }
 
+    /// Kann statt zu einer festen Uhrzeit X Minuten nach dem Aufwachen kommen (Ideenliste 15.12., Variante 6A).
+    /// Nur Erinnerungen mit einer Uhrzeit, die sinnvoll am Morgen liegen können.
+    var supportsWakeAnchor: Bool {
+        switch self {
+        case .creatine, .handstand, .saturdaySession, .maxTest: true
+        case .gtg, .phoneAway, .protein, .gymHours: false
+        }
+    }
+
     /// Hat einen Knopf „In 30 Min erinnern“. Bei Protein und Gym-Zeiten ergibt das keinen Sinn.
     var isSnoozable: Bool {
         self != .protein && self != .gymHours

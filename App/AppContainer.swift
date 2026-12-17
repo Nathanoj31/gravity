@@ -138,6 +138,9 @@ final class AppContainer {
                 recentWorkouts: (try? workouts.recentWorkouts(limit: 30)) ?? []
             )
         }
+        reminders.wakeUpToday = { await health.wakeUpToday() }
+        // Neue Schlafdaten wecken die App auch im Hintergrund: Erinnerungen „nach dem Aufwachen“ neu planen.
+        health.observeSleep { await reminders.refresh() }
         let gtgLogger = gtg.logger
         reminders.gtgSetTimes = { gtgLogger.progress(on: $0).setTimes }
         gtg.onSetLogged = { reminders.activityLogged(.gtg, at: $0) }
@@ -186,7 +189,11 @@ final class AppContainer {
             }
             // Im Hintergrund zeichnet SwiftUI nicht neu: Den neuen Stand (z. B. die Pause nach dem Haken)
             // direkt an die Live Activity geben, bevor iOS die App wieder anhält.
-            await liveActivity.syncNow(WorkoutActivityMapper.snapshot(for: session, heartRate: heartRate.latest))
+            await liveActivity.syncNow(WorkoutActivityMapper.snapshot(
+                for: session,
+                heartRate: heartRate.latest,
+                activeEnergy: heartRate.activeEnergy
+            ))
         }
         let gtg = gtg
         // GtG-Knöpfe in Widgets und Live Activity (`LogGtGSetIntent`, `UndoGtGSetIntent`).
@@ -202,10 +209,10 @@ final class AppContainer {
         let gtg = gtg
         watch.onCommand = { [weak self] command in
             switch command {
-            case let .completeSet(setID, load, reps): session.editor?.completeSet(id: setID, load: load, reps: reps)
-            case .skipRest: session.skipRest()
-            case .extendRest: session.adjustRest(by: RestTimer.adjustmentStep)
+            case .completeSet, .skipRest, .extendRest, .startExercise:
+                Self.handleWorkout(command, session: session)
             case let .heartRate(beatsPerMinute, date): heartRate.receive(HeartRateReading(beatsPerMinute: beatsPerMinute, date: date))
+            case .activeEnergy(let kilocalories): heartRate.receiveEnergy(kilocalories)
             case .requestState:
                 Task { await gtg.handle(watch: command) }
                 self?.refreshWatchDashboard()
@@ -214,6 +221,17 @@ final class AppContainer {
             }
         }
         watch.activate()
+    }
+
+    /// Watch-Befehle, die das laufende Training ändern.
+    private static func handleWorkout(_ command: WatchCommand, session: WorkoutSessionController) {
+        switch command {
+        case let .completeSet(setID, load, reps): session.editor?.completeSet(id: setID, load: load, reps: reps)
+        case .skipRest: session.skipRest()
+        case .extendRest: session.adjustRest(by: RestTimer.adjustmentStep)
+        case .startExercise(let id): session.editor?.startNow(entryID: id)
+        default: break
+        }
     }
 
     /// iCloud-Sync ist eingeschaltet, wenn `GRAVITY_ICLOUD = YES` in Config/Local.xcconfig steht.

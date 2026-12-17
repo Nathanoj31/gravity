@@ -19,7 +19,7 @@ public enum HealthServiceError: LocalizedError, Equatable {
 ///
 /// `HKHealthStore` ist laut Apple thread-sicher; daher `@unchecked Sendable`.
 public final class HealthKitStore: HealthStoring, @unchecked Sendable {
-    private let store = HKHealthStore()
+    let store = HKHealthStore()
 
     public init() {}
 

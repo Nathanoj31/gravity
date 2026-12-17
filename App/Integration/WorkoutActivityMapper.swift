@@ -9,7 +9,11 @@ import WorkoutSession
 /// Übersetzt das laufende Training in den Stand der Live Activity (SY-01, SY-02, WO-02).
 @MainActor
 enum WorkoutActivityMapper {
-    static func snapshot(for session: WorkoutSessionController, heartRate: HeartRateReading? = nil) -> WorkoutActivitySnapshot? {
+    static func snapshot(
+        for session: WorkoutSessionController,
+        heartRate: HeartRateReading? = nil,
+        activeEnergy: Double? = nil
+    ) -> WorkoutActivitySnapshot? {
         guard let editor = session.editor else { return nil }
         let workout = editor.workout
         let exercises = editor.exercises
@@ -32,6 +36,8 @@ enum WorkoutActivityMapper {
             nextExerciseName: following?.exercise?.name,
             nextExerciseSet: nextValues(of: following, in: editor),
             heartRate: heartRate.flatMap { $0.isFresh() ? $0.beatsPerMinute : nil },
+            // Auf 5 kcal gerundet, damit die Live Activity nicht bei jeder Kalorie neu zeichnet.
+            activeEnergy: activeEnergy.map { Int(($0 / 5).rounded(.down)) * 5 },
             lockerNumber: workout.lockerNumber
         )
         let title = workout.title.flatMap { $0.isEmpty ? nil : $0 } ?? String(localized: "Training")

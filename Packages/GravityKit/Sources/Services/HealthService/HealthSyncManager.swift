@@ -27,7 +27,7 @@ public final class HealthSyncManager {
     @ObservationIgnored let store: any HealthStoring
     @ObservationIgnored let measurements: any BodyMeasurementRepository
     @ObservationIgnored private let defaults: UserDefaults
-    @ObservationIgnored private let now: () -> Date
+    @ObservationIgnored let now: () -> Date
 
     /// Wie weit ein erster Import von Körpergewicht zurückreicht.
     @ObservationIgnored public var initialImportDays = 90

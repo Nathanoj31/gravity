@@ -1,27 +1,47 @@
 import SwiftUI
 import WatchLink
 
-/// Wählt die passende Ansicht: kein Training, Pause, aktueller Satz oder fertig.
+/// Ohne Training die Seiten Heute, Woche, Gym …; im Training Satz, Übersicht und Musik zum Wischen.
 struct WatchRootView: View {
     let model: WatchWorkoutModel
 
     var body: some View {
-        NavigationStack {
-            Group {
-                if !model.state.isActive {
-                    // Ohne Training: Seiten Heute, Woche, Gym, GtG und letztes Training (Krone blättert).
+        Group {
+            if model.state.isActive {
+                WatchWorkoutPager(model: model)
+            } else {
+                // Ohne Training: Seiten Heute, Woche, Gym, GtG und letztes Training (Krone blättert).
+                NavigationStack {
                     WatchHomePager(model: model)
-                } else if let rest = model.state.restInterval() {
-                    RestView(model: model, interval: rest)
-                } else if model.current != nil {
-                    SetView(model: model)
-                } else {
-                    DoneView()
                 }
             }
-            .animation(.snappy, value: model.state)
         }
         .tint(WatchColor.accent)
+    }
+}
+
+/// Erste Seite im Training: Pause, aktueller Satz oder fertig. Oben links läuft die Gesamtzeit.
+struct WatchWorkoutMainPage: View {
+    let model: WatchWorkoutModel
+
+    var body: some View {
+        Group {
+            if let rest = model.state.restInterval() {
+                RestView(model: model, interval: rest)
+            } else if model.current != nil {
+                SetView(model: model)
+            } else {
+                DoneView()
+            }
+        }
+        .animation(.snappy, value: model.state)
+        .navigationTitle(model.state.title)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                ElapsedTimeLabel(startedAt: model.state.startedAt)
+            }
+        }
     }
 }
 
@@ -85,8 +105,6 @@ private struct SetView: View {
                 model.step(Int(new.rounded()) - Int(old.rounded()))
             }
             .sensoryFeedback(.success, trigger: model.completedCount)
-            .navigationTitle(model.state.title)
-            .navigationBarTitleDisplayMode(.inline)
         }
     }
 }
@@ -156,8 +174,6 @@ private struct RestView: View {
                 .accessibilityLabel("Pause überspringen")
             }
         }
-        .navigationTitle(model.state.title)
-        .navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -177,7 +193,7 @@ private struct DoneView: View {
     }
 }
 
-private struct HeartRateLabel: View {
+struct HeartRateLabel: View {
     let value: Int
 
     var body: some View {

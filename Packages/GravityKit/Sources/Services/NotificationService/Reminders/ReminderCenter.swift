@@ -29,6 +29,8 @@ public final class ReminderCenter: ReminderActivityLogging {
     @ObservationIgnored public var completedToday: @MainActor () -> Set<ReminderKind> = { [] }
     /// Trainingstage der nächsten Tage, an denen das Gym früher schließt (Öffnungszeiten + Plan).
     @ObservationIgnored public var gymShortDays: @MainActor () async -> [GymShortDay] = { [] }
+    /// Heutiges Aufwachen aus Apple Health; nur gefragt, wenn eine Erinnerung am Aufwachen hängt.
+    @ObservationIgnored public var wakeUpToday: @MainActor () async -> Date? = { nil }
 
     private let store: any ReminderStoring
     private let notifier: any ReminderNotifying
@@ -152,10 +154,24 @@ public final class ReminderCenter: ReminderActivityLogging {
             completedToday: completedToday()
         )
         context.gymShortDays = await gymShortDays()
+        context.wake = await currentWake()
         self.context = context
         let finished = finishedSinceRefresh
         finishedSinceRefresh = []
         await notifier.replace(with: planner.plan(now: now()), clearingSnoozes: finished)
+    }
+
+    /// Aufwachen von heute. Das erste Sehen wird gespeichert, damit eine verspätete Erinnerung nur einmal kommt.
+    private func currentWake() async -> WakeEvent? {
+        guard settings.all.contains(where: { $0.isEnabled && $0.usesWakeAnchor }) else { return nil }
+        let date = now()
+        let stored = store.loadWake().flatMap { calendar.isDate($0.wokeAt, inSameDayAs: date) ? $0 : nil }
+        guard let wokeAt = await wakeUpToday() else { return stored }
+        if let stored, abs(stored.wokeAt.timeIntervalSince(wokeAt)) < 60 { return stored }
+        // Neues oder späteres Aufwachen (z. B. nach dem Wecker noch einmal eingeschlafen): neu merken.
+        let event = WakeEvent(wokeAt: wokeAt, noticedAt: date)
+        store.save(event)
+        return event
     }
 
     /// Fasst schnelle Änderungen (z. B. mehrere Schalter) zu einem Neuplanen zusammen.

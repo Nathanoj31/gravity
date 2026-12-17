@@ -64,6 +64,8 @@ public struct ReminderContext: Hashable, Sendable {
     public var gtgSets: GtGDaySets?
     /// Trainingstage der nächsten Tage, an denen das Gym früher schließt (aus Plan und Öffnungszeiten).
     public var gymShortDays: [GymShortDay] = []
+    /// Heutiges Aufwachen aus Apple Health, für Erinnerungen „nach dem Aufwachen“; `nil`, solange keins bekannt ist.
+    public var wake: WakeEvent?
 
     public init(gtgDailyTarget: Int = 5, protein: ProteinStatus? = nil, maxTestDue: Date? = nil, completedToday: Set<ReminderKind> = []) {
         self.gtgDailyTarget = max(gtgDailyTarget, 1)
@@ -71,6 +73,24 @@ public struct ReminderContext: Hashable, Sendable {
         self.maxTestDue = maxTestDue
         self.completedToday = completedToday
     }
+}
+
+/// Aufwachen an einem Tag und wann Gravity davon erfahren hat.
+///
+/// `noticedAt` bleibt fest, sobald Gravity das Aufwachen einmal gesehen hat. Lag „Aufwachen + Abstand“
+/// da schon in der Vergangenheit (Schlafdaten kamen spät an), kommt die Erinnerung kurz nach `noticedAt`,
+/// und zwar nur einmal, auch wenn danach neu geplant wird.
+public struct WakeEvent: Codable, Hashable, Sendable {
+    public let wokeAt: Date
+    public let noticedAt: Date
+
+    public init(wokeAt: Date, noticedAt: Date) {
+        self.wokeAt = wokeAt
+        self.noticedAt = max(noticedAt, wokeAt)
+    }
+
+    /// Abstand zwischen „gesehen“ und der verspäteten Mitteilung.
+    static let lateDelay: TimeInterval = 60
 }
 
 /// Zeitpunkte der GtG-Sätze an einem Tag.
@@ -161,7 +181,7 @@ public struct ReminderPlanner: Sendable {
     public func times(of kind: ReminderKind, on day: Date) -> [Date] {
         let setting = settings[kind]
         guard setting.isEnabled, setting.isScheduled(on: day, calendar: calendar) else { return [] }
-        return setting.times.compactMap { $0.date(on: calendar.startOfDay(for: day), calendar: calendar) }
+        return fireTimes(setting, on: calendar.startOfDay(for: day))
     }
 
     /// Termine von heute für die Tagesleiste, nach Uhrzeit sortiert. Ausgeschaltete fehlen.
@@ -209,8 +229,25 @@ public struct ReminderPlanner: Sendable {
             guard setting.isScheduled(on: day, calendar: calendar) else { return [] }
             let isDone = log.isLogged(setting.kind, on: day, calendar: calendar)
                 || (calendar.isDate(day, inSameDayAs: now) && context.completedToday.contains(setting.kind))
-            return setting.times.compactMap { $0.date(on: day, calendar: calendar) }.map { Slot(time: $0, isDone: isDone) }
+            return fireTimes(setting, on: day).map { Slot(time: $0, isDone: isDone) }
         }
+    }
+
+    /// Uhrzeiten an diesem Tag; bei „nach dem Aufwachen“ Aufwachen + Abstand, höchstens die späteste Uhrzeit.
+    ///
+    /// Ohne bekanntes Aufwachen gilt die späteste Uhrzeit. Wird das Aufwachen erst bekannt, nachdem
+    /// „Aufwachen + Abstand“ schon vorbei ist, kommt die Erinnerung eine Minute nach dem Bekanntwerden.
+    func fireTimes(_ setting: ReminderSetting, on day: Date) -> [Date] {
+        guard setting.usesWakeAnchor, let anchor = setting.wakeAnchor else {
+            return setting.times.compactMap { $0.date(on: day, calendar: calendar) }
+        }
+        guard let latest = anchor.latest.date(on: day, calendar: calendar) else { return [] }
+        guard let wake = context.wake, calendar.isDate(wake.wokeAt, inSameDayAs: day), wake.wokeAt < latest else {
+            return [latest]
+        }
+        let planned = wake.wokeAt.addingTimeInterval(Double(anchor.offsetMinutes) * 60)
+        let earliest = wake.noticedAt.addingTimeInterval(WakeEvent.lateDelay)
+        return [min(max(planned, earliest), latest)]
     }
 
     /// GtG-Sätze des Tages: aus der Datenbank, wenn bekannt, sonst aus dem Log.
@@ -244,13 +281,13 @@ public struct ReminderPlanner: Sendable {
     /// Am fälligen Tag. Ist er erreicht oder vorbei, heute bzw. morgen, wenn die Uhrzeit heute schon vorbei ist,
     /// bis ein neuer Test den Termin verschiebt.
     private func maxTestSlot(_ setting: ReminderSetting, on day: Date, now: Date) -> Slot? {
-        guard let due = context.maxTestDue, let time = setting.times.first else { return nil }
+        guard let due = context.maxTestDue else { return nil }
         let today = calendar.startOfDay(for: now)
         var target = max(calendar.startOfDay(for: due), today)
-        if target == today, let todaysTime = time.date(on: today, calendar: calendar), todaysTime <= now {
+        if target == today, let todaysTime = fireTimes(setting, on: today).first, todaysTime <= now {
             target = calendar.date(byAdding: .day, value: 1, to: today) ?? today
         }
-        guard calendar.isDate(day, inSameDayAs: target), let fire = time.date(on: day, calendar: calendar) else { return nil }
+        guard calendar.isDate(day, inSameDayAs: target), let fire = fireTimes(setting, on: day).first else { return nil }
         return Slot(time: fire, isDone: false)
     }
 

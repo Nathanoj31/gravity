@@ -31,6 +31,10 @@ public protocol HeartRateMonitoring: AnyObject {
     func stop()
     /// Puls aus einer anderen Quelle, z. B. live von der Gravity-App auf der Watch.
     func receive(_ reading: HeartRateReading)
+    /// Aktive kcal seit Trainingsbeginn, live von der Watch; `nil` ohne Watch. Bleibt nach `stop()` stehen,
+    /// damit die Zusammenfassung sie zeigen kann, und wird beim nächsten `start` geleert.
+    var activeEnergy: Double? { get }
+    func receiveEnergy(_ kilocalories: Double)
 }
 
 /// Echte Implementierung über eine fortlaufende HealthKit-Abfrage.
@@ -38,6 +42,7 @@ public protocol HeartRateMonitoring: AnyObject {
 @Observable
 public final class HealthKitHeartRateMonitor: HeartRateMonitoring {
     public private(set) var latest: HeartRateReading?
+    public private(set) var activeEnergy: Double?
 
     private let source = HeartRateSource()
     @ObservationIgnored private var task: Task<Void, Never>?
@@ -48,6 +53,7 @@ public final class HealthKitHeartRateMonitor: HeartRateMonitoring {
     public func start(since start: Date) {
         guard HKHealthStore.isHealthDataAvailable(), startedAt != start else { return }
         stop()
+        activeEnergy = nil
         startedAt = start
         let readings = source.readings(since: start)
         task = Task { [weak self] in
@@ -71,6 +77,11 @@ public final class HealthKitHeartRateMonitor: HeartRateMonitoring {
     public func receive(_ reading: HeartRateReading) {
         guard reading.date >= (latest?.date ?? .distantPast) else { return }
         latest = reading
+    }
+
+    public func receiveEnergy(_ kilocalories: Double) {
+        guard kilocalories >= 0 else { return }
+        activeEnergy = kilocalories
     }
 }
 
@@ -111,6 +122,7 @@ private final class HeartRateSource: @unchecked Sendable {
 @Observable
 public final class PreviewHeartRateMonitor: HeartRateMonitoring {
     public var latest: HeartRateReading?
+    public var activeEnergy: Double?
 
     public init(beatsPerMinute: Int? = 118) {
         latest = beatsPerMinute.map { HeartRateReading(beatsPerMinute: $0, date: .now) }
@@ -120,5 +132,9 @@ public final class PreviewHeartRateMonitor: HeartRateMonitoring {
     public func stop() {}
     public func receive(_ reading: HeartRateReading) {
         latest = reading
+    }
+
+    public func receiveEnergy(_ kilocalories: Double) {
+        activeEnergy = kilocalories
     }
 }

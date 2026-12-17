@@ -26,7 +26,17 @@ enum WatchStateMapper {
             nextExerciseName: editor.upcomingExercise(after: entry)?.exercise?.name,
             lockerNumber: workout.lockerNumber,
             weightUnit: unit.symbol,
-            weightUnitFactor: unit.perKilogram
+            weightUnitFactor: unit.perKilogram,
+            exercises: editor.exercises.map { item in
+                let groups = item.setGroups
+                return WatchWorkoutState.ExerciseItem(
+                    id: item.id,
+                    name: item.exercise?.name ?? String(localized: "Übung"),
+                    doneSets: groups.count(where: \.isCompleted),
+                    totalSets: groups.count
+                )
+            },
+            currentExerciseID: entry?.id
         )
     }
 

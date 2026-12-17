@@ -114,7 +114,7 @@ public final class WatchConnector: NSObject {
 
     nonisolated private static func isOnlyUsefulNow(_ command: WatchCommand) -> Bool {
         switch command {
-        case .heartRate, .startPlanDay: true
+        case .heartRate, .startPlanDay, .activeEnergy: true
         default: false
         }
     }

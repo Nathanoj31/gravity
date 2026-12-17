@@ -7,6 +7,8 @@ import HealthKit
 @MainActor
 final class HeartRateSession: NSObject {
     var onReading: (@MainActor (Int, Date) -> Void)?
+    /// Aktive kcal seit Beginn der Session (Ideenliste 15.12., 9C).
+    var onEnergy: (@MainActor (Double) -> Void)?
 
     private let store = HKHealthStore()
     private var session: HKWorkoutSession?
@@ -14,7 +16,7 @@ final class HeartRateSession: NSObject {
 
     func start() {
         guard HKHealthStore.isHealthDataAvailable(), session == nil else { return }
-        store.requestAuthorization(toShare: [HKObjectType.workoutType()], read: [HKQuantityType(.heartRate)]) { granted, _ in
+        store.requestAuthorization(toShare: [HKObjectType.workoutType()], read: [HKQuantityType(.heartRate), HKQuantityType(.activeEnergyBurned)]) { granted, _ in
             // Ohne Freigabe läuft die Watch-App ohne Puls weiter.
             guard granted else { return }
             Task { @MainActor in
@@ -49,6 +51,13 @@ final class HeartRateSession: NSObject {
 
 extension HeartRateSession: HKLiveWorkoutBuilderDelegate {
     nonisolated func workoutBuilder(_ workoutBuilder: HKLiveWorkoutBuilder, didCollectDataOf collectedTypes: Set<HKSampleType>) {
+        let energyType = HKQuantityType(.activeEnergyBurned)
+        if collectedTypes.contains(energyType), let sum = workoutBuilder.statistics(for: energyType)?.sumQuantity() {
+            let kilocalories = sum.doubleValue(for: .kilocalorie())
+            Task { @MainActor in
+                self.onEnergy?(kilocalories)
+            }
+        }
         let type = HKQuantityType(.heartRate)
         guard collectedTypes.contains(type),
               let statistics = workoutBuilder.statistics(for: type),

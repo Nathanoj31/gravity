@@ -44,6 +44,26 @@ public struct WatchWorkoutState: Codable, Equatable, Sendable {
         }
     }
 
+    /// Eine Übung des Trainings für die Übersichtsseite der Watch (Ideenliste 15.12., Punkt 8).
+    public struct ExerciseItem: Codable, Equatable, Sendable, Identifiable {
+        /// ID des Trainings-Eintrags (`WorkoutExercise.id`).
+        public var id: UUID
+        public var name: String
+        public var doneSets: Int
+        public var totalSets: Int
+
+        public init(id: UUID, name: String, doneSets: Int, totalSets: Int) {
+            self.id = id
+            self.name = name
+            self.doneSets = doneSets
+            self.totalSets = totalSets
+        }
+
+        public var isDone: Bool {
+            totalSets > 0 && doneSets >= totalSets
+        }
+    }
+
     public var isActive: Bool
     public var title: String
     public var startedAt: Date?
@@ -56,6 +76,10 @@ public struct WatchWorkoutState: Codable, Equatable, Sendable {
     /// Einheit für die Anzeige, z. B. „kg“, und Umrechnung aus Kilogramm.
     public var weightUnit: String
     public var weightUnitFactor: Double
+    /// Alle Übungen in Trainingsreihenfolge.
+    public var exercises: [ExerciseItem]
+    /// Übung, deren Satz gerade dran ist.
+    public var currentExerciseID: UUID?
 
     public init(
         isActive: Bool,
@@ -67,7 +91,9 @@ public struct WatchWorkoutState: Codable, Equatable, Sendable {
         nextExerciseName: String? = nil,
         lockerNumber: String? = nil,
         weightUnit: String = "kg",
-        weightUnitFactor: Double = 1
+        weightUnitFactor: Double = 1,
+        exercises: [ExerciseItem] = [],
+        currentExerciseID: UUID? = nil
     ) {
         self.isActive = isActive
         self.title = title
@@ -79,6 +105,13 @@ public struct WatchWorkoutState: Codable, Equatable, Sendable {
         self.lockerNumber = lockerNumber
         self.weightUnit = weightUnit
         self.weightUnitFactor = weightUnitFactor
+        self.exercises = exercises
+        self.currentExerciseID = currentExerciseID
+    }
+
+    /// Erledigte und alle Sätze des Trainings.
+    public var setProgress: (done: Int, total: Int) {
+        exercises.reduce((0, 0)) { ($0.0 + $1.doneSets, $0.1 + $1.totalSets) }
     }
 
     /// Kein Training aktiv.
@@ -113,6 +146,10 @@ public enum WatchCommand: Codable, Equatable, Sendable {
     case undoGtGSet(date: Date)
     /// Training mit diesem Plan-Tag auf dem iPhone starten (Start-Knopf auf der Seite „Heute“).
     case startPlanDay(id: UUID)
+    /// Diese Übung als Nächstes machen (Tipp in der Übungsliste der Watch), wie „Jetzt machen“ am iPhone.
+    case startExercise(id: UUID)
+    /// Bisher verbrannte aktive Energie im laufenden Training, gemessen von der Watch.
+    case activeEnergy(kilocalories: Double)
 }
 
 /// Verpackung für WatchConnectivity: Nachrichten sind Wörterbücher mit Property-List-Werten.

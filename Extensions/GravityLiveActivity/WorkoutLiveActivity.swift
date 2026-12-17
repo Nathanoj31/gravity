@@ -82,6 +82,10 @@ private struct TopRow: View {
                 HeartRateLabel(value: heartRate)
                     .fixedSize()
             }
+            if let energy = state.activeEnergy {
+                EnergyLabel(value: energy)
+                    .fixedSize()
+            }
             Text(timerInterval: attributes.startedAt...Date.distantFuture, countsDown: false)
                 .monospacedDigit()
                 .multilineTextAlignment(.trailing)
@@ -254,6 +258,24 @@ private struct HeartRateLabel: View {
     }
 }
 
+/// Aktive kcal seit Trainingsbeginn, von der Apple Watch (Ideenliste 15.12., 9C).
+private struct EnergyLabel: View {
+    let value: Int
+
+    var body: some View {
+        HStack(spacing: 3) {
+            Image(systemName: "flame.fill")
+                .foregroundStyle(ActivityColor.energy)
+            Text("\(value)")
+                .monospacedDigit()
+            Text("kcal")
+                .font(.widget(.caption2, weight: .semibold))
+                .foregroundStyle(.white.opacity(0.6))
+        }
+        .accessibilityLabel(Text("\(value) Kilokalorien"))
+    }
+}
+
 /// Symbol direkt vor dem Text, ohne den großen Standardabstand.
 private struct CompactLabelStyle: LabelStyle {
     func makeBody(configuration: Configuration) -> some View {
@@ -301,6 +323,10 @@ private struct ExpandedTrailing: View {
             }
             if let heartRate = state.heartRate {
                 HeartRateLabel(value: heartRate)
+                    .font(.widget(.caption, weight: .semibold))
+            }
+            if let energy = state.activeEnergy {
+                EnergyLabel(value: energy)
                     .font(.widget(.caption, weight: .semibold))
             }
         }
@@ -428,6 +454,7 @@ private extension WorkoutActivityAttributes.ContentState {
             nextExerciseName: "Schrägbank KH",
             nextExerciseSet: "28 kg × 10",
             heartRate: 124,
+            activeEnergy: 215,
             lockerNumber: "225"
         )
     }

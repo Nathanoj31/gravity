@@ -23,9 +23,21 @@ struct ReminderDetailView: View {
                     isOn: Binding(get: { setting.isEnabled }, set: { reminders.setEnabled($0, for: kind) })
                 )
             }
-            GravityPanel(kind.allowsMultipleTimes ? String(localized: "Uhrzeiten") : String(localized: "Uhrzeit")) {
-                times
+            GravityPanel(kind.allowsMultipleTimes ? String(localized: "Uhrzeiten") : String(localized: "Uhrzeit"), footer: wakeFooter) {
+                if kind.supportsWakeAnchor {
+                    Picker(String(localized: "Zeitpunkt"), selection: wakeModeBinding) {
+                        Text("Uhrzeit").tag(false)
+                        Text("Nach dem Aufwachen").tag(true)
+                    }
+                    .pickerStyle(.segmented)
                     .padding(.vertical, GravitySpacing.xSmall)
+                }
+                if setting.usesWakeAnchor, let anchor = setting.wakeAnchor {
+                    wakeRows(anchor)
+                } else {
+                    times
+                        .padding(.vertical, GravitySpacing.xSmall)
+                }
             }
             if kind.usesWeekdays {
                 GravityPanel(String(localized: "Tage")) {
@@ -49,6 +61,10 @@ struct ReminderDetailView: View {
                 time: edited.time,
                 canDelete: kind.allowsMultipleTimes && setting.times.count > 1
             ) { newTime in
+                if edited.isWakeLatest {
+                    edit { $0.wakeAnchor?.latest = newTime }
+                    return
+                }
                 var times = setting.times
                 if let index = edited.index { times[index] = newTime } else { times.append(newTime) }
                 edit { $0.setTimes(times) }
@@ -65,6 +81,67 @@ struct ReminderDetailView: View {
 
     private var setting: ReminderSetting {
         reminders.setting(kind)
+    }
+
+    // MARK: - Nach dem Aufwachen (Variante 6A)
+
+    private var wakeModeBinding: Binding<Bool> {
+        Binding(
+            get: { setting.usesWakeAnchor },
+            set: { isOn in
+                edit { setting in
+                    // Ersatz-Uhrzeit startet bei der bisherigen festen Uhrzeit, mindestens aber 30 Min. Puffer.
+                    setting.wakeAnchor = isOn ? WakeAnchor(offsetMinutes: 30, latest: setting.times.first ?? ReminderTime(10)) : nil
+                }
+            }
+        )
+    }
+
+    @ViewBuilder
+    private func wakeRows(_ anchor: WakeAnchor) -> some View {
+        PanelStepperRow(
+            title: String(localized: "Abstand zum Aufwachen"),
+            systemImage: "sunrise.fill",
+            tint: kind.tint,
+            value: Binding(get: { anchor.offsetMinutes }, set: { minutes in edit { $0.wakeAnchor?.offsetMinutes = minutes } }),
+            range: 0...WakeAnchor.maximumOffset,
+            step: WakeAnchor.step
+        ) { minutes in
+            minutes == 0 ? String(localized: "Direkt nach dem Aufwachen") : String(localized: "\(minutes) Min. danach")
+        }
+        PanelItem(
+            String(localized: "Spätestens um"),
+            subtitle: String(localized: "Gilt, wenn bis dahin kein Aufwachen erkannt wurde"),
+            systemImage: "clock",
+            tint: kind.tint
+        ) {
+            Button {
+                editedTime = EditedTime(index: nil, time: anchor.latest, isWakeLatest: true)
+            } label: {
+                Text(anchor.latest.text)
+                    .font(.gravity(.headline))
+                    .monospacedDigit()
+                    .foregroundStyle(GravityColor.textPrimary)
+                    .padding(.horizontal, GravitySpacing.small)
+                    .frame(minHeight: 36)
+                    .outlineBackground(.rect(cornerRadius: 10, style: .continuous))
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(Text("Uhrzeit ändern"))
+        }
+    }
+
+    /// „Heute: aufgewacht 7:12 → Erinnerung 7:42“ bzw. Hinweis auf die Schlafdaten.
+    private var wakeFooter: String? {
+        guard setting.usesWakeAnchor else { return nil }
+        let time = reminders.times(of: kind, on: .now).first?.formatted(date: .omitted, time: .shortened)
+        if let wake = reminders.context.wake, Calendar.current.isDateInToday(wake.wokeAt), let time {
+            let woke = wake.wokeAt.formatted(date: .omitted, time: .shortened)
+            return String(localized: "Heute: aufgewacht \(woke) → Erinnerung \(time).")
+        }
+        return String(localized: "Das Aufwachen kommt aus den Schlafdaten deiner Apple Watch in Apple Health. ")
+            + String(localized: "Heute noch keins erkannt, die Erinnerung kommt spätestens um \(setting.wakeAnchor?.latest.text ?? "").")
     }
 
     private var times: some View {
@@ -113,12 +190,14 @@ struct ReminderDetailView: View {
     }
 }
 
-/// Uhrzeit, die gerade bearbeitet wird; `index == nil` für eine neue.
+/// Uhrzeit, die gerade bearbeitet wird; `index == nil` für eine neue. `isWakeLatest`: die späteste Uhrzeit
+/// bei „nach dem Aufwachen“.
 private struct EditedTime: Identifiable {
     let index: Int?
     let time: ReminderTime
+    var isWakeLatest = false
 
-    var id: String { "\(index ?? -1)-\(time.minutesOfDay)" }
+    var id: String { "\(index ?? -1)-\(time.minutesOfDay)-\(isWakeLatest)" }
 }
 
 /// Blatt mit Zeitrad zum Ändern einer Uhrzeit.
