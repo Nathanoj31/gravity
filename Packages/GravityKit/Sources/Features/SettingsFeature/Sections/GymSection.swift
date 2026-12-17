@@ -15,6 +15,9 @@ struct GymSection: View {
     @State private var isWorking = false
     @State private var errorMessage: String?
     @State private var isEnteringAddress = false
+    @State private var checksExactPosition = true
+    @Environment(\.openURL) private var openURL
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         GravityPanel(
@@ -57,6 +60,17 @@ struct GymSection: View {
                 isOn: reminderBinding
             )
             .disabled(isWorking)
+            if isReminderOn && !checksExactPosition {
+                // Ohne „Immer“ meldet iOS die Region nach grober Position, z. B. an der Uni statt im Gym.
+                PanelButtonRow(
+                    title: "Standort auf „Immer“ stellen",
+                    subtitle: "Dann prüft Gravity bei Ankunft die genaue Position und meldet sich nur im Gym.",
+                    systemImage: "location.circle",
+                    tint: GravityColor.warning
+                ) {
+                    if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                }
+            }
             PanelButtonRow(
                 title: location == nil ? "Standort als Gym speichern" : "Gym-Standort neu setzen",
                 subtitle: location.map { "Gespeichert: \($0.address ?? coordinateText($0))" },
@@ -82,6 +96,11 @@ struct GymSection: View {
         .onAppear {
             isReminderOn = checkIn.isEnabled
             location = checkIn.location
+            checksExactPosition = checkIn.checksExactPosition
+        }
+        .onChange(of: scenePhase) { _, phase in
+            // Zurück aus den iOS-Einstellungen: neue Standortfreigabe übernehmen.
+            if phase == .active { checksExactPosition = checkIn.checksExactPosition }
         }
         .sheet(isPresented: $isEnteringAddress) {
             GymAddressSheet(checkIn: checkIn, initialAddress: location?.address ?? "") { picked in
@@ -117,6 +136,7 @@ struct GymSection: View {
             try await checkIn.enable(at: target)
             location = target
             isReminderOn = true
+            checksExactPosition = checkIn.checksExactPosition
         } catch {
             errorMessage = error.localizedDescription
             isReminderOn = checkIn.isEnabled

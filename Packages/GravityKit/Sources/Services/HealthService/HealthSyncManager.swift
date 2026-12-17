@@ -280,9 +280,13 @@ public final class HealthSyncManager {
         do {
             let samples = try await store.samples(of: .bodyMass, since: since)
             for sample in samples where !sample.isFromGravity {
-                guard try measurements.measurement(healthKitID: sample.healthID) == nil else { continue }
+                guard try measurements.measurement(healthKitID: sample.healthID) == nil,
+                      try !measurements.hasDuplicate(of: .bodyWeight, value: sample.value, at: sample.date)
+                else { continue }
                 try measurements.add(.bodyWeight, value: sample.value, at: sample.date, customName: nil, healthKitID: sample.healthID)
             }
+            // Räumt doppelte Werte von früher auf (gleicher Wert zur gleichen Zeit aus zwei Apps).
+            try measurements.removeDuplicates(of: .bodyWeight)
             // Etwas Überlappung, falls Health eine Probe mit älterem Datum nachträgt.
             let next = (samples.last?.date ?? since).addingTimeInterval(-86_400)
             defaults.set(max(next, since), forKey: Keys.lastImport)

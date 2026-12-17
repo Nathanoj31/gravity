@@ -52,7 +52,8 @@ public extension HealthSyncManager {
 
         let weights = try await store.samples(of: .bodyMass, since: start)
         for sample in weights where !sample.isFromGravity {
-            if try measurements.measurement(healthKitID: sample.healthID) != nil {
+            if try measurements.measurement(healthKitID: sample.healthID) != nil
+                || measurements.hasDuplicate(of: .bodyWeight, value: sample.value, at: sample.date) {
                 result.skipped += 1
                 continue
             }

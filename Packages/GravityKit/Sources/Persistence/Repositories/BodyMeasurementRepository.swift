@@ -35,6 +35,30 @@ public extension BodyMeasurementRepository {
     func add(_ kind: BodyMeasurementKind, value: Double, at date: Date) throws -> BodyMeasurement {
         try add(kind, value: value, at: date, customName: nil, healthKitID: nil)
     }
+
+    /// Gibt es schon einen gleichen Wert zur gleichen Zeit? Z. B. wenn eine Waage über zwei Apps
+    /// in Apple Health schreibt: Dann soll der Wert nur einmal zählen.
+    func hasDuplicate(of kind: BodyMeasurementKind, value: Double, at date: Date) throws -> Bool {
+        try measurements(of: kind).contains { MeasurementDuplicates.isSame(value, at: date, as: $0.value, at: $0.date) }
+    }
+
+    /// Löscht doppelte Werte einer Art (gleicher Wert zur gleichen Zeit) und behält je Gruppe den ersten,
+    /// eigene Einträge vor Kopien aus Apple Health.
+    /// - Returns: Anzahl der gelöschten Werte.
+    @discardableResult
+    func removeDuplicates(of kind: BodyMeasurementKind) throws -> Int {
+        // Bei gleicher Zeit zuerst die eigenen Einträge (ohne Health-ID), damit sie stehen bleiben.
+        let all = try measurements(of: kind).sorted {
+            if $0.date != $1.date { return $0.date < $1.date }
+            return $0.healthKitID == nil && $1.healthKitID != nil
+        }
+        let kept = Set(MeasurementDuplicates.unique(all, value: \.value, date: \.date).map(\.persistentModelID))
+        let duplicates = all.filter { !kept.contains($0.persistentModelID) }
+        for duplicate in duplicates {
+            try delete(duplicate)
+        }
+        return duplicates.count
+    }
 }
 
 @MainActor

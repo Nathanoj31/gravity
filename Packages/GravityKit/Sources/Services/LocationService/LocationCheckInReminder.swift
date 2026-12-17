@@ -3,10 +3,11 @@ import Foundation
 import MapKit
 import UserNotifications
 
-/// Check-in-Erinnerung über eine ortsbasierte Mitteilung (`UNLocationNotificationTrigger`).
+/// Check-in-Erinnerung, sobald man beim Gym ankommt.
 ///
-/// iOS überwacht die Region selbst, auch wenn Gravity beendet ist. Dafür reicht die Standortfreigabe
-/// „Beim Verwenden der App“; dauerhafter Hintergrundzugriff ist nicht nötig.
+/// Mit Standortzugriff „Immer“ weckt die Region Gravity, und Gravity prüft die genaue Position, bevor es sich meldet
+/// (`GymArrivalMonitor`). Nur mit „Beim Verwenden der App“ bleibt die reine Region-Mitteilung
+/// (`UNLocationNotificationTrigger`); die kann iOS bei grober Position auch weit weg vom Gym auslösen.
 @MainActor
 public final class LocationCheckInReminder: CheckInReminding {
     private static let locationKey = "gym.location"
@@ -24,6 +25,10 @@ public final class LocationCheckInReminder: CheckInReminding {
 
     public var isEnabled: Bool {
         defaults.bool(forKey: Self.enabledKey)
+    }
+
+    public var checksExactPosition: Bool {
+        GymArrivalMonitor.hasAlwaysAuthorization
     }
 
     public func currentLocation() async throws -> GymLocation {
@@ -56,7 +61,9 @@ public final class LocationCheckInReminder: CheckInReminding {
             GymLocation(
                 latitude: item.location.coordinate.latitude,
                 longitude: item.location.coordinate.longitude,
-                address: item.address?.shortAddress ?? item.address?.fullAddress ?? item.name ?? trimmed
+                // Volle Adresse mit Ort, damit ein Treffer in der falschen Stadt auffällt.
+                address: (item.address?.fullAddress ?? item.address?.shortAddress)
+                    .map { $0.replacingOccurrences(of: "\n", with: ", ") } ?? item.name ?? trimmed
             )
         }
         guard !results.isEmpty else { throw CheckInError.addressNotFound }
@@ -80,13 +87,48 @@ public final class LocationCheckInReminder: CheckInReminding {
         save(location)
         defaults.set(true, forKey: Self.enabledKey)
         Self.registerCategory()
+        // Fragt nach „Immer“; die Antwort stellt `AuthorizationWatcher` über `refresh()` um.
+        AuthorizationWatcher.shared.requestAlways { [weak self] in
+            Task { await self?.refresh() }
+        }
+        await refresh()
+    }
 
+    /// Beim App-Start aufrufen (AppDelegate): öffnet den Monitor wieder und folgt Änderungen der Standortfreigabe.
+    public static func resumeAtLaunch() async {
+        let reminder = LocationCheckInReminder()
+        AuthorizationWatcher.shared.observe {
+            Task { await reminder.refresh() }
+        }
+        await reminder.refresh()
+    }
+
+    /// Beim App-Start und nach jeder Änderung der Standortfreigabe: genaue Prüfung, wenn „Immer“ erlaubt ist,
+    /// sonst die reine Region-Mitteilung.
+    public func refresh() async {
+        guard isEnabled, let location else { return }
+        let center = UNUserNotificationCenter.current()
+        if GymArrivalMonitor.hasAlwaysAuthorization {
+            center.removePendingNotificationRequests(withIdentifiers: [CheckInNotification.identifier])
+            await GymArrivalMonitor.shared.start(at: location)
+        } else {
+            await GymArrivalMonitor.shared.stop()
+            try? await scheduleRegionNotification(at: location)
+        }
+    }
+
+    /// Mitteilung „Im Gym?“, gleich für beide Wege.
+    static var content: UNNotificationContent {
         let content = UNMutableNotificationContent()
         content.title = String(localized: "Im Gym?")
         content.body = String(localized: "Tippe, um dein Training zu starten.")
         content.sound = .default
         content.categoryIdentifier = CheckInNotification.categoryIdentifier
+        return content
+    }
 
+    private func scheduleRegionNotification(at location: GymLocation) async throws {
+        let center = UNUserNotificationCenter.current()
         let region = CLCircularRegion(
             center: CLLocationCoordinate2D(latitude: location.latitude, longitude: location.longitude),
             radius: location.radius,
@@ -95,13 +137,16 @@ public final class LocationCheckInReminder: CheckInReminding {
         region.notifyOnEntry = true
         region.notifyOnExit = false
         let trigger = UNLocationNotificationTrigger(region: region, repeats: true)
-        let request = UNNotificationRequest(identifier: CheckInNotification.identifier, content: content, trigger: trigger)
+        // Gleiche Kennung ersetzt eine frühere Region; zur Sicherheit vorher ausdrücklich entfernen.
+        center.removePendingNotificationRequests(withIdentifiers: [CheckInNotification.identifier])
+        let request = UNNotificationRequest(identifier: CheckInNotification.identifier, content: Self.content, trigger: trigger)
         try await center.add(request)
     }
 
     public func disable() {
         defaults.set(false, forKey: Self.enabledKey)
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [CheckInNotification.identifier])
+        Task { await GymArrivalMonitor.shared.stop() }
     }
 
     /// Kategorie mit der Aktion „Training starten“ direkt an der Mitteilung.
@@ -121,5 +166,35 @@ public final class LocationCheckInReminder: CheckInReminding {
             let existing = await center.notificationCategories()
             center.setNotificationCategories(existing.filter { $0.identifier != CheckInNotification.categoryIdentifier }.union([category]))
         }
+    }
+}
+
+/// Fragt nach Standortzugriff „Immer“ und meldet jede Änderung der Freigabe (z. B. in den iOS-Einstellungen).
+@MainActor
+final class AuthorizationWatcher: NSObject, CLLocationManagerDelegate {
+    static let shared = AuthorizationWatcher()
+
+    private let manager = CLLocationManager()
+    private var onChange: (@MainActor () -> Void)?
+
+    override private init() {
+        super.init()
+        manager.delegate = self
+    }
+
+    /// iOS zeigt die Frage nach „Immer“ nur einmal; danach geht es nur noch in den Einstellungen.
+    func requestAlways(onChange: @escaping @MainActor () -> Void) {
+        self.onChange = onChange
+        if manager.authorizationStatus == .authorizedWhenInUse || manager.authorizationStatus == .notDetermined {
+            manager.requestAlwaysAuthorization()
+        }
+    }
+
+    func observe(onChange: @escaping @MainActor () -> Void) {
+        self.onChange = onChange
+    }
+
+    nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        Task { @MainActor in self.onChange?() }
     }
 }

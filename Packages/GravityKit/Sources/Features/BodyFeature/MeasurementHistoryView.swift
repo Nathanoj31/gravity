@@ -7,7 +7,7 @@ import SwiftUI
 
 /// Verlauf einer Messreihe: großer Wert, Diagramm mit Zeitraum und Vergleich zum vorherigen Zeitraum,
 /// Kennzahlen und alle Einträge (BO-01, BO-02).
-/// Beim Körpergewicht zeigt das Diagramm den gleitenden 7-Tage-Durchschnitt.
+/// Beim Körpergewicht zeigt das Diagramm den gleitenden 7-Tage-Durchschnitt; die große Zahl bleibt der letzte Messwert.
 struct MeasurementHistoryView: View {
     let series: MeasurementSeries
     let repository: any BodyMeasurementRepository
@@ -18,8 +18,9 @@ struct MeasurementHistoryView: View {
     @State private var errorMessage: String?
     @State private var range = TimeRangeSelection(range: .quarter)
 
+    /// Einträge der Reihe, älteste zuerst; doppelte Werte (gleicher Wert zur gleichen Zeit aus zwei Apps) nur einmal.
     private var entries: [BodyMeasurement] {
-        all.filter { series.contains($0) }
+        MeasurementDuplicates.unique(all.filter { series.contains($0) }, value: \.value, date: \.date)
     }
 
     private var showsTrend: Bool {
@@ -46,7 +47,7 @@ struct MeasurementHistoryView: View {
                     isFramed: false
                 )
             } else {
-                header(points: points, shown: split.current)
+                header(current: entries.last?.value, shown: split.current)
                 DetailChart(
                     points: split.current,
                     comparison: split.previous,
@@ -94,12 +95,12 @@ struct MeasurementHistoryView: View {
 
     // MARK: - Abschnitte
 
-    private func header(points: [DetailChartPoint], shown: [DetailChartPoint]) -> some View {
-        let current = points.last?.value
+    /// Große Zahl = zuletzt gemessener Wert, auch beim Körpergewicht (nicht der geglättete Trend).
+    private func header(current: Double?, shown: [DetailChartPoint]) -> some View {
         let change: Double? = if let first = shown.first, let last = shown.last { last.value - first.value } else { nil }
         return DetailHeader(
             value: current.map { series.format($0) } ?? "–",
-            caption: "\(showsTrend ? String(localized: "Trend") : String(localized: "Aktuell")) · \(GravityFormat.dateRange(range.interval()))",
+            caption: "\(String(localized: "Aktuell")) · \(GravityFormat.dateRange(range.interval()))",
             change: change.map { difference in
                 MetricTrend(
                     text: series.formatChange(difference),

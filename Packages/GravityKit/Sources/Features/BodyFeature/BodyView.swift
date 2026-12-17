@@ -79,13 +79,14 @@ public struct BodyView: View {
 
     // MARK: - Kopfbereich
 
-    /// Körpergewicht groß; alles im Kopf bezieht sich auf dieselben letzten 30 Tage:
-    /// Veränderung rechts, Diagramm und Durchschnittslinie. Antippen öffnet den Verlauf.
+    /// Körpergewicht groß = zuletzt gemessener Wert (nicht der Durchschnitt). Veränderung rechts,
+    /// Diagramm und Durchschnittslinie beziehen sich auf die letzten 30 Tage. Antippen öffnet den Verlauf.
     private var weightHero: some View {
         let series = MeasurementSeries.kind(.bodyWeight)
-        let points = values(of: series).map { DatedValue(date: $0.date, value: $0.value) }
+        let points = BodyWeightTrend.unique(values(of: series).map { DatedValue(date: $0.date, value: $0.value) })
         let trend = BodyWeightTrend()
         let smoothed = trend.smoothed(points)
+        let latest = BodyWeightTrend.latest(points)
         let interval = TimeRange.month.interval()
         let shown = smoothed
             .filter { interval.contains($0.date) }
@@ -93,8 +94,8 @@ public struct BodyView: View {
         return NavigationLink(value: BodyRoute.series(series)) {
             VStack(alignment: .leading, spacing: GravitySpacing.small) {
                 DetailHeader(
-                    value: smoothed.last.map { series.format($0.value) } ?? "–",
-                    caption: points.isEmpty ? String(localized: "Noch kein Gewicht eingetragen") : String(localized: "Gewicht · letzte 30 Tage"),
+                    value: latest.map { series.format($0.value) } ?? "–",
+                    caption: latest.map { weightCaption(for: $0.date) } ?? String(localized: "Noch kein Gewicht eingetragen"),
                     rating: trend.change(points, overDays: 30).map { series.formatChange($0) },
                     ratingColor: GravityColor.Data.body
                 )
@@ -114,6 +115,14 @@ public struct BodyView: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
+    }
+
+    /// „Gewicht · heute“ bzw. „Gewicht · vor 3 Tagen“: wann der große Wert gemessen wurde.
+    private func weightCaption(for date: Date) -> String {
+        let when = Calendar.current.isDateInToday(date)
+            ? String(localized: "heute")
+            : date.formatted(.relative(presentation: .named))
+        return String(localized: "Gewicht · \(when)")
     }
 
     /// Erklärt Linie, Punkt und gepunktete Linie im Gewichtsdiagramm.

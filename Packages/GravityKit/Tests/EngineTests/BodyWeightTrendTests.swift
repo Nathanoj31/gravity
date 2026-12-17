@@ -25,4 +25,15 @@ struct BodyWeightTrendTests {
         #expect(trend.change([value(0, 80)], overDays: 30) == nil)
         #expect(trend.change([], overDays: 30) == nil)
     }
+
+    /// Jonathans Beispiel: 63,0 → 63,2, dann 63,2 doppelt aus zwei Apps.
+    /// Groß steht der letzte Wert (63,2), der Trend zählt das Doppel nur einmal (63,1).
+    @Test func latestIsTheLastMeasurementAndDuplicatesCountOnce() throws {
+        let values = [value(0, 63), value(1, 63.2), value(1, 63.2)]
+        #expect(BodyWeightTrend.latest(values)?.value == 63.2)
+        let smoothed = BodyWeightTrend().smoothed(values)
+        #expect(smoothed.count == 2)
+        let last = try #require(smoothed.last)
+        #expect(abs(last.value - 63.1) < 1e-9)
+    }
 }

@@ -249,6 +249,24 @@ struct HealthSyncManagerTests {
         #expect(store.allSamples.count == 2)
     }
 
+    /// Zwei Apps schreiben denselben Wiegewert in Health: Er zählt nur einmal; alte Doppel werden gelöscht.
+    @Test func importsSameWeightFromTwoAppsOnce() async throws {
+        let date = start.addingTimeInterval(-3_600)
+        let body = SwiftDataBodyMeasurementRepository(context: container.mainContext)
+        // Doppel aus einer früheren Version.
+        try body.add(.bodyWeight, value: 63.2, at: date, customName: nil, healthKitID: "old-a")
+        try body.add(.bodyWeight, value: 63.2, at: date, customName: nil, healthKitID: "old-b")
+        store.addExternalSample(HealthQuantitySample(healthID: "scale-1", kind: .bodyMass, value: 63.2, date: date))
+        store.addExternalSample(HealthQuantitySample(healthID: "app-2", kind: .bodyMass, value: 63.2, date: date.addingTimeInterval(5)))
+        store.addExternalSample(HealthQuantitySample(healthID: "scale-2", kind: .bodyMass, value: 63.4, date: date.addingTimeInterval(5)))
+        let manager = makeManager()
+        await manager.enable()
+        await manager.sync()
+
+        let values = try body.measurements(of: .bodyWeight).map(\.value)
+        #expect(values == [63.2, 63.4])
+    }
+
     @Test func resetDeletesOwnHealthDataAndImportsScaleWeightsAgain() async throws {
         store.addExternalSample(HealthQuantitySample(healthID: "scale-1", kind: .bodyMass, value: 81.2, date: start.addingTimeInterval(-3_600)))
         let manager = makeManager()
