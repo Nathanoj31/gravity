@@ -111,6 +111,8 @@ public enum WatchCommand: Codable, Equatable, Sendable {
     case logGtGSet(date: Date)
     /// GtG: letzten Satz des Tages zurücknehmen.
     case undoGtGSet(date: Date)
+    /// Training mit diesem Plan-Tag auf dem iPhone starten (Start-Knopf auf der Seite „Heute“).
+    case startPlanDay(id: UUID)
 }
 
 /// Verpackung für WatchConnectivity: Nachrichten sind Wörterbücher mit Property-List-Werten.

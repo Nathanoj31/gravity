@@ -29,10 +29,18 @@ final class WatchWorkoutModel {
     private(set) var gtg: WatchGtGState?
     /// Eigene Tipps, die das iPhone noch nicht bestätigt hat (z. B. weil es gerade nicht erreichbar ist).
     private var gtgPendingDelta = 0
+    /// Überblick ohne Training vom iPhone; beim Start der zuletzt gespeicherte.
+    private(set) var dashboard: WatchDashboard?
+    /// Seite, die ein Tipp auf eine Komplikation öffnen soll.
+    var requestedPage: WatchPage?
+    /// Start-Knopf gedrückt, das iPhone hat das Training noch nicht gemeldet.
+    private(set) var isStartingWorkout = false
 
     @ObservationIgnored private let connector = WatchConnector()
     @ObservationIgnored private let heartRateSession = HeartRateSession()
     @ObservationIgnored private var restAlarm: Task<Void, Never>?
+    @ObservationIgnored private var startTimeout: Task<Void, Never>?
+    @ObservationIgnored private let dashboardStore = WatchDashboardStore()
 
     private init() {
         connector.onState = { [weak self] state in
@@ -41,6 +49,12 @@ final class WatchWorkoutModel {
         connector.onGtGState = { [weak self] gtg in
             self?.gtg = gtg
             self?.gtgPendingDelta = 0
+            self?.dashboardStore.save(gtg)
+        }
+        dashboard = dashboardStore.load()
+        connector.onDashboard = { [weak self] dashboard in
+            self?.dashboard = dashboard
+            self?.dashboardStore.save(dashboard)
         }
         heartRateSession.onReading = { [weak self] beatsPerMinute, date in
             self?.heartRate = beatsPerMinute
@@ -121,6 +135,26 @@ final class WatchWorkoutModel {
         WKInterfaceDevice.current().play(.directionDown)
     }
 
+    // MARK: Ohne Training
+
+    /// Startet das Training mit diesem Plan-Tag auf dem iPhone. Kommt nach 15 s kein Training, geht der Knopf wieder.
+    func startWorkout(planDayID: UUID) {
+        connector.send(.startPlanDay(id: planDayID))
+        isStartingWorkout = true
+        WKInterfaceDevice.current().play(.start)
+        startTimeout?.cancel()
+        startTimeout = Task {
+            try? await Task.sleep(for: .seconds(15))
+            guard !Task.isCancelled else { return }
+            isStartingWorkout = false
+        }
+    }
+
+    /// Fragt beim iPhone einen frischen Stand an, z. B. wenn die App wieder sichtbar wird.
+    func requestRefresh() {
+        connector.send(.requestState)
+    }
+
     func startHeartRate() {
         heartRateSession.start()
     }
@@ -143,6 +177,8 @@ final class WatchWorkoutModel {
             editedReps = nil
         }
         if newState.isActive, !wasActive {
+            isStartingWorkout = false
+            startTimeout?.cancel()
             heartRateSession.start()
         } else if !newState.isActive, wasActive {
             heartRateSession.stop()

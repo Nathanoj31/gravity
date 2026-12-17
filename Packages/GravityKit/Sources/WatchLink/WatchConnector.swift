@@ -15,9 +15,12 @@ public final class WatchConnector: NSObject {
     public var onState: (@MainActor (WatchWorkoutState) -> Void)?
     /// Watch: neuer GtG-Stand vom iPhone.
     public var onGtGState: (@MainActor (WatchGtGState) -> Void)?
+    /// Watch: neuer Überblick ohne Training (Heute, Woche, Gym, letztes Training).
+    public var onDashboard: (@MainActor (WatchDashboard) -> Void)?
 
     private var lastSentState: WatchWorkoutState?
     private var lastSentGtG: WatchGtGState?
+    private var lastSentDashboard: WatchDashboard?
 
     override public init() {
         super.init()
@@ -47,6 +50,13 @@ public final class WatchConnector: NSObject {
         deliver(lastSentState)
     }
 
+    /// Schickt den Überblick ohne Training. Gleiche Stände werden nicht doppelt geschickt.
+    public func send(_ dashboard: WatchDashboard) {
+        guard dashboard != lastSentDashboard else { return }
+        lastSentDashboard = dashboard
+        deliver(lastSentState)
+    }
+
     private func deliver(_ state: WatchWorkoutState?) {
         guard WCSession.isSupported() else { return }
         let session = WCSession.default
@@ -55,9 +65,12 @@ public final class WatchConnector: NSObject {
         if let lastSentGtG, let data = WatchGtGCoding.encode(lastSentGtG) {
             message[WatchGtGCoding.key] = data
         }
+        if let lastSentDashboard, let data = WatchDashboardCoding.encode(lastSentDashboard) {
+            message[WatchDashboardCoding.key] = data
+        }
         guard !message.isEmpty else { return }
         // Der Kontext erreicht die Watch auch, wenn die App dort gerade nicht läuft; die Nachricht kommt sofort an.
-        // Er enthält immer Training und GtG zusammen, weil ein neuer Kontext den alten ganz ersetzt.
+        // Er enthält immer Training, GtG und Überblick zusammen, weil ein neuer Kontext den alten ganz ersetzt.
         try? session.updateApplicationContext(message)
         if session.isReachable {
             session.sendMessage(message, replyHandler: nil)
@@ -77,7 +90,8 @@ public final class WatchConnector: NSObject {
 
     // MARK: Watch → iPhone
 
-    /// Schickt einen Befehl. Ist das iPhone gerade nicht erreichbar, wird er nachgereicht (außer Puls).
+    /// Schickt einen Befehl. Ist das iPhone gerade nicht erreichbar, wird er nachgereicht.
+    /// Puls und Trainingsstart nicht: Später nachgereicht wären sie falsch (alter Puls, Start Stunden nach dem Tipp).
     public func send(_ command: WatchCommand) {
         guard WCSession.isSupported() else { return }
         let session = WCSession.default
@@ -86,10 +100,10 @@ public final class WatchConnector: NSObject {
         if session.isReachable {
             session.sendMessage(message, replyHandler: nil) { _ in
                 // Fehlgeschlagen: als Warteschlangen-Eintrag nachreichen, damit kein Haken verloren geht.
-                if case .heartRate = command { return }
+                guard !Self.isOnlyUsefulNow(command) else { return }
                 WCSession.default.transferUserInfo(WatchLinkCoding.message(for: command))
             }
-        } else if case .heartRate = command {
+        } else if Self.isOnlyUsefulNow(command) {
             return
         } else {
             session.transferUserInfo(message)
@@ -97,6 +111,13 @@ public final class WatchConnector: NSObject {
     }
 
     // MARK: Intern
+
+    nonisolated private static func isOnlyUsefulNow(_ command: WatchCommand) -> Bool {
+        switch command {
+        case .heartRate, .startPlanDay: true
+        default: false
+        }
+    }
 
     private func canReachCounterpart(_ session: WCSession) -> Bool {
         #if os(iOS)
@@ -111,12 +132,14 @@ public final class WatchConnector: NSObject {
         case .state(let state):
             onState?(state)
         case .command(let command):
-            if command == .requestState, lastSentState != nil || lastSentGtG != nil {
+            if command == .requestState, lastSentState != nil || lastSentGtG != nil || lastSentDashboard != nil {
                 deliver(lastSentState)
             }
             onCommand?(command)
         case .gtg(let gtg):
             onGtGState?(gtg)
+        case .dashboard(let dashboard):
+            onDashboard?(dashboard)
         }
     }
 
@@ -125,13 +148,15 @@ public final class WatchConnector: NSObject {
         case state(WatchWorkoutState)
         case command(WatchCommand)
         case gtg(WatchGtGState)
+        case dashboard(WatchDashboard)
     }
 
-    /// Eine Nachricht kann Trainings- und GtG-Stand zugleich enthalten.
+    /// Eine Nachricht kann Trainings-, GtG- und Überblicksstand zugleich enthalten.
     nonisolated private static func decode(_ message: [String: Any]) -> [Payload] {
         var payloads: [Payload] = []
         if let state = WatchLinkCoding.state(from: message) { payloads.append(.state(state)) }
         if let gtg = WatchGtGCoding.state(from: message) { payloads.append(.gtg(gtg)) }
+        if let dashboard = WatchDashboardCoding.dashboard(from: message) { payloads.append(.dashboard(dashboard)) }
         if let command = WatchLinkCoding.command(from: message) { payloads.append(.command(command)) }
         return payloads
     }

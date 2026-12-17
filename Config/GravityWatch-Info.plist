@@ -10,5 +10,25 @@
 	<string>Gravity misst während deines Trainings deinen Puls und zeigt ihn auf der Watch und dem iPhone.</string>
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>Gravity startet während deines Trainings eine Workout-Sitzung, damit der Pulssensor laufend misst. Das Training selbst speichert die iPhone-App.</string>
+	<key>UIAppFonts</key>
+	<array>
+		<string>Sora-Regular.ttf</string>
+		<string>Sora-Medium.ttf</string>
+		<string>Sora-SemiBold.ttf</string>
+		<string>Sora-Bold.ttf</string>
+	</array>
+	<key>GravityAppGroup</key>
+	<string>$(GRAVITY_APP_GROUP_ID)</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>gravitywatch</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>

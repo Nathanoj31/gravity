@@ -12,6 +12,8 @@ import SwiftData
 /// auch ein geändertes Wochenziel oder einen anderen Club. Ohne App Group passiert nichts.
 extension AppContainer {
     func refreshHomeWidget() {
+        // Gleiche Anlässe (Trainingsende, Hintergrund, App-Start) gelten auch für den Überblick auf der Watch.
+        refreshWatchDashboard()
         let store = HomeWidgetStore()
         guard store.isAvailable else { return }
         let workouts = (try? modelContainer.mainContext.fetch(GravityQueries.finishedWorkouts)) ?? []
