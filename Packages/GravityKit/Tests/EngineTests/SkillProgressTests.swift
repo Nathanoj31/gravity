@@ -39,8 +39,32 @@ struct SkillProgressTests {
 
     @Test func laterStageUnlocksEarlierOnes() {
         let progress = SkillEvaluator.evaluate(skill, sessions: ["fl.adv": [holds([12, 12, 13])]])
-        #expect(progress.stages[0].state == .achieved(nil))
+        #expect(progress.stages[0].state == .achieved(day))
         #expect(progress.stages[1].state.isAchieved)
+        #expect(progress.currentIndex == 2)
+    }
+
+    @Test func trainingLaterStageMarksEarlierOnesDone() {
+        // Nie geloggter Tuck, Advanced mit 7 s (über der Hälfte von 12 s) → Tuck gilt als geschafft.
+        let progress = SkillEvaluator.evaluate(skill, sessions: ["fl.adv": [holds([7, 5], offsetDays: 2)]])
+        #expect(progress.stages[0].state == .achieved(day.addingTimeInterval(2 * 86_400)))
+        #expect(progress.stages[1].state == .current)
+        #expect(progress.stages[2].state == .locked)
+    }
+
+    @Test func shortAttemptAtLaterStageDoesNotCount() {
+        // 2 s Full Lever (Ziel 5 s) sind nur ein Versuch: Tuck bleibt aktuell.
+        let progress = SkillEvaluator.evaluate(skill, sessions: [
+            "fl.tuck": [holds([10, 8])],
+            "fl.full": [holds([2])],
+        ])
+        #expect(progress.stages[0].state == .current)
+        #expect(progress.achievedCount == 0)
+    }
+
+    @Test func workingOnFullStageMarksAllEarlierDone() {
+        let progress = SkillEvaluator.evaluate(skill, sessions: ["fl.full": [holds([3])]])
+        #expect(progress.achievedCount == 2)
         #expect(progress.currentIndex == 2)
     }
 

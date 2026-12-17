@@ -31,6 +31,15 @@ struct StrengthLevelTests {
         #expect(elite.position < 5)
         #expect(StrengthLift.dip.rating(oneRepMax: 100, bodyWeight: 0) == nil)
     }
+
+    @Test func pullUpLevelsInRepsWithoutWeight() {
+        // Epley mit Gesamtlast = KG: Fortgeschritten ab 1,3 × → 9 Wdh., Stark ab 1,55 × → 17 Wdh.
+        #expect(StrengthLift.pullUp.repsAtBodyweight(for: .intermediate, bodyWeight: 63) == 9)
+        #expect(StrengthLift.pullUp.repsAtBodyweight(for: .strong, bodyWeight: 63) == 17)
+        #expect(StrengthLift.pullUp.repsAtBodyweight(for: .elite, bodyWeight: 63) == 26)
+        #expect(StrengthLift.pullUp.repsAtBodyweight(for: .elite, bodyWeight: 63, maxReps: 20) == nil)
+        #expect(StrengthLift.pullUp.repsAtBodyweight(for: .newcomer, bodyWeight: 63) == nil)
+    }
 }
 
 struct ReadinessTests {

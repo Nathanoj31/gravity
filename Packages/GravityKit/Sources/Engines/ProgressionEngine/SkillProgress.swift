@@ -4,7 +4,7 @@ import StrengthEngine
 
 /// Stand einer Skill-Stufe (CA-01).
 public enum SkillStageState: Hashable, Sendable {
-    /// Ziel erreicht. `nil`, wenn eine spätere Stufe erreicht wurde, diese aber nie geloggt.
+    /// Ziel erreicht, selbst oder über eine spätere Stufe (dann mit deren Datum). `nil` nur ohne Datum.
     case achieved(Date?)
     /// Die Stufe, an der gerade gearbeitet wird.
     case current
@@ -73,19 +73,28 @@ public struct SkillProgress: Hashable, Sendable, Identifiable {
 ///
 /// Eine Stufe gilt als erreicht, sobald in einem Training `goal.sets` Sätze das Ziel schaffen. Es zählen
 /// nur saubere Arbeitssätze ohne Hilfe (kein Band, keine Maschine), damit „erreicht“ wirklich frei heißt.
-/// Wer eine spätere Stufe schafft, hat die früheren automatisch erreicht.
+/// Wer eine spätere Stufe schafft, hat die früheren automatisch erreicht. Dasselbe gilt, sobald jemand
+/// an einer späteren Stufe ernsthaft arbeitet (ein sauberer Satz mit mindestens der Hälfte des Zielwerts):
+/// Dann gelten alle Stufen davor als geschafft, auch nie geloggte (Jonathan, 17.12.2026).
 public enum SkillEvaluator {
+    /// Anteil am Zielwert, ab dem ein Satz einer Stufe die früheren Stufen als geschafft markiert.
+    public static let workingShare = 0.5
+
     /// - Parameter sessions: Einheiten je Stufen-ID (`SkillStage.id`).
     public static func evaluate(_ skill: Skill, sessions: [String: [ExerciseSession]]) -> SkillProgress {
         let achievedDates = skill.stages.map { achievedDate(goal: $0.goal, sessions: sessions[$0.id] ?? []) }
-        let highest = achievedDates.lastIndex { $0 != nil }
+        let workingDates = skill.stages.map { workingDate(goal: $0.goal, sessions: sessions[$0.id] ?? []) }
+        let highestAchieved = achievedDates.lastIndex { $0 != nil }
+        // Höchste Stufe, an der gearbeitet wird: alles darunter gilt als geschafft.
+        let highestWorking = workingDates.lastIndex { $0 != nil }
+        let firstOpen = max(highestAchieved.map { $0 + 1 } ?? 0, highestWorking ?? 0)
         let stages = skill.stages.enumerated().map { index, stage in
             let stageSessions = sessions[stage.id] ?? []
             let best = bestValues(goal: stage.goal, sessions: stageSessions)
             let state: SkillStageState
-            if let highest, index <= highest {
-                state = .achieved(achievedDates[index])
-            } else if index == (highest.map { $0 + 1 } ?? 0) {
+            if index < firstOpen {
+                state = .achieved(achievedDates[index] ?? coveredDate(index, achieved: achievedDates, working: workingDates))
+            } else if index == firstOpen {
                 state = .current
             } else {
                 state = .locked
@@ -107,6 +116,22 @@ public enum SkillEvaluator {
             .sorted { $0.date < $1.date }
             .first { session in qualifyingValues(goal: goal, in: session).count { $0 >= goal.target } >= goal.sets }?
             .date
+    }
+
+    /// Datum des ersten Trainings mit einem gewerteten Satz von mindestens `workingShare` des Zielwerts.
+    public static func workingDate(goal: SkillGoal, sessions: [ExerciseSession]) -> Date? {
+        let minimum = goal.target * workingShare
+        return sessions
+            .sorted { $0.date < $1.date }
+            .first { session in qualifyingValues(goal: goal, in: session).contains { $0 >= minimum && $0 > 0 } }?
+            .date
+    }
+
+    /// Ab wann eine nie selbst geschaffte Stufe als geschafft gilt: frühestes Datum, an dem eine spätere
+    /// Stufe geschafft oder ernsthaft trainiert wurde.
+    private static func coveredDate(_ index: Int, achieved: [Date?], working: [Date?]) -> Date? {
+        let later = (achieved.dropFirst(index + 1) + working.dropFirst(index + 1)).compactMap(\.self)
+        return later.min()
     }
 
     /// Werte gewerteter Sätze: sauber, Arbeitssatz, ohne Hilfe.
