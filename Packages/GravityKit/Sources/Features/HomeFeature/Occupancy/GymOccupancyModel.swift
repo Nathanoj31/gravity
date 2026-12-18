@@ -33,8 +33,9 @@ public final class GymOccupancyModel {
     public func load(forceRefresh: Bool = false) async {
         if let hoursProvider {
             if openingHours == nil { openingHours = await hoursProvider.cachedOpeningHours() }
-            // Die Zeiten laden nebenher; ohne sie fehlt nur die Zeile „Offen bis …“.
-            Task { openingHours = await hoursProvider.openingHours(forceRefresh: forceRefresh) ?? openingHours }
+            // Die Zeiten laden nebenher; ohne sie fehlt nur die Zeile „Offen bis …“. Auch beim Herunterziehen
+            // gilt ihr Zwischenspeicher (12 Stunden): Die Clubseite ändert sich selten und ist eine ganze Webseite.
+            Task { openingHours = await hoursProvider.openingHours(forceRefresh: false) ?? openingHours }
         }
         if week == nil { state = .loading }
         do {

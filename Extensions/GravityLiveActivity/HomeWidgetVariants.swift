@@ -23,7 +23,7 @@ struct UpNextWidget: Widget {
 /// Trainingstage gegen das Wochenziel und die Serie.
 struct WeekGoalWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: HomeWidgetStore.weekWidgetKind, provider: HomeWidgetProvider()) { entry in
+        StaticConfiguration(kind: HomeWidgetStore.weekWidgetKind, provider: HomeWidgetProvider(loadsOccupancy: false)) { entry in
             WeekGoalWidgetView(entry: entry)
                 .gravityWidgetBackground()
                 .widgetURL(URL(string: "gravity://home"))

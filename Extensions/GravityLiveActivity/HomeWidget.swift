@@ -48,6 +48,8 @@ struct WidgetOccupancy: Hashable {
 }
 
 struct HomeWidgetProvider: TimelineProvider {
+    /// „Wochenziel“ zeigt keine Auslastung und fragt darum auch nicht bei Fitness First an.
+    var loadsOccupancy = true
     private let store = HomeWidgetStore()
 
     func placeholder(in context: Context) -> HomeWidgetEntry {
@@ -114,11 +116,14 @@ struct HomeWidgetProvider: TimelineProvider {
     }
 
     private func loadOccupancy(snapshot: HomeWidgetSnapshot?) async -> GymWeekOccupancy? {
+        guard loadsOccupancy else { return nil }
         // Ohne Stand aus der App gilt die Voreinstellung: Auslastung an, Club Ettlingen.
         guard snapshot?.showsOccupancy ?? true else { return nil }
         let clubID = snapshot?.clubID ?? GymSettings.defaultClubID
-        let service = FitnessFirstOccupancyService(clubID: { clubID }, cacheDuration: 0)
-        return try? await service.weekOccupancy(forceRefresh: true)
+        // Gemeinsamer Zwischenspeicher mit der App und den anderen Widgets: höchstens alle 15 Minuten ein Abruf,
+        // egal wie viele Widgets auf dem Homescreen liegen (Fitness First hatte am 17.12. gesperrt).
+        let service = FitnessFirstOccupancyService(clubID: { clubID }, store: .appGroup)
+        return try? await service.weekOccupancy(forceRefresh: false)
     }
 
     private func occupancy(from week: GymWeekOccupancy, at date: Date, isFirst: Bool, calendar: Calendar) -> WidgetOccupancy {
