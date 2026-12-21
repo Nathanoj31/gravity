@@ -222,6 +222,28 @@ struct CoachingTests {
         #expect(live.exercises.map { entry in entry.setGroups.count { $0.type == .warmup } } == [1, 0, 0])
     }
 
+    @Test func automaticWarmupsOncePerShoulderAndNotLostWithoutWeight() throws {
+        let fly = try exercises.save(ExerciseDraft(name: "Butterfly", equipment: .machine, primaryMuscles: [.chest]), to: nil)
+        let bench = try exercises.save(ExerciseDraft(name: "Bankdrücken", equipment: .barbell, primaryMuscles: [.chest]), to: nil)
+        let press = try exercises.save(ExerciseDraft(name: "Schulterdrücken", equipment: .dumbbell, primaryMuscles: [.frontDelts]), to: nil)
+        let raises = try exercises.save(ExerciseDraft(name: "Seitheben", equipment: .dumbbell, primaryMuscles: [.sideDelts]), to: nil)
+        // Butterfly hat noch kein Gewicht, die anderen schon.
+        try logPrevious(bench, weight: 80, reps: [8], rir: 2)
+        try logPrevious(press, weight: 24, reps: [8], rir: 2)
+        try logPrevious(raises, weight: 10, reps: [12], rir: 2)
+
+        let live = try liveWorkout()
+        live.addsWarmupsAutomatically = true
+        for exercise in [fly, bench, press, raises] { live.add(exercise) }
+
+        let warmups = live.exercises.map { entry in entry.setGroups.count { $0.type == .warmup } }
+        // Butterfly ohne Gewicht keine, darum wärmt Bankdrücken die Brust auf. Schulter nur einmal.
+        #expect(warmups[0] == 0)
+        #expect(warmups[1] > 0)
+        #expect(warmups[2] > 0)
+        #expect(warmups[3] == 0)
+    }
+
     @Test func dragJoinsSupersetAndMovesExercises() throws {
         let rows = try exercises.save(ExerciseDraft(name: "Rudern"), to: nil)
         let press = try exercises.save(ExerciseDraft(name: "Drücken"), to: nil)

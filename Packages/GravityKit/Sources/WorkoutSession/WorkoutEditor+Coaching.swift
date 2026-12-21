@@ -80,9 +80,11 @@ public extension WorkoutEditor {
     }
 
     /// Fügt die Aufwärmsätze vor den Arbeitssätzen ein, sofern noch keine da sind.
-    func addWarmups(to entry: WorkoutExercise) {
+    /// - Returns: Ob Aufwärmsätze dazugekommen sind.
+    @discardableResult
+    func addWarmups(to entry: WorkoutExercise) -> Bool {
         let warmups = warmupSets(for: entry)
-        guard !warmups.isEmpty, !entry.setGroups.contains(where: { $0.type == .warmup }) else { return }
+        guard !warmups.isEmpty, !entry.setGroups.contains(where: { $0.type == .warmup }) else { return false }
         let firstOrder = entry.setGroups.first?.order ?? 0
         perform {
             for (index, warmup) in warmups.enumerated() {
@@ -94,24 +96,40 @@ public extension WorkoutEditor {
             }
             try workouts.save()
         }
+        return true
     }
 
-    /// Legt automatisch Aufwärmsätze an, aber nur bei der ersten Übung je Muskel: Wer schon Bankdrücken
+    /// Legt automatisch Aufwärmsätze an, aber nur bei der ersten Übung je Muskelbereich: Wer schon Bankdrücken
     /// gemacht hat, braucht vor Schrägbankdrücken kein zweites Aufwärmen (Einstellung „Aufwärmsätze vorschlagen“).
+    ///
+    /// Die drei Schulterköpfe zählen als ein Bereich, damit Seitheben nach Schulterdrücken nicht erneut aufwärmt.
+    /// Ein Bereich gilt erst als warm, wenn eine Übung dafür wirklich Aufwärmsätze bekommen hat oder schon
+    /// trainiert wurde. Fehlt der ersten Brustübung ein Gewicht (kein Plan-Ziel, kein „letztes Mal“), wärmt
+    /// deshalb die nächste Brustübung auf.
     ///
     /// - Parameter entries: Die Übungen, die infrage kommen (beim Start alle, danach nur neu hinzugefügte).
     ///   Übungen, deren Aufwärmsätze man gelöscht hat, bekommen so keine neuen.
     func addAutomaticWarmups(to entries: [WorkoutExercise]) {
         guard mode == .live, addsWarmupsAutomatically else { return }
         let candidates = Set(entries.map(\.id))
-        var warmedUp: Set<MuscleGroup> = []
+        var warmedUp: Set<WarmupArea> = []
         for entry in exercises {
-            let primary = entry.exercise?.muscles(.primary) ?? []
-            let isFirstForMuscle = !primary.isEmpty && !primary.isSubset(of: warmedUp)
-            warmedUp.formUnion(primary)
-            guard candidates.contains(entry.id), isFirstForMuscle,
-                  !entry.setGroups.contains(where: \.isCompleted) else { continue }
-            addWarmups(to: entry)
+            let areas = WarmupArea.areas(of: entry.exercise?.muscles(.primary) ?? [])
+            guard !areas.isEmpty else { continue }
+            let isFirstForArea = !areas.isSubset(of: warmedUp)
+            let isWarm: Bool
+            if entry.setGroups.contains(where: { $0.isCompleted || $0.type == .warmup }) {
+                // Schon trainiert oder mit Aufwärmsätzen: Der Bereich ist warm.
+                isWarm = true
+            } else if !candidates.contains(entry.id) {
+                // Frühere Übung ohne Aufwärmsätze: warm, wenn sie welche hätte haben können (dann hat man sie gelöscht).
+                isWarm = isFirstForArea && !warmupSets(for: entry).isEmpty
+            } else if isFirstForArea {
+                isWarm = addWarmups(to: entry)
+            } else {
+                isWarm = false
+            }
+            if isWarm { warmedUp.formUnion(areas) }
         }
     }
 
@@ -280,5 +298,23 @@ public extension WorkoutEditor {
             .filter { !$0.isEmpty }
         recentResultsCache[key] = sessions
         return Array(sessions.prefix(limit))
+    }
+}
+
+/// Muskelbereich fürs automatische Aufwärmen: grober als `MuscleGroup`, weil ein aufgewärmter Muskel
+/// auch die benachbarten Köpfe mit aufwärmt.
+enum WarmupArea: Hashable {
+    case shoulders
+    case muscle(MuscleGroup)
+
+    init(_ muscle: MuscleGroup) {
+        switch muscle {
+        case .frontDelts, .sideDelts, .rearDelts: self = .shoulders
+        default: self = .muscle(muscle)
+        }
+    }
+
+    static func areas(of muscles: Set<MuscleGroup>) -> Set<WarmupArea> {
+        Set(muscles.map(WarmupArea.init))
     }
 }

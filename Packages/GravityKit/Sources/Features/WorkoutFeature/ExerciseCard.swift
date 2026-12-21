@@ -344,7 +344,7 @@ struct ExerciseActionsMenu: View {
                     ) { onAction(.swap(entry)) }
                 }
                 if !editor.warmupSets(for: entry).isEmpty, !entry.setGroups.contains(where: { $0.type == .warmup }) {
-                    Button("Aufwärmsätze hinzufügen", systemImage: "flame") { editor.addWarmups(to: entry) }
+                    Button("Aufwärmsätze hinzufügen", systemImage: "flame") { _ = editor.addWarmups(to: entry) }
                 }
                 if editor.plateCalculator(for: entry) != nil {
                     Button("Platten…", systemImage: "circle.grid.2x1") { onAction(.plates(entry)) }
