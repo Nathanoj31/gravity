@@ -28,7 +28,7 @@ public final class LocationCheckInReminder: CheckInReminding {
     }
 
     public var checksExactPosition: Bool {
-        GymArrivalMonitor.hasAlwaysAuthorization
+        get async { await LocationAuthorization.isAlways() }
     }
 
     public func currentLocation() async throws -> GymLocation {
@@ -80,7 +80,7 @@ public final class LocationCheckInReminder: CheckInReminding {
         let center = UNUserNotificationCenter.current()
         let granted = (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
         guard granted else { throw CheckInError.notificationsDenied }
-        if CLLocationManager().authorizationStatus == .notDetermined {
+        if await LocationAuthorization.status() == .notDetermined {
             _ = try await currentLocation()
         }
 
@@ -88,7 +88,7 @@ public final class LocationCheckInReminder: CheckInReminding {
         defaults.set(true, forKey: Self.enabledKey)
         Self.registerCategory()
         // Fragt nach „Immer“; die Antwort stellt `AuthorizationWatcher` über `refresh()` um.
-        AuthorizationWatcher.shared.requestAlways { [weak self] in
+        await AuthorizationWatcher.shared.requestAlways { [weak self] in
             Task { await self?.refresh() }
         }
         await refresh()
@@ -97,18 +97,26 @@ public final class LocationCheckInReminder: CheckInReminding {
     /// Beim App-Start aufrufen (AppDelegate): öffnet den Monitor wieder und folgt Änderungen der Standortfreigabe.
     public static func resumeAtLaunch() async {
         let reminder = LocationCheckInReminder()
+        // Ohne Erinnerung braucht der Start den Standortdienst nicht; `enable(at:)` holt alles nach.
+        guard reminder.isEnabled else { return }
+        // Erst abfragen (im Hintergrund), dann beobachten: Der Watcher legt seinen `CLLocationManager` auf dem
+        // Main-Thread an, also erst, wenn der Standortdienst geantwortet hat. Änderungen dazwischen gehen nicht
+        // verloren, weil iOS die Freigabe nach dem Anlegen einmal meldet.
+        await reminder.refresh()
         AuthorizationWatcher.shared.observe {
             Task { await reminder.refresh() }
         }
-        await reminder.refresh()
     }
 
     /// Beim App-Start und nach jeder Änderung der Standortfreigabe: genaue Prüfung, wenn „Immer“ erlaubt ist,
     /// sonst die reine Region-Mitteilung.
     public func refresh() async {
+        guard isEnabled else { return }
+        let isAlways = await LocationAuthorization.isAlways()
+        // Erst nach der Abfrage lesen: Währenddessen kann man die Erinnerung ausschalten oder das Gym ändern.
         guard isEnabled, let location else { return }
         let center = UNUserNotificationCenter.current()
-        if GymArrivalMonitor.hasAlwaysAuthorization {
+        if isAlways {
             center.removePendingNotificationRequests(withIdentifiers: [CheckInNotification.identifier])
             await GymArrivalMonitor.shared.start(at: location)
         } else {
@@ -183,9 +191,10 @@ final class AuthorizationWatcher: NSObject, CLLocationManagerDelegate {
     }
 
     /// iOS zeigt die Frage nach „Immer“ nur einmal; danach geht es nur noch in den Einstellungen.
-    func requestAlways(onChange: @escaping @MainActor () -> Void) {
+    func requestAlways(onChange: @escaping @MainActor () -> Void) async {
         self.onChange = onChange
-        if manager.authorizationStatus == .authorizedWhenInUse || manager.authorizationStatus == .notDetermined {
+        let status = await LocationAuthorization.status()
+        if status == .authorizedWhenInUse || status == .notDetermined {
             manager.requestAlwaysAuthorization()
         }
     }

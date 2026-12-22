@@ -24,16 +24,13 @@ public final class GymArrivalMonitor {
 
     private let defaults: UserDefaults
     private var monitor: CLMonitor?
+    /// Läuft gerade ein Öffnen? Zwei Monitore mit demselben Namen erlaubt iOS nicht.
+    private var opening: Task<CLMonitor, Never>?
     private var eventsTask: Task<Void, Never>?
     private var gym: GymLocation?
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-    }
-
-    /// Hat Gravity Standortzugriff „Immer“? Nur dann kann iOS Gravity bei Ankunft wecken.
-    public static var hasAlwaysAuthorization: Bool {
-        CLLocationManager().authorizationStatus == .authorizedAlways
     }
 
     /// Überwacht den Gym-Standort (ersetzt einen früheren). Muss bei jedem App-Start laufen
@@ -65,6 +62,13 @@ public final class GymArrivalMonitor {
 
     private func openMonitor() async -> CLMonitor {
         if let monitor { return monitor }
+        if let opening { return await opening.value }
+        let opening = Task { await makeMonitor() }
+        self.opening = opening
+        return await opening.value
+    }
+
+    private func makeMonitor() async -> CLMonitor {
         let monitor = await CLMonitor(Self.monitorName)
         self.monitor = monitor
         eventsTask = Task { [weak self] in
