@@ -45,7 +45,7 @@ public protocol CheckInReminding: AnyObject {
     var isEnabled: Bool { get }
     /// Prüft Gravity bei Ankunft die genaue Position (Standortzugriff „Immer“)? Sonst kann die
     /// Erinnerung bei grober Position auch weit weg vom Gym kommen.
-    var checksExactPosition: Bool { get }
+    var checksExactPosition: Bool { get async }
     /// Bestimmt den aktuellen Standort, z. B. „Standort übernehmen“ im Gym.
     func currentLocation() async throws -> GymLocation
     /// Sucht Orte zu einer eingegebenen Adresse, z. B. „Pforzheimer Str. 50, Ettlingen“ (bester Treffer zuerst).

@@ -96,11 +96,10 @@ struct GymSection: View {
         .onAppear {
             isReminderOn = checkIn.isEnabled
             location = checkIn.location
-            checksExactPosition = checkIn.checksExactPosition
         }
-        .onChange(of: scenePhase) { _, phase in
-            // Zurück aus den iOS-Einstellungen: neue Standortfreigabe übernehmen.
-            if phase == .active { checksExactPosition = checkIn.checksExactPosition }
+        .task(id: scenePhase) {
+            // Beim Öffnen und zurück aus den iOS-Einstellungen: aktuelle Standortfreigabe übernehmen.
+            if scenePhase == .active { checksExactPosition = await checkIn.checksExactPosition }
         }
         .sheet(isPresented: $isEnteringAddress) {
             GymAddressSheet(checkIn: checkIn, initialAddress: location?.address ?? "") { picked in
@@ -136,7 +135,7 @@ struct GymSection: View {
             try await checkIn.enable(at: target)
             location = target
             isReminderOn = true
-            checksExactPosition = checkIn.checksExactPosition
+            checksExactPosition = await checkIn.checksExactPosition
         } catch {
             errorMessage = error.localizedDescription
             isReminderOn = checkIn.isEnabled
